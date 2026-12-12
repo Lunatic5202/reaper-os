@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Reaper
-Description=Reaper OS: the hooded reaper, ember eyes breathing while the system starts
+Description=Reaper OS: the reaper animated, with a line of fire that fills as the system starts
 ModuleName=script
 
 [script]

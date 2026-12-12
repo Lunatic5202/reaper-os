@@ -1,31 +1,50 @@
-# Reaper OS boot splash. The reaper's eyes slowly brighten and dim while the
-# system starts; a disk password prompt appears under it when needed.
+# Reaper OS boot splash. The reaper turns its rune ring, its eyes burn and
+# flare, embers rise, and a line of fire under it fills as the system starts.
+# A disk password prompt appears under it when needed.
 
 Window.SetBackgroundTopColor(0.051, 0.043, 0.047);
 Window.SetBackgroundBottomColor(0.051, 0.043, 0.047);
 
-lit = Image("reaper.png");
-dark = Image("reaper-dark.png");
+FRAMES = 32;
+TICKS_PER_FRAME = 6;   # 50 refreshes a second -> one loop every ~3.8 s
+for (i = 0; i < FRAMES; i++) {
+    if (i < 10) name = "frame-0" + i + ".png";
+    else name = "frame-" + i + ".png";
+    frames[i] = Image(name);
+}
+lit = frames[0];
 x = Window.GetX() + Window.GetWidth() / 2 - lit.GetWidth() / 2;
 y = Window.GetY() + Window.GetHeight() / 2 - lit.GetHeight() / 2 - 40;
+reaper_sprite = Sprite(lit);
+reaper_sprite.SetPosition(x, y, 1);
 
-dark_sprite = Sprite(dark);
-dark_sprite.SetPosition(x, y, 1);
-lit_sprite = Sprite(lit);
-lit_sprite.SetPosition(x, y, 2);
+# Boot progress: a streak of fire that stretches from the left.
+bar_image = Image("bar.png");
+bar_w = bar_image.GetWidth();
+bar_x = Window.GetX() + Window.GetWidth() / 2 - bar_w / 2;
+bar_y = y + lit.GetHeight() + 4;
+bar_sprite = Sprite();
+bar_sprite.SetPosition(bar_x, bar_y, 2);
 
 tick = 0;
 fun refresh_callback() {
     global.tick++;
-    lit_sprite.SetOpacity(0.6 + 0.4 * Math.Sin(global.tick / 25));
+    reaper_sprite.SetImage(frames[Math.Int(global.tick / TICKS_PER_FRAME) % FRAMES]);
 }
 Plymouth.SetRefreshFunction(refresh_callback);
+
+fun progress_callback(duration, progress) {
+    w = Math.Int(bar_w * progress);
+    if (w < 1) w = 1;
+    bar_sprite.SetImage(bar_image.Scale(w, bar_image.GetHeight()));
+}
+Plymouth.SetBootProgressFunction(progress_callback);
 
 # Disk password.
 entry_image = Image("entry.png");
 bullet_image = Image("bullet.png");
 entry_x = Window.GetX() + Window.GetWidth() / 2 - entry_image.GetWidth() / 2;
-entry_y = y + lit.GetHeight() + 20;
+entry_y = bar_y + 24;
 entry_sprite = Sprite(entry_image);
 entry_sprite.SetPosition(entry_x, entry_y, 3);
 entry_sprite.SetOpacity(0);
