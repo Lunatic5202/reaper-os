@@ -7,9 +7,11 @@ set -euo pipefail
 cd /src
 inst=profile/airootfs/usr/local/share/reaper-os/install
 conf=/tmp/pacman-multilib.conf
-sed '/^#\[multilib\]$/,/^#Include/ s/^#//' /etc/pacman.conf > "$conf"
+cp /etc/pacman.conf "$conf"
+grep -q '^\[multilib\]' "$conf" || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$conf"
 pacman -S --noconfirm --needed python foot >/dev/null
-pacman --config "$conf" -Sy --noconfirm >/dev/null
+grep -n -A1 "multilib\]" "$conf"
+pacman --config "$conf" -Sy --noconfirm | grep -i multilib
 
 names=()
 while read -r n; do names+=("$n"); done < <(

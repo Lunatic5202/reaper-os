@@ -13,6 +13,9 @@ import os
 import sys
 
 LOG = "/var/log/reaper-os-install.log"
+# Turn on multilib whatever shape pacman.conf's commented-out section is in.
+MULTILIB = ("grep -q '^\\[multilib\\]' /etc/pacman.conf || printf '\\n[multilib]\\nInclude = "
+            "/etc/pacman.d/mirrorlist\\n' >> /etc/pacman.conf; pacman -Sy --noconfirm")
 
 PACKS = {
     "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs"],
@@ -63,7 +66,7 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
             continue
         if use == "gaming":
             # Steam and the 32-bit drivers live in multilib.
-            cmds.append(r"sed -i '/^#\[multilib\]$/,/^#Include/ s/^#//' /etc/pacman.conf && pacman -Sy --noconfirm")
+            cmds.append(MULTILIB)
             pack("Gaming", drv32 + PACKS["gaming"])
         else:
             pack(use.capitalize(), PACKS[use])
