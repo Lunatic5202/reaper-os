@@ -22,6 +22,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("reaper-idle")
     -- Typing in other languages and the screen reader, when they are installed.
     hl.exec_cmd("reaper-assist")
+    -- Booted a snapshot from the boot menu? Ask once whether to keep it.
+    hl.exec_cmd("reaper-snapshot-prompt")
 end)
 
 hl.config({

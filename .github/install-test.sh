@@ -43,18 +43,45 @@ if ! grep -qa 'SELFTEST: done rc=0' "$work/install.txt"; then
 fi
 
 # -- 2. boot the installed disk --
-qemu-system-x86_64 "${base[@]}" -serial "file:$work/firstboot.log" &
-vm=$!
-result="timed out"
-for _ in $(seq 1 100); do
-  sleep 3
-  if grep -qaE 'Started .*([Gg]reetd|[Gg]reeter)|Reached target .*Graphical Interface' "$work/firstboot.log"; then result="reached the login"; break; fi
-  if grep -qaE 'emergency mode|Kernel panic|Failed to mount' "$work/firstboot.log"; then result="failed"; break; fi
-  kill -0 "$vm" 2>/dev/null || { result="stopped"; break; }
-done
-kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
+# The first boot also saves a snapshot and points the boot menu at it; the
+# second boots that snapshot and keeps it; the third checks it's the system
+# (snaptest.sh, which powers the VM off after each).
+boot_disk() {   # log: waits for the login, then for the VM to power off
+  local log=$1 n
+  result="timed out"
+  qemu-system-x86_64 "${base[@]}" -serial "file:$log" &
+  vm=$!
+  for n in $(seq 1 100); do
+    sleep 3
+    if grep -qaE 'Started .*([Gg]reetd|[Gg]reeter)|Reached target .*Graphical Interface' "$log"; then result="reached the login"; break; fi
+    if grep -qaE 'emergency mode|Kernel panic|Failed to mount' "$log"; then result="failed"; break; fi
+    kill -0 "$vm" 2>/dev/null || { result="stopped"; break; }
+  done
+  for n in $(seq 1 60); do kill -0 "$vm" 2>/dev/null || break; sleep 3; done
+  kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
+}
+boot_disk "$work/firstboot.log"
 echo "installed system: $result" | tee -a "$work/report.txt"
 grep -aE 'FAILED|Failed to start' "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | tee -a "$work/report.txt"
 tail -n 30 "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m//g'
+first=$result
+snap="not tried"
+if grep -qa 'SNAPTEST: next boot is snapshot 1' "$work/firstboot.log"; then
+  boot_disk "$work/snapboot.log"; echo "snapshot boot: $result" | tee -a "$work/report.txt"
+  grep -aE 'FAILED|Failed to start|reaper-snapshot:' "$work/snapboot.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | tee -a "$work/report.txt"
+  if [[ $result == "reached the login" ]] && grep -qa 'SNAPTEST: kept' "$work/snapboot.log"; then
+    boot_disk "$work/keptboot.log"; echo "after keeping it: $result" | tee -a "$work/report.txt"
+    grep -aE 'FAILED|Failed to start' "$work/keptboot.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | tee -a "$work/report.txt"
+    grep -qa 'SNAPTEST: done' "$work/keptboot.log" && snap=ok || snap="the third boot didn't finish"
+  else
+    snap="the snapshot boot didn't finish"
+  fi
+else
+  snap="no snapshot saved on the first boot"
+fi
+cat "$work"/firstboot.log "$work"/snapboot.log "$work"/keptboot.log 2>/dev/null | grep -a 'SNAPTEST:' \
+  | sed 's/\x1b\[[0-9;]*m//g; s/^.*SNAPTEST: /SNAPTEST: /' | awk '!seen[$0]++' | tee -a "$work/report.txt"
+echo "undo for updates: $snap" | tee -a "$work/report.txt"
+[[ $snap == ok ]] || echo "::warning::Undo for updates: $snap; see install-report.txt"
 grep -q 'MISSING\|LEAKED\|did not install' "$work/report.txt" && echo "::warning::The install test found something missing; see install-report.txt"
-[[ $result == "reached the login" ]]
+[[ $first == "reached the login" ]]

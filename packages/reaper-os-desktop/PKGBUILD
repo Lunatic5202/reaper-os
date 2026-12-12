@@ -1,8 +1,8 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.18.0
+pkgver=0.19.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates, terminal themes and icons"
+pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
 backup=('etc/pam.d/reaper-lock' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
@@ -16,7 +16,8 @@ optdepends=('deathreaper: the reaper companion in the corner and the system feed
             'noto-fonts: Noto Sans Mono for the lock screen and terminal, and text in more scripts'
             'fcitx5: typing in other languages, started with the session'
             'orca: the screen reader, on Super+Alt+S'
-            'kitty: used instead of foot when you have a kitty.conf of your own')
+            'kitty: used instead of foot when you have a kitty.conf of your own'
+            'btrfs-progs: a snapshot before each update, bootable from the boot menu (Reaper OS disk layout)')
 
 _scene=(sky stars sparkle clouds moon streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window)
 _scene_dusk=(sky stars clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window)
@@ -43,6 +44,8 @@ _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' '
         'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/Keys.qml' 'quickshell/KeysPanel.qml'
         'quickshell/ReaperSprite.qml' 'quickshell/Installer.qml' 'quickshell/InstallerPanel.qml'
         'quickshell/SettingsWindow.qml' 'quickshell/SettingsPanel.qml'
+        'snapshot/reaper-snapshot' 'snapshot/reaper-snapshot-prompt' 'snapshot/initcpio-install' 'snapshot/initcpio-hook'
+        'snapshot/reaper-snapshot.hook'
         'pam-reaper-lock' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
         'quickshell/cover.png' 'quickshell/noise.png'
@@ -86,6 +89,12 @@ package() {
   install -Dm755 reaper-assist "$pkgdir/usr/bin/reaper-assist"
   # Updates: reaper-update, its source setting, and the daily look (started by the session).
   install -Dm755 reaper-update "$pkgdir/usr/bin/reaper-update"
+  # Undo for updates: snapshots before pacman upgrades, bootable from the menu.
+  install -Dm755 reaper-snapshot "$pkgdir/usr/bin/reaper-snapshot"
+  install -Dm755 reaper-snapshot-prompt "$pkgdir/usr/bin/reaper-snapshot-prompt"
+  install -Dm644 initcpio-install "$pkgdir/usr/lib/initcpio/install/reaper-snapshot"
+  install -Dm644 initcpio-hook "$pkgdir/usr/lib/initcpio/hooks/reaper-snapshot"
+  install -Dm644 reaper-snapshot.hook "$pkgdir/usr/share/libalpm/hooks/05-reaper-snapshot.hook"
   install -Dm644 update.conf "$pkgdir/etc/reaper-os/update.conf"
   install -Dm644 -t "$pkgdir/usr/lib/systemd/user" reaper-update-check.service reaper-update-check.timer
   # The sounds, all made by art/sound_art.py; off until you turn them on.

@@ -1,0 +1,13 @@
+# Test only: see snaptest.sh. Installed by reaper-selftest into the test VM.
+[Unit]
+Description=Reaper OS snapshot test
+After=display-manager.service
+ConditionPathExists=!/boot/reaper-snaptest-off
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/reaper-snaptest
+StandardOutput=journal
+
+[Install]
+WantedBy=multi-user.target

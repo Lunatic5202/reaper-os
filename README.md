@@ -31,6 +31,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 2 | A light live USB: rescue tools, servers and VM agents out, xz, NetworkManager live | Built and booted in a VM on GitHub |
 | 2 | Installer questions: graphics driver (NVIDIA, AMD, Intel), what it's for (everyday, coding, gaming, creative, accessibility), language (20, ten of them Indian) | Drafted here; the plan it writes is checked, the packs not yet installed on hardware |
 | 2 | Accessibility: the speech boot entry with a console screen reader; Orca on Super+Alt+S in the desktop | Drafted here; not yet heard |
+| 2 | Undo for updates: a Btrfs snapshot before each `pacman` upgrade, bootable from the boot menu, kept with one click | Drafted here; walked through with stubs, and GitHub's install test saves, boots and keeps one |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
 ## Layout
@@ -154,6 +155,28 @@ and the first time it sees a new version it sends a notification. The reaper
 perks up at that one instead of looking worried. While the repo is private,
 git on your machine has to be able to sign in to it (an SSH key or `gh auth
 setup-git`), or the daily look quietly finds nothing.
+
+### Going back after an update
+
+On the whole OS, before `pacman` upgrades anything, `reaper-snapshot` saves a
+read-only Btrfs snapshot of `/` in `/.snapshots`, copies the kernel it boots
+with to `/boot/reaper-snapshots/N`, and adds a boot menu entry, "Reaper OS
+before the update of ...". One per update; the newest three are kept
+(`KEEP=` in `/etc/reaper-os/snapshots.conf`). `/home` isn't in it, so your
+files stay as they are either way.
+
+If an update breaks something, restart and pick that entry. The old system
+starts with a RAM layer on top (the `reaper-snapshot` initramfs hook), so
+nothing on disk changes, and the reaper asks whether to keep it. Keeping it
+makes it `@` from the next boot, puts its kernel back as the main one, and
+sets the newer system aside as `@-before-N-...` until the next time.
+
+    reaper-snapshot list          # number, date, why, bootable
+    sudo reaper-snapshot take     # save one now
+    sudo reaper-snapshot keep 2   # make snapshot 2 the system
+
+It needs the installer's layout (`@` and `@snapshots`) and the busybox
+initramfs hooks; anywhere else, such as the rice on ext4, it does nothing.
 
 ## Welcome, keys and sound
 
@@ -525,6 +548,10 @@ Written without access to Arch's package repos, so check on first build:
   slash`, `pw-play --volume` and its loop restarts, `n.hints` for the
   update notification's category. WelcomePanel.qml and KeysPanel.qml were
   clicked through offscreen; the sounds were never heard on speakers.
+- Snapshots on real hardware: a big update's snapshot and the boot
+  partition's room for three kernel copies (1 GiB is plenty for the stock
+  kernel, tighter with NVIDIA's initramfs), and the keep prompt's `pkexec`
+  through hyprpolkitagent.
 - reaper-update against the real GitHub repo (sign-in for a private repo),
   and the user timer starting from `exec-once`.
 - The GitHub build's first full run: mkarchiso inside a privileged Docker

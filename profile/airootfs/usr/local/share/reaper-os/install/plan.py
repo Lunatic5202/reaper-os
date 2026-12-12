@@ -94,6 +94,13 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
             cmd += f" && echo LANG=$(grep -m1 -oE '^{loc}(\\.UTF-8)?' /etc/locale.gen) > /etc/locale.conf"
         cmds.append(cmd)
 
+    # Undo for updates: the initramfs learns to boot a snapshot, and the boot
+    # menu's entry says Reaper OS.
+    cmds.append("install -d /etc/mkinitcpio.conf.d && printf 'HOOKS+=(reaper-snapshot)\\n' "
+                "> /etc/mkinitcpio.conf.d/reaper-snapshot.conf && mkinitcpio -P")
+    cmds.append("sed -i -E 's/^title[[:space:]]+Arch Linux \\((.*)\\)$/title\\tReaper OS/' "
+                "/boot/loader/entries/*.conf || true")
+
     choices = (("graphics", gpu or "open-source"), ("uses", ",".join(u for u in uses) or "none"),
                ("language", loc), ("apps_in_language", int(ui)))
     cmds.append("install -d /etc/reaper-os && printf '%s\\n' "

@@ -1,0 +1,27 @@
+#!/usr/bin/ash
+# mkinitcpio runtime hook: /usr/lib/initcpio/hooks/reaper-snapshot
+# With reaper_snapshot=N on the kernel line, the snapshot that is mounted on
+# /new_root becomes the bottom layer of an overlay with a RAM top, so the old
+# system runs normally and the snapshot stays as it was.
+
+run_latehook() {
+    [ -n "${reaper_snapshot:-}" ] || return 0
+    local low=/run/reaper-snapshot/lower ram=/run/reaper-snapshot/ram
+    modprobe -q overlay
+    mkdir -p "$low" "$ram"
+    mount --move /new_root "$low" || return 0
+    mount -t tmpfs -o mode=0755 reaper-snapshot "$ram"
+    mkdir -p "$ram/upper" "$ram/work"
+    if ! mount -t overlay -o "lowerdir=$low,upperdir=$ram/upper,workdir=$ram/work" reaper-snapshot /new_root; then
+        echo "reaper-snapshot: couldn't add the RAM layer; booting the snapshot read-only"
+        umount "$ram"
+        mount --move "$low" /new_root
+        return 0
+    fi
+    # The snapshot's fstab would mount / again as the newest system; this
+    # boot's / is the overlay, so drop that line (in RAM only).
+    if [ -f /new_root/etc/fstab ]; then
+        awk '$2 != "/"' /new_root/etc/fstab >/new_root/etc/fstab.reaper \
+            && mv /new_root/etc/fstab.reaper /new_root/etc/fstab
+    fi
+}

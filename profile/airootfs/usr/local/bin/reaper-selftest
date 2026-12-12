@@ -53,6 +53,13 @@ if mount -o subvol=@ "${disk}2" "$mnt"; then
     say "hostname $(cat "$mnt/etc/hostname" 2>&1), zone $(readlink "$mnt/etc/localtime" 2>&1)"
     say "fstab: $(awk '$2 ~ /^\// {print $2 "=" $4}' "$mnt/etc/fstab" | tr '\n' ' ')"
     grep 'did not install' "$mnt/var/log/reaper-os-install.log" 2>/dev/null | sed 's/^/SELFTEST: /'
+    [[ -f $mnt/etc/mkinitcpio.conf.d/reaper-snapshot.conf && -f $mnt/usr/lib/initcpio/hooks/reaper-snapshot \
+       && -f $mnt/usr/share/libalpm/hooks/05-reaper-snapshot.hook ]] && say "snapshots on" || say "MISSING snapshot setup"
+    # The next three boots try a snapshot: save, boot it, keep it (snaptest.sh).
+    share=/usr/local/share/reaper-os/install
+    install -Dm755 "$share/snaptest.sh" "$mnt/usr/local/bin/reaper-snaptest"
+    install -Dm644 "$share/snaptest.service" "$mnt/etc/systemd/system/reaper-snaptest.service"
+    ln -sf /etc/systemd/system/reaper-snaptest.service "$mnt/etc/systemd/system/multi-user.target.wants/reaper-snaptest.service"
     umount -R "$mnt"
 else
     say "could not mount ${disk}2"
@@ -63,6 +70,7 @@ mkdir -p "$boot"
 if mount "${disk}1" "$boot"; then
     sed -i '/^options/ s/$/ console=tty0 console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1 systemd.journald.forward_to_console=1/' \
         "$boot"/loader/entries/*.conf && say "boot entries: $(ls "$boot"/loader/entries | tr '\n' ' ')"
+    say "boot menu titles: $(sed -n 's/^title[[:space:]]*//p' "$boot"/loader/entries/*.conf | tr '\n' ';')"
     umount "$boot"
 else
     say "could not mount ${disk}1"
