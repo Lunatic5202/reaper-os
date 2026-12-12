@@ -183,6 +183,9 @@ python3 -c "import json,sys;print([c for c in json.load(open('/tmp/rs-plan.json'
     | sed 's#/etc/locale.gen#/tmp/rs-locale.gen#' | bash
 grep -q '^hi_IN UTF-8$' /tmp/rs-locale.gen && ok "language step turns the locale on" || bad "language step leaves the locale off"
 
+grep -q '"systemctl set-default graphical.target"' profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json \
+    && ok "installed system boots to the login screen, not a console" || bad "installed system would stop at a console"
+
 # GitHub's unattended install test: only with reaper.selftest=1, and plan.py takes its disk layout.
 a=profile/airootfs
 grep -q '^ConditionKernelCommandLine=reaper.selftest=1$' $a/etc/systemd/system/reaper-selftest.service \
