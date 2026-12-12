@@ -65,6 +65,8 @@
   "custom_commands": [
     "install -Dm644 /dev/stdin /etc/greetd/config.toml <<'GREETD'\n# Reaper OS login: tuigreet starts the Reaper Hyprland session.\n[terminal]\nvt = 1\n\n[default_session]\ncommand = \"tuigreet --time --remember --asterisks --greeting 'The reaper is waiting.' --cmd reaper-session\"\nuser = \"greeter\"\nGREETD",
     "sed -i '/^\\[reaperos\\]$/,/^Server = file:\\/\\/\\/opt\\/reaper-os\\/repo$/d' /etc/pacman.conf",
-    "if command -v plymouth-set-default-theme >/dev/null; then plymouth-set-default-theme -R reaper || echo 'Reaper splash not set; the default one stays.'; fi"
+    "if command -v plymouth-set-default-theme >/dev/null; then plymouth-set-default-theme -R reaper || echo 'Reaper splash not set; the default one stays.'; fi",
+    "install -Dm644 /dev/stdin /etc/reaper-os/os-release <<'OSREL'\nNAME=\"Reaper OS\"\nPRETTY_NAME=\"Reaper OS\"\nID=reaperos\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR=\"38;2;199;88;46\"\nHOME_URL=\"https://github.com/Lunatic5202/reaper-os\"\nLOGO=reaper-os\nOSREL",
+    "printf '%s\\n' '# Reaper OS names itself; a filesystem update puts the Arch name back until the next boot.' 'L+ /etc/os-release - - - - /etc/reaper-os/os-release' > /etc/tmpfiles.d/reaper-os-release.conf && ln -sf reaper-os/os-release /etc/os-release"
   ]
 }

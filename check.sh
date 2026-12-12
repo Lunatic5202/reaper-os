@@ -332,4 +332,31 @@ PY
 fi
 ! grep -rq "Arch Linux install medium" profile/syslinux profile/efiboot profile/grub \
     && ok "boot menus say Reaper OS" || bad "boot menu still says Arch Linux"
+# The live medium names itself Reaper OS and shows the reaper splash.
+osr=profile/airootfs/usr/local/share/reaper-os/os-release
+grep -qx 'NAME="Reaper OS"' "$osr" && grep -qx 'ID_LIKE=arch' "$osr" \
+    && grep -q "L+ /etc/os-release .* /usr/local/share/reaper-os/os-release" profile/airootfs/etc/tmpfiles.d/reaper-os-release.conf \
+    && ! [[ -e profile/airootfs/etc/os-release ]] \
+    && ok "live medium is named Reaper OS" || bad "live os-release"
+grep -qE '^HOOKS=\(base udev plymouth ' profile/airootfs/etc/mkinitcpio.conf.d/archiso.conf \
+    && grep -qx 'Theme=reaper' profile/airootfs/etc/plymouth/plymouthd.conf \
+    && grep -qx plymouth profile/packages.x86_64 && grep -qx reaper-os-plymouth profile/packages.x86_64 \
+    && grep -q 'After=plymouth-quit-wait.service' profile/airootfs/etc/systemd/system/greetd.service.d/reaper-live.conf \
+    && ok "live medium has the reaper splash" || bad "live splash wiring"
+# quiet splash on the main entries only: the speech entries keep their text.
+[[ $(grep -c 'quiet splash' profile/efiboot/loader/entries/01-archiso-linux.conf) == 1 \
+   && $(grep -c 'quiet splash' profile/syslinux/archiso_sys-linux.cfg) == 1 \
+   && $(grep -c 'quiet splash' profile/grub/grub.cfg) == 1 \
+   && $(grep -c 'quiet splash' profile/grub/loopback.cfg) == 1 ]] \
+    && ! grep -rq 'accessibility=on.*splash' profile/efiboot profile/syslinux profile/grub \
+    && ok "splash on the main boot entries, not the speech ones" || bad "boot entries splash"
+python3 - <<'PY' && ok "installed system names itself Reaper OS" || bad "installed os-release"
+import json
+cmds = json.load(open("profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json"))["custom_commands"]
+live = open("profile/airootfs/usr/local/share/reaper-os/os-release").read()
+assert any(c.startswith("install -Dm644 /dev/stdin /etc/reaper-os/os-release") and live in c for c in cmds)
+assert any("L+ /etc/os-release" in c and "ln -sf reaper-os/os-release /etc/os-release" in c for c in cmds)
+PY
+! grep -q 'os-release' install-rice.sh packages/reaper-os-desktop/PKGBUILD \
+    && ok "just the rice leaves the system's name alone" || bad "rice touches os-release"
 exit $fail
