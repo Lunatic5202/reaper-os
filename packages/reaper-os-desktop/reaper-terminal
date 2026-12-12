@@ -1,7 +1,18 @@
 #!/bin/sh
-# Open kitty with the Reaper OS theme, unless you have a kitty.conf of your own.
-own="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/kitty.conf"
-if [ -f "$own" ]; then
+# Open a terminal with the Reaper OS theme. foot is the light default; kitty
+# is used instead when you have a kitty.conf of your own, or foot is missing.
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [ -f "$cfg/kitty/kitty.conf" ] && command -v kitty >/dev/null; then
     exec kitty "$@"
 fi
-exec kitty --config /usr/share/reaper-os/kitty/reaper-os.conf "$@"
+if command -v foot >/dev/null; then
+    if [ -f "$cfg/foot/foot.ini" ]; then
+        exec foot "$@"
+    fi
+    exec foot --config=/usr/share/reaper-os/foot/reaper-os.ini "$@"
+fi
+if command -v kitty >/dev/null; then
+    exec kitty --config /usr/share/reaper-os/kitty/reaper-os.conf "$@"
+fi
+notify-send --app-name=Reaper "No terminal" "Install one with: sudo pacman -S foot" 2>/dev/null
+exit 1

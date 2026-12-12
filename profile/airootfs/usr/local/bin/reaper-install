@@ -132,6 +132,8 @@ whole() {
     # the clean copy each time so a second run doesn't add it twice.
     [[ -f "$conf.reaper-orig" ]] || cp "$conf" "$conf.reaper-orig"
     cp "$conf.reaper-orig" "$conf"
+    # The USB leaves docs and headers out to stay small; the new system gets them.
+    sed -i '/^NoExtract/d' "$conf"
     step "The whole OS"
     note "Three questions first. Nothing is downloaded or written yet."
     graphics

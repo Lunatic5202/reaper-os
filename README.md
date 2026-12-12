@@ -44,7 +44,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     packages/
       deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
       reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
-                             hyprlock, hypridle and kitty configs, the parallax wallpaper, icons, and a reaperd
+                             hyprlock, hypridle, foot and kitty configs, the parallax wallpaper, icons, and a reaperd
                              drop-in that turns on the update check
         quickshell/          the desktop shell: wallpaper, day and night (Mode, DayNight + dither shader,
                              DitherEffect), Motion (timings, reduced motion),
@@ -404,9 +404,11 @@ stays crisp. Regenerate with:
   reaper-lock`. No idle lock on the live ISO. A `~/.config/reaper-os/hypridle.conf` wins.
 - **Icons**: `reaper-os` in hicolor, the hooded head with ember eyes under a
   bone blade, at 16 and 32 px, scaled by whole numbers up to 512.
-- **Terminal** (`Super+Enter`): kitty in the moodboard palette, unless you
-  have a kitty.conf of your own; `include /usr/share/reaper-os/kitty/reaper-os.conf`
-  at its top keeps the theme.
+- **Terminal** (`Super+Enter`): foot in the moodboard palette. It is a small fraction of
+  kitty's size and starts fast. If you have a foot.ini of your
+  own, `include=/usr/share/reaper-os/foot/reaper-os.ini` at its top keeps the
+  theme. If you have a kitty.conf and kitty installed, kitty opens instead
+  (`include /usr/share/reaper-os/kitty/reaper-os.conf` keeps the theme there).
 - **Windows**: square corners, rust and ochre borders on the focused window,
   slate on the rest, one light blur pass.
 
