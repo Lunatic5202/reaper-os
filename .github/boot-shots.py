@@ -33,6 +33,24 @@ if dumps and dumps[-1].with_suffix(".png").exists():
 # At 112 s the Settings window is open on its screens page.
 if (work / "shots/112.png").exists():
     Image.open(work / "shots/112.png").save(work / "settings-frame.png", optimize=True)
+# The tour: one picture of each panel the test opened, on one sheet.
+tour = [(72, "launcher"), (78, "key sheet"), (84, "quick settings"), (90, "power menu"),
+        (112, "settings"), (int(dumps[-1].stem) if dumps else 0, "installer")]
+tour = [(sec, name, Image.open(work / f"shots/{sec:03d}.png")) for sec, name in tour
+        if (work / f"shots/{sec:03d}.png").exists()]
+if tour:
+    tw, cols = 640, 2
+    th = round(tw * tour[0][2].height / tour[0][2].width)
+    rows = (len(tour) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * (tw + 8) + 8, rows * (th + 26) + 8), (17, 17, 21))
+    d = ImageDraw.Draw(sheet)
+    for i, (sec, name, im) in enumerate(tour):
+        x = 8 + (i % cols) * (tw + 8)
+        y = 8 + (i // cols) * (th + 26)
+        sheet.paste(im.resize((tw, th), Image.BOX), (x, y))
+        d.text((x, y + th + 4), f"{name}, {sec} s", fill=(199, 88, 46))
+    sheet.save(work / "tour-sheet.png", optimize=True)
+    print("tour:", ", ".join(name for _, name, _ in tour))
 if not kept:
     sys.exit(0)
 # At most twelve on the sheet, spread over the whole boot.
