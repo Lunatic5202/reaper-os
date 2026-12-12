@@ -7,7 +7,13 @@ mkdir -p "$runtime/reaper-os"
 [ -e "$runtime/reaper-os/slashed" ] && export REAPER_NO_SLASH=1
 : > "$runtime/reaper-os/slashed"
 export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
-qs -p /usr/share/reaper-os/quickshell "$@" && exit 0
+state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
+mkdir -p "$state" && : >"$state/shell.log" || state=""
+if [ -n "$state" ]; then
+  qs -p /usr/share/reaper-os/quickshell "$@" >>"$state/shell.log" 2>&1 && exit 0
+else
+  qs -p /usr/share/reaper-os/quickshell "$@" && exit 0
+fi
 still=/usr/share/reaper-os/wallpaper.png
 [ "$(reaper-mode 2>/dev/null)" = day ] && still=/usr/share/reaper-os/wallpaper-day.png
 exec swaybg --image "$still" --mode fill

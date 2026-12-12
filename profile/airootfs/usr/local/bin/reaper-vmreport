@@ -1,0 +1,21 @@
+#!/bin/bash
+# Live medium, virtual machines only (see reaper-vmreport.service): about two
+# minutes in, after the boot test has pressed its keys, say what the desktop
+# shell is doing, so a broken window shows up in the build log as text.
+until awk '{exit !($1 >= 130)}' /proc/uptime; do sleep 5; done
+user=reaper
+uid=$(id -u "$user" 2>/dev/null) || exit 0
+home=$(getent passwd "$user" | cut -d: -f6)
+say() { sed 's/^/VMREPORT: /'; }
+{
+  echo "processes:"; pgrep -a -u "$user" 'qs|quickshell|Hyprland|swaybg|foot' || echo "(none)"
+  for f in shell.log session.log; do
+    p="$home/.local/state/reaper-os/$f"
+    [[ -f $p ]] || { echo "$f: missing"; continue; }
+    echo "$f (lines with WARN, ERROR, qml, or ipc; last 60):"
+    grep -aiE 'warn|error|\.qml|ipc|fail|cannot|undefined|not a' "$p" | tail -n 60
+  done
+  echo "ipc targets:"
+  runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+    qs -p /usr/share/reaper-os/quickshell ipc show 2>&1 | head -n 60
+} 2>&1 | say

@@ -1,0 +1,16 @@
+# Test only: in a virtual machine (GitHub's boot test), write what the desktop
+# shell said to the serial line a couple of minutes after boot. On a real
+# computer it never starts.
+[Unit]
+Description=Reaper OS desktop report for the boot test
+ConditionVirtualization=vm
+After=display-manager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/reaper-vmreport
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target
