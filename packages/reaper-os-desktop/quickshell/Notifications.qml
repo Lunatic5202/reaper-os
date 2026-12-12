@@ -22,12 +22,19 @@ Scope {
         imageSupported: false
         persistenceSupported: true
         onNotification: n => {
-            Reaper.notice(root.urgencyOf(n))
+            if (root.isUpdate(n)) Reaper.cheer()
+            else Reaper.notice(root.urgencyOf(n))
+            Sound.play(root.urgencyOf(n) >= 2 ? "critical" : "notify", root.urgencyOf(n) >= 2)
             if (Quiet.on && root.urgencyOf(n) < 2) { Quiet.held += 1; return }
             n.tracked = true
         }
     }
 
+    // reaper-update --notify's "A new Reaper OS is out": he's glad, not startled.
+    function isUpdate(n) {
+        const cat = n.hints ? n.hints["category"] : ""
+        return n.appName === "Reaper OS" && (cat === "reaper.update" || (n.summary || "").indexOf("A new Reaper OS") === 0)
+    }
     function urgencyOf(n) {
         if (n.urgency === NotificationUrgency.Critical) return 2
         if (n.urgency === NotificationUrgency.Low) return 0

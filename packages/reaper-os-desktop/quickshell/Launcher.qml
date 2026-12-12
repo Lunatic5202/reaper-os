@@ -39,15 +39,27 @@ Scope {
         { id: "auto", name: "Follow the clock", hint: "day and night by the hour", keywords: ["auto", "mode"] },
         { id: "companion", name: "Show or hide the reaper", hint: "the companion in the corner", keywords: ["deathreaper", "companion"] },
         { id: "lock", name: "Lock", hint: "he sleeps while you're away", keywords: ["screen"] },
+        { id: "update", name: "Update Reaper OS", hint: "rebuild from the newest source", keywords: ["upgrade", "new", "version"] },
+        { id: "keys", name: "Keys", hint: "every shortcut, on Super+/", keywords: ["shortcuts", "help", "cheat", "bindings"] },
+        { id: "welcome", name: "Welcome again", hint: "the first-boot tour", keywords: ["tour", "intro", "help", "start"] },
+        { id: "sound", name: "Sound on or off", hint: "clicks for panels, notifications, the lock", keywords: ["audio", "clicks", "mute"] },
+        { id: "ambience", name: "Graveyard ambience", hint: "wind and candles, very low", keywords: ["sound", "wind", "ambient", "music"] },
         { id: "power", name: "Power", hint: "log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off"] }
     ]
     signal sessionRequested()
+    signal keysRequested()
+    signal welcomeRequested()
 
     function run(id) {
         open = false
         if (id === "day" || id === "night" || id === "auto") Mode.set(id)
         else if (id === "lock") Quickshell.execDetached(["reaper-lock"])
         else if (id === "companion") Quickshell.execDetached(["qs", "-p", "/usr/share/deathreaper/quickshell", "ipc", "call", "deathreaper", "toggle"])
+        else if (id === "update") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Reaper OS update", "reaper-update"])
+        else if (id === "keys") keysRequested()
+        else if (id === "welcome") welcomeRequested()
+        else if (id === "sound") Sound.set(!Sound.ui, Sound.ambience)
+        else if (id === "ambience") Sound.set(Sound.ui, !Sound.ambience)
         else if (id === "power") sessionRequested()
     }
 

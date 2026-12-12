@@ -1,0 +1,8 @@
+[Unit]
+Description=Look for a newer Reaper OS and tell the desktop
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/reaper-update --notify
+Nice=10

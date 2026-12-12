@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for a newer Reaper OS once a day
+
+[Timer]
+OnStartupSec=15min
+OnUnitActiveSec=1d
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target
