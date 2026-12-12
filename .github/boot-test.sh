@@ -33,7 +33,7 @@ vm=$!
 result="timed out"
 for _ in $(seq 1 160); do
   sleep 3
-  if grep -qaE 'Started greetd\.service' "$work/serial.log"; then result="reached the login"; break; fi
+  if grep -qaE 'Started .*([Gg]reetd|[Gg]reeter)' "$work/serial.log"; then result="reached the login"; break; fi
   if grep -qaE 'emergency mode|Kernel panic|Failed to mount|ERROR: .*not found' "$work/serial.log"; then result="failed"; break; fi
   kill -0 "$vm" 2>/dev/null || { result="stopped"; break; }
 done

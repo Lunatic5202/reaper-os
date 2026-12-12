@@ -93,21 +93,13 @@ jobs:
           # The Arch container left the checkout owned by root.
           sudo chown -R "$(id -u):$(id -g)" .
           bash .github/boot-test.sh
-      - name: Keep the boot pictures
-        if: always() && steps.changed.outputs.build == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: boot-test
-          path: boot-test/
-          if-no-files-found: ignore
-          retention-days: 14
       - name: Add the boot result to the latest build
         if: always() && steps.changed.outputs.build == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ -f boot-test/boot-sheet.png ]] && gh release upload latest-build boot-test/boot-sheet.png --clobber || true
-          if [[ "${{ steps.boot.outcome }}" == success ]]; then line="It booted to the login in a virtual machine on GitHub."
-          else line="It did not reach the login in a virtual machine on GitHub; see the build's boot-test pictures."; fi
+          if [[ "${{ steps.boot.outcome }}" == success ]]; then line="It booted to the login in a virtual machine on GitHub (pictures in boot-sheet.png)."
+          else line="It did not reach the login in a virtual machine on GitHub; see boot-sheet.png and the build log."; fi
           notes=$(gh release view latest-build --json body --jq .body)
           gh release edit latest-build --notes "$notes $line"
