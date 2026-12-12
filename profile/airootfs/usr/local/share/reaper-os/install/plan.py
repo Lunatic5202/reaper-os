@@ -3,6 +3,11 @@
   GPU=nvidia|nouveau|'' AMD=0|1 INTEL=0|1 USES="everyday coding ..." LOC=hi_IN UI=0|1 \
       python3 plan.py user_configuration.json /tmp/reaper-install.json
 
+The installer window sends everything at once instead, as JSON in the file
+REAPER_ANSWERS names (gpu, amd, intel, uses, loc, ui, disk, hostname, timezone,
+keymap, username): then the disk layout (disk.py), the account's name, the
+computer's name, the time zone and the keyboard are filled in too.
+
 Everything picked is installed by pacman inside the new system after
 archinstall's own packages, one run per pack, so a pack that fails (a mirror
 hiccup, a renamed package) leaves the rest of the install alone and says how
@@ -10,7 +15,11 @@ to try it again.
 """
 import json
 import os
+import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ZONEINFO = "/usr/share/zoneinfo"
 
 LOG = "/var/log/reaper-os-install.log"
 # Turn on multilib whatever shape pacman.conf's commented-out section is in.
@@ -92,17 +101,47 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
     return c
 
 
+USER_RX = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
+HOST_RX = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+KEYMAP_RX = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
+
+
+def guided(c, a):
+    """The installer window's answers: everything archinstall's menu would ask."""
+    import disk
+    if not USER_RX.match(a.get("username", "")):
+        raise SystemExit("That user name won't work: lower-case letters, digits, - and _.")
+    host = a.get("hostname") or "reaper"
+    if not HOST_RX.match(host):
+        raise SystemExit("That computer name won't work: letters, digits and - only.")
+    c["hostname"] = host
+    tz = a.get("timezone") or "UTC"
+    if ".." in tz or not os.path.isfile(os.path.join(ZONEINFO, tz)):
+        tz = "UTC"
+    c["timezone"] = tz
+    km = a.get("keymap") or "us"
+    c["locale_config"]["kb_layout"] = km if KEYMAP_RX.match(km) else "us"
+    dev = a.get("disk", "")
+    if not dev.startswith("/dev/") or not os.path.exists(dev):
+        raise SystemExit(f"The disk {dev or '(none)'} isn't there any more.")
+    c.update(disk.layout(dev, *disk.probe(dev)) if "mib" not in a else disk.layout(dev, int(a["mib"])))
+    return c
+
+
 def main():
     c = json.load(open(sys.argv[1]))
-    uses = [u for u in os.environ.get("USES", "").split() if u in PACKS]
-    loc = os.environ.get("LOC", "en_US")
-    if loc not in LOCALES:
-        loc = "en_US"
-    gpu = os.environ.get("GPU", "")
-    if gpu not in ("nvidia", "nouveau"):
-        gpu = ""
-    plan(c, gpu, os.environ.get("AMD") == "1", os.environ.get("INTEL") == "1", uses, loc,
-         os.environ.get("UI") == "1")
+    answers = {}
+    if os.environ.get("REAPER_ANSWERS"):
+        answers = json.load(open(os.environ["REAPER_ANSWERS"]))
+    env = {k: str(answers.get(k.lower(), os.environ.get(k, ""))) for k in ("GPU", "AMD", "INTEL", "LOC", "UI")}
+    raw_uses = answers.get("uses", os.environ.get("USES", "").split())
+    uses = [u for u in raw_uses if u in PACKS]
+    loc = env["LOC"] if env["LOC"] in LOCALES else "en_US"
+    gpu = env["GPU"] if env["GPU"] in ("nvidia", "nouveau") else ""
+    plan(c, gpu, env["AMD"] in ("1", "True", "true"), env["INTEL"] in ("1", "True", "true"), uses, loc,
+         env["UI"] in ("1", "True", "true"))
+    if answers:
+        guided(c, answers)
     # GitHub's unattended install test adds the disk layout this way.
     extra = os.environ.get("REAPER_INSTALL_EXTRA")
     if extra and os.path.isfile(extra):

@@ -149,6 +149,58 @@ assert "fcitx5-mozc" in cmds and "noto-fonts-cjk" in cmds and "/etc/locale.conf"
 c, cmds = run(GPU="evil; rm -rf /", USES="x", LOC="xx_YY; reboot")
 assert "evil" not in cmds and "reboot" not in cmds and "vulkan-swrast" in cmds
 PY
+# The installer window's answers: a whole disk as Btrfs with subvolumes for
+# snapshots, its account and place, and nothing odd let through.
+python3 - <<'PY' && ok "installer window's answers become a whole-disk Btrfs plan" || bad "installer window plan"
+import json, os, subprocess, sys
+P = "profile/airootfs/usr/local/share/reaper-os/install"
+def run(**a):
+    base = {"gpu": "", "amd": True, "intel": False, "uses": ["coding"], "loc": "en_US", "ui": False,
+            "disk": "/dev/null", "mib": 30720, "hostname": "grave", "timezone": "UTC", "keymap": "us",
+            "username": "lunatic"}
+    base.update(a)
+    json.dump(base, open("/tmp/reaper-answers-check.json", "w"))
+    out = "/tmp/reaper-plan-check2.json"
+    r = subprocess.run([sys.executable, f"{P}/plan.py", f"{P}/user_configuration.json", out],
+                       env={**os.environ, "REAPER_ANSWERS": "/tmp/reaper-answers-check.json"},
+                       capture_output=True, text=True)
+    return r.returncode, (json.load(open(out)) if r.returncode == 0 else r.stderr)
+rc, c = run(timezone="Europe/Berlin" if os.path.exists("/usr/share/zoneinfo/Europe/Berlin") else "UTC", keymap="de-latin1")
+assert rc == 0, c
+assert c["hostname"] == "grave" and c["locale_config"]["kb_layout"] == "de-latin1"
+mods = c["disk_config"]["device_modifications"][0]
+assert mods["device"] == "/dev/null" and mods["wipe"] is True
+esp, root = mods["partitions"]
+assert esp["flags"] == ["boot", "esp"] and esp["mountpoint"] == "/boot" and esp["size"]["value"] == 1024
+assert root["fs_type"] == "btrfs" and root["mountpoint"] is None and "compress=zstd" in root["mount_options"]
+assert {v["name"]: v["mountpoint"] for v in root["btrfs"]} == {"@": "/", "@home": "/home", "@log": "/var/log",
+    "@pkg": "/var/cache/pacman/pkg", "@snapshots": "/.snapshots"}
+assert root["start"]["value"] + root["size"]["value"] <= 30720
+assert "vulkan-radeon" in "\n".join(c["custom_commands"]) and "neovim" in "\n".join(c["custom_commands"])
+rc, c = run(timezone="../../etc/shadow", keymap="us; reboot")
+assert rc == 0 and c["timezone"] == "UTC" and c["locale_config"]["kb_layout"] == "us", c
+for bad in ({"username": "Root Man"}, {"username": ""}, {"hostname": "a b"}, {"disk": "/etc/passwd"}, {"mib": 9000}):
+    rc, _ = run(**bad)
+    assert rc != 0, bad
+PY
+# The window's progress comes from archinstall's own words.
+printf '%s\n' "Wiping partitions and metadata: /dev/vda" "Installing packages: ['base', 'linux']" \
+    "Adding bootloader Systemd-boot to /dev/vda1" "Creating user lunatic" \
+    "Installing packages: ['deathreaper', 'reaper-os-desktop']" 'Executing custom command "a" ...' \
+    'Executing custom command "b" ...' "Updating /mnt/etc/fstab" \
+  | python3 profile/airootfs/usr/local/share/reaper-os/install/progress.py 5 | grep '^@@' | tr '\n' ' ' \
+  | grep -qx '@@ phase 0 @@ phase 1 @@ phase 2 @@ phase 3 @@ phase 4 @@ phase 5 @@ picks 1 5 @@ picks 2 5 @@ phase 6 ' \
+  && ok "install stages read from archinstall's output" || bad "install progress stages"
+i=profile/airootfs/usr/local/bin/reaper-install
+q=packages/reaper-os-desktop/quickshell
+grep -q 'openssl passwd -6 -stdin' $i && grep -q 'IFS= read -r pw' $i \
+  && grep -q '"guided", "-"' $q/Installer.qml && grep -q 'password + "\\n" + JSON.stringify(answers)' $q/Installer.qml \
+  && grep -q 'Installer { id: installer }' $q/shell.qml && grep -q 'onInstallRequested: installer.show()' $q/shell.qml \
+  && grep -q 'ipc call installer open' profile/airootfs/usr/local/share/reaper-os/live/hyprland.lua \
+  && grep -q "'quickshell/InstallerPanel.qml'" packages/reaper-os-desktop/PKGBUILD && grep -q 'Installer.qml InstallerPanel.qml' packages/reaper-os-desktop/PKGBUILD \
+  && grep -q 'reaper-install guided' profile/airootfs/usr/local/bin/reaper-selftest \
+  && grep -q 'sendkey meta_l-i' .github/boot-test.sh \
+  && ok "installer window wired: Super+I, launcher, password over a pipe, tested by the VM install" || bad "installer window wiring"
 grep -q 'write_plan' profile/airootfs/usr/local/bin/reaper-install \
   && grep -q 'archinstall --config "$plan"' profile/airootfs/usr/local/bin/reaper-install \
   && grep -q 'lspci -nn' profile/airootfs/usr/local/bin/reaper-install \
@@ -337,6 +389,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "lock screen answers typing, Enter, a wrong and a right password" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-welcome.py >/dev/null 2>&1 \
         && ok "welcome and key sheet answer keys, picks, a click and Esc" || bad "welcome test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-installer.py >/dev/null 2>&1 \
+        && ok "installer window walks through the whole OS, the rice, a failure and offline" || bad "installer window test"
 else
     echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi

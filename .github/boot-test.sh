@@ -4,7 +4,7 @@
 #      This one decides whether the test passes.
 #   2. The way a person would see it (UEFI, the boot menu, the splash, the
 #      desktop if the virtual GPU can carry Hyprland), with a picture every
-#      two seconds. Those go in boot-test/shots and boot-test/boot-sheet.png.
+#      two seconds, and Super+I near the end to open the installer window. Those go in boot-test/shots and boot-test/boot-sheet.png.
 # A virtual machine is not a laptop: it says nothing about real GPUs, Wi-Fi
 # or sleep. It does catch a medium that can't find itself, an initramfs that
 # panics, or a service that keeps the login from starting.
@@ -72,14 +72,21 @@ else
   else
     start_vm -vga virtio -display none && echo "pictures: virtio GPU without 3D"
   fi
-  t=4
-  while (( t <= 150 )) && kill -0 "$vm" 2>/dev/null; do
-    printf 'screendump %s/shots/%03d.ppm\n' "$work" "$t" | python3 -c '
+  monitor() {
+    printf '%s\n' "$1" | python3 -c '
 import socket, sys
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.recv(4096)
 s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
+  }
+  t=4
+  while (( t <= 150 )) && kill -0 "$vm" 2>/dev/null; do
+    monitor "$(printf 'screendump %s/shots/%03d.ppm' "$work" "$t")"
+    # Late on, press Super+I the way a person would, so the last pictures
+    # show the installer window on the live desktop.
+    (( t == 120 )) && monitor "sendkey meta_l-i"
     sleep 2; t=$((t + 2))
   done
+
   kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
   python3 .github/boot-shots.py "$work" || true
 fi

@@ -33,7 +33,11 @@ Scope {
         icon: e.icon ? Quickshell.iconPath(e.icon, true) : ""
     }))
 
-    readonly property var actions: [
+    property bool live: false
+    readonly property var liveActions: live ? [
+        { id: "install", name: "Install Reaper OS", hint: "onto this computer, or just the rice", keywords: ["installer", "setup", "disk"] }
+    ] : []
+    readonly property var actions: liveActions.concat([
         { id: "day", name: "Day", hint: "stay in daylight", keywords: ["light", "sun", "mode"] },
         { id: "night", name: "Night", hint: "stay in the dark", keywords: ["dark", "moon", "mode"] },
         { id: "auto", name: "Follow the clock", hint: "day and night by the hour", keywords: ["auto", "mode"] },
@@ -45,10 +49,11 @@ Scope {
         { id: "sound", name: "Sound on or off", hint: "clicks for panels, notifications, the lock", keywords: ["audio", "clicks", "mute"] },
         { id: "ambience", name: "Graveyard ambience", hint: "wind and candles, very low", keywords: ["sound", "wind", "ambient", "music"] },
         { id: "power", name: "Power", hint: "log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off"] }
-    ]
+    ])
     signal sessionRequested()
     signal keysRequested()
     signal welcomeRequested()
+    signal installRequested()
 
     function run(id) {
         open = false
@@ -58,6 +63,7 @@ Scope {
         else if (id === "update") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Reaper OS update", "reaper-update"])
         else if (id === "keys") keysRequested()
         else if (id === "welcome") welcomeRequested()
+        else if (id === "install") installRequested()
         else if (id === "sound") Sound.set(!Sound.ui, Sound.ambience)
         else if (id === "ambience") Sound.set(Sound.ui, !Sound.ambience)
         else if (id === "power") sessionRequested()

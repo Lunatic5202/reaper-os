@@ -9,6 +9,13 @@
 #      this computer, as a "Reaper OS" session beside what it has. Its disk
 #      layout, bootloader, login screen and ~/.config stay as they are.
 #   reaper-install whole | rice    skips the question
+# The installer window (Super+I on the live desktop) asks the same things with
+# the mouse and drives this script without a terminal:
+#   reaper-install probe               what's in this computer, as JSON
+#   reaper-install guided ANSWERS      the whole OS from the window's answers,
+#                                      the password read from stdin; prints
+#                                      "@@ phase N" lines as it goes
+#   reaper-install rice-to DEV [SUBVOL]  the rice into that Arch install, no questions
 set -euo pipefail
 
 config=/usr/local/share/reaper-os/install/user_configuration.json
@@ -17,6 +24,7 @@ repo=/opt/reaper-os/repo
 conf=/etc/pacman.conf
 target=/mnt/reaper-target
 plan=/tmp/reaper-install.json
+log=/var/log/reaper-install.log
 
 bone=$'\e[38;2;235;207;177m'; stone=$'\e[38;2;135;119;109m'; rust=$'\e[38;2;199;88;46m'
 ochre=$'\e[38;2;189;142;89m'; off=$'\e[0m'
@@ -204,7 +212,14 @@ rice() {
     read -r -p "  Which one gets the rice? [1-${#roots[@]}, q to stop] " pick
     [[ $pick =~ ^[0-9]+$ && $pick -ge 1 && $pick -le ${#roots[@]} ]] || { note "Nothing changed."; exit 0; }
     r=${roots[$((pick - 1))]}; dev=${r%%|*}; sub=${r#*|}
+    rice_into "$dev" "$sub" ask
+}
 
+# rice_into DEV SUBVOL ask|yes
+rice_into() {
+    local dev=$1 sub=$2 mode=$3 a p f
+    local -a yes=()
+    [[ $mode == yes ]] && yes=(--noconfirm)
     mkdir -p "$target"
     mount ${sub:+-o subvol=$sub} "$dev" "$target"
     trap 'umount -R "$target" 2>/dev/null || true' EXIT
@@ -219,8 +234,10 @@ rice() {
     say "First that system is brought up to date (pacman -Syu), as Arch needs before adding"
     say "packages, with its own /boot and other partitions mounted from its fstab."
     note "The boot splash isn't set from here; install-rice.sh --splash does it from that system."
-    read -r -p "  Go ahead? [Y/n] " a
-    [[ ${a:-y} =~ ^[Yy] ]] || { note "Nothing changed."; exit 0; }
+    if [[ $mode == ask ]]; then
+        read -r -p "  Go ahead? [Y/n] " a
+        [[ ${a:-y} =~ ^[Yy] ]] || { note "Nothing changed."; exit 0; }
+    fi
 
     mkdir -p "$target/var/cache/reaper-os"
     local files=()
@@ -232,13 +249,96 @@ rice() {
     done
     # Its /boot and the rest, so a kernel update lands where it boots from.
     arch-chroot "$target" mount -a || { warn "Couldn't mount that system's partitions from its fstab."; exit 1; }
-    arch-chroot "$target" pacman -Syu
-    arch-chroot "$target" pacman -U --needed "${files[@]}"
+    [[ $mode == yes ]] && echo "@@ phase 1"
+    arch-chroot "$target" pacman -Syu "${yes[@]}"
+    [[ $mode == yes ]] && echo "@@ phase 4"
+    arch-chroot "$target" pacman -U --needed "${yes[@]}" "${files[@]}"
     rm -rf "$target/var/cache/reaper-os"
 
     step "The reaper is waiting"
     say "Restart into $name, log in, and pick ${bone}Reaper OS${off} at the login screen"
     say "(or run ${bone}reaper-session${off} from a TTY). Its own desktop is still there too."
+}
+
+probe() {
+    local live="" cards roots
+    live=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true)
+    [[ -n $live ]] && live=/dev/$(lsblk -no PKNAME "$live" 2>/dev/null | head -n1)
+    cards="$(lspci -nn 2>/dev/null | grep -E '\[03(00|02|80)\]' || true)"
+    roots="$(arch_roots 2>/dev/null | while IFS='|' read -r d s; do
+        printf '%s|%s|%s\n' "$d" "$s" "$(lsblk -dno SIZE "$d" | xargs)"; done || true)"
+    LIVE=$live CARDS=$cards ROOTS=$roots python3 - <<'PY'
+import json, os, re, subprocess
+cards = [l.split(": ", 1)[-1] for l in os.environ["CARDS"].splitlines() if l.strip()]
+raw = subprocess.run(["lsblk", "-J", "-b", "-o", "PATH,TYPE,SIZE,MODEL,TRAN,RM,RO,FSTYPE,LABEL,PKNAME"],
+                     capture_output=True, text=True).stdout or '{"blockdevices": []}'
+disks = []
+for d in json.loads(raw)["blockdevices"]:
+    if d.get("type") != "disk" or d.get("ro") or re.match(r"/dev/(loop|zram|sr|ram)", d["path"]):
+        continue
+    if d["path"] == os.environ["LIVE"]:
+        continue
+    parts = d.get("children") or []
+    has = sorted({(p.get("label") or p.get("fstype") or "") for p in parts} - {""})
+    disks.append({"path": d["path"], "size": int(d["size"] or 0), "model": (d.get("model") or "").strip(),
+                  "tran": d.get("tran") or "", "removable": bool(d.get("rm")), "has": has})
+roots = []
+for line in os.environ["ROOTS"].splitlines():
+    dev, sub, size = (line.split("|") + ["", ""])[:3]
+    roots.append({"dev": dev, "sub": sub, "size": size})
+up = subprocess.run(["curl", "-sfI", "--max-time", "6", "https://archlinux.org"], capture_output=True).returncode == 0
+print(json.dumps({
+    "gpus": cards,
+    "nvidia": any("[10de:" in c for c in cards), "amd": any("[1002:" in c for c in cards),
+    "intel": any("[8086:" in c for c in cards),
+    "disks": disks, "roots": roots, "online": up,
+    "accessibility": "accessibility=on" in open("/proc/cmdline").read().split(),
+    "repo": os.path.isfile("/opt/reaper-os/repo/reaperos.db"),
+}))
+PY
+}
+
+# guided ANSWERS: the installer window's way. The password arrives as the
+# first line on stdin; with ANSWERS "-" the answers JSON is the second line.
+guided() {
+    local answers=$1 pw creds rc ncmd line
+    IFS= read -r pw || true
+    if [[ $answers == - ]]; then
+        answers=$(mktemp /tmp/reaper-answers.XXXXXX)
+        IFS= read -r line || true
+        printf '%s\n' "$line" > "$answers"
+    fi
+    [[ -s $answers ]] || { warn "No answers were given."; exit 2; }
+    [[ -n $pw ]] || { warn "No password was given."; exit 2; }
+    need_repo
+    need_net
+    [[ -f "$conf.reaper-orig" ]] || cp "$conf" "$conf.reaper-orig"
+    cp "$conf.reaper-orig" "$conf"
+    sed -i '/^NoExtract/d' "$conf"
+    creds=$(mktemp /tmp/reaper-creds.XXXXXX)
+    chmod 600 "$creds"
+    USERNAME=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("username",""))' "$answers") \
+    HASH=$(printf '%s' "$pw" | openssl passwd -6 -stdin) python3 - "$creds" <<'PY'
+import json, os, sys
+u, h = os.environ["USERNAME"], os.environ["HASH"]
+json.dump({"users": [{"username": u, "enc_password": h, "sudo": True}]}, open(sys.argv[1], "w"))
+PY
+    unset pw
+    echo "@@ phase -1"
+    if ! REAPER_ANSWERS=$answers python3 /usr/local/share/reaper-os/install/plan.py "$config" "$plan"; then
+        rm -f "$creds"; echo "@@ done 3"; exit 3
+    fi
+    ncmd=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["custom_commands"]))' "$plan")
+    set +e
+    archinstall --config "$plan" --creds "$creds" --silent --skip-version-check 2>&1 \
+        | python3 -u /usr/local/share/reaper-os/install/progress.py "$ncmd" | tee -a "$log"
+    rc=${PIPESTATUS[0]}
+    set -e
+    rm -f "$creds" "$answers"
+    # archinstall leaves the new system mounted when it finishes; let go of it.
+    umount -R /mnt 2>/dev/null || true
+    echo "@@ done $rc"
+    exit "$rc"
 }
 
 choose() {
@@ -260,6 +360,10 @@ choose() {
 case "${1:-}" in
     whole) shift; whole "$@" ;;
     rice) rice ;;
+    probe) probe ;;
+    guided) guided "${2:-}" ;;
+    rice-to) need_repo; need_net; [[ -b ${2:-} ]] || { warn "No such disk: ${2:-}"; exit 2; }
+             rice_into "$2" "${3:-}" yes; echo "@@ done 0" ;;
     "") choose ;;
     *) whole "$@" ;;
 esac

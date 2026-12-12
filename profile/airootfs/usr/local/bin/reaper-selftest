@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Test only. GitHub boots the ISO with reaper.selftest=1 and an empty virtual
 # disk; this installs Reaper OS onto it with nobody at the keyboard, through
-# reaper-install and the same three questions a person answers, then reports
+# reaper-install with answers like the installer window gives, then reports
 # what landed and powers off. reaper-selftest.service runs it only with that
 # kernel option, so on a real computer it never starts.
 set -uo pipefail
@@ -14,34 +14,27 @@ for _ in $(seq 1 90); do
     sleep 2
 done
 
-hash=$(openssl passwd -6 reaper)
-printf '{"users":[{"username":"reaper","enc_password":"%s","sudo":true}],"root_enc_password":"%s"}\n' \
-    "$hash" "$hash" > /tmp/selftest-creds.json
-python3 - "$disk" > /tmp/selftest-disk.json <<'PY'
-import json, sys, uuid
-def size(unit, value):
-    return {"sector_size": {"unit": "B", "value": 512}, "unit": unit, "value": value}
-def part(flags, fs, mnt, start, length):
-    return {"btrfs": [], "dev_path": None, "flags": flags, "fs_type": fs, "mount_options": [],
-            "mountpoint": mnt, "obj_id": str(uuid.uuid4()), "start": start, "size": length,
-            "status": "create", "type": "primary"}
-print(json.dumps({"disk_config": {"config_type": "default_layout", "device_modifications": [{
-    "device": sys.argv[1], "wipe": True, "partitions": [
-        part(["boot", "esp"], "fat32", "/boot", size("MiB", 1), size("MiB", 1024)),
-        part([], "ext4", "/", size("MiB", 1025), size("GiB", 26))]}]}}))
-PY
+say "probe: $(reaper-install probe | python3 -c 'import json,sys; p=json.load(sys.stdin); print("disks", [d["path"] for d in p["disks"]], "online", p["online"], "repo", p["repo"], "gpus", len(p["gpus"]))')"
 
-# Coding, gaming and accessibility; Hindi, with apps left in English; then
-# Enter to open the installer. The VM's graphics card asks nothing.
+# The installer window's way: its answers in a file, the password on stdin.
+# Coding, gaming and accessibility; Hindi with apps left in English.
+cat > /tmp/selftest-answers.json <<'JSON'
+{"gpu": "", "amd": false, "intel": false, "uses": ["coding", "gaming", "accessibility"],
+ "loc": "hi_IN", "ui": false, "disk": "/dev/vda", "hostname": "reaper",
+ "timezone": "Asia/Kolkata", "keymap": "us", "username": "reaper"}
+JSON
 say "installing"
-printf '2 3 5\n2\nn\n\n' | REAPER_INSTALL_EXTRA=/tmp/selftest-disk.json \
-    reaper-install whole --creds /tmp/selftest-creds.json --silent --skip-ntp --skip-wkd
+echo reaper | reaper-install guided /tmp/selftest-answers.json > /tmp/selftest-install.log 2>&1
 rc=$?
 say "reaper-install exited $rc"
+say "stages seen: $(grep -o '^@@ phase [0-9-]*' /tmp/selftest-install.log | awk '{print $3}' | tr '\n' ' ')"
+say "picks: $(grep '^@@ picks' /tmp/selftest-install.log | tail -n1)"
+[[ $rc -eq 0 ]] || tail -n 25 /tmp/selftest-install.log | sed 's/^/SELFTEST: log: /'
 
 mnt=/mnt/selftest
 mkdir -p "$mnt"
-if mount "${disk}2" "$mnt"; then
+if mount -o subvol=@ "${disk}2" "$mnt"; then
+    mount -o subvol=@log "${disk}2" "$mnt/var/log" || say "could not mount @log"
     say "choices: $(tr '\n' ' ' < "$mnt/etc/reaper-os/install-choices" 2>/dev/null)"
     for p in reaper-os-desktop foot steam lib32-mesa code base-devel orca fcitx5-m17n noto-fonts-emoji; do
         if pacman -Q --root "$mnt" --dbpath "$mnt/var/lib/pacman" "$p" >/dev/null 2>&1; then
@@ -57,8 +50,10 @@ if mount "${disk}2" "$mnt"; then
     [[ -e $mnt/etc/reaper-os/screen-reader ]] && say "screen reader on" || say "MISSING screen reader flag"
     grep -q '^NoExtract' "$mnt/etc/pacman.conf" && say "NoExtract LEAKED into the new system" || say "pacman.conf clean"
     [[ -d $mnt/usr/include/linux ]] && say "headers present" || say "MISSING headers"
+    say "hostname $(cat "$mnt/etc/hostname" 2>&1), zone $(readlink "$mnt/etc/localtime" 2>&1)"
+    say "fstab: $(awk '$2 ~ /^\// {print $2 "=" $4}' "$mnt/etc/fstab" | tr '\n' ' ')"
     grep 'did not install' "$mnt/var/log/reaper-os-install.log" 2>/dev/null | sed 's/^/SELFTEST: /'
-    umount "$mnt"
+    umount -R "$mnt"
 else
     say "could not mount ${disk}2"
 fi
