@@ -1,0 +1,57 @@
+# Reaper OS boot splash. The reaper's eyes slowly brighten and dim while the
+# system starts; a disk password prompt appears under it when needed.
+
+Window.SetBackgroundTopColor(0.051, 0.043, 0.047);
+Window.SetBackgroundBottomColor(0.051, 0.043, 0.047);
+
+lit = Image("reaper.png");
+dark = Image("reaper-dark.png");
+x = Window.GetX() + Window.GetWidth() / 2 - lit.GetWidth() / 2;
+y = Window.GetY() + Window.GetHeight() / 2 - lit.GetHeight() / 2 - 40;
+
+dark_sprite = Sprite(dark);
+dark_sprite.SetPosition(x, y, 1);
+lit_sprite = Sprite(lit);
+lit_sprite.SetPosition(x, y, 2);
+
+tick = 0;
+fun refresh_callback() {
+    global.tick++;
+    lit_sprite.SetOpacity(0.6 + 0.4 * Math.Sin(global.tick / 25));
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# Disk password.
+entry_image = Image("entry.png");
+bullet_image = Image("bullet.png");
+entry_x = Window.GetX() + Window.GetWidth() / 2 - entry_image.GetWidth() / 2;
+entry_y = y + lit.GetHeight() + 20;
+entry_sprite = Sprite(entry_image);
+entry_sprite.SetPosition(entry_x, entry_y, 3);
+entry_sprite.SetOpacity(0);
+prompt_sprite = Sprite();
+bullet_sprites = [];
+
+fun display_password_callback(prompt, bullets) {
+    entry_sprite.SetOpacity(1);
+    prompt_image = Image.Text(prompt, 0.91, 0.86, 0.78);
+    prompt_sprite.SetImage(prompt_image);
+    prompt_sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - prompt_image.GetWidth() / 2,
+                              entry_y - prompt_image.GetHeight() - 8, 3);
+    prompt_sprite.SetOpacity(1);
+    for (i = 0; i < bullets && i < 20; i++) {
+        if (!bullet_sprites[i]) bullet_sprites[i] = Sprite(bullet_image);
+        bullet_sprites[i].SetPosition(entry_x + 14 + i * 16, entry_y + 15, 4);
+        bullet_sprites[i].SetOpacity(1);
+    }
+    for (; bullet_sprites[i]; i++) bullet_sprites[i].SetOpacity(0);
+}
+
+fun display_normal_callback() {
+    entry_sprite.SetOpacity(0);
+    prompt_sprite.SetOpacity(0);
+    for (i = 0; bullet_sprites[i]; i++) bullet_sprites[i].SetOpacity(0);
+}
+
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

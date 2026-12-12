@@ -68,4 +68,21 @@ for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config
     assert k not in c, k
 PY
 fi
+for f in reaper.plymouth reaper.script reaper.png reaper-dark.png entry.png bullet.png; do
+    [[ -s packages/reaper-os-plymouth/reaper/$f ]] || bad "splash theme file missing: $f"
+done
+grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
+    && ok "splash theme paths" || bad "splash theme paths"
+[[ -s packages/reaper-os-desktop/wallpaper.png ]] && grep -q 'swaybg .*wallpaper.png' packages/reaper-os-desktop/hyprland.conf \
+    && ok "wallpaper shipped and shown" || bad "wallpaper"
+if command -v python3 >/dev/null && python3 -c 'import PIL' 2>/dev/null; then
+    python3 - <<'PY' && ok "art sizes" || bad "art sizes"
+from PIL import Image
+assert Image.open("profile/syslinux/splash.png").size == (640, 480)
+assert Image.open("packages/reaper-os-desktop/wallpaper.png").size == (1920, 1080)
+assert Image.open("packages/reaper-os-plymouth/reaper/reaper.png").mode == "RGBA"
+PY
+fi
+! grep -rq "Arch Linux install medium" profile/syslinux profile/efiboot profile/grub \
+    && ok "boot menus say Reaper OS" || bad "boot menu still says Arch Linux"
 exit $fail

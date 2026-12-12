@@ -18,7 +18,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 1 | First live ISO: Hyprland, reaper in Ember, autologin | Drafted here; not yet built or booted |
 | 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
 | 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | Drafted here; not yet run |
-| 3 | Branding: Plymouth splash, boot menu art, greeter, lock screen, os-release | Not started |
+| 3 | Branding: boot menu art and colours, Plymouth splash, wallpaper, greeter text | Drafted here; not yet seen on a screen |
+| 3 | Branding still to do: lock screen, os-release, splash on the live ISO | Not started |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
 ## Layout
@@ -31,7 +32,9 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     packages/
       deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
       reaper-os-desktop/     PKGBUILD: reaper-session, reaper-overlay, Hyprland config and theme,
-                             and a reaperd drop-in that turns on the update check
+                             wallpaper, and a reaperd drop-in that turns on the update check
+      reaper-os-plymouth/    PKGBUILD: the boot splash (installed system only)
+    art/make-art.py          draws the boot menu background, wallpaper and splash images (Pillow)
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
     check.sh                 offline sanity checks (no root, no network)
@@ -71,6 +74,17 @@ installed system doesn't keep that repo in its pacman.conf (the path only
 exists on the ISO), so until there's a hosted repo, update those two by
 rebuilding the packages and running `sudo pacman -U` on them.
 
+## Art
+
+The hooded reaper with ember eyes is drawn from code: `python3 art/make-art.py`
+redraws `profile/syslinux/splash.png`, the wallpaper and the splash images.
+Colours are the Reaper palette at the top of the script.
+
+The installed system boots with the Reaper splash: the reaper's eyes slowly
+brighten and dim, and a disk password box appears under it if you encrypt
+the disk. archinstall sets Plymouth up with its spinner theme and the last
+install step switches it to `reaper`.
+
 ## Unchecked
 
 Written without access to Arch's package repos, so check on first build:
@@ -87,6 +101,9 @@ Written without access to Arch's package repos, so check on first build:
   run. `greetd-tuigreet` should be in [extra].
 - `checkupdates` (pacman-contrib) inside the reaperd user unit, with the
   drop-in's network and memory allowances.
+- The Plymouth script theme and the archinstall `plymouth` setting (newer
+  archinstall); the BIOS menu colours over the new splash; swaybg for the
+  wallpaper.
 
 ## Licences
 

@@ -1,0 +1,16 @@
+# Maintainer: Reaper OS
+pkgname=reaper-os-plymouth
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Reaper OS boot splash: the hooded reaper with breathing ember eyes"
+arch=('any')
+license=('LicenseRef-Proprietary')
+depends=('plymouth')
+source=('reaper/reaper.plymouth' 'reaper/reaper.script' 'reaper/reaper.png'
+        'reaper/reaper-dark.png' 'reaper/entry.png' 'reaper/bullet.png')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  local dir="$pkgdir/usr/share/plymouth/themes/reaper"
+  install -Dm644 -t "$dir" reaper.plymouth reaper.script reaper.png reaper-dark.png entry.png bullet.png
+}
