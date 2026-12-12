@@ -68,14 +68,14 @@ for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config
     assert k not in c, k
 PY
 fi
-for f in reaper.plymouth reaper.script entry.png bullet.png bar.png frame-{00..31}.png; do
+for f in reaper.plymouth reaper.script entry.png bullet.png bar.png frame-{00..63}.png small-{00..63}.png; do
     [[ -s packages/reaper-os-plymouth/reaper/$f ]] || bad "splash theme file missing: $f"
 done
 grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
     && ok "splash theme paths" || bad "splash theme paths"
-grep -q '^FRAMES = 32;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 32 frames" || bad "splash frame count"
+grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
 q=packages/reaper-os-desktop/quickshell
-for f in shell.qml Wallpaper.qml Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.jpg noise.png \
+for f in shell.qml Wallpaper.qml Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png \
          glow-ember.png glow-wound.png glow-ash.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
@@ -100,9 +100,17 @@ import json
 from PIL import Image
 assert Image.open("profile/syslinux/splash.png").size == (640, 480)
 assert Image.open("packages/reaper-os-desktop/wallpaper.png").size == (1920, 1080)
-assert Image.open("packages/reaper-os-desktop/quickshell/cover.jpg").size == (1920, 1080)
-for i in range(32):
-    assert Image.open(f"packages/reaper-os-plymouth/reaper/frame-{i:02d}.png").mode == "RGBA"
+assert Image.open("packages/reaper-os-desktop/quickshell/cover.png").size == (1920, 1080)
+sizes = set()
+for i in range(64):
+    for kind in ("frame", "small"):
+        f = Image.open(f"packages/reaper-os-plymouth/reaper/{kind}-{i:02d}.png")
+        assert f.mode == "RGBA"
+        sizes.add((kind, f.size))
+assert len(sizes) == 2, sizes
+# Pixel art stays crisp: the wallpaper is 480x270 art scaled exactly 4x.
+wp = Image.open("packages/reaper-os-desktop/wallpaper.png").convert("RGB")
+assert wp.resize((480, 270), Image.NEAREST).resize((1920, 1080), Image.NEAREST).tobytes() == wp.tobytes()
 for px in (16, 22, 24, 32, 48, 64, 128, 256, 512):
     assert Image.open(f"packages/reaper-os-desktop/icons/reaper-os-{px}.png").size == (px, px)
 w = json.load(open("packages/reaper-os-desktop/wallpaper.json"))

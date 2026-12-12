@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, living reaper wallpaper, login slash and icons"
 arch=('any')
@@ -13,7 +13,7 @@ source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'hyprland.conf'
         'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper.mp4' 'wallpaper.json'
         'quickshell/shell.qml' 'quickshell/Wallpaper.qml' 'quickshell/Slash.qml'
         'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
-        'quickshell/cover.jpg' 'quickshell/noise.png' 'quickshell/glow-ember.png'
+        'quickshell/cover.png' 'quickshell/noise.png' 'quickshell/glow-ember.png'
         'quickshell/glow-wound.png' 'quickshell/glow-ash.png' 'icons/reaper-os-16.png'
         'icons/reaper-os-22.png' 'icons/reaper-os-24.png' 'icons/reaper-os-32.png'
         'icons/reaper-os-48.png' 'icons/reaper-os-64.png' 'icons/reaper-os-128.png'
@@ -31,7 +31,7 @@ package() {
   # The living wallpaper and the login slash (Quickshell config).
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
     shell.qml Wallpaper.qml Slash.qml SlashEffect.qml slash.frag slash.frag.qsb \
-    cover.jpg noise.png glow-ember.png glow-wound.png glow-ash.png
+    cover.png noise.png glow-ember.png glow-wound.png glow-ash.png
   local px
   for px in 16 22 24 32 48 64 128 256 512; do
     install -Dm644 "reaper-os-$px.png" "$pkgdir/usr/share/icons/hicolor/${px}x${px}/apps/reaper-os.png"

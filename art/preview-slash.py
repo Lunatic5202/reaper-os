@@ -10,7 +10,7 @@ from PySide6.QtCore import QUrl, QSize, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickView
 
-qdir, under, out, n, w, h = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
+qdir, under, out, n, w, h = Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
 out.mkdir(parents=True, exist_ok=True)
 app = QGuiApplication(sys.argv)
 view = QQuickView()

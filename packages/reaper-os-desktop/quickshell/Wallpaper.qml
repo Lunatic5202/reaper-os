@@ -14,7 +14,7 @@ PanelWindow {
 
     readonly property string share: "/usr/share/reaper-os"
     property var eyes: []
-    property real loopSeconds: 8
+    property real loopSeconds: 16
     // From the feed. Missing or stale feed = calm defaults.
     property real load: 0
     property bool failed: false
@@ -87,6 +87,7 @@ PanelWindow {
             source: "file://" + win.share + "/wallpaper.png"
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            smooth: false
         }
         Video {
             id: video
@@ -103,11 +104,16 @@ PanelWindow {
             function onStillChanged() { win.still ? video.pause() : video.play() }
         }
 
+        // One pixel-art glow over both eyes (the art is 480x270 scaled 4x, so the
+        // 16 px glow sprite is drawn 8x and never smoothed).
         Repeater {
-            model: win.eyes
+            model: win.eyes.length === 2
+                   ? [{ x: (win.eyes[0].x + win.eyes[1].x) / 2, y: (win.eyes[0].y + win.eyes[1].y) / 2 }]
+                   : []
             delegate: Image {
                 required property var modelData
-                readonly property real size: 150 * stage.k
+                readonly property real size: 128 * stage.k
+                smooth: false
                 x: stage.ox + modelData.x * 1920 * stage.k - size / 2
                 y: stage.oy + modelData.y * 1080 * stage.k - size / 2
                 width: size

@@ -1,15 +1,19 @@
-# Reaper OS boot splash. The reaper turns its rune ring, its eyes burn and
-# flare, embers rise, and a line of fire under it fills as the system starts.
+# Reaper OS boot splash, in pixel art. The reaper floats and breathes, its
+# cloak sways and dissolves, lost souls circle it, embers rise, and a line of
+# fire under it fills as the system starts.
 # A disk password prompt appears under it when needed.
 
-Window.SetBackgroundTopColor(0.051, 0.043, 0.047);
-Window.SetBackgroundBottomColor(0.051, 0.043, 0.047);
+Window.SetBackgroundTopColor(0.020, 0.016, 0.027);
+Window.SetBackgroundBottomColor(0.020, 0.016, 0.027);
 
-FRAMES = 32;
-TICKS_PER_FRAME = 6;   # 50 refreshes a second -> one loop every ~3.8 s
+FRAMES = 64;
+TICKS_PER_FRAME = 8;   # 50 refreshes a second -> about 6 frames a second, one loop every ~10 s
+# 3x pixels on big screens, 2x on small ones; never scaled here, so pixels stay crisp.
+if (Window.GetHeight() >= 900) prefix = "frame-";
+else prefix = "small-";
 for (i = 0; i < FRAMES; i++) {
-    if (i < 10) name = "frame-0" + i + ".png";
-    else name = "frame-" + i + ".png";
+    if (i < 10) name = prefix + "0" + i + ".png";
+    else name = prefix + i + ".png";
     frames[i] = Image(name);
 }
 lit = frames[0];
@@ -22,7 +26,7 @@ reaper_sprite.SetPosition(x, y, 1);
 bar_image = Image("bar.png");
 bar_w = bar_image.GetWidth();
 bar_x = Window.GetX() + Window.GetWidth() / 2 - bar_w / 2;
-bar_y = y + lit.GetHeight() + 4;
+bar_y = y + lit.GetHeight() + 8;
 bar_sprite = Sprite();
 bar_sprite.SetPosition(bar_x, bar_y, 2);
 
@@ -60,7 +64,7 @@ fun display_password_callback(prompt, bullets) {
     prompt_sprite.SetOpacity(1);
     for (i = 0; i < bullets && i < 20; i++) {
         if (!bullet_sprites[i]) bullet_sprites[i] = Sprite(bullet_image);
-        bullet_sprites[i].SetPosition(entry_x + 14 + i * 16, entry_y + 15, 4);
+        bullet_sprites[i].SetPosition(entry_x + 14 + i * 16, entry_y + 14, 4);
         bullet_sprites[i].SetOpacity(1);
     }
     for (; bullet_sprites[i]; i++) bullet_sprites[i].SetOpacity(0);
