@@ -27,7 +27,7 @@ def part(flags, fs, mnt, start, length):
             "status": "create", "type": "primary"}
 print(json.dumps({"disk_config": {"config_type": "default_layout", "device_modifications": [{
     "device": sys.argv[1], "wipe": True, "partitions": [
-        part(["boot"], "fat32", "/boot", size("MiB", 1), size("MiB", 1024)),
+        part(["boot", "esp"], "fat32", "/boot", size("MiB", 1), size("MiB", 1024)),
         part([], "ext4", "/", size("MiB", 1025), size("GiB", 26))]}]}}))
 PY
 
