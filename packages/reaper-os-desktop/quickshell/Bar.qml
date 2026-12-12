@@ -92,6 +92,11 @@ PanelWindow {
         modeSetting: Mode.setting
         onModeClicked: Mode.cycle()
         onWorkspaceClicked: id => Hyprland.dispatch("workspace " + id)
+        onWorkspaceScrolled: delta => {
+            const n = Math.max(1, Math.min(content.workspaceCount, content.activeWorkspace + delta))
+            if (n !== content.activeWorkspace) Hyprland.dispatch("workspace " + n)
+        }
+        onMuteClicked: if (win.sink && win.sink.audio) win.sink.audio.muted = !win.sink.audio.muted
         onLauncherClicked: win.launcherRequested()
         onSessionClicked: win.sessionRequested()
         onVolumeScrolled: delta => {

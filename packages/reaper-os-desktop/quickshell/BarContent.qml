@@ -29,6 +29,17 @@ Item {
     signal launcherClicked()
     signal sessionClicked()
     signal volumeScrolled(real delta)
+    signal workspaceScrolled(int delta)
+    signal muteClicked()
+
+    // Wheels and touchpads send many small steps; act once per notch.
+    function notches(acc, delta) {
+        const sum = acc + delta
+        const n = sum >= 120 ? Math.floor(sum / 120) : sum <= -120 ? -Math.floor(-sum / 120) : 0
+        return { n: n, rest: sum - n * 120 }
+    }
+    property real wsWheel: 0
+    property real volWheel: 0
 
     readonly property int k: 2
     readonly property int bodyH: 16 * k
@@ -65,12 +76,14 @@ Item {
         spacing: 3 * bar.k
         Image {
             anchors.verticalCenter: parent.verticalCenter
+            // Pressed, the hood dips an art pixel.
+            anchors.verticalCenterOffset: hoodTap.pressed || hoodMenu.pressed ? bar.k : 0
             source: "file://" + bar.iconDir + "/reaper-os.png"
             smooth: false
             width: 16 * bar.k * 0.75; height: width
             sourceSize: Qt.size(16, 16)
-            TapHandler { onTapped: bar.launcherClicked() }
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: bar.sessionClicked() }
+            TapHandler { id: hoodTap; onTapped: bar.launcherClicked() }
+            TapHandler { id: hoodMenu; acceptedButtons: Qt.RightButton; onTapped: bar.sessionClicked() }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
         Item { width: bar.k; height: 1 }
@@ -86,7 +99,8 @@ Item {
                 height: bar.bodyH
                 clip: true
                 Item {
-                    y: bar.k
+                    // A candle under the pointer lifts an art pixel.
+                    y: slotHover.hovered ? 0 : bar.k
                     width: 7 * bar.k; height: 14 * bar.k
                     clip: true
                     Image {
@@ -99,7 +113,14 @@ Item {
                     }
                 }
                 TapHandler { onTapped: bar.workspaceClicked(slot.wsId) }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: slotHover; cursorShape: Qt.PointingHandCursor }
+                WheelHandler {
+                    onWheel: event => {
+                        const r = bar.notches(bar.wsWheel, -event.angleDelta.y)
+                        bar.wsWheel = r.rest
+                        if (r.n !== 0) bar.workspaceScrolled(r.n)
+                    }
+                }
             }
         }
     }
@@ -201,8 +222,14 @@ Item {
                 }
             }
             WheelHandler {
-                onWheel: event => bar.volumeScrolled(event.angleDelta.y > 0 ? 0.05 : -0.05)
+                onWheel: event => {
+                    const r = bar.notches(bar.volWheel, event.angleDelta.y)
+                    bar.volWheel = r.rest
+                    if (r.n !== 0) bar.volumeScrolled(r.n * 0.05)
+                }
             }
+            TapHandler { onTapped: bar.muteClicked() }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
 
         Item {  // network: three rising bars, dim with a rust x when offline

@@ -54,6 +54,8 @@ Scope {
         Column {
             id: column
             spacing: 8
+            // When a card goes, the ones below glide up into its place.
+            move: Transition { NumberAnimation { properties: "y"; duration: Motion.ms(180); easing.type: Easing.OutCubic } }
             Repeater {
                 model: server.trackedNotifications
                 NotificationCard {
@@ -61,6 +63,7 @@ Scope {
                     required property int index
                     visible: index >= server.trackedNotifications.values.length - root.maxShown
                     portraitDir: root.share + "/notify"
+                    animate: !Motion.reduced
                     summary: modelData.summary || ""
                     body: modelData.body || ""
                     appName: modelData.appName || ""

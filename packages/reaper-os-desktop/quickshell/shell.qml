@@ -7,7 +7,7 @@ import Quickshell
 
 ShellRoot {
     id: root
-    property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1"
+    property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1" || Motion.reduced
 
     Variants {
         model: Quickshell.screens

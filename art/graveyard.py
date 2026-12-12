@@ -26,7 +26,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pixkit import (CLEAR, C, PALETTE, bayer, despeckle, ellipse, line, neighbours4, poly,  # noqa: E402
+from pixkit import (CLEAR, C, PALETTE, PAL_HEX, bayer, despeckle, ellipse, line, neighbours4, poly,  # noqa: E402
                     ramp, shift, smooth_pts, stamp, to_rgb, up)
 import reaper_sprite  # noqa: E402
 
@@ -40,7 +40,7 @@ GRASS_FRAMES = 16        # grass sway: 16 frames at 8 fps = 2 s
 TILE = 1024              # fog and cloud strips repeat every 1024 px
 
 # Drift in art pixels per second (the desktop steps them a whole pixel at a time).
-SCROLL = {"clouds": -1.5, "streak": -3.0, "fog_far": -2.0, "fog_mid": -3.5}
+SCROLL = {"clouds": -1.5, "streak": -3.0, "scud": -6.0, "fog_far": -2.0, "fog_mid": -3.5}
 
 MOON = (360.0, 104.0, 50.0)   # centre x, y, radius
 SUN = (316.0, 84.0, 17.0)     # by day: smaller, low over the ruins
@@ -48,7 +48,7 @@ REAPER_X = 168                # reaper body centre in scene pixels
 
 # Parallax depth: how many art pixels a layer slides from one end of the
 # workspace row to the other (half each way).
-DEPTH = {"sky": 0, "stars": 1, "clouds": 2, "moon": 3, "ruins": 6, "fog_far": 8, "pines_far": 9,
+DEPTH = {"sky": 0, "stars": 1, "clouds": 2, "moon": 3, "scud": 4, "ruins": 6, "fog_far": 8, "pines_far": 9,
          "fog_mid": 11, "pines_near": 13, "ground": 24, "reaper": 24, "tree": 28, "front": 32,
          "leaves": 32}
 
@@ -220,6 +220,17 @@ class World:
             cols = [CLEAR, C("ink3"), C("sl0"), C("sl1"), C("sl2")]
             if self.day:
                 cols = [CLEAR, C("sl5"), C("cr0"), C("cr1"), C("cr2")]
+        elif kind == "scud":
+            # Low, torn storm cloud racing under the moon: the sky's fastest
+            # layer, dark and ragged, so the night never sits still.
+            n = periodic_noise(h, w, 32, 14, 5, 41)
+            xx = np.mgrid[0:h, 0:w][1].astype(np.float32)
+            gaps = np.clip(0.5 + 0.7 * np.sin(2 * math.pi * xx / w * 5 + 1.3) * np.sin(2 * math.pi * xx / w * 2 + 0.4), 0, 1)
+            band = 0.8 * np.exp(-((yy - 114) / 8) ** 2) + 0.6 * np.exp(-((yy - 134) / 5) ** 2)
+            v = (n - 0.5) * 3.4 + band * gaps - 0.78
+            cols = [CLEAR, C("ink2"), C("ink3"), C("sl0"), C("sl1")]
+            if self.day:
+                cols = [CLEAR, C("sl3"), C("sl4"), C("sl5"), C("cr0")]
         else:  # the thin streak that crosses the moon
             n = periodic_noise(h, w, 14, 24, 4, 33)
             band = np.exp(-((yy - 92) / 5) ** 2) + 0.8 * np.exp(-((yy - 122) / 4) ** 2)
@@ -591,6 +602,7 @@ def build_layers(day=False):
         L["pines_near"] = w.pines(214, 28, 8, C("ink3"), C("sl0"), spread=1.3)
     L["clouds"] = w.clouds("high")
     L["streak"] = w.clouds("streak")
+    L["scud"] = w.clouds("scud")
     L["tree"] = w.tree()
     if day:
         L["tree"] = lift(L["tree"])
@@ -616,9 +628,132 @@ def build_layers(day=False):
     if day:
         ground = [lift(g) for g in ground]
         front = [lift(g) for g in front]
+    flames, embers = lights(w, stones, day)
     layers = dict(L=L, ground=ground, front=front, sparkles=sparkles, feet=feet,
-                  leaf_spots=w.leaf_spots, birds=birds() if day else [])
+                  leaf_spots=w.leaf_spots, birds=birds() if day else [], flames=flames, embers=embers)
     return layers
+
+
+# -- fire: grave candles, firelight in the ruins, rising embers ------------------------
+
+def jround(v):
+    """Round half up, as JavaScript's Math.round does, so QML lands on the same pixel."""
+    return math.floor(v + 0.5)
+
+
+FLAME_SEQ = 24   # every flame steps through 24 looks at 12 fps, out of step with its neighbours
+# A candle flame, five rows over the wick: a=ru2 b=ru3 c=ru4 d=cr2 (the white core).
+CANDLE_FLAMES = [
+    ["..a..", "..b..", ".bcb.", ".cdc.", "..c.."],
+    [".....", "..a..", ".abb.", ".bdc.", "..c.."],
+    ["...a.", "..b..", ".bcb.", ".cdb.", "..c.."],
+    ["..a..", ".ab..", ".bcb.", ".cdc.", "..c.."],
+    [".....", ".....", "..b..", ".bdb.", "..c.."],
+    [".a...", "..b..", ".bcb.", ".cdc.", "..c.."],
+]
+CANDLE_SEQ = [0, 0, 1, 2, 0, 3, 3, 0, 1, 4, 0, 2, 5, 0, 1, 0, 3, 2, 0, 4, 1, 0, 5, 2]
+FLAME_KEY = {"a": "ru2", "b": "ru3", "c": "ru4", "d": "cr2", "h": "oc1", "o": "oc2"}
+# Firelight deep in the ruins, glimpsed through an arch: a small flame and a
+# single step of warm light on the stone either side. Nothing more.
+WINDOW_FLAMES = [
+    [".....", "..b..", "..c..", ".hoh.", "..h.."],
+    [".....", ".....", "..c..", ".hoh.", "..h.."],
+    [".....", "..a..", "..b..", ".hoh.", "..h.."],
+    [".....", ".....", "..b..", "..o..", "..h.."],
+]
+WINDOW_SEQ = [0, 0, 1, 0, 2, 2, 0, 1, 1, 0, 3, 0, 0, 2, 1, 0, 0, 3, 1, 0, 2, 0, 1, 1]
+
+
+def candle(wax, look):
+    """One candle, flame look `look`, `wax` pixels of wax: 5 wide, 6 + wax tall."""
+    c = np.full((6 + wax, 5), CLEAR, np.uint8)
+    for y, row in enumerate(CANDLE_FLAMES[look]):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                c[y, x] = C(FLAME_KEY[ch])
+    c[5, 2] = C("ink0")                                    # the wick
+    for y in range(6, 6 + wax):
+        c[y, 1], c[y, 2], c[y, 3] = C("cr1"), C("cr0"), C("tp1")
+    c[6, 1], c[6, 3] = C("cr2"), C("cr0")                  # the lit rim
+    if wax > 3:
+        c[7, 3] = C("cr1")                                 # a drip
+    c[5 + wax, 1:4] = C("tp0")
+    return c
+
+
+def flame_sheets():
+    """{kind: (sheet, w, h, frames, seq)}. Each sheet is a row of frames."""
+    out = {}
+    single = [candle(4, i) for i in range(len(CANDLE_FLAMES))]
+    out["candle"] = (np.hstack(single), 5, 10, len(single), CANDLE_SEQ)
+    # Three candles, tall in the middle, each flickering on its own.
+    cells = []
+    for i in range(FLAME_SEQ):
+        cell = np.full((15, 13), CLEAR, np.uint8)
+        for j, (x0, wax) in enumerate(((0, 5), (4, 9), (8, 3))):
+            spr = candle(wax, CANDLE_SEQ[(i + 7 * j + 3 * (j == 2)) % FLAME_SEQ])
+            stamp(cell, spr, x0, 15 - spr.shape[0])
+        cells.append(cell)
+    out["candles"] = (np.hstack(cells), 13, 15, FLAME_SEQ, list(range(FLAME_SEQ)))
+    win = []
+    for rows in WINDOW_FLAMES:
+        cell = np.full((5, 5), CLEAR, np.uint8)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    cell[y, x] = C(FLAME_KEY[ch])
+        win.append(cell)
+    out["window"] = (np.hstack(win), 5, 5, len(win), WINDOW_SEQ)
+    return out
+
+
+def lights(w, stones, day):
+    """Where the fires burn, and the embers they give off."""
+    ridge = w.ruins_ridge
+    flames = []
+    if not day:
+        # Firelight through three of the cathedral's arches.
+        for cx, bottom in ((345, 14), (383, 6), (311, 0)):
+            flames.append({"kind": "window", "x": cx - 2, "y": int(ridge[cx] - bottom) - 5,
+                           "after": "ruins", "depth": DEPTH["ruins"], "phase": len(flames) * 5})
+    near = {x: (base, wdt, hgt) for kind, x, base, wdt, hgt, ivy in stones}
+    # A cluster at the foot of the slab on the slope, one by the far cross,
+    # three on the near slab's top.
+    b262 = near[262][0]
+    flames.append({"kind": "candles", "x": 262 - 4 - 13, "y": int(b262) - 15 + 1, "after": "ground",
+                   "depth": DEPTH["ground"], "phase": 0})
+    b300 = near[300][0]
+    flames.append({"kind": "candle", "x": 300 + 4, "y": int(b300) - 10 + 1, "after": "ground",
+                   "depth": DEPTH["ground"], "phase": 9})
+    b74, _, h74 = near[74]
+    flames.append({"kind": "candles", "x": 74 - 6, "y": int(b74 - h74) - 15 + 2, "after": "front",
+                   "depth": DEPTH["front"], "phase": 13})
+    # Embers lifting off the candle clusters, a few at a time.
+    rng = np.random.default_rng(61)
+    embers = []
+    for f in flames:
+        if f["kind"] != "candles":
+            continue
+        for i in range(5):
+            embers.append({"x0": float(f["x"] + rng.choice([2, 6, 10])), "y0": float(f["y"] + 2),
+                           "rise": float(rng.uniform(16, 30)), "sway": float(rng.uniform(1.5, 3.5)),
+                           "cycles": int(rng.choice([4, 6, 8])), "phase": float(rng.uniform(0, 1)),
+                           "depth": f["depth"], "after": f["after"]})
+    return flames, embers
+
+
+EMBER_COLS = ["ru4", "ru3", "ru1"]
+
+
+def ember_pos(e, frame):
+    """An ember's pixel and colour at a loop frame, or None while it's out."""
+    t = (frame / LOOP * e["cycles"] + e["phase"]) % 1.0
+    if t >= 0.7:
+        return None
+    u = t / 0.7
+    x = e["x0"] + e["sway"] * math.sin(2 * math.pi * (u * 1.5 + e["phase"]))
+    y = e["y0"] - e["rise"] * u
+    return jround(x), jround(y), EMBER_COLS[0 if u < 0.35 else 1 if u < 0.7 else 2]
 
 
 def crop_rows(frames):
@@ -733,6 +868,7 @@ class Composer:
         self.sparkle = World.sparkle_sheet()
         self.leaf = leaf_sheet()
         self.leaves = leaves(self.lay["leaf_spots"])
+        self.fire = flame_sheets()
         self.reaper = {m: [reaper_sprite.build(m, i) for i in range(n)] for m, (n, _) in reaper_sprite.MOODS.items()}
 
     def frame(self, f, parallax=0.0, mood="idle", view=True, drop=()):
@@ -741,6 +877,9 @@ class Composer:
 
         def off(name):
             return -math.floor(parallax * DEPTH.get(name, 0) / 2 + 0.5)
+
+        def at(depth):
+            return -math.floor(parallax * depth / 2 + 0.5)
 
         def paste(layer, name, dy=0, scroll=0):
             dx = off(name)
@@ -764,12 +903,14 @@ class Composer:
         paste(L["clouds"], "clouds", scroll=f * SCROLL["clouds"] / FPS)
         paste(L["moon"], "moon")
         paste(L["streak"], "clouds", scroll=f * SCROLL["streak"] / FPS)
+        paste(L["scud"], "scud", scroll=f * SCROLL["scud"] / FPS)
         for b in self.lay["birds"]:
             x, y, beat, on = bird_pos(b, f)
             if on:
                 cell = self.bird[:, beat * BIRD_W:(beat + 1) * BIRD_W]
                 stamp(c, cell[:, ::-1] if b["left"] else cell, x + off("clouds"), y)
         paste(L["ruins"], "ruins")
+        self.fires(c, f, "ruins", at)
         paste(L["fog_far"], "fog_far", scroll=f * SCROLL["fog_far"] / FPS)
         paste(L["pines_far"], "pines_far")
         paste(L["fog_mid"], "fog_mid", scroll=f * SCROLL["fog_mid"] / FPS)
@@ -782,13 +923,33 @@ class Composer:
             spr = self.reaper[mood][ri]
             stamp(c, spr, REAPER_X - reaper_sprite.BX + off("reaper"),
                   round(self.lay["feet"]) - reaper_sprite.GROUND + 1)
+        self.fires(c, f, "ground", at)
         paste(L["tree"], "tree")
         paste(self.lay["front"][gi], "front")
+        self.fires(c, f, "front", at)
         for lf in self.leaves:
             x, y, turn, alive = leaf_pos(lf, f)
             if alive:
                 stamp(c, self.leaf[:, turn * 4:(turn + 1) * 4], x + off("leaves"), y)
         return c[:, MARGIN:MARGIN + VW] if view else c
+
+    def fires(self, c, f, after, off):  # off(depth) -> x shift
+        """The flames and embers that sit just above layer `after`."""
+        for fl in self.lay["flames"]:
+            if fl["after"] != after:
+                continue
+            sheet, w, h, n, seq = self.fire[fl["kind"]]
+            look = seq[(f + fl["phase"]) % len(seq)]
+            stamp(c, sheet[:, look * w:(look + 1) * w], fl["x"] + off(fl["depth"]), fl["y"])
+        for e in self.lay["embers"]:
+            if e["after"] != after:
+                continue
+            p = ember_pos(e, f)
+            if p:
+                x, y, col = p
+                x += off(e["depth"])
+                if 0 <= y < SH and 0 <= x < SW:
+                    c[y, x] = C(col)
 
 
 def write_layers(day=False):
@@ -816,6 +977,7 @@ def write_layers(day=False):
     save("clouds", L["clouds"], "clouds", scroll=SCROLL["clouds"])
     save("sun" if day else "moon", L["moon"], "moon")
     save("streak", L["streak"], "clouds", scroll=SCROLL["streak"])
+    save("scud", L["scud"], "scud", scroll=SCROLL["scud"])
     meta["birds"] = lay["birds"]
     meta["bird"] = {"w": BIRD_W, "h": BIRD_H, "frames": BIRD_FRAMES, "after": "streak", "depth": DEPTH["clouds"]}
     to_rgb(comp.bird, alpha=True).save(dest / "bird.png")
@@ -838,6 +1000,14 @@ def write_layers(day=False):
     to_rgb(comp.leaf, alpha=True).save(dest / "leaf.png")
     meta["leaves"] = comp.leaves
     meta["leaves_depth"] = DEPTH["leaves"]
+    # Fire: sheets per kind, where each flame burns, and the embers.
+    meta["fire"] = {}
+    for kind, (sheet, w, h, n, seq) in comp.fire.items():
+        to_rgb(sheet, alpha=True).save(dest / f"fire-{kind}.png")
+        meta["fire"][kind] = {"w": w, "h": h, "frames": n, "seq": seq}
+    meta["flames"] = lay["flames"]
+    meta["embers"] = lay["embers"]
+    meta["ember_colors"] = [PAL_HEX[n] for n in EMBER_COLS]
     # Order: reaper goes after "ground"; the QML reads this.
     meta["reaper_after"] = "ground"
     (dest / "scene.json").write_text(json.dumps(meta, indent=1) + "\n")

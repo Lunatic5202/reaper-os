@@ -24,6 +24,7 @@ launcher = next((o.split("=", 1)[1] if "=" in o else "f" for o in opts if o.star
 session = "session" in opts
 osd = "osd" in opts
 scrim = launcher is not None or session
+reveal = next((float(o.split("=", 1)[1]) for o in opts if o.startswith("reveal=")), 1.0)
 w, h = 1920, 1080
 # The bar looks for the 16px icon under its installed name.
 icons = Path("/tmp/reaper-preview-icons")
@@ -70,17 +71,18 @@ Item {{
                   {{id: "companion", name: "Show or hide the reaper", hint: "the companion in the corner"}},
                   {{id: "lock", name: "Lock", hint: "he sleeps while you're away"}},
                   {{id: "power", name: "Power", hint: "log out, restart, shut down"}}]
+        reveal: {reveal}
         Component.onCompleted: query = "{launcher or ''}"
     }}
     SessionPanel {{
         visible: {str(session).lower()}
         x: Math.round((parent.width - width) / 2); y: Math.round((parent.height - height) / 2)
-        dir: "{pkg / 'session'}"; barDir: "{pkg / 'bar'}"; animate: false; selected: 3
+        dir: "{pkg / 'session'}"; barDir: "{pkg / 'bar'}"; animate: false; selected: 3; reveal: {reveal}
     }}
     OsdPanel {{
         visible: {str(osd).lower()}
         x: Math.round((parent.width - width) / 2); y: parent.height - height - 72
-        barDir: "{pkg / 'bar'}"; value: 0.62
+        barDir: "{pkg / 'bar'}"; value: 0.62; animate: false; reveal: {reveal}
     }}
 }}
 '''
