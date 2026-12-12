@@ -103,6 +103,19 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   && grep -q 'allow_session_lock_restore = true' $d/hyprland.lua \
   && for f in lock.json clock.png font.png entry.png bullet.png shade.png; do [[ -s $d/lock/$f ]] || exit 1; done ) \
   && ok "living lock screen wired, with hyprlock to fall back on" || bad "lock screen wiring"
+# The unlock cut-ins: five scenes, packaged, never the same twice running,
+# skipped by a key or a click, and none at all with reduced motion.
+( set -e
+  d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  grep -qx '_cutin=(mid big slash portrait band speed arrow)' $d/PKGBUILD
+  for f in mid big slash portrait band speed arrow; do [[ -s $d/lock/cutin/$f.png ]]; done
+  [[ -s $d/lock/cutin/cutin.json ]]
+  for sc in slash stage banner fight dialog; do grep -q "ci.scene === \"$sc\"" $q/LockCutIn.qml; grep -q "\"$sc\"" $q/LockScreen.qml; done
+  grep -q 'filter(c => c !== cutin)' $q/LockScreen.qml
+  grep -q 'onSkipped: if (root.auth === "accepted") root.letGo()' $q/LockScreen.qml
+  grep -q 'lv.auth === "accepted" && !lv.reduced ? lv.cutin' $q/LockView.qml
+  grep -q "'quickshell/LockCutIn.qml'" $d/PKGBUILD ) \
+  && ok "unlock cut-ins: five game-style scenes with the reaper, packaged, skippable, off with reduced motion" || bad "unlock cut-ins"
 
 inst=profile/airootfs/usr/local/bin/reaper-install
 d=packages/reaper-os-desktop

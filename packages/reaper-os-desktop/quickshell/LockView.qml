@@ -1,7 +1,8 @@
 // The lock screen's face: the living graveyard with the reaper asleep in the
 // grass, a carved pixel clock in the sky and a notched password box in the
 // dark ground. He stirs as you type, works while your password is checked,
-// worries when it's wrong and wakes glad when it's right. Every word and
+// worries when it's wrong and wakes glad when it's right, and a short
+// game-style scene plays as it opens (LockCutIn.qml). Every word and
 // shape is drawn from pixel sheets (art/lock_art.py) at the scene's own pixel
 // size. Plain QtQuick, so it can be tried outside Quickshell; LockScreen.qml
 // puts one on every screen and does the checking.
@@ -21,7 +22,9 @@ FocusScope {
     property string notice: ""          // a line from the system, like too many tries
     property bool reduced: false
     property date now: new Date()
+    property string cutin: ""           // the scene to play when it opens (LockCutIn)
     signal submitted(string password)
+    signal skipped()                    // a key or a click during the cut-in
 
     // The same whole-number scale as the scene, so text and art share pixels.
     readonly property int k: Math.max(1, Math.ceil(Math.max(width / 480, height / 270)))
@@ -45,7 +48,8 @@ FocusScope {
 
     Keys.onPressed: event => {
         event.accepted = true
-        if (auth === "checking" || auth === "accepted") return
+        if (auth === "accepted") { if (!event.isAutoRepeat) skipped(); return }
+        if (auth === "checking") return
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             submit()
         } else if (event.key === Qt.Key_Escape
@@ -83,7 +87,7 @@ FocusScope {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.BlankCursor
-        onPressed: lv.forceActiveFocus()
+        onPressed: { lv.forceActiveFocus(); if (lv.auth === "accepted") lv.skipped() }
     }
 
     DayNight {
@@ -245,5 +249,16 @@ FocusScope {
             row: lv.notice.length > 0 ? 3 : lv.auth === "failed" ? 2 : 1
             k: lv.k
         }
+    }
+
+    // When it opens, one short game-style scene with the reaper in the lead.
+    LockCutIn {
+        objectName: "cutin"
+        anchors.fill: parent
+        share: lv.share
+        k: lv.k
+        phase: lv.phase
+        now: lv.now
+        scene: lv.auth === "accepted" && !lv.reduced ? lv.cutin : ""
     }
 }

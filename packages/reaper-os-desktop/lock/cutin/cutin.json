@@ -1,0 +1,30 @@
+{
+ "chars": " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,:'-+",
+ "mid": [
+  6,
+  8
+ ],
+ "big": [
+  13,
+  17
+ ],
+ "mid_tones": [
+  "bone",
+  "ink",
+  "ember",
+  "gold",
+  "stone"
+ ],
+ "big_tones": [
+  "bone",
+  "ember",
+  "gold"
+ ],
+ "scenes": [
+  "slash",
+  "stage",
+  "banner",
+  "fight",
+  "dialog"
+ ]
+}
