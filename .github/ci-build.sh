@@ -49,6 +49,7 @@ for c in packages/reaper-os-desktop/hyprland.lua profile/airootfs/usr/local/shar
     fi
 done
 rm -rf /usr/share/reaper-os
+bash /src/.github/check-installer-packages.sh
 sudo -u builder env DEATHREAPER_SRC=/home/builder/deathreaper REAPEROS_NO_COMPANION=$nc ./build.sh packages
 sudo -u builder env REAPEROS_WORK=/tmp/reaperos-work REAPEROS_KEEP_WORK=1 ./build.sh iso
 echo "companion=$companion" > out/build-info
