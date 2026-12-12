@@ -80,7 +80,7 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
         typing = ["fcitx5", "fcitx5-gtk", "fcitx5-qt", "fcitx5-configtool"] + IME.get(loc, ["fcitx5-m17n"])
     pack("language", fonts + typing)
     if loc != "en_US":
-        cmd = f"sed -i -E 's/^#({loc}(\\.UTF-8)? UTF-8)$/\\1/' /etc/locale.gen && locale-gen"
+        cmd = f"sed -i -E 's/^#({loc}(\\.UTF-8)? UTF-8)[[:space:]]*$/\\1/' /etc/locale.gen && locale-gen"
         if ui:
             cmd += f" && echo LANG=$(grep -m1 -oE '^{loc}(\\.UTF-8)?' /etc/locale.gen) > /etc/locale.conf"
         cmds.append(cmd)

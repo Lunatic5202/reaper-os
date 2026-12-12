@@ -50,6 +50,9 @@ if mount "${disk}2" "$mnt"; then
             say "MISSING $p"
         fi
     done
+    say "greetd: $(systemctl --root="$mnt" is-enabled greetd 2>&1); display-manager: $(readlink "$mnt/etc/systemd/system/display-manager.service")"
+    say "default target: $(readlink "$mnt/etc/systemd/system/default.target")"
+    say "greetd config: $(grep -E '^(command|vt|user)' "$mnt/etc/greetd/config.toml" 2>&1 | tr '\n' ' ')"
     grep -q '^hi_IN' "$mnt/etc/locale.gen" && say "hi_IN locale on" || say "MISSING hi_IN locale"
     [[ -e $mnt/etc/reaper-os/screen-reader ]] && say "screen reader on" || say "MISSING screen reader flag"
     grep -q '^NoExtract' "$mnt/etc/pacman.conf" && say "NoExtract LEAKED into the new system" || say "pacman.conf clean"

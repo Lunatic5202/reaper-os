@@ -175,6 +175,14 @@ grep -q "'foot'" packages/reaper-os-desktop/PKGBUILD && ! grep -q "'kitty' 'grim
     && grep -q '^\[colors-dark\]' packages/reaper-os-desktop/foot/reaper-os.ini \
     && ok "foot is the terminal" || bad "terminal still needs kitty"
 
+# locale.gen lines end in spaces; the language step must still switch Hindi on.
+printf '#en_US.UTF-8 UTF-8  \n#hi_IN UTF-8  \n' > /tmp/rs-locale.gen
+GPU= USES= LOC=hi_IN UI=0 python3 profile/airootfs/usr/local/share/reaper-os/install/plan.py \
+    profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json /tmp/rs-plan.json
+python3 -c "import json,sys;print([c for c in json.load(open('/tmp/rs-plan.json'))['custom_commands'] if 'locale.gen' in c][0].split(' && ')[0])" \
+    | sed 's#/etc/locale.gen#/tmp/rs-locale.gen#' | bash
+grep -q '^hi_IN UTF-8$' /tmp/rs-locale.gen && ok "language step turns the locale on" || bad "language step leaves the locale off"
+
 # GitHub's unattended install test: only with reaper.selftest=1, and plan.py takes its disk layout.
 a=profile/airootfs
 grep -q '^ConditionKernelCommandLine=reaper.selftest=1$' $a/etc/systemd/system/reaper-selftest.service \
