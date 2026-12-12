@@ -65,6 +65,11 @@ if [[ -d $root/var/lib/pacman/local ]]; then
               t+=m; printf "%8.1f MiB  %s\n", m, n} END{printf "%8.1f MiB  total installed\n", t}' \
         | sort -rn > out/sizes.txt || true
     { echo; echo "Biggest folders:"; du -xm --max-depth=4 "$root"/usr "$root"/opt 2>/dev/null | sort -rn | head -n 40 | sed "s#$root##"; } >> out/sizes.txt
+    { echo; echo "Biggest firmware files (MiB):"
+      find "$root/usr/lib/firmware" -type f -size +1M -printf '%s %P\n' 2>/dev/null | sort -rn | head -n 40 \
+        | awk '{printf "%6.1f  %s\n", $1/1048576, $2}'
+      echo; echo "Biggest kernel module folders (MiB):"
+      du -xm --max-depth=4 "$root"/usr/lib/modules/*/kernel 2>/dev/null | sort -rn | head -n 30 | sed "s#$root##"; } >> out/sizes.txt
     echo "== Biggest packages on the live medium"
     head -n 40 out/sizes.txt
 fi
