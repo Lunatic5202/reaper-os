@@ -6,7 +6,10 @@
 config="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hyprland.lua"
 [ -f "$config" ] || config=/usr/share/reaper-os/hypr/hyprland.lua
 # start-hyprland watches over Hyprland and is how Hyprland wants to be started.
+# Its chatter goes to a log, not the screen the boot splash just left.
+log="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/session.log"
+mkdir -p "${log%/*}" && : >"$log" || log=/dev/null
 if command -v start-hyprland >/dev/null 2>&1; then
-  exec start-hyprland -- --config "$config"
+  exec start-hyprland -- --config "$config" >>"$log" 2>&1
 fi
-exec Hyprland --config "$config"
+exec Hyprland --config "$config" >>"$log" 2>&1

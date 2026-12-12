@@ -52,7 +52,7 @@ iso() {
         "$profile/airootfs/opt/reaper-os/repo/"
     sudo rm -rf "$work"
     sudo mkarchiso -v -w "$work" -o "$out" "$profile"
-    sudo rm -rf "$work"
+    [[ -n ${REAPEROS_KEEP_WORK:-} ]] || sudo rm -rf "$work"
     rm -rf "$(dirname "$profile")"
     ls -lh "$out"
 }
