@@ -1,15 +1,15 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.17.0
+pkgver=0.18.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates, terminal themes and icons"
+pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates, terminal themes and icons"
 arch=('any')
 backup=('etc/pam.d/reaper-lock' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
 depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
          'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
          'libnotify' 'ttf-dejavu' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
-         'networkmanager' 'bluez' 'bluez-utils' 'pipewire')
+         'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config')
 optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
             'git: reaper-update, which rebuilds Reaper OS from its source'
@@ -28,7 +28,7 @@ _icons=(16 22 24 32 48 64 128 256 512)
 _sounds=(open close notify critical lock unlock wrong ambience-night ambience-day)
 _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next)
 _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
-        'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-assist' 'reaper-update' 'update.conf'
+        'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-settings' 'reaper-assist' 'reaper-update' 'update.conf'
         'reaper-update-check.service' 'reaper-update-check.timer'
         'hyprland.lua' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf' 'foot/reaper-os.ini'
         'lock.png' 'lock-day.png' 'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper-day.png'
@@ -42,6 +42,7 @@ _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' '
         'quickshell/SceneFiles.qml' 'quickshell/PixelText.qml' 'quickshell/LockView.qml' 'quickshell/LockScreen.qml'
         'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/Keys.qml' 'quickshell/KeysPanel.qml'
         'quickshell/ReaperSprite.qml' 'quickshell/Installer.qml' 'quickshell/InstallerPanel.qml'
+        'quickshell/SettingsWindow.qml' 'quickshell/SettingsPanel.qml'
         'pam-reaper-lock' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
         'quickshell/cover.png' 'quickshell/noise.png'
@@ -81,6 +82,7 @@ package() {
   install -Dm755 reaper-idle "$pkgdir/usr/bin/reaper-idle"
   install -Dm755 reaper-mode "$pkgdir/usr/bin/reaper-mode"
   install -Dm755 reaper-brightness "$pkgdir/usr/bin/reaper-brightness"
+  install -Dm755 reaper-settings "$pkgdir/usr/bin/reaper-settings"
   install -Dm755 reaper-assist "$pkgdir/usr/bin/reaper-assist"
   # Updates: reaper-update, its source setting, and the daily look (started by the session).
   install -Dm755 reaper-update "$pkgdir/usr/bin/reaper-update"
@@ -98,7 +100,7 @@ package() {
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
-    Sound.qml Welcome.qml WelcomePanel.qml Keys.qml KeysPanel.qml ReaperSprite.qml Installer.qml InstallerPanel.qml \
+    Sound.qml Welcome.qml WelcomePanel.qml Keys.qml KeysPanel.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # The lock screen's pixel clock, font, password box and shade, and its PAM service.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/lock" lock.json clock.png font.png entry.png bullet.png shade.png

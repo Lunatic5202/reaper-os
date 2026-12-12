@@ -1,7 +1,7 @@
 // Reaper OS desktop layer: the living wallpaper and the pixel top bar on every
 // screen, the app launcher, quick settings, the power menu, the volume and brightness popup,
 // the pixel notifications, the lock screen, the key sheet, the first-boot welcome, the sounds,
-// the installer window on the live USB,
+// the settings window, the installer window on the live USB,
 // and the slash that opens the session once per
 // login (reaper-desktop decides).
 import QtQuick
@@ -44,6 +44,7 @@ ShellRoot {
         onKeysRequested: keys.open = true
         onWelcomeRequested: welcome.show()
         onInstallRequested: installer.show()
+        onSettingsRequested: prefs.show("")
         live: installer.live
         onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
     }
@@ -54,6 +55,7 @@ ShellRoot {
 
     QuickSettings {
         id: settings
+        onMoreRequested: page => prefs.show(page)
         onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
     }
 
@@ -63,7 +65,14 @@ ShellRoot {
     Welcome { id: welcome; ready: root.slashDone }
 
     // On the live USB only: install Reaper OS with the mouse (Super+I).
-    Installer { id: installer }
+    Installer {
+        id: installer
+        // Wi-Fi from the installer: the Settings window, then the installer again.
+        onWifiRequested: { prefs.after = () => installer.show(); prefs.show("wifi") }
+    }
+
+    // Wi-Fi, Bluetooth, screens and the keyboard (Super+comma).
+    SettingsWindow { id: prefs; onOpenChanged: Sound.play(open ? "open" : "close") }
 
     Osd { suppressed: settings.open }
 

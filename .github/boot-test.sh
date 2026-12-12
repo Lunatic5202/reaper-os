@@ -81,8 +81,12 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
   t=4
   while (( t <= 150 )) && kill -0 "$vm" 2>/dev/null; do
     monitor "$(printf 'screendump %s/shots/%03d.ppm' "$work" "$t")"
-    # Late on, press Super+I the way a person would, so the last pictures
-    # show the installer window on the live desktop.
+    # Late on, press keys the way a person would: Super+comma and Tab twice
+    # for the Settings window's screens page (pictured at 112 s), Esc, then
+    # Super+I, so the last pictures show the installer window.
+    (( t == 100 )) && monitor "sendkey meta_l-comma"
+    (( t == 104 || t == 106 )) && monitor "sendkey tab"
+    (( t == 114 )) && monitor "sendkey esc"
     (( t == 120 )) && monitor "sendkey meta_l-i"
     sleep 2; t=$((t + 2))
   done

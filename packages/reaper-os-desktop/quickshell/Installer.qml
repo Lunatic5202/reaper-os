@@ -23,6 +23,7 @@ Scope {
     property string lastLine: ""
     property int result: -1
     property string pending: ""        // what goes down the pipe once reaper-install starts
+    signal wifiRequested()             // the Settings window's Wi-Fi page, then back here
 
     Process {
         command: ["test", "-d", "/run/archiso"]
@@ -159,7 +160,7 @@ Scope {
                 onInstallRice: (dev, sub) => root.begin(
                     ["sudo", "-n", "/usr/local/bin/reaper-install", "rice-to", dev].concat(sub ? [sub] : []), "")
                 onRecheck: { root.info = null; probe.running = true }
-                onWifi: Quickshell.execDetached(["reaper-terminal", "--title", "Wi-Fi", "nmtui"])
+                onWifi: { root.hide(); root.wifiRequested() }
                 onClassic: {
                     root.hide()
                     Quickshell.execDetached(["reaper-terminal", "--title", "Install Reaper OS", "reaper-install"])

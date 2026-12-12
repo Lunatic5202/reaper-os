@@ -1,0 +1,311 @@
+// The Settings window: Super+comma, "> settings" in the launcher, a right
+// click on Wi-Fi or Bluetooth in quick settings, or
+// `qs ipc call settingswindow open wifi|bluetooth|screens|keyboard`.
+// It shows SettingsPanel and does what it asks through reaper-settings and
+// Hyprland. Nothing is read while it's closed; while it's open the page in
+// view is read again every 4 seconds (Wi-Fi and Bluetooth), but not while you
+// type a password or something is running.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+
+Scope {
+    id: root
+    property bool open: false
+    property bool loaded: false
+    property string page: "wifi"
+    property var after: null           // run once when it closes (the installer comes back)
+
+    property string wifiRadio: "none"
+    property var nets: []
+    property bool wifiLooking: false
+    property string btPower: "none"
+    property var devices: []
+    property bool btLooking: false
+    property var monitors: []
+    property string screenState: ""
+    property var screenUndoArgs: []
+    property var screenKeepArgs: []
+    property var layouts: ["us"]
+    property var allLayouts: []
+    property string busy: ""
+    property string message: ""
+    property bool messageBad: false
+    property bool editing: false
+
+    function show(p) {
+        loaded = true
+        if (p) page = p
+        message = ""; messageBad = false
+        open = true
+        readPage()
+        if (!allLayouts.length) layoutList.running = true
+    }
+    function hide() {
+        if (screenState === "confirm") screenUndo()
+        open = false
+        const a = after
+        after = null
+        if (a) a()
+    }
+    function toggle() { if (open) hide(); else show("") }
+
+    GlobalShortcut {
+        appid: "reaper"
+        name: "preferences"
+        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, keyboard"
+        onPressed: root.toggle()
+    }
+    IpcHandler {
+        target: "settingswindow"
+        function open(page: string): void { root.show(page) }
+        function toggle(): void { root.toggle() }
+    }
+
+    // -- Reading -----------------------------------------------------------
+    function readPage() {
+        if (page === "wifi" && !wifiRead.running) { wifiRead.command = ["reaper-settings", "wifi"]; wifiRead.running = true }
+        else if (page === "bluetooth" && !btRead.running) { btRead.command = ["reaper-settings", "bt"]; btRead.running = true }
+        else if (page === "screens") monRead.running = true
+        else if (page === "keyboard") kbRead.running = true
+    }
+    Timer {
+        interval: 4000; repeat: true
+        running: root.open && !root.busy.length && !root.editing && !root.wifiLooking && !root.btLooking
+            && (root.page === "wifi" || root.page === "bluetooth")
+        onTriggered: root.readPage()
+    }
+    function fields(line) { return line.split("\t") }
+    Process {
+        id: wifiRead
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const nets = []
+                let radio = "none"
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "radio") radio = f[1]
+                    else if (f[0] === "net" && f.length >= 7)
+                        nets.push({ inUse: f[1] === "1", signal: parseInt(f[2]) || 0, locked: f[3] === "1",
+                                    saved: f[4] === "1", enterprise: f[5] === "1", name: f.slice(6).join("\t") })
+                }
+                root.wifiRadio = radio
+                root.nets = nets
+            }
+        }
+        onExited: root.wifiLooking = false
+    }
+    Process {
+        id: btRead
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const devs = []
+                let power = "none"
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "power") power = f[1]
+                    else if (f[0] === "dev" && f.length >= 6)
+                        devs.push({ mac: f[1], paired: f[2] === "1", connected: f[3] === "1", kind: f[4], name: f.slice(5).join("\t") })
+                }
+                root.btPower = power
+                root.devices = devs
+            }
+        }
+        onExited: root.btLooking = false
+    }
+    Process {
+        id: monRead
+        command: ["hyprctl", "-j", "monitors", "all"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { const m = JSON.parse(text); if (Array.isArray(m)) root.monitors = m } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: kbRead
+        command: ["hyprctl", "-j", "devices"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const kbs = JSON.parse(text).keyboards || []
+                    const kb = kbs.find(k => k.main) || kbs[0]
+                    if (kb && kb.layout) root.layouts = kb.layout.split(",").filter(s => s.length)
+                } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: layoutList
+        command: ["reaper-settings", "keyboard-layouts"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const all = []
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "layout" && f.length >= 3) all.push([f[1], f[2]])
+                }
+                all.sort((a, b) => a[1].localeCompare(b[1]))
+                root.allLayouts = all
+            }
+        }
+    }
+
+    // -- Doing -------------------------------------------------------------
+    // One thing at a time: what it says while running, what it says after,
+    // what it says if it fails, and what to read again.
+    property var job: null
+    property string pending: ""
+    function run(args, busyText, doneText, failText, then, input) {
+        if (act.running) return
+        job = { done: doneText, fail: failText, then: then || null }
+        busy = busyText
+        message = ""; messageBad = false
+        pending = input || ""
+        act.command = ["reaper-settings"].concat(args)
+        act.running = true
+    }
+    // reaper-settings always ends with "ok" or "fail<TAB>why"; no "ok" is a failure.
+    Process {
+        id: act
+        stdinEnabled: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const j = root.job
+                root.job = null
+                root.busy = ""
+                if (!j) return
+                const out = text.trim().split("\n").pop() || ""
+                const ok = out === "ok"
+                const why = out.startsWith("fail\t") ? out.slice(5) : ""
+                root.message = ok ? j.done : j.fail + (why ? ": " + why : "")
+                root.messageBad = !ok
+                if (j.then) j.then(ok)
+                root.readPage()
+            }
+        }
+        onStarted: {
+            write(root.pending + "\n")
+            root.pending = ""
+            stdinEnabled = false
+        }
+        onExited: stdinEnabled = true
+    }
+
+    function screenArgs(m) {
+        const hz = (m.refreshRate || 60).toFixed(2).replace(/\.?0+$/, "")
+        return [m.name, m.width + "x" + m.height + "@" + hz, m.x + "x" + m.y,
+                String(Math.round((m.scale || 1) * 1000) / 1000), String((m.transform || 0) % 4), m.disabled ? "0" : "1"]
+    }
+    function screenUndo() {
+        const a = screenUndoArgs
+        screenState = ""
+        if (a.length) run(["screen"].concat(a), "Putting it back...", "Put back as it was.", "Couldn't put it back")
+    }
+
+    property real reveal: open ? 1 : 0
+    Behavior on reveal { NumberAnimation { duration: Motion.ms(root.open ? 380 : 180); easing.type: root.open ? Easing.OutCubic : Easing.InCubic } }
+
+    LazyLoader {
+        active: root.loaded
+        PanelWindow {
+            id: win
+            visible: root.open || root.reveal > 0
+            screen: {
+                const m = Hyprland.focusedMonitor
+                for (const s of Quickshell.screens) if (m && s.name === m.name) return s
+                return Quickshell.screens[0]
+            }
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: Qt.rgba(0x0b / 255, 0x0a / 255, 0x0d / 255, 0.55 * root.reveal)
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "reaper-settings"
+            WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: Region { item: clickArea }
+            Item { id: clickArea; width: root.open ? win.width : 0; height: root.open ? win.height : 0 }
+
+            SettingsPanel {
+                id: panel
+                x: Math.round((win.width - width) / 2)
+                y: Math.round((win.height - height) / 2)
+                reveal: root.reveal
+                animate: !Motion.reduced
+                reaperMeta: SceneFiles.sprites || reaperMeta
+                wifiRadio: root.wifiRadio
+                nets: root.nets
+                wifiLooking: root.wifiLooking
+                btPower: root.btPower
+                devices: root.devices
+                btLooking: root.btLooking
+                monitors: root.monitors
+                screenState: root.screenState
+                layouts: root.layouts
+                allLayouts: root.allLayouts
+                busy: root.busy
+                message: root.message
+                messageBad: root.messageBad
+                focus: true
+                onEditingChanged: root.editing = editing
+                Connections {
+                    target: root
+                    function onOpenChanged() { if (root.open) { panel.show(root.page); panel.forceActiveFocus() } }
+                }
+                Component.onCompleted: { show(root.page); forceActiveFocus() }
+                onPageShown: p => { if (root.page !== p) { root.page = p; root.readPage() } }
+
+                onWifiRadioSet: on => root.run(["wifi-radio", on ? "on" : "off"],
+                    on ? "Switching Wi-Fi on..." : "Switching Wi-Fi off...", on ? "Wi-Fi is on." : "Wi-Fi is off.", "Wi-Fi didn't switch")
+                onWifiScan: {
+                    root.wifiLooking = true
+                    wifiRead.command = ["reaper-settings", "wifi", "scan"]
+                    if (!wifiRead.running) wifiRead.running = true
+                }
+                onWifiJoin: (name, password) => root.run(["wifi-join", name], "Connecting to " + name + "...",
+                    "Connected to " + name + ".", "Couldn't join " + name, null, password)
+                onWifiLeave: name => root.run(["wifi-leave", name], "Leaving " + name + "...", "Disconnected.", "Couldn't leave " + name)
+                onWifiForget: name => root.run(["wifi-forget", name], "Forgetting " + name + "...",
+                    "Forgot " + name + ".", "Couldn't forget " + name)
+                onWifiTerminal: {
+                    root.hide()
+                    Quickshell.execDetached(["reaper-terminal", "--title", "Wi-Fi", "nmtui"])
+                }
+                onBtPowerSet: on => root.run(["bt-power", on ? "on" : "off"],
+                    on ? "Switching Bluetooth on..." : "Switching Bluetooth off...",
+                    on ? "Bluetooth is on." : "Bluetooth is off.", "Bluetooth didn't switch")
+                onBtScan: {
+                    root.btLooking = true
+                    btRead.command = ["reaper-settings", "bt", "scan"]
+                    if (!btRead.running) btRead.running = true
+                }
+                onBtPair: mac => root.run(["bt-pair", mac], "Pairing... say yes on the device if it asks.",
+                    "Paired and connected.", "Couldn't pair")
+                onBtConnect: mac => root.run(["bt-connect", mac], "Connecting...", "Connected.", "Couldn't connect")
+                onBtDisconnect: mac => root.run(["bt-disconnect", mac], "Disconnecting...", "Disconnected.", "Couldn't disconnect")
+                onBtForget: mac => root.run(["bt-forget", mac], "Forgetting it...", "Forgotten.", "Couldn't forget it")
+
+                onScreenTry: (name, mode, position, scale, rotation, on) => {
+                    const m = root.monitors.find(x => x.name === name)
+                    root.screenUndoArgs = m ? root.screenArgs(m) : []
+                    root.screenKeepArgs = [name, mode, position, scale, String(rotation), on ? "1" : "0"]
+                    root.screenState = "trying"
+                    root.run(["screen"].concat(root.screenKeepArgs), "Changing " + name + "...",
+                        "Keep it, or it goes back by itself.", "Couldn't change " + name,
+                        ok => root.screenState = ok ? "confirm" : "")
+                }
+                onScreenKeep: {
+                    root.screenState = ""
+                    root.run(["screen"].concat(root.screenKeepArgs).concat(["save"]), "Saving...",
+                        "Kept. It stays like this after you log in again.", "Couldn't save it")
+                }
+                onScreenUndo: root.screenUndo()
+                onKeyboardSet: list => root.run(["keyboard", list.join(","), "save"], "Changing the keyboard...",
+                    list.length > 1 ? "Done. Alt+Shift switches layouts." : "Done.", "Couldn't change the keyboard",
+                    ok => { if (ok) root.layouts = list })
+                onCloseRequested: root.hide()
+            }
+        }
+    }
+}

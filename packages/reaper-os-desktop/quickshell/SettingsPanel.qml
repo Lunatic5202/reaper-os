@@ -1,0 +1,937 @@
+// The Settings window's insides: Wi-Fi, Bluetooth, screens and the keyboard,
+// in the desktop's look, the reaper on the left reacting to what happens.
+// Up and Down move through a list, Enter does the obvious thing, Tab and
+// Shift+Tab change page, Esc closes. Screens ask "keep these?" and go back by
+// themselves after 15 seconds, so a screen that goes black fixes itself.
+// Pure QtQuick: SettingsWindow.qml feeds it what reaper-settings and Hyprland
+// report and runs what it asks for, so it can be previewed alone.
+import QtQuick
+
+FocusScope {
+    id: w
+    property string share: "/usr/share/reaper-os"
+    property var reaperMeta: ({ cell: [72, 60], moods: { idle: { frames: 16, fps: 6 } } })
+    property real reveal: 1
+    property bool animate: true
+
+    // What the system says, from SettingsWindow.qml.
+    property string wifiRadio: "none"          // on | off | none
+    property var nets: []                      // { name, inUse, signal, locked, saved, enterprise }
+    property bool wifiLooking: false
+    property string btPower: "none"
+    property var devices: []                   // { mac, paired, connected, kind, name }
+    property bool btLooking: false
+    property var monitors: []                  // hyprctl -j monitors all
+    property string screenState: ""            // "" | trying | confirm
+    property var layouts: ["us"]               // what the keyboard has now, first is the default
+    property var allLayouts: []                // [code, name]
+    property string busy: ""                   // what's happening now, said plainly
+    property string message: ""                // how the last thing went
+    property bool messageBad: false
+
+    signal wifiRadioSet(bool on)
+    signal wifiScan()
+    signal wifiJoin(string name, string password)
+    signal wifiLeave(string name)
+    signal wifiForget(string name)
+    signal wifiTerminal()
+    signal btPowerSet(bool on)
+    signal btScan()
+    signal btPair(string mac)
+    signal btConnect(string mac)
+    signal btDisconnect(string mac)
+    signal btForget(string mac)
+    signal screenTry(string name, string mode, string position, string scale, int rotation, bool on)
+    signal screenKeep()
+    signal screenUndo()
+    signal keyboardSet(var layouts)
+    signal pageShown(string page)
+    signal closeRequested()
+
+    readonly property int k: 2
+    readonly property int artW: 360
+    readonly property int artH: 214
+    width: artW * k
+    height: artH * k
+
+    readonly property color ink: "#131217"
+    readonly property color edge: "#5d534f"
+    readonly property color text1: "#ebcfb1"
+    readonly property color text2: "#87776d"
+    readonly property color text3: "#6b5f59"
+    readonly property color ember: "#c7582e"
+    readonly property color ochre: "#bd8e59"
+    readonly property color well: "#1f1d22"
+    readonly property color seam: "#3a3236"
+
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["keyboard", "Keyboard"]]
+    property string page: "wifi"
+    readonly property int pageNo: pages.findIndex(p => p[0] === page)
+    function show(p) {
+        if (pages.some(x => x[0] === p)) page = p
+        pageShown(page)
+    }
+    onPageChanged: {
+        password = ""
+        passFocus = false
+        layoutFilter = ""
+        keySink.forceActiveFocus()
+        pageShown(page)
+    }
+    Item { id: keySink; focus: true }
+
+    // -- Wi-Fi -------------------------------------------------------------
+    property string wifiSel: ""
+    property string password: ""
+    readonly property int wifiIndex: nets.findIndex(n => n.name === wifiSel)
+    readonly property var wifiNet: wifiIndex >= 0 ? nets[wifiIndex] : null
+    onNetsChanged: if (wifiIndex < 0 && nets.length) wifiSel = nets[0].name
+    function wifiHint(n) {
+        if (n.inUse) return "connected"
+        if (n.saved) return "saved"
+        if (n.enterprise) return "work or school"
+        return n.locked ? "locked" : "open"
+    }
+    function wifiGo() {
+        const n = wifiNet
+        if (!n || busy.length) return
+        if (n.inUse) return
+        if (n.enterprise && !n.saved) { wifiTerminal(); return }
+        if (n.locked && !n.saved && !password.length) { askPassword(); return }
+        wifiJoin(n.name, n.saved ? "" : password)
+        password = ""
+        passFocus = false
+        keySink.forceActiveFocus()
+    }
+
+    // -- Bluetooth ---------------------------------------------------------
+    property string btSel: ""
+    readonly property int btIndex: devices.findIndex(d => d.mac === btSel)
+    readonly property var btDev: btIndex >= 0 ? devices[btIndex] : null
+    onDevicesChanged: if (btIndex < 0 && devices.length) btSel = devices[0].mac
+    function kindName(kind) {
+        return ({ "audio-headset": "headphones", "audio-headphones": "headphones", "audio-card": "speaker",
+                  "input-keyboard": "keyboard", "input-mouse": "mouse", "input-tablet": "drawing tablet",
+                  "input-gaming": "controller", "phone": "phone", "computer": "computer" })[kind] || ""
+    }
+    function btHint(d) {
+        const what = kindName(d.kind)
+        if (d.connected) return what ? what + ", connected" : "connected"
+        if (d.paired) return what || "yours"
+        return "new"
+    }
+    function btGo() {
+        const d = btDev
+        if (!d || busy.length) return
+        if (d.connected) return
+        if (d.paired) btConnect(d.mac); else btPair(d.mac)
+    }
+
+    // -- Screens -----------------------------------------------------------
+    property string screenSel: ""
+    readonly property int screenIndex: monitors.findIndex(m => m.name === screenSel)
+    readonly property var selScreen: screenIndex >= 0 ? monitors[screenIndex] : null
+    readonly property var baseScales: [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+    property var scales: baseScales
+    readonly property var turns: ["upright", "turned right", "upside down", "turned left"]
+    readonly property var places: [["where it is", ""], ["on its own", "auto"], ["to the left", "auto-left"],
+                                   ["to the right", "auto-right"], ["above", "auto-up"], ["below", "auto-down"]]
+    property var modes: []
+    property int modeIndex: 0
+    property int scaleIndex: 0
+    property int turn: 0
+    property int placeIndex: 0
+    property bool screenOn: true
+    property bool screenDirty: false
+    onMonitorsChanged: {
+        if (screenIndex < 0 && monitors.length) {
+            const f = monitors.find(m => m.focused) || monitors[0]
+            screenSel = f.name
+        }
+        if (!screenDirty) screenReset()
+    }
+    onScreenSelChanged: screenReset()
+    function modeList(m) {
+        const seen = {}
+        const out = []
+        for (const s of (m.availableModes || [])) {
+            const r = /^(\d+)x(\d+)@([\d.]+)/.exec(s)
+            if (!r) continue
+            const md = { w: parseInt(r[1]), h: parseInt(r[2]), hz: parseFloat(r[3]) }
+            const key = md.w + "x" + md.h + "@" + Math.round(md.hz)
+            if (seen[key]) continue
+            seen[key] = true
+            out.push(md)
+        }
+        if (!out.length && m.width) out.push({ w: m.width, h: m.height, hz: m.refreshRate || 60 })
+        out.sort((a, b) => (b.w * b.h - a.w * a.h) || (b.hz - a.hz))
+        return out
+    }
+    function screenReset() {
+        const m = monitors.find(x => x.name === screenSel) || null
+        screenDirty = false
+        if (!m) { modes = []; return }
+        modes = modeList(m)
+        let best = 0, bestD = 1e9
+        for (let i = 0; i < modes.length; ++i) {
+            const d = (modes[i].w === m.width && modes[i].h === m.height ? 0 : 1e6) + Math.abs(modes[i].hz - (m.refreshRate || 60))
+            if (d < bestD) { bestD = d; best = i }
+        }
+        modeIndex = best
+        // The zoom it has now is always one of the choices, even an odd one.
+        const cur = Math.round((m.scale || 1) * 1000) / 1000
+        scales = baseScales.indexOf(cur) >= 0 ? baseScales : baseScales.concat([cur]).sort((a, b) => a - b)
+        scaleIndex = scales.indexOf(cur)
+        turn = (m.transform || 0) % 4
+        placeIndex = 0
+        screenOn = !m.disabled
+    }
+    function modeText(md) { return md ? md.w + " x " + md.h + "  " + Math.round(md.hz) + " Hz" : "" }
+    function shownScreens() { return monitors.filter(m => !m.disabled || m.name === screenSel) }
+    function screenApply() {
+        const m = selScreen
+        if (!m || busy.length || screenState.length) return
+        const md = modes[modeIndex]
+        const pos = places[placeIndex][1] || (m.x + "x" + m.y)
+        screenTry(m.name, md ? md.w + "x" + md.h + "@" + md.hz.toFixed(2).replace(/\.?0+$/, "") : "preferred",
+                  pos, String(scales[scaleIndex]), turn, screenOn)
+        screenDirty = false
+    }
+    property int confirmLeft: 15
+    onScreenStateChanged: confirmLeft = 15
+    Timer {
+        interval: 1000; repeat: true
+        running: w.screenState === "confirm"
+        onTriggered: {
+            w.confirmLeft -= 1
+            if (w.confirmLeft <= 0) w.screenUndo()
+        }
+    }
+
+    // -- Keyboard ----------------------------------------------------------
+    property int kbSel: 0
+    property string layoutFilter: ""
+    function layoutName(code) {
+        for (const l of allLayouts) if (l[0] === code) return l[1]
+        return code
+    }
+    readonly property var layoutMatches: {
+        const f = layoutFilter.trim().toLowerCase()
+        if (!f.length) return []
+        return allLayouts.filter(l => layouts.indexOf(l[0]) < 0
+            && (l[1].toLowerCase().indexOf(f) >= 0 || l[0] === f)).slice(0, 4)
+    }
+    function layoutAdd(code) {
+        if (layouts.length >= 4 || layouts.indexOf(code) >= 0) return
+        keyboardSet(layouts.concat([code]))
+        layoutFilter = ""
+        addField.input.text = ""
+    }
+    function layoutRemove(i) {
+        if (layouts.length < 2) return
+        keyboardSet(layouts.filter((_, j) => j !== i))
+        kbSel = 0
+    }
+    function layoutFirst(i) {
+        if (i <= 0) return
+        const l = layouts.slice()
+        const c = l.splice(i, 1)[0]
+        keyboardSet([c].concat(l))
+        kbSel = 0
+    }
+
+    // -- Keys --------------------------------------------------------------
+    function move(d) {
+        if (page === "wifi" && nets.length) {
+            const i = Math.max(0, Math.min(nets.length - 1, wifiIndex + d))
+            wifiSel = nets[i].name; password = ""
+        } else if (page === "bluetooth" && devices.length) {
+            btSel = devices[Math.max(0, Math.min(devices.length - 1, btIndex + d))].mac
+        } else if (page === "screens") {
+            const s = shownScreens()
+            const i = s.findIndex(m => m.name === screenSel)
+            if (s.length) screenSel = s[Math.max(0, Math.min(s.length - 1, i + d))].name
+        } else if (page === "keyboard") {
+            kbSel = Math.max(0, Math.min(layouts.length - 1, kbSel + d))
+        }
+    }
+    function enter() {
+        if (page === "wifi") wifiGo()
+        else if (page === "bluetooth") btGo()
+        else if (page === "screens") { if (screenState === "confirm") screenKeep(); else screenApply() }
+    }
+    focus: true
+    Keys.onPressed: event => {
+        const key = event.key
+        if (key === Qt.Key_Escape) closeRequested()
+        else if (key === Qt.Key_Tab) page = pages[(pageNo + 1) % pages.length][0]
+        else if (key === Qt.Key_Backtab) page = pages[(pageNo + pages.length - 1) % pages.length][0]
+        else if (key === Qt.Key_Down) move(1)
+        else if (key === Qt.Key_Up) move(-1)
+        else if (key === Qt.Key_Return || key === Qt.Key_Enter) enter()
+        else return
+        event.accepted = true
+    }
+
+    transform: Translate { y: -Math.round((1 - w.reveal) * 8) * w.k }
+    layer.enabled: reveal < 1
+    layer.effect: DitherEffect { progress: w.reveal; cell: w.k; axis: Qt.point(0.5, 0.8) }
+
+    // The frame, as the other panels draw it.
+    Rectangle { x: w.k; y: w.k; width: parent.width - 2 * w.k; height: parent.height - 2 * w.k; color: w.ink }
+    Rectangle { x: w.k; y: 0; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
+    Rectangle { x: w.k; y: parent.height - w.k; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
+    Rectangle { x: 0; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
+    Rectangle { x: parent.width - w.k; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
+    Rectangle { x: 2 * w.k; y: w.k; width: parent.width - 4 * w.k; height: w.k; color: "#24262d" }
+    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
+
+    // The pages, down the left.
+    Column {
+        x: 6 * w.k; y: 10 * w.k
+        spacing: w.k
+        Repeater {
+            model: w.pages
+            Item {
+                id: tab
+                required property var modelData
+                readonly property bool current: modelData[0] === w.page
+                width: 72 * w.k; height: 15 * w.k
+                Rectangle {
+                    anchors.fill: parent
+                    color: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent")
+                    border.width: tab.current ? w.k : 0; border.color: w.seam
+                }
+                Rectangle {
+                    x: 4 * w.k; y: 6 * w.k; width: 3 * w.k; height: 3 * w.k
+                    color: tab.current ? w.ember : w.seam
+                }
+                Text {
+                    x: 11 * w.k; anchors.verticalCenter: parent.verticalCenter
+                    text: tab.modelData[1]
+                    color: tab.current ? w.text1 : w.text2
+                    font.family: "monospace"; font.pixelSize: 13; font.bold: tab.current
+                    renderType: Text.NativeRendering
+                }
+                HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: w.page = tab.modelData[0] }
+            }
+        }
+    }
+
+    // He watches: busy while something happens, curious while looking around,
+    // glad when it worked, worried when it didn't, alert while a screen waits.
+    ReaperSprite {
+        x: 6 * w.k; y: (w.artH - 60 - 12) * w.k
+        k: w.k
+        dir: w.share + "/companion"
+        meta: w.reaperMeta
+        playing: w.animate
+        mood: w.screenState === "confirm" ? "alert"
+            : w.busy.length ? "working"
+            : (w.wifiLooking || w.btLooking) ? "curious"
+            : w.message.length ? (w.messageBad ? "concerned" : "excited")
+            : "idle"
+    }
+    Rectangle { x: 4 * w.k; y: (w.artH - 14) * w.k; width: 76 * w.k; height: w.k; color: "#2f3641" }
+
+    readonly property int tx: 86
+    readonly property int tw: artW - tx - 8
+    readonly property int cy: 26
+
+    component Label: Text {
+        color: w.text2
+        font.family: "monospace"; font.pixelSize: 13
+        renderType: Text.NativeRendering
+        wrapMode: Text.WordWrap
+    }
+    component LinkText: Text {
+        id: lt
+        signal clicked()
+        property bool usable: true
+        color: !usable ? w.text3 : lh.hovered ? w.text1 : w.ochre
+        font.family: "monospace"; font.pixelSize: 12; font.underline: lh.hovered && usable
+        renderType: Text.NativeRendering
+        HoverHandler { id: lh; cursorShape: lt.usable ? Qt.PointingHandCursor : Qt.ArrowCursor }
+        TapHandler { enabled: lt.usable; onTapped: lt.clicked() }
+    }
+    // An on/off switch drawn in pixels: a slot, a knob, the word.
+    component Toggle: Item {
+        id: tg
+        property bool on
+        signal toggled()
+        width: 34 * w.k; height: 10 * w.k
+        Rectangle {
+            width: 16 * w.k; height: 8 * w.k; y: w.k
+            color: tg.on ? "#5a2a1d" : w.well
+            border.width: w.k; border.color: tg.on ? w.ember : w.seam
+            Rectangle {
+                x: (tg.on ? 9 : 2) * w.k; y: 2 * w.k; width: 5 * w.k; height: 4 * w.k
+                color: tg.on ? w.ember : w.text3
+                Behavior on x { NumberAnimation { duration: 90 } }
+            }
+        }
+        Text {
+            x: 19 * w.k; anchors.verticalCenter: parent.verticalCenter
+            text: tg.on ? "on" : "off"
+            color: tg.on ? w.text1 : w.text3
+            font.family: "monospace"; font.pixelSize: 12; font.bold: true
+            renderType: Text.NativeRendering
+        }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: tg.toggled() }
+    }
+    // A row of a list: an ember marks the one picked; its actions open under it.
+    component Row2: Item {
+        id: r
+        property string name
+        property string hint
+        property bool current
+        property bool strong
+        property int bars: -1                  // Wi-Fi strength, 0-4
+        default property alias extra: more.data
+        property int extraRows: 0
+        signal picked()
+        width: w.tw * w.k
+        height: (17 + (current ? extraRows : 0)) * w.k
+        Rectangle {
+            anchors.fill: parent
+            color: r.current ? w.well : (rh.hovered ? "#18171c" : "transparent")
+            border.width: r.current ? w.k : 0; border.color: w.seam
+        }
+        Rectangle {
+            x: 4 * w.k; y: 7 * w.k; width: 3 * w.k; height: 3 * w.k
+            color: r.current || r.strong ? w.ember : w.seam
+            visible: r.bars < 0
+        }
+        // Signal: four steps of a little stair.
+        Repeater {
+            model: r.bars >= 0 ? 4 : 0
+            Rectangle {
+                required property int index
+                x: (3 + index * 2) * w.k; y: (12 - (index + 1) * 2) * w.k
+                width: w.k; height: (index + 1) * 2 * w.k
+                color: index < r.bars ? (r.strong ? w.ember : w.text2) : w.seam
+            }
+        }
+        Text {
+            x: 13 * w.k; y: 4 * w.k
+            width: parent.width - 80 * w.k; elide: Text.ElideRight
+            text: r.name
+            color: r.current || r.strong ? w.text1 : w.text2
+            font.family: "monospace"; font.pixelSize: 14; font.bold: r.current || r.strong
+            renderType: Text.NativeRendering
+        }
+        Text {
+            anchors.right: parent.right; anchors.rightMargin: 5 * w.k
+            y: 5 * w.k
+            text: r.hint
+            color: r.strong ? w.ochre : w.text3
+            font.family: "monospace"; font.pixelSize: 11
+            renderType: Text.NativeRendering
+        }
+        HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: r.picked() }
+        Item { id: more; x: 13 * w.k; y: 17 * w.k; width: parent.width - 18 * w.k; height: r.extraRows * w.k; visible: r.current }
+    }
+    // A field you type into.
+    component Field: Item {
+        id: f
+        property string label
+        property alias text: input.text
+        property bool secret: false
+        property bool takeFocus: false
+        readonly property alias input: input
+        signal edited(string text)
+        signal accepted()
+        onTakeFocusChanged: if (takeFocus) Qt.callLater(() => input.forceActiveFocus())
+        Component.onCompleted: if (takeFocus) Qt.callLater(() => input.forceActiveFocus())
+        width: 110 * w.k
+        height: 13 * w.k
+        Rectangle {
+            anchors.fill: parent
+            color: w.ink
+            border.width: w.k; border.color: input.activeFocus ? "#8f3c29" : w.seam
+            Text {
+                x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
+                visible: !input.text.length
+                text: f.label
+                color: w.text3
+                font.family: "monospace"; font.pixelSize: 12
+                renderType: Text.NativeRendering
+            }
+            TextInput {
+                id: input
+                x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 8 * w.k
+                clip: true
+                color: w.text1
+                selectionColor: "#8f3c29"
+                echoMode: f.secret ? TextInput.Password : TextInput.Normal
+                passwordCharacter: "*"
+                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                renderType: Text.NativeRendering
+                cursorDelegate: Rectangle { width: 2 * w.k; color: "#e8803f"; visible: input.activeFocus }
+                onTextChanged: f.edited(text)
+                Keys.onReturnPressed: f.accepted()
+                Keys.onEnterPressed: f.accepted()
+                Keys.onEscapePressed: event => { keySink.forceActiveFocus(); event.accepted = true }
+            }
+            TapHandler { onTapped: input.forceActiveFocus() }
+        }
+    }
+    component Stepper: Item {
+        id: st
+        property string label
+        property string text
+        property bool usable: true
+        signal step(int d)
+        width: w.tw * w.k; height: 13 * w.k
+        opacity: usable ? 1 : 0.45
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: st.label; color: w.text3
+            font.family: "monospace"; font.pixelSize: 12
+            renderType: Text.NativeRendering
+        }
+        Rectangle {
+            x: 52 * w.k; width: parent.width - 52 * w.k; height: parent.height
+            color: w.well; border.width: w.k; border.color: w.seam
+            Text {
+                x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
+                text: "<"; color: sl.hovered && st.usable ? w.text1 : w.ochre
+                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                renderType: Text.NativeRendering
+                HoverHandler { id: sl; cursorShape: Qt.PointingHandCursor }
+                TapHandler { enabled: st.usable; onTapped: st.step(-1) }
+            }
+            Text {
+                anchors.centerIn: parent
+                text: st.text; color: w.text1
+                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                renderType: Text.NativeRendering
+            }
+            Text {
+                anchors.right: parent.right; anchors.rightMargin: 4 * w.k
+                anchors.verticalCenter: parent.verticalCenter
+                text: ">"; color: sr.hovered && st.usable ? w.text1 : w.ochre
+                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                renderType: Text.NativeRendering
+                HoverHandler { id: sr; cursorShape: Qt.PointingHandCursor }
+                TapHandler { enabled: st.usable; onTapped: st.step(1) }
+            }
+        }
+    }
+
+    // The page's name, and its switch.
+    Text {
+        x: w.tx * w.k; y: 9 * w.k
+        text: w.pages[Math.max(0, w.pageNo)][1]
+        color: w.text1
+        font.family: "monospace"; font.pixelSize: 18; font.bold: true
+        renderType: Text.NativeRendering
+    }
+    Row {
+        x: (w.tx + 84) * w.k; y: 10 * w.k
+        spacing: 10 * w.k
+        Toggle {
+            visible: w.page === "wifi" && w.wifiRadio !== "none"
+            on: w.wifiRadio === "on"
+            onToggled: w.wifiRadioSet(!on)
+        }
+        Toggle {
+            visible: w.page === "bluetooth" && w.btPower !== "none"
+            on: w.btPower === "on"
+            onToggled: w.btPowerSet(!on)
+        }
+        LinkText {
+            y: w.k
+            visible: w.page === "wifi" && w.wifiRadio === "on"
+            usable: !w.wifiLooking
+            text: w.wifiLooking ? "looking..." : "look again"
+            onClicked: w.wifiScan()
+        }
+        LinkText {
+            y: w.k
+            visible: w.page === "bluetooth" && w.btPower === "on"
+            usable: !w.btLooking
+            text: w.btLooking ? "looking nearby..." : "find new devices"
+            onClicked: w.btScan()
+        }
+    }
+
+    // -- Wi-Fi page ----------------------------------------------------------
+    Item {
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "wifi"
+        Label {
+            width: parent.width
+            visible: w.wifiRadio !== "on" || !w.nets.length
+            text: w.wifiRadio === "none" ? "This computer has no Wi-Fi."
+                : w.wifiRadio === "off" ? "Wi-Fi is off. Switch it on to see the networks near you."
+                : w.wifiLooking ? "Looking for networks..." : "No networks in reach. Look again in a moment."
+        }
+        ListView {
+            id: netList
+            anchors.fill: parent
+            visible: w.wifiRadio === "on"
+            clip: true
+            spacing: w.k
+            boundsBehavior: Flickable.StopAtBounds
+            model: w.page === "wifi" ? w.nets : []
+            currentIndex: w.wifiIndex
+            highlightFollowsCurrentItem: false
+            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+            delegate: Row2 {
+                required property var modelData
+                name: modelData.name
+                hint: w.wifiHint(modelData)
+                bars: Math.min(4, Math.round(modelData.signal / 25))
+                strong: modelData.inUse
+                current: modelData.name === w.wifiSel
+                extraRows: 16
+                onPicked: { if (w.wifiSel !== modelData.name) w.password = ""; w.wifiSel = modelData.name }
+                Row {
+                    spacing: 10 * w.k
+                    y: w.k
+                    Field {
+                        id: pf
+                        visible: modelData.locked && !modelData.saved && !modelData.inUse && !modelData.enterprise
+                        label: "password"
+                        secret: true
+                        text: w.password
+                        takeFocus: modelData.name === w.wifiSel && w.passFocus
+                        onEdited: t => w.password = t
+                        onAccepted: w.wifiGo()
+                    }
+                    LinkText {
+                        y: 2 * w.k
+                        visible: !modelData.inUse && !(modelData.enterprise && !modelData.saved)
+                        usable: !w.busy.length
+                        text: "connect"
+                        onClicked: w.wifiGo()
+                    }
+                    LinkText {
+                        y: 2 * w.k
+                        visible: modelData.enterprise && !modelData.saved
+                        text: "needs a user name too: set it up"
+                        onClicked: w.wifiTerminal()
+                    }
+                    LinkText {
+                        y: 2 * w.k
+                        visible: modelData.inUse
+                        usable: !w.busy.length
+                        text: "disconnect"
+                        onClicked: w.wifiLeave(modelData.name)
+                    }
+                    LinkText {
+                        y: 2 * w.k
+                        visible: modelData.saved
+                        usable: !w.busy.length
+                        text: "forget"
+                        onClicked: w.wifiForget(modelData.name)
+                    }
+                }
+            }
+            WheelHandler { onWheel: e => netList.flick(0, e.angleDelta.y * 6) }
+        }
+    }
+    // Asking for the password puts the cursor in its box, and keeps it there
+    // when the list is read again.
+    property bool passFocus: false
+    function askPassword() { passFocus = false; passFocus = true }
+    onWifiSelChanged: passFocus = false
+    // While you type a password the window doesn't read the list again.
+    readonly property bool editing: password.length > 0 || passFocus
+
+    // -- Bluetooth page ------------------------------------------------------
+    Item {
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "bluetooth"
+        Label {
+            width: parent.width
+            visible: w.btPower !== "on" || !w.devices.length
+            text: w.btPower === "none" ? "This computer has no Bluetooth."
+                : w.btPower === "off" ? "Bluetooth is off."
+                : w.btLooking ? "Looking for devices nearby. Put yours in pairing mode."
+                : "Nothing paired yet. Put a device in pairing mode, then find new devices."
+        }
+        ListView {
+            id: btList
+            anchors.fill: parent
+            visible: w.btPower === "on"
+            clip: true
+            spacing: w.k
+            boundsBehavior: Flickable.StopAtBounds
+            model: w.page === "bluetooth" ? w.devices : []
+            currentIndex: w.btIndex
+            highlightFollowsCurrentItem: false
+            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+            delegate: Row2 {
+                required property var modelData
+                name: modelData.name
+                hint: w.btHint(modelData)
+                strong: modelData.connected
+                current: modelData.mac === w.btSel
+                extraRows: 13
+                onPicked: w.btSel = modelData.mac
+                Row {
+                    spacing: 10 * w.k
+                    LinkText {
+                        visible: !modelData.paired
+                        usable: !w.busy.length
+                        text: "pair"
+                        onClicked: w.btPair(modelData.mac)
+                    }
+                    LinkText {
+                        visible: modelData.paired && !modelData.connected
+                        usable: !w.busy.length
+                        text: "connect"
+                        onClicked: w.btConnect(modelData.mac)
+                    }
+                    LinkText {
+                        visible: modelData.connected
+                        usable: !w.busy.length
+                        text: "disconnect"
+                        onClicked: w.btDisconnect(modelData.mac)
+                    }
+                    LinkText {
+                        visible: modelData.paired
+                        usable: !w.busy.length
+                        text: "forget"
+                        onClicked: w.btForget(modelData.mac)
+                    }
+                }
+            }
+            WheelHandler { onWheel: e => btList.flick(0, e.angleDelta.y * 6) }
+        }
+    }
+
+    // -- Screens page --------------------------------------------------------
+    Item {
+        id: scr
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "screens"
+        Label {
+            width: parent.width
+            visible: !w.monitors.length
+            text: "Asking Hyprland about your screens..."
+        }
+        // How the screens sit, drawn small. Click one to change it.
+        Item {
+            id: map
+            width: parent.width; height: 52 * w.k
+            visible: w.monitors.length > 0
+            Rectangle { anchors.fill: parent; color: w.well; border.width: w.k; border.color: w.seam }
+            readonly property var shown: w.monitors.filter(m => !m.disabled)
+            readonly property var box: {
+                let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
+                for (const m of shown) {
+                    const s = m.scale || 1
+                    const rot = (m.transform || 0) % 2 === 1
+                    const mw = (rot ? m.height : m.width) / s, mh = (rot ? m.width : m.height) / s
+                    x0 = Math.min(x0, m.x); y0 = Math.min(y0, m.y)
+                    x1 = Math.max(x1, m.x + mw); y1 = Math.max(y1, m.y + mh)
+                }
+                return shown.length ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: 1, h: 1 }
+            }
+            readonly property real f: Math.min((width - 12 * w.k) / box.w, (height - 10 * w.k) / box.h)
+            Repeater {
+                model: w.page === "screens" ? map.shown : []
+                Rectangle {
+                    id: mon
+                    required property var modelData
+                    readonly property bool rot: (modelData.transform || 0) % 2 === 1
+                    readonly property real mw: (rot ? modelData.height : modelData.width) / (modelData.scale || 1)
+                    readonly property real mh: (rot ? modelData.width : modelData.height) / (modelData.scale || 1)
+                    readonly property bool current: modelData.name === w.screenSel
+                    x: Math.round(((map.width - map.box.w * map.f) / 2 + (modelData.x - map.box.x) * map.f) / w.k) * w.k
+                    y: Math.round(((map.height - map.box.h * map.f) / 2 + (modelData.y - map.box.y) * map.f) / w.k) * w.k
+                    width: Math.max(8 * w.k, Math.round(mw * map.f / w.k) * w.k - w.k)
+                    height: Math.max(6 * w.k, Math.round(mh * map.f / w.k) * w.k - w.k)
+                    color: current ? "#3a2219" : "#24262d"
+                    border.width: w.k; border.color: current ? w.ember : w.seam
+                    Text {
+                        anchors.centerIn: parent
+                        text: mon.modelData.name
+                        color: mon.current ? w.text1 : w.text2
+                        font.family: "monospace"; font.pixelSize: 11; font.bold: mon.current
+                        renderType: Text.NativeRendering
+                    }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: w.screenSel = mon.modelData.name }
+                }
+            }
+        }
+        Column {
+            y: 56 * w.k
+            spacing: 3 * w.k
+            visible: w.selScreen !== null
+            Text {
+                width: scr.width; elide: Text.ElideRight
+                text: w.selScreen ? w.selScreen.name + (w.selScreen.description ? "  " + w.selScreen.description : "") : ""
+                color: w.text2
+                font.family: "monospace"; font.pixelSize: 11
+                renderType: Text.NativeRendering
+            }
+            Stepper {
+                label: "size"
+                usable: w.screenOn && w.modes.length > 1
+                text: w.modeText(w.modes[w.modeIndex])
+                onStep: d => { w.modeIndex = (w.modeIndex + d + w.modes.length) % w.modes.length; w.screenDirty = true }
+            }
+            Stepper {
+                label: "zoom"
+                usable: w.screenOn
+                text: Math.round(w.scales[w.scaleIndex] * 100) + "%"
+                onStep: d => { w.scaleIndex = Math.max(0, Math.min(w.scales.length - 1, w.scaleIndex + d)); w.screenDirty = true }
+            }
+            Stepper {
+                label: "turn"
+                usable: w.screenOn
+                text: w.turns[w.turn]
+                onStep: d => { w.turn = (w.turn + d + 4) % 4; w.screenDirty = true }
+            }
+            Stepper {
+                label: "place"
+                visible: w.monitors.length > 1
+                usable: w.screenOn
+                text: w.places[w.placeIndex][0]
+                onStep: d => { w.placeIndex = (w.placeIndex + d + w.places.length) % w.places.length; w.screenDirty = true }
+            }
+            Row {
+                spacing: 12 * w.k
+                Toggle {
+                    visible: w.monitors.length > 1
+                    on: w.screenOn
+                    onToggled: {
+                        // Never switch off the last screen that's on.
+                        if (on && w.monitors.filter(m => !m.disabled).length < 2) return
+                        w.screenOn = !on; w.screenDirty = true
+                    }
+                }
+                LinkText {
+                    y: w.k
+                    visible: w.screenState === ""
+                    usable: w.screenDirty && !w.busy.length
+                    text: "apply"
+                    onClicked: w.screenApply()
+                }
+                LinkText {
+                    y: w.k
+                    visible: w.screenState === "" && w.screenDirty
+                    text: "reset"
+                    onClicked: w.screenReset()
+                }
+                Text {
+                    y: w.k
+                    visible: w.screenState === "confirm"
+                    text: "Keep these? Going back in " + w.confirmLeft + "s"
+                    color: w.text1
+                    font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                    renderType: Text.NativeRendering
+                }
+                LinkText {
+                    y: w.k
+                    visible: w.screenState === "confirm"
+                    text: "keep"
+                    onClicked: w.screenKeep()
+                }
+                LinkText {
+                    y: w.k
+                    visible: w.screenState === "confirm"
+                    text: "go back"
+                    onClicked: w.screenUndo()
+                }
+            }
+        }
+    }
+
+    // -- Keyboard page -------------------------------------------------------
+    Item {
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "keyboard"
+        Column {
+            spacing: w.k
+            Repeater {
+                model: w.page === "keyboard" ? w.layouts : []
+                Row2 {
+                    required property var modelData
+                    required property int index
+                    name: w.layoutName(modelData)
+                    hint: index === 0 ? "first" : modelData
+                    strong: index === 0
+                    current: index === w.kbSel
+                    extraRows: w.layouts.length > 1 ? 13 : 0
+                    onPicked: w.kbSel = index
+                    Row {
+                        spacing: 10 * w.k
+                        LinkText { visible: index > 0; text: "make it first"; onClicked: w.layoutFirst(index) }
+                        LinkText { visible: w.layouts.length > 1; text: "remove"; onClicked: w.layoutRemove(index) }
+                    }
+                }
+            }
+            Item { width: 1; height: 3 * w.k }
+            Label {
+                width: w.tw * w.k
+                visible: w.layouts.length > 1
+                text: "Alt+Shift switches between them."
+            }
+            Row {
+                spacing: 8 * w.k
+                visible: w.layouts.length < 4
+                Field {
+                    id: addField
+                    width: 120 * w.k
+                    label: "add a layout..."
+                    onEdited: t => w.layoutFilter = t
+                    onAccepted: if (w.layoutMatches.length) w.layoutAdd(w.layoutMatches[0][0])
+                }
+                Field {
+                    width: 110 * w.k
+                    label: "try typing here"
+                }
+            }
+            Repeater {
+                model: w.layoutMatches
+                Row2 {
+                    required property var modelData
+                    name: modelData[1]
+                    hint: modelData[0]
+                    onPicked: w.layoutAdd(modelData[0])
+                }
+            }
+            Label {
+                width: w.tw * w.k
+                visible: w.layoutFilter.trim().length > 0 && !w.layoutMatches.length
+                text: "No layout called that."
+            }
+        }
+    }
+
+    // How it's going, along the bottom.
+    Text {
+        x: w.tx * w.k; y: (w.artH - 15) * w.k
+        width: (w.tw - 24) * w.k; elide: Text.ElideRight
+        text: w.busy.length ? w.busy : w.message
+        color: w.busy.length ? w.text1 : (w.messageBad ? w.ember : w.ochre)
+        font.family: "monospace"; font.pixelSize: 12; font.bold: w.busy.length > 0
+        renderType: Text.NativeRendering
+        opacity: w.busy.length ? (blink.on ? 1 : 0.55) : 1
+        Timer { id: blink; property bool on: true; interval: 500; repeat: true; running: w.busy.length > 0 && w.animate; onTriggered: on = !on }
+    }
+    Text {
+        anchors.right: parent.right; anchors.rightMargin: 6 * w.k
+        y: 6 * w.k
+        text: "esc"
+        color: xh.hovered ? w.text1 : w.text3
+        font.family: "monospace"; font.pixelSize: 11
+        renderType: Text.NativeRendering
+        HoverHandler { id: xh; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: w.closeRequested() }
+    }
+}

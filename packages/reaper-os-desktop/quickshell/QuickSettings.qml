@@ -19,6 +19,8 @@ Scope {
     id: root
     property bool open: false
     function toggle() { open = !open }
+    // A right click on Wi-Fi or Bluetooth asks for the Settings window.
+    signal moreRequested(string page)
     property real battery: -1
     property bool charging: false
 
@@ -203,9 +205,9 @@ Scope {
                 canNext: root.player ? root.player.canGoNext : false
 
                 onWifiToggled: root.setWifi(!root.wifiOn)
-                onWifiMore: { root.open = false; Quickshell.execDetached(["reaper-terminal", "nmtui"]) }
+                onWifiMore: { root.open = false; root.moreRequested("wifi") }
                 onBtToggled: if (root.btPresent) root.setBluetooth(!root.btOn)
-                onBtMore: { root.open = false; Quickshell.execDetached(["reaper-terminal", "bluetoothctl"]) }
+                onBtMore: { root.open = false; root.moreRequested("bluetooth") }
                 onModeClicked: Mode.cycle()
                 onQuietToggled: Quiet.toggle()
                 onSoundsToggled: { Sound.set(!Sound.ui, Sound.ambience); if (Sound.ui) Sound.play("open") }

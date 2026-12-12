@@ -63,6 +63,30 @@ hl.config({
     },
 })
 
+-- The keyboard follows the layout picked when Reaper OS was installed (the
+-- console's, in /etc/vconsole.conf) until you pick others in Settings.
+local function console_layout()
+    local f = io.open("/etc/vconsole.conf")
+    if not f then return nil end
+    local text = f:read("*a") or ""
+    f:close()
+    local km = text:match("KEYMAP=\"?([%w_.-]+)")
+    if not km or km == "us" then return nil end
+    local base = km:match("^([%w_]+)")
+    if not base then return nil end
+    local xkb = ({ uk = "gb", de_CH = "ch", trq = "tr", trf = "tr", jp106 = "jp", la = "latam", sv = "se", ["fr_CH"] = "ch" })[base] or base
+    if not xkb:match("^[a-z][a-z0-9_]*$") then return nil end
+    -- Layouts without Latin letters keep US beside them (Alt+Shift switches).
+    if ({ ru = true, ua = true, by = true, bg = true, gr = true, il = true, ara = true, ir = true })[xkb] then
+        return "us," .. xkb, "grp:alt_shift_toggle"
+    end
+    return xkb, ""
+end
+do
+    local layout, options = console_layout()
+    if layout then hl.config({ input = { kb_layout = layout, kb_options = options } }) end
+end
+
 -- "ash" eases out like settling dust; the shell uses the same curve
 -- (Motion.qml), so the wallpaper's parallax moves with the windows.
 hl.curve("ash", { type = "bezier", points = { { 0.25, 0.1 }, { 0.25, 1.0 } } })
@@ -96,6 +120,7 @@ hl.bind(key("L"), hl.dsp.exec_cmd("reaper-lock"))
 hl.bind(key("SPACE"), hl.dsp.global("reaper:launcher"))
 hl.bind(key("Escape"), hl.dsp.global("reaper:session"))
 hl.bind(key("A"), hl.dsp.global("reaper:settings"))
+hl.bind(key("comma"), hl.dsp.global("reaper:preferences"))
 hl.bind(key("slash"), hl.dsp.global("reaper:keys"))
 hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("SHIFT + E"), hl.dsp.exit())
@@ -129,3 +154,21 @@ hl.bind("XF86AudioPrev", hl.dsp.global("reaper:previous"), { locked = true })
 
 hl.bind(key("mouse:272"), hl.dsp.window.drag(), { mouse = true })
 hl.bind(key("mouse:273"), hl.dsp.window.resize(), { mouse = true })
+
+-- Screens and the keyboard as you set them in Settings (Super+comma); it
+-- writes ~/.config/reaper-os/settings.lua. A broken line there is skipped.
+do
+    local base = os.getenv("XDG_CONFIG_HOME")
+    if not base or base == "" then base = (os.getenv("HOME") or "") .. "/.config" end
+    local mine = base .. "/reaper-os/settings.lua"
+    local f = io.open(mine)
+    if f then
+        for line in f:lines() do
+            if line:match("^hl%.") then
+                local chunk = load(line, "settings.lua", "t")
+                if chunk then pcall(chunk) end
+            end
+        end
+        f:close()
+    end
+end
