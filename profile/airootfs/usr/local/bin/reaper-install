@@ -37,7 +37,9 @@ need_repo() {
     fi
 }
 need_net() {
-    if ! ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
+    # Some networks drop ping, so ask the web first.
+    if ! curl -sfI --max-time 8 https://archlinux.org >/dev/null 2>&1 \
+        && ! ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
         warn "No internet connection. Packages come from the Arch mirrors."
         warn "Connect first (wired works by itself; for Wi-Fi run nmtui), then run reaper-install again."
         exit 1

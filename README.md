@@ -116,6 +116,14 @@ must reach the login, and once over UEFI with a picture every two seconds,
 made into `boot-sheet.png` on the release (boot menu, splash, desktop). A
 virtual machine has no real GPU, so the desktop there is drawn in software.
 
+Every package the installer can download is looked up in the Arch repos
+first, so a renamed one fails the build instead of someone's install. Then the
+ISO installs itself onto an empty virtual disk with nobody at the keyboard:
+`reaper.selftest=1` on the kernel line starts `reaper-selftest`, which answers
+reaper-install's questions (coding, gaming, accessibility, Hindi), and the
+installed disk is booted to its login. What landed is in `install-report.txt`
+on the release. Without that kernel option the test never runs.
+
 deathreaper is private, so that build can't see it by itself. To put the
 companion in the ISO, make a fine-grained GitHub token with read-only
 Contents access to just the deathreaper repo, and add it to this repo's
