@@ -359,4 +359,8 @@ assert any("L+ /etc/os-release" in c and "ln -sf reaper-os/os-release /etc/os-re
 PY
 ! grep -q 'os-release' install-rice.sh packages/reaper-os-desktop/PKGBUILD \
     && ok "just the rice leaves the system's name alone" || bad "rice touches os-release"
+grep -q 'onSoundsToggled: { Sound.set(!Sound.ui' packages/reaper-os-desktop/quickshell/QuickSettings.qml \
+    && grep -q 'onAmbienceToggled: Sound.set(Sound.ui, !Sound.ambience)' packages/reaper-os-desktop/quickshell/QuickSettings.qml \
+    && grep -q 'sounds: Sound.ui' packages/reaper-os-desktop/quickshell/QuickSettings.qml \
+    && ok "quick settings switch the sounds and the ambience" || bad "sound tiles wiring"
 exit $fail

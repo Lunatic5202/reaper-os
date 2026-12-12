@@ -231,6 +231,9 @@ def bar_sprites():
         "wifi": [".LLLLLLL.", "L.......L", "..LLLLL..", ".L.....L.", "...LLL...", ".........", "....W...."],
         "bluetooth": ["...L...", "...LL..", ".L.L.L.", "..LLL..", "...L...", "..LLL..", ".L.L.L.", "...LL..", "...L..."],
         "bell": ["...L...", "..LLL..", ".LLWLL.", ".LLWLL.", ".LLLLL.", "LLLLLLL", ".......", "...L..."],
+        # Sound: a note for the small sounds, gusts for the graveyard air.
+        "note": ["...LL..", "...LWL.", "...L..L", "...L...", "...L...", ".LLL...", "LWLL...", ".LL...."],
+        "wind": ["..LLLL...", "......L..", "LLLLLL...", ".........", "LLLLLLL..", ".......L.", "....LLL.."],
         "prev": ["L...L", "L..LL", "L.LLL", "L..LL", "L...L"],
         "play": [".L...", ".LL..", ".LLL.", ".LL..", ".L..."],
         "pause": [".L.L.", ".L.L.", ".L.L.", ".L.L.", ".L.L."],

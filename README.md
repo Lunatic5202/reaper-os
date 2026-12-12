@@ -144,7 +144,8 @@ want sound. Esc skips it; `> welcome` brings it back. It leaves
 **Super+/** (or `> keys`) shows every shortcut on one sheet. check.sh fails if
 the sheet lists a key hyprland.conf doesn't bind.
 
-**Sound** is off until you choose it in the welcome or with `> sound` and
+**Sound** is off until you choose it in the welcome, on the Sounds and
+Ambience tiles in quick settings, or with `> sound` and
 `> ambience`. The clicks are soft and low: a small bell as a panel opens, two
 notes for a notification, a bell tolled twice for a critical one (even in
 quiet hours), a gravestone settling when you lock and a rising note when you
@@ -270,7 +271,8 @@ stays crisp. Regenerate with:
   over when you open the launcher or quick settings, dozes after two minutes
   without input (hypridle tells him) and sleeps through the small hours.
 - **Quick settings** (`Super+A`, or click the network or battery in the bar):
-  a pixel panel with Wi-Fi, Bluetooth, day and night, and quiet mode tiles
+  a pixel panel with Wi-Fi, Bluetooth, day and night, quiet mode, sounds and
+  ambience tiles
   (right-click Wi-Fi or Bluetooth for nmtui or bluetoothctl), volume and
   brightness sliders of ember cells (drag, click or scroll), and whatever is
   playing, with previous, play and next. Quiet mode holds back everything but

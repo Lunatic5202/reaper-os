@@ -1,5 +1,5 @@
-// Quick settings, the panel's face: four stone tiles (Wi-Fi, Bluetooth, day
-// or night, quiet), ember sliders for sound and brightness, and the music
+// Quick settings, the panel's face: six stone tiles (Wi-Fi, Bluetooth, day
+// or night, quiet, sounds, graveyard air), ember sliders for sound and brightness, and the music
 // that's playing. Pure QtQuick, fed by QuickSettings.qml, so it can be
 // previewed without Quickshell. Two screen pixels to the art pixel.
 //
@@ -24,6 +24,8 @@ Item {
     property bool day: false
     property bool quiet: false
     property int held: 0
+    property bool sounds: false             // the small UI sounds
+    property bool ambience: false           // wind and candles, or the day breeze
     property real volume: 0.5
     property bool muted: false
     property real brightness: -1            // 0..1, -1 without a backlight
@@ -44,6 +46,8 @@ Item {
     signal btMore()
     signal modeClicked()
     signal quietToggled()
+    signal soundsToggled()
+    signal ambienceToggled()
     signal volumeSet(real v)
     signal muteToggled()
     signal brightnessSet(real v)
@@ -57,10 +61,11 @@ Item {
     readonly property int artW: 152
     readonly property int tileW: (artW - 2 * pad - 4) / 2
     readonly property int tileH: 22
+    readonly property int tilesH: tileH * 3 + 4 * 2
     readonly property int headH: 12
     readonly property int sliderH: 13
     readonly property int mediaH: hasPlayer ? 27 : 0
-    readonly property int artH: pad + headH + 3 + tileH * 2 + 4 + 5 + sliderH * (brightness >= 0 ? 2 : 1) + (hasPlayer ? 4 + mediaH : 0) + pad
+    readonly property int artH: pad + headH + 3 + tilesH + 5 + sliderH * (brightness >= 0 ? 2 : 1) + (hasPlayer ? 4 + mediaH : 0) + pad
 
     width: artW * k
     height: artH * k
@@ -114,7 +119,7 @@ Item {
     }
     Rectangle { x: q.pad * q.k; y: (q.pad + q.headH + 1) * q.k; width: (q.artW - 2 * q.pad) * q.k; height: q.k; color: "#1b1b21" }
 
-    // -- the four tiles --
+    // -- the six tiles --
     component Tile: Item {
         id: tile
         property string glyph: ""
@@ -211,6 +216,20 @@ Item {
             sub: !q.quiet ? "off" : q.held > 0 ? q.held + " held" : "on"
             onClicked: q.quietToggled()
         }
+        Tile {
+            glyph: "note"; glyphW: 7; glyphH: 8
+            label: "Sounds"
+            on: q.sounds
+            sub: q.sounds ? "on" : "off"
+            onClicked: q.soundsToggled()
+        }
+        Tile {
+            glyph: "wind"; glyphW: 9; glyphH: 7
+            label: "Ambience"
+            on: q.ambience
+            sub: !q.ambience ? "off" : q.quiet ? "held by quiet" : q.day ? "the breeze" : "wind, candles"
+            onClicked: q.ambienceToggled()
+        }
     }
 
     // -- sliders: sixteen-odd embers you can click, drag or scroll --
@@ -292,7 +311,7 @@ Item {
 
     Column {
         x: q.pad * q.k
-        y: (q.pad + q.headH + 3 + q.tileH * 2 + 4 + 5) * q.k
+        y: (q.pad + q.headH + 3 + q.tilesH + 5) * q.k
         Slider {
             glyph: "speaker"; glyphW: 5
             value: Math.min(1, q.volume)

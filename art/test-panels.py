@@ -1,5 +1,5 @@
 """Click through the panels the way a person would, offscreen, and check that
-each answers: quick settings tiles, sliders, music buttons and Esc.
+each answers: quick settings tiles (sound ones too), sliders, music buttons and Esc.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-panels.py
 """
@@ -29,6 +29,8 @@ Item {{
         onBtToggled: note("bt")
         onModeClicked: note("mode")
         onQuietToggled: note("quiet")
+        onSoundsToggled: note("sounds")
+        onAmbienceToggled: note("ambience")
         onVolumeSet: v => note("vol " + v.toFixed(2))
         onBrightnessSet: v => note("light " + v.toFixed(2))
         onMuteToggled: note("mute")
@@ -69,12 +71,14 @@ click(pad * k + tw / 2, tile_y + th / 2, Qt.RightButton)                  # Wi-F
 click(pad * k + tw + 4 * k + tw / 2, tile_y + th / 2)                     # Bluetooth
 click(pad * k + tw / 2, tile_y + th + 4 * k + th / 2)                     # day or night
 click(pad * k + tw + 4 * k + tw / 2, tile_y + th + 4 * k + th / 2)        # quiet
-sl_y = tile_y + (2 * 22 + 4 + 5) * k
+click(pad * k + tw / 2, tile_y + 2 * (th + 4 * k) + th / 2)               # sounds
+click(pad * k + tw + 4 * k + tw / 2, tile_y + 2 * (th + 4 * k) + th / 2)  # ambience
+sl_y = tile_y + (3 * 22 + 2 * 4 + 5) * k
 track_x, track_w = pad * k + 11 * k, (26 * 4 - 1) * k
 click(track_x + track_w * 0.5, sl_y + 6 * k)                              # volume to half
 click(track_x + track_w * 0.25, sl_y + 13 * k + 6 * k)                    # brightness to a quarter
 click(pad * k + 3 * k, sl_y + 6 * k)                                      # speaker: mute
-art_h = pad + head + 3 + 22 * 2 + 4 + 5 + 13 * 2 + 4 + 27 + pad
+art_h = pad + head + 3 + 22 * 3 + 2 * 4 + 5 + 13 * 2 + 4 + 27 + pad
 media_y = (art_h - pad - 27) * k
 right = (152 - pad) * k
 click(right - 9 * k - 2 * k - 9 * k / 2, media_y + 3 * k + 9 * k / 2)    # play or pause
@@ -82,7 +86,7 @@ click(right - 9 * k / 2, media_y + 3 * k + 9 * k / 2)                    # next
 QTest.keyClick(v, Qt.Key_Escape)
 QTest.qWait(30)
 got = root.property("log").toVariant()
-want = ["wifi", "wifi-more", "bt", "mode", "quiet", "vol 0.50", "light 0.23", "mute", "play", "next", "close"]
+want = ["wifi", "wifi-more", "bt", "mode", "quiet", "sounds", "ambience", "vol 0.50", "light 0.23", "mute", "play", "next", "close"]
 if got != want:
     print("got ", got)
     print("want", want)
