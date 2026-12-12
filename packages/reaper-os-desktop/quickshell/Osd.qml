@@ -11,6 +11,8 @@ import Quickshell.Services.Pipewire
 Scope {
     id: root
     property bool shown: false
+    // Quick settings shows the same levels itself; no popup while it's open.
+    property bool suppressed: false
     property string kind: "volume"
     property real value: 0
     property bool muted: false
@@ -22,6 +24,7 @@ Scope {
     Behavior on reveal { NumberAnimation { duration: Motion.ms(root.shown ? 140 : 260); easing.type: root.shown ? Easing.OutCubic : Easing.InQuad } }
 
     function show(kind, value, muted) {
+        if (suppressed) return
         root.kind = kind
         root.value = value
         root.muted = muted

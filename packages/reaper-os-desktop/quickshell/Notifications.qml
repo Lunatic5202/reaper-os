@@ -1,7 +1,8 @@
 // Reaper OS notifications: the desktop's own notification server, so no other
 // daemon is needed. New notifications stack in the top-right corner of the
 // first screen as pixel cards with the reaper's portrait. Click one to dismiss
-// it; hover to keep it. Critical ones stay until you dismiss them.
+// it; hover to keep it. Critical ones stay until you dismiss them. While
+// Quiet is on, only critical ones pop up; the others are counted as held.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -20,7 +21,10 @@ Scope {
         bodyMarkupSupported: false
         imageSupported: false
         persistenceSupported: true
-        onNotification: n => n.tracked = true
+        onNotification: n => {
+            if (Quiet.on && root.urgencyOf(n) < 2) { Quiet.held += 1; return }
+            n.tracked = true
+        }
     }
 
     function urgencyOf(n) {

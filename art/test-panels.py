@@ -1,0 +1,90 @@
+"""Click through the panels the way a person would, offscreen, and check that
+each answers: quick settings tiles, sliders, music buttons and Esc.
+
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-panels.py
+"""
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QPoint, Qt, QUrl, QSize
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQuick import QQuickView
+from PySide6.QtTest import QTest
+
+pkg = Path(__file__).resolve().parent.parent / "packages/reaper-os-desktop"
+qml = f'''
+import QtQuick
+import "{(pkg / 'quickshell').as_uri()}"
+Item {{
+    width: 400; height: 400
+    property var log: []
+    function note(s) {{ log = log.concat([s]) }}
+    QuickPanel {{
+        id: p
+        objectName: "panel"
+        barDir: "{pkg / 'bar'}"; animate: false
+        brightness: 0.5; hasPlayer: true; title: "x"; playing: true
+        onWifiToggled: note("wifi")
+        onWifiMore: note("wifi-more")
+        onBtToggled: note("bt")
+        onModeClicked: note("mode")
+        onQuietToggled: note("quiet")
+        onVolumeSet: v => note("vol " + v.toFixed(2))
+        onBrightnessSet: v => note("light " + v.toFixed(2))
+        onMuteToggled: note("mute")
+        onPlayPause: note("play")
+        onNext: note("next")
+        onCloseRequested: note("close")
+        Component.onCompleted: forceActiveFocus()
+    }}
+}}
+'''
+h = Path("/tmp/test-panels.qml")
+h.write_text(qml)
+app = QGuiApplication(sys.argv)
+v = QQuickView()
+v.setSource(QUrl.fromLocalFile(str(h)))
+if v.errors():
+    for e in v.errors():
+        print(e.toString())
+    sys.exit(1)
+v.resize(QSize(400, 400))
+v.show()
+v.requestActivate()
+QTest.qWaitForWindowExposed(v)
+root = v.rootObject()
+k = 2
+pad, head = 6, 12
+tile_y = (pad + head + 3) * k
+
+
+def click(x, y, button=Qt.LeftButton):
+    QTest.mouseClick(v, button, Qt.NoModifier, QPoint(int(x), int(y)))
+    QTest.qWait(30)
+
+
+tw, th = 68 * k, 22 * k
+click(pad * k + tw / 2, tile_y + th / 2)                                  # Wi-Fi
+click(pad * k + tw / 2, tile_y + th / 2, Qt.RightButton)                  # Wi-Fi, more
+click(pad * k + tw + 4 * k + tw / 2, tile_y + th / 2)                     # Bluetooth
+click(pad * k + tw / 2, tile_y + th + 4 * k + th / 2)                     # day or night
+click(pad * k + tw + 4 * k + tw / 2, tile_y + th + 4 * k + th / 2)        # quiet
+sl_y = tile_y + (2 * 22 + 4 + 5) * k
+track_x, track_w = pad * k + 11 * k, (26 * 4 - 1) * k
+click(track_x + track_w * 0.5, sl_y + 6 * k)                              # volume to half
+click(track_x + track_w * 0.25, sl_y + 13 * k + 6 * k)                    # brightness to a quarter
+click(pad * k + 3 * k, sl_y + 6 * k)                                      # speaker: mute
+art_h = pad + head + 3 + 22 * 2 + 4 + 5 + 13 * 2 + 4 + 27 + pad
+media_y = (art_h - pad - 27) * k
+right = (152 - pad) * k
+click(right - 9 * k - 2 * k - 9 * k / 2, media_y + 3 * k + 9 * k / 2)    # play or pause
+click(right - 9 * k / 2, media_y + 3 * k + 9 * k / 2)                    # next
+QTest.keyClick(v, Qt.Key_Escape)
+QTest.qWait(30)
+got = root.property("log").toVariant()
+want = ["wifi", "wifi-more", "bt", "mode", "quiet", "vol 0.50", "light 0.23", "mute", "play", "next", "close"]
+if got != want:
+    print("got ", got)
+    print("want", want)
+    sys.exit(1)
+print("panels answer:", len(want), "actions")

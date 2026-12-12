@@ -54,7 +54,8 @@
     "gfx_driver": "All open-source"
   },
   "services": [
-    "greetd"
+    "greetd",
+    "bluetooth"
   ],
   "swap": {
     "enabled": true,

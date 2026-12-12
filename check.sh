@@ -56,7 +56,7 @@ assert repos == [{"name": "reaperos", "url": "file:///opt/reaper-os/repo",
                   "sign_check": "Optional", "sign_option": "TrustAll"}], repos
 for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet"):
     assert p in c["packages"], p
-assert c["services"] == ["greetd"]
+assert c["services"] == ["greetd", "bluetooth"]
 assert c["profile_config"]["profile"]["main"] == "Minimal"
 assert c["bootloader_config"]["bootloader"] == "Systemd-boot"
 assert c["audio_config"]["audio"] == "pipewire"
@@ -74,10 +74,17 @@ done
 grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
     && ok "splash theme paths" || bad "splash theme paths"
 grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
+( grep -q 'QuickSettings { id: settings }' packages/reaper-os-desktop/quickshell/shell.qml \
+  && grep -q '^bind = \$mod, A, global, reaper:settings' packages/reaper-os-desktop/hyprland.conf \
+  && grep -q 'global, reaper:playpause' packages/reaper-os-desktop/hyprland.conf \
+  && grep -q 'Quiet.on' packages/reaper-os-desktop/quickshell/Notifications.qml \
+  && grep -q "'bluez-utils'" packages/reaper-os-desktop/PKGBUILD \
+  && grep -q "'networkmanager'" packages/reaper-os-desktop/PKGBUILD ) \
+  && ok "quick settings wired: Super+A, media keys, quiet, radios" || bad "quick settings wiring"
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
          Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
-         SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml slash.frag slash.frag.qsb cover.png noise.png; do
+         SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml QuickPanel.qml QuickSettings.qml slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
 grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
@@ -94,7 +101,7 @@ grep -q '^bind = $mod, Escape, global, reaper:session$' packages/reaper-os-deskt
     && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session }' $q/shell.qml \
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
 grep -q 'reaper-brightness up$' packages/reaper-os-desktop/hyprland.conf && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
-    && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd {}$' $q/shell.qml \
+    && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd { suppressed: settings.open }$' $q/shell.qml \
     && ok "volume and brightness popup wired" || bad "volume or brightness popup"
 grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'day: Mode.day' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
     && grep -q 'hyprlock-day.conf' packages/reaper-os-desktop/reaper-lock \
@@ -141,6 +148,14 @@ done
 grep -q '\[ -d /run/archiso \] && exit 0' $d/reaper-idle && ok "no idle lock on the live ISO" || bad "idle lock would lock the live user out"
 grep -q 'mask: Region { width: 0; height: 0 }' $q/Slash.qml && ok "slash never takes input" || bad "slash input mask"
 # The compiled shader must match its source, when a shader compiler is here to check.
+# Click through the panels offscreen when Qt for Python and a virtual display are here.
+qtpy=${REAPER_QT_PYTHON:-python3}
+if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/null; then
+    QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
+        && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
+else
+    echo "SKIP panel clicks (needs PySide6 and xvfb-run)"
+fi
 qsb=$(command -v qsb || command -v pyside6-qsb || true)
 if [[ -n $qsb ]]; then
     tmp=$(mktemp)

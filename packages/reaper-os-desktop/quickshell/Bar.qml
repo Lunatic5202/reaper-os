@@ -14,6 +14,7 @@ PanelWindow {
     id: win
     signal launcherRequested()
     signal sessionRequested()
+    signal settingsRequested()
 
     readonly property string share: "/usr/share/reaper-os"
     readonly property var monitor: Hyprland.monitorFor(screen)
@@ -99,6 +100,7 @@ PanelWindow {
         onMuteClicked: if (win.sink && win.sink.audio) win.sink.audio.muted = !win.sink.audio.muted
         onLauncherClicked: win.launcherRequested()
         onSessionClicked: win.sessionRequested()
+        onSettingsClicked: win.settingsRequested()
         onVolumeScrolled: delta => {
             if (!win.sink || !win.sink.audio) return
             win.sink.audio.muted = false
