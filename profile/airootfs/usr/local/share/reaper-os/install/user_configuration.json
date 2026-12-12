@@ -64,6 +64,7 @@
   },
   "timezone": "Asia/Kolkata",
   "custom_commands": [
+    "systemctl set-default graphical.target",
     "install -Dm644 /dev/stdin /etc/greetd/config.toml <<'GREETD'\n# Reaper OS login: tuigreet starts the Reaper Hyprland session.\n[terminal]\nvt = 1\n\n[default_session]\ncommand = \"tuigreet --time --remember --asterisks --greeting 'The reaper is waiting.' --cmd reaper-session\"\nuser = \"greeter\"\nGREETD",
     "sed -i '/^\\[reaperos\\]$/,/^Server = file:\\/\\/\\/opt\\/reaper-os\\/repo$/d' /etc/pacman.conf",
     "if command -v plymouth-set-default-theme >/dev/null; then plymouth-set-default-theme -R reaper || echo 'Reaper splash not set; the default one stays.'; fi",
