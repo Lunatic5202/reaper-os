@@ -22,6 +22,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 3 | Day and night: a daylight graveyard, switching by the clock or by hand, day lock screen | Drafted here; rendered through Qt offscreen |
 | 3 | From other Hyprland setups: launcher actions and sums, power menu, volume and brightness popup | Drafted here; panels rendered offscreen |
 | 3 | Motion pass: panels dither in and out, gliding selection, storm cloud, grave candles, embers | Drafted here; reel rendered through Qt offscreen |
+| 3 | Quick settings, dusk and dawn, a reaper who reacts, a living lock screen, a gothic boot splash | Drafted here; panels, scenes and the lock tested through Qt offscreen |
 | 3 | Branding still to do: os-release, splash on the live ISO | Not started |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
@@ -55,6 +56,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     art/graveyard.py         the graveyard scene and its parallax layers; stills and frames for previews
     art/boot_art.py          the boot splash: an ember that burns up into the reaper
     art/os_art.py            boot menu, login cover, lock screen, icons, portraits, bar sprites
+    art/lock_art.py          the living lock's pixel clock, font, password box and shade
     art/preview-scene.py     renders Scene.qml through real Qt, for previews
     art/preview-slash.py     renders the login slash through real Qt, for previews
     art/preview-desktop.py   renders the desktop by day or night, with the launcher, power menu or popup
@@ -112,6 +114,7 @@ stays crisp. Regenerate with:
     python3 art/graveyard.py layers   # both scenes' parallax layers, wallpaper.png and wallpaper-day.png
     python3 art/boot_art.py splash    # Plymouth frames
     python3 art/os_art.py             # boot menu, cover, locks, icons, portraits, bar, gravestones
+    python3 art/lock_art.py           # the living lock's clock, font, password box
 
 - **The reaper** has seven moods, told by his cape, eyes and scythe with no
   text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
@@ -145,6 +148,23 @@ stays crisp. Regenerate with:
   ordered-dither dissolve over about three seconds, and both scenes share one
   12 fps clock, so it costs no more than one. The lock screen and the still
   fallback follow the mode too.
+- **Dusk and dawn**: following the clock, the graveyard also passes through a
+  rust dusk with the sun sinking behind the old bridge, the first stars and
+  lit windows in the ruins, and a grey, misty dawn with a pale sun. Each lasts
+  45 minutes either side of the change (`REAPER_TWILIGHT_MINUTES`, 0 to 180),
+  and each dithers into the next. `reaper-mode phase` says which one it is.
+- **The reaper on the hill** reacts to you: he looks up when a notification
+  arrives (unless quiet mode is on), startles at a critical one, worries when
+  the battery is under 20% and unplugged, perks up when you plug in, glances
+  over when you open the launcher or quick settings, dozes after two minutes
+  without input (hypridle tells him) and sleeps through the small hours.
+- **Quick settings** (`Super+A`, or click the network or battery in the bar):
+  a pixel panel with Wi-Fi, Bluetooth, day and night, and quiet mode tiles
+  (right-click Wi-Fi or Bluetooth for nmtui or bluetoothctl), volume and
+  brightness sliders of ember cells (drag, click or scroll), and whatever is
+  playing, with previous, play and next. Quiet mode holds back everything but
+  critical notifications and counts what it held. The media keys work through
+  the same player.
 - **Companion**: deathreaper's corner overlay runs its pixel renderer, so the
   reaper on your desktop is the same sprite, and his mood follows the system
   through reaperd's feed: alert when a service has failed, concerned on heat,
@@ -201,18 +221,29 @@ stays crisp. Regenerate with:
   says if the two drift apart) that snaps every calculation to the art's pixel
   grid. It never takes input, plays once per login, and is skipped with
   `REAPER_NO_SLASH=1`.
-- **Boot splash** (installed system): the moodboard's evolution row. An ember
-  flickers on a patch of grass before the moon, burns up into a small hooded
-  wisp holding the flame, and the wisp burns up into the reaper, his cape
-  snapping open as he arrives. That plays once; then he idles while a line of
-  fire fills a pixel track under him. A pixel password box appears if you
-  encrypt the disk.
+- **Boot splash** (installed system): the moodboard's evolution row, set in
+  the graveyard. Between a leaning headstone and grave candles, under a moon
+  with storm scud tearing across it, an ember flickers on the grass, burns up
+  into a small hooded wisp holding the flame, and the wisp burns up into the
+  reaper, his cape snapping open as he arrives. That plays once; then he
+  idles in an eight-second loop with no seam while a line of fire fills a
+  pixel track under him. A pixel password box appears if you encrypt the disk.
 - **Boot menu**: the reaper and the moon above the BIOS menu, at 2x.
 - **Lock screen** (`Super+L`, after 10 minutes idle or before sleep; the
-  screen turns off at 15): the reaper sits down in the grass and sleeps, the
-  clock sits in the sky above the moon and the password box low in the dark
-  ground. No idle lock on the live ISO. Your own `~/.config/hypr/hyprlock.conf`
-  or `hypridle.conf` wins.
+  screen turns off at 15): the living graveyard keeps moving (candles, embers,
+  storm scud, grass) at whatever time of day it is, with the reaper asleep in
+  the grass, a carved pixel clock and the date in the sky, and a notched
+  password box low in the dark ground, all at the scene's own pixel size. He
+  stirs as you type, works while your password is checked, worries and the
+  box shakes when it's wrong, and wakes glad when it's right, as the clock
+  and box dither away. It's the shell's own lock (Wayland session lock, PAM
+  service `/etc/pam.d/reaper-lock`, which includes `login`); the wallpaper
+  stops behind it. If the shell can't take the screens within four seconds,
+  `reaper-lock` uses hyprlock with a still of the same scene instead, and
+  `REAPER_LOCK=hyprlock` or your own `~/.config/hypr/hyprlock.conf` always
+  means hyprlock. If the shell ever dies while locked, Hyprland allows a new
+  lock to take over: from a TTY, `hyprctl --instance 0 dispatch exec
+  reaper-lock`. No idle lock on the live ISO. Your own `hypridle.conf` wins.
 - **Icons**: `reaper-os` in hicolor, the hooded head with ember eyes under a
   bone blade, at 16 and 32 px, scaled by whole numbers up to 512.
 - **Terminal** (`Super+Enter`): kitty in the moodboard palette, unless you
@@ -268,6 +299,15 @@ Written without access to Arch's package repos, so check on first build:
   the day scene's files don't collide with the night ones.
 - hyprlock and hypridle: `--config` on both, and the label and input-field
   options in hyprlock.conf, against the versions the ISO pulls in.
+- Quick settings' Quickshell half: the parsing of `nmcli -t`, `bluetoothctl
+  show` and `devices Connected`, and `brightnessctl -m`; `Quickshell.Services.Mpris`
+  for the music section and the media keys; NetworkManager and bluez enabled
+  by the installer. QuickPanel.qml was clicked through offscreen.
+- The living lock: `WlSessionLock` and `WlSessionLockSurface`, `PamContext`
+  with `config: "reaper-lock"`, what `qs ipc call lock secure` prints (the
+  script expects `true`), and `misc:allow_session_lock_restore`. LockView.qml
+  was typed into offscreen. Try `Super+L` once with a second TTY at hand.
+- hypridle's two-minute `ipc call reaper doze` and `wake` listener.
 - The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,
   not inside Quickshell on Hyprland. Whether the desktop draws under it in
   time on a real login.
