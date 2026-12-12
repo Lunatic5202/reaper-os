@@ -1,0 +1,38 @@
+{
+  "cell": [
+    72,
+    60
+  ],
+  "ground": 56,
+  "scale": 3,
+  "moods": {
+    "idle": {
+      "frames": 16,
+      "fps": 6
+    },
+    "sleeping": {
+      "frames": 12,
+      "fps": 4
+    },
+    "curious": {
+      "frames": 12,
+      "fps": 6
+    },
+    "working": {
+      "frames": 8,
+      "fps": 8
+    },
+    "excited": {
+      "frames": 8,
+      "fps": 10
+    },
+    "concerned": {
+      "frames": 12,
+      "fps": 6
+    },
+    "alert": {
+      "frames": 8,
+      "fps": 8
+    }
+  }
+}

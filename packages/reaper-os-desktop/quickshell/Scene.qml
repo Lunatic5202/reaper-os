@@ -1,0 +1,168 @@
+// Reaper OS: the graveyard, stacked from pixel-art layers (art/graveyard.py).
+// Each layer is drawn at a whole-number scale with no smoothing, and slides by
+// whole art pixels with `parallax` (-1..1): near layers move more than far
+// ones. One 12 fps clock drives everything; when `running` is false the scene
+// holds still and the compositor has nothing to redraw.
+//
+// Plain QtQuick, so it can be previewed outside Quickshell.
+import QtQuick
+
+Item {
+    id: scene
+
+    property string dir: "/usr/share/reaper-os/scene"
+    property string companionDir: "/usr/share/reaper-os/companion"
+    property var meta: null          // scene.json
+    property var sprites: null       // companion/reaper.json
+    property real parallax: 0
+    property bool running: true
+    property string mood: "idle"
+    property int tick: 0             // 12 per second
+
+    readonly property int artW: meta ? meta.width : 512
+    readonly property int artH: meta ? meta.height : 270
+    readonly property int visibleW: meta ? meta.visible : 480
+    readonly property int fps: meta ? meta.fps : 12
+    readonly property real seconds: tick / fps
+    // The whole-number scale that covers the screen; the art is centred and cropped.
+    readonly property int k: Math.max(1, Math.ceil(Math.max(width / visibleW, height / artH)))
+    readonly property int ox: Math.round((width - artW * k) / 2)
+    readonly property int oy: Math.round((height - artH * k) / 2)
+
+    function shiftFor(depth) {
+        return -Math.round(parallax * depth / 2) * k
+    }
+    function url(name) {
+        return "file://" + dir + "/" + name + ".png"
+    }
+
+    clip: true
+
+    Timer {
+        interval: Math.round(1000 / scene.fps)
+        repeat: true
+        running: scene.running && scene.visible && scene.meta !== null
+        onTriggered: scene.tick = (scene.tick + 1) % (scene.fps * 3600)
+    }
+
+    Item {
+        id: art
+        x: scene.ox
+        y: scene.oy
+        width: scene.artW * scene.k
+        height: scene.artH * scene.k
+
+        Repeater {
+            model: scene.meta ? scene.meta.layers : []
+            delegate: Item {
+                id: layer
+                required property var modelData
+                required property int index
+                readonly property var spec: modelData
+                readonly property int frames: spec.frames || 1
+                readonly property int frame: frames > 1 ? Math.floor(scene.seconds * spec.fps) % frames : 0
+                // Scrolling strips step a whole art pixel at a time.
+                readonly property int drift: spec.scroll ? ((Math.floor(scene.seconds * spec.scroll) % spec.w) + spec.w) % spec.w : 0
+                x: scene.shiftFor(spec.depth)
+                y: spec.y * scene.k
+                z: index * 10
+                width: scene.artW * scene.k
+                height: spec.h * scene.k
+                clip: frames > 1 || spec.scroll !== 0
+
+                Image {
+                    source: scene.url(layer.spec.name)
+                    smooth: false
+                    mipmap: false
+                    cache: true
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: layer.frames > 1 ? -layer.frame * layer.spec.w * scene.k : -layer.drift * scene.k
+                }
+                Image {
+                    // The second copy of a scrolling strip, so it wraps.
+                    visible: layer.spec.scroll !== 0
+                    source: visible ? scene.url(layer.spec.name) : ""
+                    smooth: false
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: (layer.spec.w - layer.drift) * scene.k
+                }
+            }
+        }
+
+        // Four-point stars that twinkle in turn, behind the clouds.
+        Repeater {
+            model: scene.meta ? scene.meta.sparkles : []
+            delegate: Item {
+                required property var modelData
+                readonly property int step: Math.floor((scene.seconds / 8 + modelData.phase) * 10) % 10
+                x: (modelData.x - 3) * scene.k + scene.shiftFor(1)
+                y: (modelData.y - 3) * scene.k
+                z: 15
+                width: 7 * scene.k
+                height: 7 * scene.k
+                clip: true
+                Image {
+                    source: scene.url("sparkle")
+                    smooth: false
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: -(parent.step < 5 ? parent.step : 0) * 7 * scene.k
+                }
+            }
+        }
+
+        // The reaper in the grass, between the slope and the near grass.
+        Item {
+            id: reaper
+            readonly property var place: scene.meta ? scene.meta.reaper : null
+            readonly property var anim: scene.sprites && scene.sprites.moods ? scene.sprites.moods[scene.mood] : null
+            readonly property int cw: scene.sprites ? scene.sprites.cell[0] : 72
+            readonly property int ch: scene.sprites ? scene.sprites.cell[1] : 60
+            readonly property int frame: anim ? Math.floor(scene.seconds * anim.fps) % anim.frames : 0
+            visible: place !== null && anim !== null
+            x: (place ? place.x : 0) * scene.k + scene.shiftFor(place ? place.depth : 0)
+            y: (place ? place.y : 0) * scene.k
+            // Just above the ground layer, below the tree and the near grass.
+            z: scene.meta ? scene.meta.layers.findIndex(l => l.name === scene.meta.reaper_after) * 10 + 5 : 0
+            width: cw * scene.k
+            height: ch * scene.k
+            clip: true
+            Image {
+                source: "file://" + scene.companionDir + "/reaper-" + scene.mood + ".png"
+                smooth: false
+                width: sourceSize.width * scene.k
+                height: sourceSize.height * scene.k
+                x: -reaper.frame * reaper.cw * scene.k
+            }
+        }
+
+        // Leaves blowing off the tree, turning as they fall.
+        Repeater {
+            model: scene.meta ? scene.meta.leaves : []
+            delegate: Item {
+                id: leaf
+                required property var modelData
+                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
+                readonly property int turn: Math.floor(t * modelData.spin * 16) % 4
+                visible: t < 0.97
+                x: Math.round(modelData.x0 + modelData.drift * t + modelData.sway * Math.sin(2 * Math.PI * t * 3)) * scene.k
+                   + scene.shiftFor(scene.meta.leaves_depth)
+                y: Math.round(modelData.y0 + modelData.fall * t + 4 * Math.sin(2 * Math.PI * t * 2)) * scene.k
+                z: 1000
+                width: 4 * scene.k
+                height: 3 * scene.k
+                clip: true
+                Image {
+                    source: scene.url("leaf")
+                    smooth: false
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: -leaf.turn * 4 * scene.k
+                }
+            }
+        }
+    }
+}
