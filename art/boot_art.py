@@ -27,8 +27,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SW, SH = 96, 72              # the splash stage, in art pixels
 GROUND = 62                  # feet rest on this row
 CX = 42                      # body centre x
-FRAMES = 64
-INTRO = 48                   # frames 0..47 play once, 48..63 loop
+FRAMES = 96
+INTRO = 48                   # frames 0..47 play once, 48..95 loop
+LOOP = FRAMES - INTRO        # 48 frames, 8 s at the splash's 6 fps; everything below repeats in it
 LOOP_FROM = INTRO
 
 # Arrival timeline (frame ranges).
@@ -37,7 +38,7 @@ TO_WISP = range(14, 20)
 WISP = range(20, 32)
 TO_REAPER = range(32, 40)
 ARRIVE = range(40, 48)       # the alert pose: cape snaps up as he arrives
-IDLE = range(48, 64)
+IDLE = range(48, 96)
 
 
 # -- the ember ------------------------------------------------------------------
@@ -140,16 +141,103 @@ def moon_layer():
         cr = ellipse(cx_, cy_, r, r, SW, SH) & disc
         c[cr] = C("tp2")
         c[cr & ~shift(cr, 1, 1) & disc] = C("tp1")
-    # One long tapered cloud drifting across the lower moon, lit along its top.
-    for (x0, x1, y, th) in ((44, 90, 34, 1.5), (60, 84, 38, 1.0)):
-        f = np.clip((xx - x0) / (x1 - x0), 0, 1)
-        half = th * np.clip(np.sin(np.pi * f), 0, 1) ** 0.7
-        mid = y + 0.6 * np.sin(f * 5)
-        cloud = (xx >= x0) & (xx <= x1) & (np.abs(yy + 0.5 - mid) <= half)
-        cloud = despeckle(cloud)
-        c[cloud] = C("sl0")
-        c[cloud & ~shift(cloud, 0, 1) & disc] = C("sl2")
-        c[cloud & ~shift(cloud, 0, 1) & ~disc] = C("sl1")
+    return c
+
+
+def scud_sheet():
+    """A torn storm band LOOP pixels wide that tiles along x, so sliding it one
+    pixel a frame loops without a seam. Thick and dark in its belly, ragged
+    and dithered at the edges."""
+    h, w = 11, LOOP
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    rng = np.random.default_rng(21)
+    n = np.zeros((h, w), np.float32)
+    for k, amp in ((1, 1.0), (2, 0.6), (3, 0.45), (5, 0.3), (8, 0.2)):
+        for _ in range(2):
+            ph, py, fy = rng.random() * 6.283, rng.random() * 6.283, rng.uniform(0.3, 0.9)
+            n += amp * np.sin(2 * math.pi * k * xx / w + ph) * (0.6 + 0.4 * np.sin(yy * fy + py))
+    n /= 2.5
+    # Two shreds per loop: the belly swells and thins along x, so the band
+    # tears into separate wisps with sky between them.
+    swell = 0.55 + 0.45 * np.sin(2 * math.pi * 2 * xx / w + 0.7) + 0.2 * np.sin(2 * math.pi * 3 * xx / w)
+    mid = 5.0 + 1.2 * np.sin(2 * math.pi * xx / w + 1.0) + 0.8 * np.sin(2 * math.pi * 3 * xx / w + 2.0)
+    belly = (1 - np.abs(yy - mid) / (1.2 + 3.6 * np.clip(swell, 0, 1)))
+    v = belly + 0.35 * n
+    B = bayer(h, w)
+    body = v > 0.5
+    rag = (v > 0.3) & ~body & (B < (v - 0.3) / 0.2 * 0.45)
+    m = despeckle(body | rag)
+    c = np.full((h, w), CLEAR, np.uint8)
+    c[m] = C("sl0")
+    c[m & (v > 0.85)] = C("ink3")
+    top = m & ~shift(m, 0, 1)
+    c[top] = C("sl1")
+    return c, top
+
+
+_SCUD = None
+
+
+def scud_layer(i):
+    """The scud slides left across the lower moon, one art pixel a frame; its
+    top edge catches the moonlight where it crosses the disc."""
+    global _SCUD
+    if _SCUD is None:
+        _SCUD = scud_sheet()
+    band, top = _SCUD
+    s = i % LOOP
+    band = np.roll(np.tile(band, (1, SW // LOOP + 1)), -s, axis=1)[:, :SW]
+    top = np.roll(np.tile(top, (1, SW // LOOP + 1)), -s, axis=1)[:, :SW]
+    c = np.full((SH, SW), CLEAR, np.uint8)
+    y0 = 29
+    c[y0:y0 + band.shape[0]] = band
+    moon = moon_layer() != CLEAR
+    lit = np.zeros((SH, SW), bool)
+    lit[y0:y0 + band.shape[0]] = top
+    c[lit & moon] = C("sl2")
+    # Fade out toward the stage edges so the band never ends in a hard line.
+    xx = np.arange(SW)[None, :]
+    edge = np.clip(np.minimum(xx - 6, SW - 6 - xx) / 14, 0, 1)
+    c[(c != CLEAR) & (bayer(SH, SW) >= edge)] = CLEAR
+    return c
+
+
+def hump_at(x):
+    return GROUND + 1 + ((x - CX) / 30) ** 2 * 3
+
+
+def graves(i):
+    """A leaning headstone at his left with a candle at its foot, and two
+    candles burning at his right. Their flames flicker out of step."""
+    c = np.full((SH, SW), CLEAR, np.uint8)
+    # The headstone: rounded top, leaning a pixel, moonlit on its right edge.
+    x0, wd, ht = 9, 9, 13
+    base = int(hump_at(x0 + wd / 2)) + 1
+    yy, xx = np.mgrid[0:SH, 0:SW].astype(np.float32)
+    lean = (base - yy) / ht * 1.2
+    u = xx - x0 + lean
+    stone = (u >= 0) & (u < wd) & (yy < base) & (yy >= base - ht)
+    cap = ellipse(x0 + wd / 2 - 1.2, base - ht + 3.5, wd / 2, 3.6, SW, SH)
+    stone = (stone & (yy >= base - ht + 3)) | (cap & (yy < base - ht + 4))
+    c[stone] = C("ink2")
+    rim = stone & ~shift(stone, -1, 0)
+    c[rim] = C("sl1")
+    c[stone & ~shift(stone, 0, 1)] = C("sl1")
+    c[rim & (yy < base - ht + 5)] = C("sl2")
+    # a crack and a little moss
+    for (cx_, cy_) in ((x0 + 4, base - 8), (x0 + 5, base - 7), (x0 + 5, base - 6)):
+        if stone[cy_, int(cx_)]:
+            c[cy_, int(cx_)] = C("ink1")
+    for x in range(x0, x0 + 4):
+        if stone[base - 1, x]:
+            c[base - 1, x] = C("oc0")
+    c[neighbours4(stone) & ~stone & (c == CLEAR) & (yy < base)] = C("ink0")
+    import graveyard as gy
+    seq = gy.CANDLE_SEQ
+    for (cx_, wax, off) in ((x0 + wd + 1, 3, 0), (66, 5, 7), (70, 2, 15)):
+        spr = gy.candle(wax, seq[(i + off) % len(seq)])
+        foot = int(hump_at(cx_ + 2)) + 1
+        stamp(c, spr, cx_, foot - spr.shape[0])
     return c
 
 
@@ -242,15 +330,16 @@ def wisp_stage(i):
 
 
 def embers(i, n=4, rise=1.0):
-    """Loose sparks drifting up from the ground; a fixed set that loops."""
+    """Loose sparks drifting up from the ground and off the candles; each rises
+    a whole number of times per loop, so the loop has no seam."""
     c = np.full((SH, SW), CLEAR, np.uint8)
     rng = np.random.default_rng(9)
     for k in range(n):
-        x0 = CX + rng.integers(-14, 14)
-        speed = rng.uniform(0.6, 1.2) * rise
-        ph = rng.random() * 40
-        y = GROUND - 2 - ((i * speed + ph) % 34)
-        x = x0 + round(1.5 * math.sin((i + ph) / 3))
+        x0 = CX + rng.integers(-14, 14) if k < n - 2 else (14 if k == n - 2 else 68)
+        laps = int(rng.integers(1, 3)) * (2 if rise > 1 else 1)
+        ph = rng.random() * 34
+        y = GROUND - 2 - ((i % LOOP) / LOOP * 34 * laps + ph) % 34
+        x = x0 + round(1.5 * math.sin(2 * math.pi * 4 * (i % LOOP) / LOOP + ph))
         if 0 <= y < SH and 0 <= x < SW:
             c[int(y), int(x)] = C("ru3") if (i + k) % 5 else C("ru4")
     return c
@@ -274,7 +363,8 @@ def figure(i):
 
 def frame(i):
     c = moon_layer()
-    for layer in (ground_layer((i % 16) / 16), figure(i), embers(i, n=5 if i < INTRO else 3)):
+    stamp(c, scud_layer(i), 0, 0)
+    for layer in (ground_layer((i % 16) / 16), graves(i), figure(i), embers(i, n=6 if i < INTRO else 5)):
         stamp(c, layer, 0, 0)
     return c
 
@@ -313,7 +403,7 @@ def splash():
 def preview(path="/tmp/boot-strip.png"):
     rows = []
     for r in range(0, FRAMES, 16):
-        rows.append(np.hstack([np.where(frame(i) == CLEAR, C("ink1"), frame(i)) for i in range(r, r + 16)]))
+        rows.append(np.hstack([np.where(frame(i) == CLEAR, C("ink1"), frame(i)) for i in range(r, min(r + 16, FRAMES))]))
     up(to_rgb(np.vstack(rows)), 2).save(path)
     print(path)
 

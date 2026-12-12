@@ -68,12 +68,12 @@ for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config
     assert k not in c, k
 PY
 fi
-for f in reaper.plymouth reaper.script entry.png bullet.png bar.png track.png frame-{00..63}.png small-{00..63}.png; do
+for f in reaper.plymouth reaper.script entry.png bullet.png bar.png track.png frame-{00..95}.png small-{00..95}.png; do
     [[ -s packages/reaper-os-plymouth/reaper/$f ]] || bad "splash theme file missing: $f"
 done
 grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
     && ok "splash theme paths" || bad "splash theme paths"
-grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
+grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 96 frames" || bad "splash frame count"
 ( grep -q 'QuickSettings { id: settings' packages/reaper-os-desktop/quickshell/shell.qml \
   && grep -q '^bind = \$mod, A, global, reaper:settings' packages/reaper-os-desktop/hyprland.conf \
   && grep -q 'global, reaper:playpause' packages/reaper-os-desktop/hyprland.conf \
@@ -195,7 +195,7 @@ assert Image.open("packages/reaper-os-desktop/lock.png").size == (1920, 1080)
 assert Image.open("packages/reaper-os-desktop/lock-day.png").size == (1920, 1080)
 assert Image.open("packages/reaper-os-desktop/wallpaper-day.png").size == (1920, 1080)
 sizes = set()
-for i in range(64):
+for i in range(96):
     for kind in ("frame", "small"):
         f = Image.open(f"packages/reaper-os-plymouth/reaper/{kind}-{i:02d}.png")
         assert f.mode == "RGBA"

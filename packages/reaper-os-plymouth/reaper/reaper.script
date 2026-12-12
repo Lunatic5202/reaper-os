@@ -1,4 +1,5 @@
-# Reaper OS boot splash, in pixel art. An ember flickers on a patch of grass
+# Reaper OS boot splash, in pixel art. Between a leaning headstone and grave
+# candles, under a moon with storm scud tearing across it, an ember flickers on a patch of grass
 # before the moon, burns up into a small hooded wisp holding the flame, and the
 # wisp burns up into the reaper, his cape snapping open as he arrives. That plays
 # once; then he idles while a line of fire under him fills as the system starts.
@@ -7,8 +8,8 @@
 Window.SetBackgroundTopColor(0.075, 0.071, 0.090);
 Window.SetBackgroundBottomColor(0.075, 0.071, 0.090);
 
-FRAMES = 64;
-INTRO = 48;            # frames 0..47 play once (the arrival), 48..63 loop (idle)
+FRAMES = 96;
+INTRO = 48;            # frames 0..47 play once (the arrival), 48..95 loop (idle)
 TICKS_PER_FRAME = 8;   # 50 refreshes a second -> about 6 frames a second
 # 3x pixels on big screens, 2x on small ones; never scaled here, so pixels stay crisp.
 if (Window.GetHeight() >= 900) prefix = "frame-";
