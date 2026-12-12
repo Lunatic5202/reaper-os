@@ -1,0 +1,6 @@
+#!/bin/sh
+# The reaper in the corner: Ember form, fed by reaperd's system feed.
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
+export DEATHREAPER_START_FORM="${DEATHREAPER_START_FORM:-ember}"
+exec qs -p /usr/share/deathreaper/quickshell "$@"

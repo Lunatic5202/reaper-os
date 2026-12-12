@@ -1,0 +1,6 @@
+#!/bin/sh
+# Start the Reaper OS Hyprland session. A user's own ~/.config/hypr/hyprland.conf
+# wins; otherwise the shipped Reaper OS config is used and nothing in $HOME is written.
+config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.conf"
+[ -f "$config" ] || config=/usr/share/reaper-os/hypr/hyprland.conf
+exec Hyprland --config "$config"

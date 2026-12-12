@@ -1,0 +1,18 @@
+# Maintainer: Reaper OS
+pkgname=reaper-os-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Reaper OS desktop: Hyprland session and theme with the reaper in the corner"
+arch=('any')
+license=('LicenseRef-Proprietary')
+depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell' 'deathreaper'
+         'kitty' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
+         'libnotify' 'noto-fonts')
+source=('reaper-session' 'reaper-overlay' 'hyprland.conf')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 reaper-session "$pkgdir/usr/bin/reaper-session"
+  install -Dm755 reaper-overlay "$pkgdir/usr/bin/reaper-overlay"
+  install -Dm644 hyprland.conf "$pkgdir/usr/share/reaper-os/hypr/hyprland.conf"
+}

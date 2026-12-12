@@ -1,0 +1,7 @@
+/repo/
+/work/
+/out/
+packages/*/src/
+packages/*/pkg/
+packages/*/deathreaper/
+packages/*/*.pkg.tar.zst

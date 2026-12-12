@@ -1,0 +1,51 @@
+# Maintainer: Reaper OS
+# Builds deathreaper from a local checkout, because the repository is private.
+# Set DEATHREAPER_SRC to the checkout (default ~/deathreaper) and
+# DEATHREAPER_REF to the branch to package.
+pkgname=deathreaper
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Deathreaper companion: Python core, reaperd system feed and the Quickshell reaper overlay"
+arch=('any')
+license=('LicenseRef-Proprietary')
+depends=('python' 'quickshell' 'libnotify')
+makedepends=('git' 'python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+source=("deathreaper::git+file://${DEATHREAPER_SRC:-$HOME/deathreaper}#branch=${DEATHREAPER_REF:-reaper/system-feed}")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd deathreaper
+  printf "0.1.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd deathreaper
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd deathreaper
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -d "$pkgdir/usr/share/deathreaper"
+  cp -r --no-preserve=ownership deploy/quickshell/deathreaper "$pkgdir/usr/share/deathreaper/quickshell"
+  install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/deathreaper-reaperd.service" <<'UNIT'
+[Unit]
+Description=Deathreaper system feed for the desktop reaper (reaperd)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/deathreaper-reaperd
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+CPUQuota=5%
+MemoryMax=64M
+
+[Install]
+WantedBy=graphical-session.target
+UNIT
+  install -Dm644 DEATHREAPER.md "$pkgdir/usr/share/doc/deathreaper/DEATHREAPER.md"
+}
