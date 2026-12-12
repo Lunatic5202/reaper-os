@@ -53,12 +53,7 @@ FocusScope {
     layer.enabled: reveal < 1
     layer.effect: DitherEffect { progress: s.reveal; cell: s.k; axis: Qt.point(0.5, 0.3) }
 
-    Rectangle { x: s.k; y: s.k; width: parent.width - 2 * s.k; height: parent.height - 2 * s.k; color: "#131217" }
-    Rectangle { x: s.k; y: 0; width: parent.width - 2 * s.k; height: s.k; color: "#5d534f" }
-    Rectangle { x: s.k; y: parent.height - s.k; width: parent.width - 2 * s.k; height: s.k; color: "#5d534f" }
-    Rectangle { x: 0; y: s.k; width: s.k; height: parent.height - 2 * s.k; color: "#5d534f" }
-    Rectangle { x: parent.width - s.k; y: s.k; width: s.k; height: parent.height - 2 * s.k; color: "#5d534f" }
-    Rectangle { x: 2 * s.k; y: s.k; width: parent.width - 4 * s.k; height: s.k; color: "#24262d" }
+    PixelFrame { k: s.k; fill: "#131217"; edge: "#5d534f" }
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
 
     Text {
@@ -97,7 +92,8 @@ FocusScope {
                 Rectangle {
                     y: s.k
                     width: cap.implicitWidth + 8 * s.k; height: (s.rowH - 2) * s.k
-                    color: "#1f1d22"; border.width: s.k; border.color: "#3a3236"
+                    color: "transparent"
+                    PixelFrame { k: s.k; steps: [1]; fill: "#1f1d22"; edge: "#3a3236"; lip: "transparent" }
                     Text {
                         id: cap
                         anchors.centerIn: parent

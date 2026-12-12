@@ -278,12 +278,7 @@ FocusScope {
     layer.effect: DitherEffect { progress: w.reveal; cell: w.k; axis: Qt.point(0.5, 0.8) }
 
     // The frame, as the other panels draw it.
-    Rectangle { x: w.k; y: w.k; width: parent.width - 2 * w.k; height: parent.height - 2 * w.k; color: w.ink }
-    Rectangle { x: w.k; y: 0; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
-    Rectangle { x: w.k; y: parent.height - w.k; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
-    Rectangle { x: 0; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
-    Rectangle { x: parent.width - w.k; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
-    Rectangle { x: 2 * w.k; y: w.k; width: parent.width - 4 * w.k; height: w.k; color: "#24262d" }
+    PixelFrame { k: w.k; fill: w.ink; edge: w.edge }
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
 
     // The pages, down the left.
@@ -297,11 +292,7 @@ FocusScope {
                 required property var modelData
                 readonly property bool current: modelData[0] === w.page
                 width: 72 * w.k; height: 15 * w.k
-                Rectangle {
-                    anchors.fill: parent
-                    color: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent")
-                    border.width: tab.current ? w.k : 0; border.color: w.seam
-                }
+                PixelFrame { k: w.k; steps: [2, 1]; fill: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent"); edge: tab.current ? w.seam : fill; lip: "transparent" }
                 Rectangle {
                     x: 4 * w.k; y: 6 * w.k; width: 3 * w.k; height: 3 * w.k
                     color: tab.current ? w.ember : w.seam
@@ -363,8 +354,8 @@ FocusScope {
         width: 34 * w.k; height: 10 * w.k
         Rectangle {
             width: 16 * w.k; height: 8 * w.k; y: w.k
-            color: tg.on ? "#5a2a1d" : w.well
-            border.width: w.k; border.color: tg.on ? w.ember : w.seam
+            color: "transparent"
+            PixelFrame { k: w.k; steps: [1]; fill: tg.on ? "#5a2a1d" : w.well; edge: tg.on ? w.ember : w.seam; lip: "transparent" }
             Rectangle {
                 x: (tg.on ? 9 : 2) * w.k; y: 2 * w.k; width: 5 * w.k; height: 4 * w.k
                 color: tg.on ? w.ember : w.text3
@@ -394,11 +385,7 @@ FocusScope {
         signal picked()
         width: w.tw * w.k
         height: (17 + (current ? extraRows : 0)) * w.k
-        Rectangle {
-            anchors.fill: parent
-            color: r.current ? w.well : (rh.hovered ? "#18171c" : "transparent")
-            border.width: r.current ? w.k : 0; border.color: w.seam
-        }
+        PixelFrame { k: w.k; steps: [2, 1]; fill: r.current ? w.well : (rh.hovered ? "#18171c" : "transparent"); edge: r.current ? w.seam : fill; lip: "transparent" }
         Rectangle {
             x: 4 * w.k; y: 7 * w.k; width: 3 * w.k; height: 3 * w.k
             color: r.current || r.strong ? w.ember : w.seam
@@ -450,8 +437,8 @@ FocusScope {
         height: 13 * w.k
         Rectangle {
             anchors.fill: parent
-            color: w.ink
-            border.width: w.k; border.color: input.activeFocus ? "#8f3c29" : w.seam
+            color: "transparent"
+            PixelFrame { k: w.k; steps: [2, 1]; fill: w.ink; edge: input.activeFocus ? "#8f3c29" : w.seam; lip: "transparent" }
             Text {
                 x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
                 visible: !input.text.length
@@ -496,7 +483,8 @@ FocusScope {
         }
         Rectangle {
             x: 52 * w.k; width: parent.width - 52 * w.k; height: parent.height
-            color: w.well; border.width: w.k; border.color: w.seam
+            color: "transparent"
+            PixelFrame { k: w.k; steps: [2, 1]; fill: w.well; edge: w.seam; lip: "transparent" }
             Text {
                 x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
                 text: "<"; color: sl.hovered && st.usable ? w.text1 : w.ochre
@@ -725,7 +713,7 @@ FocusScope {
             id: map
             width: parent.width; height: 52 * w.k
             visible: w.monitors.length > 0
-            Rectangle { anchors.fill: parent; color: w.well; border.width: w.k; border.color: w.seam }
+            PixelFrame { k: w.k; steps: [2, 1]; fill: w.well; edge: w.seam; lip: "transparent" }
             readonly property var shown: w.monitors.filter(m => !m.disabled)
             readonly property var box: {
                 let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
@@ -752,8 +740,8 @@ FocusScope {
                     y: Math.round(((map.height - map.box.h * map.f) / 2 + (modelData.y - map.box.y) * map.f) / w.k) * w.k
                     width: Math.max(8 * w.k, Math.round(mw * map.f / w.k) * w.k - w.k)
                     height: Math.max(6 * w.k, Math.round(mh * map.f / w.k) * w.k - w.k)
-                    color: current ? "#3a2219" : "#24262d"
-                    border.width: w.k; border.color: current ? w.ember : w.seam
+                    color: "transparent"
+                    PixelFrame { k: w.k; steps: [1]; fill: parent.current ? "#3a2219" : "#24262d"; edge: parent.current ? w.ember : w.seam; lip: "transparent" }
                     Text {
                         anchors.centerIn: parent
                         text: mon.modelData.name

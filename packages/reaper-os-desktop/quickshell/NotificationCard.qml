@@ -51,14 +51,8 @@ Item {
         ScriptAction { script: outro.how === "expire" ? card.expired() : card.dismissed() }
     }
 
-    // -- the frame: edges leave the four corner pixels empty (notched) --
-    Rectangle { x: k; y: k; width: parent.width - 2 * k; height: parent.height - 2 * k; color: card.ink }
-    Rectangle { x: k; y: 0; width: parent.width - 2 * k; height: k; color: card.edge }
-    Rectangle { x: k; y: parent.height - k; width: parent.width - 2 * k; height: k; color: card.edge }
-    Rectangle { x: 0; y: k; width: k; height: parent.height - 2 * k; color: card.edge }
-    Rectangle { x: parent.width - k; y: k; width: k; height: parent.height - 2 * k; color: card.edge }
-    // A lit top edge, one art pixel, where the moon catches it.
-    Rectangle { x: 2 * k; y: k; width: parent.width - 4 * k; height: k; color: "#24262d" }
+    // -- the frame: stepped corners, and a lit top edge where the moon catches it --
+    PixelFrame { k: card.k; fill: card.ink; edge: card.edge }
 
     // -- the portrait: a 32x28 two-frame sheet --
     Item {
@@ -147,9 +141,7 @@ Item {
                 required property var modelData
                 width: label.implicitWidth + 8 * k
                 height: 11 * k
-                Rectangle { anchors.fill: parent; anchors.margins: 0; color: hover.hovered ? "#3a3236" : "#24262d" }
-                Rectangle { x: 0; y: 0; width: parent.width; height: card.k; color: "#5d534f" }
-                Rectangle { x: 0; y: parent.height - card.k; width: parent.width; height: card.k; color: "#0b0a0d" }
+                PixelFrame { k: card.k; steps: [1]; fill: hover.hovered ? "#3a3236" : "#24262d"; edge: fill; lip: "#5d534f"; lipRow: 0 }
                 Text {
                     id: label
                     anchors.centerIn: parent

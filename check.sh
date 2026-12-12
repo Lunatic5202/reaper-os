@@ -294,6 +294,13 @@ grep -q 'grep -cx wifi' $q/QuickSettings.qml && grep -q '!q.wifiPresent ? "none"
   && ok "quick settings: no Wi-Fi card reads none, brightness only from a backlight; launcher hides terminal helpers" \
   || bad "quick settings Wi-Fi or backlight check, or launcher filter"
 
+# Stepped pixel corners: every panel draws its frame with PixelFrame.
+q=packages/reaper-os-desktop/quickshell
+missing="$(for f in QuickPanel LauncherPanel KeysPanel OsdPanel NotificationCard InstallerPanel SettingsPanel WelcomePanel; do grep -q 'PixelFrame {' $q/$f.qml || echo $f; done || true)"
+[[ -z $missing ]] && ! grep -h 'border.width' $q/{InstallerPanel,SettingsPanel,WelcomePanel,KeysPanel}.qml | grep -qv 'c.box' \
+  && grep -q "'quickshell/PixelFrame.qml'" packages/reaper-os-desktop/PKGBUILD \
+  && ok "panels, tiles and buttons use stepped pixel corners" || bad "stepped corners missing: $missing"
+
 # The welcome and the key sheet.
 grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'KeySheet { id: keys' "$d/quickshell/shell.qml" \
   && grep -qF 'hl.bind(key("slash"), hl.dsp.global("reaper:keys"))' "$d/hyprland.lua" \
