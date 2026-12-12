@@ -32,7 +32,7 @@ Scope {
     }
     function act(id) {
         if (id === "lock") Quickshell.execDetached(["reaper-lock"])
-        else if (id === "logout") Hyprland.dispatch("exit")
+        else if (id === "logout") Hyprland.dispatch("hl.dsp.exit()")
         else if (id === "restart") Quickshell.execDetached(["systemctl", "reboot"])
         else if (id === "poweroff") Quickshell.execDetached(["systemctl", "poweroff"])
     }

@@ -106,6 +106,13 @@ puts the ISO and its checksum up as the **Latest build** pre-release,
 replacing the last one. Pushes that only change docs skip the ISO. Run it by
 hand from the Actions tab (build, Run workflow).
 
+Before the ISO is made, the real Hyprland checks the session config and the
+live medium's (`Hyprland --verify-config`). After it's made, the ISO is
+booted in a virtual machine on the runner: once with a serial console, which
+must reach the login, and once over UEFI with a picture every two seconds,
+made into `boot-sheet.png` on the release (boot menu, splash, desktop). A
+virtual machine has no real GPU, so the desktop there is drawn in software.
+
 deathreaper is private, so that build can't see it by itself. To put the
 companion in the ISO, make a fine-grained GitHub token with read-only
 Contents access to just the deathreaper repo, and add it to this repo's
@@ -113,7 +120,7 @@ secrets as `DEATHREAPER_TOKEN` (Settings, Secrets and variables, Actions).
 Without it the build still runs and says so in the release notes.
 
 A private repo gets 2,000 free Actions minutes a month; one ISO build takes
-roughly 15 to 25 of them.
+roughly 20 to 35 of them with the boot test.
 
 ## Updates
 
@@ -142,7 +149,7 @@ want sound. Esc skips it; `> welcome` brings it back. It leaves
 `~/.local/state/reaper-os/welcomed` behind. `REAPER_NO_WELCOME=1` turns it off.
 
 **Super+/** (or `> keys`) shows every shortcut on one sheet. check.sh fails if
-the sheet lists a key hyprland.conf doesn't bind.
+the sheet lists a key hyprland.lua doesn't bind.
 
 **Sound** is off until you choose it in the welcome, on the Sounds and
 Ambience tiles in quick settings, or with `> sound` and
@@ -201,7 +208,10 @@ Nothing of yours is touched. Reaper OS is its own session: pick **Reaper OS**
 at your login screen and your usual Hyprland session is still there beside
 it. Your `~/.config/hypr` is never read or written. To change the Reaper
 session itself, put your own files in `~/.config/reaper-os/`:
-`hyprland.conf`, `hyprlock.conf` or `hypridle.conf` replaces the shipped one.
+`hyprland.lua`, `hyprlock.conf` or `hypridle.conf` replaces the shipped one.
+Hyprland 0.57 reads Lua only, so the session config is `hyprland.lua`; yours
+can start with `require("/usr/share/reaper-os/hypr/hyprland")` and add to it.
+An old `~/.config/reaper-os/hyprland.conf` is no longer read.
 
     ./install-rice.sh --remove
 
@@ -378,10 +388,6 @@ Written without access to Arch's package repos, so check on first build:
 - Every name in the Reaper OS block of packages.x86_64 and in the PKGBUILD
   depends exists (quickshell, hyprpolkitagent, xdg-desktop-portal-hyprland in
   particular). makepkg or mkarchiso will name any that don't.
-- Newer Hyprland releases may prefer being started through `start-hyprland`;
-  reaper-session calls `Hyprland --config` directly.
-- Hyprland config syntax in packages/reaper-os-desktop/hyprland.conf against
-  the Hyprland version the ISO pulls in.
 - `reaper-install`: the archinstall config was written against archinstall's
   current source (field names and values checked there), but it hasn't been
   run. `greetd-tuigreet` should be in [extra].
@@ -407,13 +413,11 @@ Written without access to Arch's package repos, so check on first build:
   `layer.effect` with a `ShaderEffect` (dither.frag.qsb) inside Quickshell.
   The scenes and the sweep were rendered through Qt offscreen.
 - The power menu's and popup's Quickshell halves: `GlobalShortcut` for
-  `reaper:session`, `Hyprland.dispatch("exit")`, `IpcHandler` for the
+  `reaper:session`, `Hyprland.dispatch("hl.dsp.exit()")` (Lua dispatch since 0.57), `IpcHandler` for the
   brightness popup (`qs -p ... ipc call osd brightness N`), the default
   sink's `audio.volume` and `muted`, and `Quickshell.clipboardText` for the
   launcher's sums. SessionPanel.qml and OsdPanel.qml were rendered offscreen.
-- `animation = layers, 0` and `fadeLayers, 0` in hyprland.conf against the
-  Hyprland the ISO pulls in (it may want a Lua config; hyprlang .conf files
-  still load). Region masks that shrink to nothing while a panel closes.
+- Region masks that shrink to nothing while a panel closes.
 - makepkg's `name::path` renames in the desktop PKGBUILD's sources, used so
   the day scene's files don't collide with the night ones.
 - hyprlock and hypridle: `--config` on both, and the label and input-field

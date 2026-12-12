@@ -92,10 +92,10 @@ PanelWindow {
         day: Mode.day
         modeSetting: Mode.setting
         onModeClicked: Mode.cycle()
-        onWorkspaceClicked: id => Hyprland.dispatch("workspace " + id)
+        onWorkspaceClicked: id => Hyprland.dispatch("hl.dsp.focus({ workspace = " + Number(id) + " })")
         onWorkspaceScrolled: delta => {
             const n = Math.max(1, Math.min(content.workspaceCount, content.activeWorkspace + delta))
-            if (n !== content.activeWorkspace) Hyprland.dispatch("workspace " + n)
+            if (n !== content.activeWorkspace) Hyprland.dispatch("hl.dsp.focus({ workspace = " + Number(n) + " })")
         }
         onMuteClicked: if (win.sink && win.sink.audio) win.sink.audio.muted = !win.sink.audio.muted
         onLauncherClicked: win.launcherRequested()

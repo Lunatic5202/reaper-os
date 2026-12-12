@@ -39,14 +39,15 @@ assert c["initial_session"] == {"command": "reaper-session", "user": "reaper"}
 assert c["terminal"]["vt"] == 1
 PY
 fi
-grep -q '^exec-once = reaper-overlay$' packages/reaper-os-desktop/hyprland.conf && ok "overlay autostarts" || bad "overlay autostart"
-grep -q 'deathreaper-reaperd.service' packages/reaper-os-desktop/hyprland.conf && ok "reaperd autostarts" || bad "reaperd autostart"
+grep -qF 'hl.exec_cmd("reaper-overlay")' packages/reaper-os-desktop/hyprland.lua && ok "overlay autostarts" || bad "overlay autostart"
+grep -q 'deathreaper-reaperd.service' packages/reaper-os-desktop/hyprland.lua && ok "reaperd autostarts" || bad "reaperd autostart"
 [[ -x profile/airootfs/usr/local/bin/reaper-install ]] && ok "installer is executable" || bad "installer not executable"
 grep -q '\["/usr/local/bin/reaper-install"\]="0:0:755"' profile/profiledef.sh \
     && ok "installer permissions in profiledef" || bad "installer permissions in profiledef"
 grep -q 'airootfs/opt/reaper-os/repo' build.sh && ok "ISO ships the package repo" || bad "ISO repo copy"
 grep -q 'check-updates' packages/reaper-os-desktop/reaperd-reaper-os.conf && ok "update check drop-in" || bad "update check drop-in"
-grep -q '^C /home/reaper/.config/reaper-os/hyprland.conf' profile/airootfs/etc/tmpfiles.d/reaper-live.conf \
+grep -q '^C /home/reaper/.config/reaper-os/hyprland.lua' profile/airootfs/etc/tmpfiles.d/reaper-live.conf \
+    && grep -qF 'require("/usr/share/reaper-os/hypr/hyprland")' profile/airootfs/usr/local/share/reaper-os/live/hyprland.lua \
     && ok "live session gets the installer key" || bad "live hyprland config"
 if command -v python3 >/dev/null; then
     python3 - <<'PY' && ok "archinstall config" || bad "archinstall config"
@@ -76,8 +77,8 @@ grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/
     && ok "splash theme paths" || bad "splash theme paths"
 grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 96 frames" || bad "splash frame count"
 ( grep -A1 'QuickSettings {' packages/reaper-os-desktop/quickshell/shell.qml | grep -q 'id: settings' \
-  && grep -q '^bind = \$mod, A, global, reaper:settings' packages/reaper-os-desktop/hyprland.conf \
-  && grep -q 'global, reaper:playpause' packages/reaper-os-desktop/hyprland.conf \
+  && grep -qF 'hl.bind(key("A"), hl.dsp.global("reaper:settings"))' packages/reaper-os-desktop/hyprland.lua \
+  && grep -qF 'hl.dsp.global("reaper:playpause")' packages/reaper-os-desktop/hyprland.lua \
   && grep -q 'Quiet.on' packages/reaper-os-desktop/quickshell/Notifications.qml \
   && grep -q "'bluez-utils'" packages/reaper-os-desktop/PKGBUILD \
   && grep -q "'networkmanager'" packages/reaper-os-desktop/PKGBUILD ) \
@@ -96,7 +97,7 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   && grep -q 'etc/pam.d/reaper-lock' $d/PKGBUILD \
   && grep -q 'ipc call lock lock' $d/reaper-lock \
   && grep -q 'exec hyprlock --config' $d/reaper-lock \
-  && grep -q 'allow_session_lock_restore = true' $d/hyprland.conf \
+  && grep -q 'allow_session_lock_restore = true' $d/hyprland.lua \
   && for f in lock.json clock.png font.png entry.png bullet.png shade.png; do [[ -s $d/lock/$f ]] || exit 1; done ) \
   && ok "living lock screen wired, with hyprlock to fall back on" || bad "lock screen wiring"
 
@@ -111,30 +112,39 @@ grep -q 'usr/share/wayland-sessions/reaper-os.desktop' "$d/PKGBUILD" && grep -q 
   && ok "Reaper OS shows up as its own login session" || bad "wayland session entry"
 grep -q "optdepends=.*deathreaper\|^ *'deathreaper:" "$d/PKGBUILD" && ! grep -qE "^depends=\([^)]*\bdeathreaper\b" "$d/PKGBUILD" \
   && ok "companion is optional for the rice" || bad "deathreaper still a hard dependency"
-grep -q 'config/reaper-os/hyprland.conf' "$d/reaper-session" && ! grep -q 'config/hypr/hyprland.conf' "$d/reaper-session" \
+grep -q 'config/reaper-os/hyprland.lua' "$d/reaper-session" && ! grep -q 'config/hypr/' "$d/reaper-session" \
+  && grep -q 'exec start-hyprland -- --config "$config"' "$d/reaper-session" \
   && ok "rice leaves your own Hyprland config alone" || bad "reaper-session reads ~/.config/hypr"
 if bash tests/test-installers.sh >/dev/null 2>&1; then ok "installers walk through every path (stubbed)"; else bad "installer walk-through"; fi
 
 # Updates: reaper-update, the daily look, and the reaper glad at the news.
 grep -q 'install -Dm755 reaper-update' "$d/PKGBUILD" && grep -q 'reaper-update-check.timer' "$d/PKGBUILD" \
-  && grep -q 'systemctl --user start reaper-update-check.timer' "$d/hyprland.conf" \
+  && grep -q 'systemctl --user start reaper-update-check.timer' "$d/hyprland.lua" \
   && grep -q 'ExecStart=/usr/bin/reaper-update --notify' "$d/reaper-update-check.service" \
   && grep -q 'Reaper.cheer()' "$d/quickshell/Notifications.qml" && grep -q 'echo "src=$here"' install-rice.sh \
   && ok "updates wired: command, daily look, his reaction, the rice's checkout" || bad "update wiring"
 if bash tests/test-update.sh >/dev/null 2>&1; then ok "reaper-update walks through check, notify once, update (stubbed)"; else bad "reaper-update walk-through"; fi
 # The welcome and the key sheet.
 grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'Keys { id: keys' "$d/quickshell/shell.qml" \
-  && grep -q 'bind = $mod, slash, global, reaper:keys' "$d/hyprland.conf" \
+  && grep -qF 'hl.bind(key("slash"), hl.dsp.global("reaper:keys"))' "$d/hyprland.lua" \
   && ok "first-boot welcome and Super+/ key sheet wired" || bad "welcome or key sheet wiring"
-python3 - "$d" <<'PY' && ok "key sheet matches hyprland.conf" || bad "key sheet lists a key hyprland.conf doesn't bind"
+python3 - "$d" <<'PY' && ok "key sheet matches hyprland.lua" || bad "key sheet lists a key hyprland.lua doesn't bind"
 import re, sys
 d = sys.argv[1]
 binds = set()
-for line in open(f"{d}/hyprland.conf"):
-    m = re.match(r"\s*bind[a-z]*\s*=\s*([^,]*),\s*([^,]+),", line)
-    if m:
-        mods = m.group(1).replace("$mod", "SUPER").upper().split()
-        binds.add((frozenset(mods), m.group(2).strip().upper()))
+src = open(f"{d}/hyprland.lua").read()
+def add(spec):
+    *mods, key = [p.strip().upper() for p in spec.split("+")]
+    binds.add((frozenset(mods), key))
+for m in re.finditer(r'hl\.bind\(key\("([^"]+)"\)', src):
+    add("SUPER + " + m.group(1))
+for m in re.finditer(r'hl\.bind\("([^"]+)"', src):
+    add(m.group(1))
+# The loops: arrows and workspaces 1-5.
+if 'for _, d in ipairs({ "left", "right", "up", "down" })' in src:
+    for k in ("left", "right", "up", "down"): add("SUPER + " + k)
+if "for i = 1, 5 do" in src:
+    for i in range(1, 6): add(f"SUPER + {i}"); add(f"SUPER + SHIFT + {i}")
 names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
          "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
@@ -169,20 +179,20 @@ for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qm
          SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
-grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
+grep -qF 'hl.exec_cmd("reaper-desktop")' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'swaybg' packages/reaper-os-desktop/reaper-desktop \
     && ok "parallax wallpaper started, with a still fallback" || bad "living wallpaper"
 grep -q 'Notifications {}' $q/shell.qml && ok "notification server in the desktop shell" || bad "notifications not wired"
 grep -q '^        Bar {$' $q/shell.qml && grep -q 'id: launcher$' $q/shell.qml \
     && grep -q 'onLauncherRequested: launcher.toggle()' $q/shell.qml \
     && ok "top bar on every screen, launcher wired to it" || bad "bar or launcher not wired"
-grep -q '^bind = $mod, SPACE, global, reaper:launcher$' packages/reaper-os-desktop/hyprland.conf \
+grep -qF 'hl.bind(key("SPACE"), hl.dsp.global("reaper:launcher"))' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'appid: "reaper"' $q/Launcher.qml && grep -q 'name: "launcher"' $q/Launcher.qml \
     && ok "Super+Space opens the launcher" || bad "launcher shortcut"
-grep -q '^bind = $mod, Escape, global, reaper:session$' packages/reaper-os-desktop/hyprland.conf \
+grep -qF 'hl.bind(key("Escape"), hl.dsp.global("reaper:session"))' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session' $q/shell.qml \
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
-grep -q 'reaper-brightness up$' packages/reaper-os-desktop/hyprland.conf && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
+grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
     && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd { suppressed: settings.open }$' $q/shell.qml \
     && ok "volume and brightness popup wired" || bad "volume or brightness popup"
 grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'phase: Mode.phase' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
@@ -199,8 +209,8 @@ grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'phase: Mode.phase' $q/Wallpape
 ( for f in Launcher SessionMenu Osd; do grep -q 'Motion.ms(' $q/$f.qml && grep -q 'reveal > 0' $q/$f.qml || exit 1; done
   grep -q 'Motion.ms(500)' $q/Wallpaper.qml && grep -q 'Motion.ms(3200)' $q/Wallpaper.qml \
   && grep -q 'Motion.reduced' $q/shell.qml && grep -q 'pragma Singleton' $q/Motion.qml \
-  && grep -qx '    animation = layers, 0' packages/reaper-os-desktop/hyprland.conf \
-  && grep -q 'bezier = ash, 0.25, 0.1, 0.25, 1.0' packages/reaper-os-desktop/hyprland.conf \
+  && grep -qF 'hl.animation({ leaf = "layers", enabled = false })' packages/reaper-os-desktop/hyprland.lua \
+  && grep -qF 'hl.curve("ash", { type = "bezier", points = { { 0.25, 0.1 }, { 0.25, 1.0 } } })' packages/reaper-os-desktop/hyprland.lua \
   && grep -q '0.25, 0.1, 0.25, 1.0' $q/Motion.qml ) \
     && ok "panels animate in and out, reduced motion and Hyprland agree" || bad "motion wiring"
 grep -q '% 5) / 2 - 1' $q/Wallpaper.qml && ok "parallax spread over the 5 workspaces" || bad "parallax workspace range"
@@ -229,9 +239,9 @@ for f in reaper-terminal reaper-lock reaper-idle reaper-mode reaper-brightness; 
     [[ -x $d/$f ]] || bad "$f missing or not executable"
 done
 [[ -s $d/hyprlock.conf && -s $d/hypridle.conf && -s $d/kitty/reaper-os.conf && -s $d/lock.png ]] \
-    && grep -q '^bind = $mod, Return, exec, reaper-terminal$' $d/hyprland.conf \
-    && grep -q '^bind = $mod, L, exec, reaper-lock$' $d/hyprland.conf \
-    && grep -q '^exec-once = reaper-idle$' $d/hyprland.conf \
+    && grep -qF 'hl.bind(key("Return"), hl.dsp.exec_cmd("reaper-terminal"))' $d/hyprland.lua \
+    && grep -qF 'hl.bind(key("L"), hl.dsp.exec_cmd("reaper-lock"))' $d/hyprland.lua \
+    && grep -qF 'hl.exec_cmd("reaper-idle")' $d/hyprland.lua \
     && ok "lock screen, idle and terminal theme wired up" || bad "lock screen, idle or terminal theme"
 grep -q '\[ -d /run/archiso \] && exit 0' $d/reaper-idle && ok "no idle lock on the live ISO" || bad "idle lock would lock the live user out"
 grep -q 'mask: Region { width: 0; height: 0 }' $q/Slash.qml && ok "slash never takes input" || bad "slash input mask"

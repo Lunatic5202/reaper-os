@@ -169,8 +169,8 @@ install() {
 
     step "The reaper is waiting"
     say "Log out and pick ${bone}Reaper OS${off} at your login screen, or run ${bone}reaper-session${off} from a TTY."
-    note "To change the Reaper session's Hyprland config, copy /usr/share/reaper-os/hypr/hyprland.conf"
-    note "to ~/.config/reaper-os/hyprland.conf and edit that; your own Hyprland setup isn't touched."
+    note "To change the Reaper session's Hyprland config, make ~/.config/reaper-os/hyprland.lua"
+    note "(it can require(\"/usr/share/reaper-os/hypr/hyprland\") and add to it); your own Hyprland setup is not touched."
 }
 
 if [[ $mode == remove ]]; then remove; else install; fi

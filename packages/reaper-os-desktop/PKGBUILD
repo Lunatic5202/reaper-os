@@ -1,12 +1,12 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.12.0
+pkgver=0.13.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates, terminal theme and icons"
 arch=('any')
 backup=('etc/pam.d/reaper-lock' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
-depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
+depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
          'kitty' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
          'libnotify' 'noto-fonts' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
          'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'git')
@@ -25,7 +25,7 @@ _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi b
 _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-update' 'update.conf'
         'reaper-update-check.service' 'reaper-update-check.timer'
-        'hyprland.conf' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf'
+        'hyprland.lua' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf'
         'lock.png' 'lock-day.png' 'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper-day.png'
         'quickshell/shell.qml' 'quickshell/Wallpaper.qml' 'quickshell/Scene.qml'
         'quickshell/Notifications.qml' 'quickshell/NotificationCard.qml'
@@ -82,7 +82,7 @@ package() {
   install -Dm644 -t "$pkgdir/usr/lib/systemd/user" reaper-update-check.service reaper-update-check.timer
   # The sounds, all made by art/sound_art.py; off until you turn them on.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/sound" "${_sounds[@]/%/.wav}"
-  install -Dm644 -t "$pkgdir/usr/share/reaper-os/hypr" hyprland.conf hyprlock.conf hyprlock-day.conf hypridle.conf
+  install -Dm644 -t "$pkgdir/usr/share/reaper-os/hypr" hyprland.lua hyprlock.conf hyprlock-day.conf hypridle.conf
   install -Dm644 reaper-os.conf "$pkgdir/usr/share/reaper-os/kitty/reaper-os.conf"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os" wallpaper.png wallpaper-day.png lock.png lock-day.png
   # The desktop shell: parallax wallpaper, top bar, launcher, quick settings, notifications, lock screen, login slash.

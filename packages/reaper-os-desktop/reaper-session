@@ -1,8 +1,12 @@
 #!/bin/sh
-# Start the Reaper OS Hyprland session. ~/.config/reaper-os/hyprland.conf wins
+# Start the Reaper OS Hyprland session. ~/.config/reaper-os/hyprland.lua wins
 # if you make one; otherwise the shipped Reaper OS config is used and nothing
 # in $HOME is written. Your own ~/.config/hypr setup is left alone, so the
 # Reaper session can sit beside a Hyprland rice you already have.
-config="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hyprland.conf"
-[ -f "$config" ] || config=/usr/share/reaper-os/hypr/hyprland.conf
+config="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hyprland.lua"
+[ -f "$config" ] || config=/usr/share/reaper-os/hypr/hyprland.lua
+# start-hyprland watches over Hyprland and is how Hyprland wants to be started.
+if command -v start-hyprland >/dev/null 2>&1; then
+  exec start-hyprland -- --config "$config"
+fi
 exec Hyprland --config "$config"

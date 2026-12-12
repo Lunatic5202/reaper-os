@@ -1,6 +1,6 @@
 // Every shortcut on one sheet, on Super+/ (or "> keys" in the launcher):
 // four groups in two columns, keys on little stone caps. Esc, Super+/ again
-// or a click outside closes it. check.sh holds this list against hyprland.conf.
+// or a click outside closes it. check.sh holds this list against hyprland.lua.
 // Pure QtQuick: Keys.qml wires it up, so it can be previewed alone.
 import QtQuick
 
