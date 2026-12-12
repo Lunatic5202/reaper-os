@@ -11,7 +11,7 @@ cp /etc/pacman.conf "$conf"
 grep -q '^\[multilib\]' "$conf" || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$conf"
 pacman -S --noconfirm --needed python foot >/dev/null
 grep -n -A1 "multilib\]" "$conf"
-pacman --config "$conf" -Sy --noconfirm | grep -i multilib
+pacman --config "$conf" -Sy --noconfirm | { grep -i multilib || true; }
 
 names=()
 while read -r n; do names+=("$n"); done < <(
