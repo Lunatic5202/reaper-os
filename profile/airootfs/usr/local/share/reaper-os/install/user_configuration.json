@@ -45,6 +45,7 @@
     "pacman-contrib",
     "fakeroot",
     "git",
+    "noto-fonts",
     "nano"
   ],
   "profile_config": {

@@ -27,13 +27,13 @@ echo "medium: $iso ($uuid)"
 bsdtar -xf "$iso" -C "$work" arch/boot/x86_64/vmlinuz-linux arch/boot/x86_64/initramfs-linux.img
 qemu-system-x86_64 "${base[@]}" -cdrom "$iso" \
   -kernel "$work/arch/boot/x86_64/vmlinuz-linux" -initrd "$work/arch/boot/x86_64/initramfs-linux.img" \
-  -append "archisobasedir=arch archisosearchuuid=$uuid console=ttyS0,115200" \
+  -append "archisobasedir=arch archisosearchuuid=$uuid console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1" \
   -display none -vga std -serial "file:$work/serial.log" &
 vm=$!
 result="timed out"
 for _ in $(seq 1 160); do
   sleep 3
-  if grep -qaE 'Started .*([Gg]reetd|[Gg]reeter)' "$work/serial.log"; then result="reached the login"; break; fi
+  if grep -qaE 'Started .*([Gg]reetd|[Gg]reeter)|Reached target .*Graphical Interface' "$work/serial.log"; then result="reached the login"; break; fi
   if grep -qaE 'emergency mode|Kernel panic|Failed to mount|ERROR: .*not found' "$work/serial.log"; then result="failed"; break; fi
   kill -0 "$vm" 2>/dev/null || { result="stopped"; break; }
 done

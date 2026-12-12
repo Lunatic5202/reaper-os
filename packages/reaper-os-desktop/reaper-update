@@ -39,6 +39,7 @@ for a in "$@"; do
     esac
 done
 [[ $EUID -ne 0 ]] || { warn "Run reaper-update as your own user; it asks for sudo when it needs it."; exit 2; }
+command -v git >/dev/null || { [[ $mode == update ]] && warn "reaper-update needs git: sudo pacman -S git"; exit 2; }
 
 # Where the source lives.
 src=""

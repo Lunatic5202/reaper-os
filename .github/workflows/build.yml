@@ -75,10 +75,12 @@ jobs:
           companion=$(sed -n 's/^companion=//p' out/build-info)
           if [[ $companion == 1 ]]; then note="With the reaper companion."
           else note="Without the companion: add a DEATHREAPER_TOKEN secret to include him."; fi
+          size="$(( $(stat -c %s "$iso") / 1000000 )) MB"
+          extra=(); [[ -s out/sizes.txt ]] && extra+=(out/sizes.txt)
           gh release delete latest-build --cleanup-tag --yes 2>/dev/null || true
-          gh release create latest-build "$iso" "$iso.sha256" --prerelease \
+          gh release create latest-build "$iso" "$iso.sha256" "${extra[@]}" --prerelease \
             --target ${{ github.sha }} --title "Latest build" \
-            --notes "Built from ${GITHUB_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC'). $note Not yet tested on hardware."
+            --notes "Built from ${GITHUB_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC'), $size. $note Not yet tested on hardware."
       - name: Boot it in a virtual machine
         id: boot
         if: steps.changed.outputs.build == 'true'
