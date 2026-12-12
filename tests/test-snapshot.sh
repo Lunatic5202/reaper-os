@@ -48,7 +48,7 @@ rm "$1" && mkdir "$1"
 STUB
 chmod +x "$stubs"/*
 export PATH="$stubs:$PATH" REAPER_SNAP_TEST=1 REAPER_SNAP_ROOT=$top/@ REAPER_SNAP_DIR=$top/@snapshots \
-  REAPER_SNAP_BOOT=$boot REAPER_SNAP_CMDLINE=$t/cmdline REAPER_SNAP_INITCPIO=$t/etc/mkinitcpio.conf REAPER_SNAP_CONF=$t/none
+  REAPER_SNAP_RUN=$t REAPER_SNAP_BOOT=$boot REAPER_SNAP_CMDLINE=$t/cmdline REAPER_SNAP_INITCPIO=$t/etc/mkinitcpio.conf REAPER_SNAP_CONF=$t/none
 run() { "$tool" "$@" 2>&1; }
 
 out=$(run take "test")
