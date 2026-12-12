@@ -13,7 +13,7 @@ for f in /usr/share/ovmf/OVMF.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/qemu/OV
   [[ -f $f ]] && { ovmf=$f; break; }
 done
 [[ -n $ovmf ]] || { echo "no UEFI firmware" > "$work/report.txt"; echo "::error::No UEFI firmware for the install test"; exit 1; }
-base=(-machine q35 -m 6144 -smp 4 -no-reboot -bios "$ovmf" -display none -vga std
+base=(-machine q35 -m 6144 -smp 2 -no-reboot -bios "$ovmf" -display none -vga std
       -drive "file=$work/disk.qcow2,if=virtio,format=qcow2" -nic user,model=virtio-net-pci)
 [[ -r /dev/kvm && -w /dev/kvm ]] && base+=(-enable-kvm -cpu host)
 qemu-img create -f qcow2 "$work/disk.qcow2" 30G >/dev/null
