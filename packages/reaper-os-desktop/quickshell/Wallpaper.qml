@@ -31,8 +31,8 @@ PanelWindow {
     readonly property bool still: Quickshell.env("REAPER_STILL_WALLPAPER") === "1" || motionMode === "never"
                                   || lowBattery || (motionMode === "auto" && covered)
 
-    // Workspaces 1..10 spread across the parallax range.
-    property real parallax: Math.max(-1, Math.min(1, ((workspaceId - 1) % 10) / 4.5 - 1))
+    // Workspaces 1..5 spread across the parallax range.
+    property real parallax: Math.max(-1, Math.min(1, ((workspaceId - 1) % 5) / 2 - 1))
     Behavior on parallax { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
 
     // The reaper on the hill dozes through the small hours.

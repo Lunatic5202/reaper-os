@@ -1,5 +1,5 @@
-// Reaper OS desktop layer: the living wallpaper on every screen, the pixel
-// notifications, and the slash that opens the session once per login
+// Reaper OS desktop layer: the living wallpaper and the pixel top bar on every
+// screen, the app launcher, the pixel notifications, and the slash that opens the session once per login
 // (reaper-desktop decides).
 import QtQuick
 import Quickshell
@@ -15,6 +15,17 @@ ShellRoot {
             screen: modelData
         }
     }
+
+    Variants {
+        model: Quickshell.screens
+        Bar {
+            required property var modelData
+            screen: modelData
+            onLauncherRequested: launcher.toggle()
+        }
+    }
+
+    Launcher { id: launcher }
 
     Notifications {}
 

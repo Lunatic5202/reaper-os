@@ -1,0 +1,98 @@
+// The top bar on one screen. Bar.qml gathers the live state (Hyprland's
+// workspaces, the clock, PipeWire's volume, reaperd's system feed) and hands
+// it to BarContent, which draws it. Nothing here polls faster than the clock:
+// the feed is read every 5 seconds, the flame only flickers while the bar is
+// on screen, and everything stops under a fullscreen window.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+
+PanelWindow {
+    id: win
+    signal launcherRequested()
+
+    readonly property string share: "/usr/share/reaper-os"
+    readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property var workspace: monitor ? monitor.activeWorkspace : null
+    readonly property bool covered: workspace !== null && workspace.hasFullscreen === true
+
+    anchors { top: true; left: true; right: true }
+    implicitHeight: content.implicitHeight
+    exclusiveZone: content.bodyH
+    color: "transparent"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "reaper-bar"
+    // Only the body takes clicks; the torn hem lets them through.
+    mask: Region { item: bodyMask }
+    Item { id: bodyMask; width: win.width; height: content.bodyH }
+
+    // Workspaces with at least one window.
+    readonly property var occupied: {
+        const ids = []
+        const list = Hyprland.workspaces ? Hyprland.workspaces.values : []
+        for (const ws of list) {
+            if (ws && ws.id > 0 && ws.toplevels && ws.toplevels.values.length > 0) ids.push(ws.id)
+        }
+        return ids
+    }
+
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+
+    // Sound, from PipeWire's default output.
+    readonly property var sink: Pipewire.defaultAudioSink
+    PwObjectTracker { objects: win.sink ? [win.sink] : [] }
+
+    // reaperd's system feed: battery, network and waiting updates.
+    property real battery: -1
+    property bool charging: false
+    property bool online: true
+    property int updates: 0
+    FileView {
+        id: feed
+        path: Quickshell.env("DEATHREAPER_SYSTEM_FILE") || ""
+        printErrors: false
+        blockLoading: false
+        onLoaded: {
+            let v = null
+            try { v = JSON.parse(text()) } catch (_) {}
+            if (!v || v.version !== 1) return
+            win.battery = typeof v.battery === "number" ? v.battery : -1
+            win.charging = v.charging === true
+            win.online = v.online !== false
+            win.updates = typeof v.updates === "number" ? v.updates : 0
+        }
+    }
+    Timer {
+        interval: 5000
+        running: feed.path.length > 0 && !win.covered
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: feed.reload()
+    }
+
+    BarContent {
+        id: content
+        width: win.width
+        dir: win.share + "/bar"
+        activeWorkspace: win.workspace && win.workspace.id > 0 ? win.workspace.id : 1
+        occupied: win.occupied
+        now: clock.date
+        battery: win.battery
+        charging: win.charging
+        online: win.online
+        updates: win.updates
+        volume: win.sink && win.sink.audio ? win.sink.audio.volume : 0
+        muted: win.sink && win.sink.audio ? win.sink.audio.muted : false
+        animate: !win.covered
+        onWorkspaceClicked: id => Hyprland.dispatch("workspace " + id)
+        onLauncherClicked: win.launcherRequested()
+        onVolumeScrolled: delta => {
+            if (!win.sink || !win.sink.audio) return
+            win.sink.audio.muted = false
+            win.sink.audio.volume = Math.max(0, Math.min(1, win.sink.audio.volume + delta))
+        }
+    }
+}

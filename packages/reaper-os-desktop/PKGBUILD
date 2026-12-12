@@ -1,8 +1,8 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session, parallax pixel-art graveyard wallpaper, pixel companion sprites, notifications, login slash, lock screen, terminal theme and icons"
+pkgdesc="Reaper OS desktop: Hyprland session, parallax pixel-art graveyard wallpaper, pixel top bar, app launcher, pixel companion sprites, notifications, login slash, lock screen, terminal theme and icons"
 arch=('any')
 license=('LicenseRef-Proprietary')
 depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell' 'deathreaper'
@@ -12,18 +12,22 @@ depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
 _scene=(sky stars sparkle clouds moon streak ruins fog-far pines-far fog-mid pines-near ground tree front leaf)
 _moods=(idle sleeping curious working excited concerned alert)
 _icons=(16 22 24 32 48 64 128 256 512)
+_bar=(candle-lit candle-ember candle-out hem speaker scroll bolt)
 source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-idle' 'hyprland.conf' 'hyprlock.conf' 'hypridle.conf' 'kitty/reaper-os.conf' 'lock.png'
         'reaperd-reaper-os.conf' 'wallpaper.png'
         'quickshell/shell.qml' 'quickshell/Wallpaper.qml' 'quickshell/Scene.qml'
         'quickshell/Notifications.qml' 'quickshell/NotificationCard.qml'
+        'quickshell/Bar.qml' 'quickshell/BarContent.qml' 'quickshell/Launcher.qml' 'quickshell/LauncherPanel.qml'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
         'quickshell/cover.png' 'quickshell/noise.png'
         'scene/scene.json' 'companion/reaper.json'
-        'notify/portrait-normal.png' 'notify/portrait-low.png' 'notify/portrait-critical.png')
+        'notify/portrait-normal.png' 'notify/portrait-low.png' 'notify/portrait-critical.png'
+        'notify/portrait-curious.png')
 for _f in "${_scene[@]}"; do source+=("scene/$_f.png"); done
 for _m in "${_moods[@]}"; do source+=("companion/reaper-$_m.png"); done
 for _px in "${_icons[@]}"; do source+=("icons/reaper-os-$_px.png"); done
+for _b in "${_bar[@]}"; do source+=("bar/$_b.png"); done
 sha256sums=()
 for _ in "${source[@]}"; do sha256sums+=('SKIP'); done
 
@@ -37,9 +41,10 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/hypr" hyprland.conf hyprlock.conf hypridle.conf
   install -Dm644 reaper-os.conf "$pkgdir/usr/share/reaper-os/kitty/reaper-os.conf"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os" wallpaper.png lock.png
-  # The desktop shell: parallax wallpaper, notifications, login slash.
+  # The desktop shell: parallax wallpaper, top bar, launcher, notifications, login slash.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
     shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml \
+    Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # The graveyard, cut into parallax layers.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/scene" scene.json "${_scene[@]/%/.png}"
@@ -49,7 +54,10 @@ package() {
   for m in "${_moods[@]}"; do
     install -Dm644 -t "$pkgdir/usr/share/reaper-os/companion" "reaper-$m.png"
   done
-  install -Dm644 -t "$pkgdir/usr/share/reaper-os/notify" portrait-normal.png portrait-low.png portrait-critical.png
+  install -Dm644 -t "$pkgdir/usr/share/reaper-os/notify" \
+    portrait-normal.png portrait-low.png portrait-critical.png portrait-curious.png
+  # The top bar's candles, hem and status glyphs.
+  install -Dm644 -t "$pkgdir/usr/share/reaper-os/bar" "${_bar[@]/%/.png}"
   local px
   for px in "${_icons[@]}"; do
     install -Dm644 "reaper-os-$px.png" "$pkgdir/usr/share/icons/hicolor/${px}x${px}/apps/reaper-os.png"

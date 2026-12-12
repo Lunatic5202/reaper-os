@@ -145,7 +145,7 @@ def portraits():
     dest = ROOT / "packages/reaper-os-desktop/notify"
     dest.mkdir(parents=True, exist_ok=True)
     cw, ch = 32, 28
-    for name, mood, frames in (("normal", "idle", (0, 12)), ("low", "idle", (11, 12)), ("critical", "alert", (0, 3))):
+    for name, mood, frames in (("normal", "idle", (0, 12)), ("low", "idle", (11, 12)), ("critical", "alert", (0, 3)), ("curious", "curious", (0, 6))):
         cells = []
         for i in frames:
             p = rs.pose_for(mood, i, rs.MOODS[mood][0])
@@ -161,8 +161,62 @@ def portraits():
     print("portraits")
 
 
+GRID_KEY = {"k": "ink0", "H": "cr2", "L": "cr1", "W": "cr0", "S": "tp2", "D": "tp1", "O": "oc1", "o": "oc2",
+            "1": "ru1", "2": "ru2", "3": "ru3", "4": "ru4", "5": "cr2", "m": "sl1", "M": "sl2", "p": "tp0",
+            "y": "oc3", "Y": "oc4", "i": "ink1", "c": "ck1"}
+
+
+def grid(rows):
+    a = np.full((len(rows), len(rows[0])), CLEAR, np.uint8)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch in GRID_KEY:
+                a[y, x] = C(GRID_KEY[ch])
+    return a
+
+
+CANDLE = ["kHHHHHk", "kSWWLHk", "kSWWWLk", "kSWWWLk", "kDSWWLk", "kDSWWLk", "OOooooO"]
+FLAMES = [["...2...", "..23...", "..342..", ".23542.", "..343..", "...2..."],
+          ["....2..", "...32..", "..343..", ".23542.", "..343..", "...2..."],
+          ["...2...", "...32..", "..243..", "..3543.", ".23432.", "...2..."],
+          ["..2....", "..23...", "..343..", ".24532.", "..343..", "...2..."]]
+
+
+def bar_sprites():
+    """Sprites for the top bar: workspace candles (lit, smouldering, out),
+    a cloth hem for the bar's lower edge, and small status glyphs."""
+    dest = ROOT / "packages/reaper-os-desktop/bar"
+    dest.mkdir(parents=True, exist_ok=True)
+    wick = ["...k..."]
+    lit = [grid(f + wick + CANDLE) for f in FLAMES]
+    to_rgb(np.hstack(lit), alpha=True).save(dest / "candle-lit.png")
+    ember = grid([".......", "....m..", "...M...", "...m...", ".......", ".......", "...2..."] + CANDLE)
+    to_rgb(ember, alpha=True).save(dest / "candle-ember.png")
+    out = grid(["......."] * 6 + wick + CANDLE)
+    to_rgb(out, alpha=True).save(dest / "candle-out.png")
+    # The hem: the bar hangs like the reaper's cloak, torn along the bottom.
+    teeth = [3, 1, 2, 4, 1, 0, 2, 3, 1, 2, 0, 3, 2, 1, 4, 2]
+    hem = np.full((5, 32), CLEAR, np.uint8)
+    for i, t in enumerate(teeth):
+        for x in (2 * i, 2 * i + 1):
+            depth = t if x % 2 == 0 else max(0, t - 1)
+            hem[0:depth + 1, x] = C("ink1")
+    solid = hem != CLEAR
+    edge = solid & ~shift(solid, 0, -1)
+    hem[edge & (np.arange(5)[:, None] > 0)] = C("ink0")
+    to_rgb(hem, alpha=True).save(dest / "hem.png")
+    glyphs = {
+        "speaker": ["...L.", "..LL.", "LLWL.", "LWWL.", "LLWL.", "..LL.", "...L."],
+        "scroll": ["pDDDDDp.", ".WWWWWD.", ".WkkkWD.", ".WWWWWD.", ".WkkWWD.", ".WWWWWD.", "pDDDDDp."],
+        "bolt": ["..y", ".y.", "yyy", ".y.", "y..", "..."],
+    }
+    for name, rows in glyphs.items():
+        to_rgb(grid(rows), alpha=True).save(dest / f"{name}.png")
+    print("bar sprites")
+
+
 if __name__ == "__main__":
-    jobs = {"bootmenu": bootmenu, "cover": cover, "lock": lock, "icons": icons, "portraits": portraits}
+    jobs = {"bootmenu": bootmenu, "cover": cover, "lock": lock, "icons": icons, "portraits": portraits, "bar": bar_sprites}
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     for name, job in jobs.items():
         if what in (name, "all"):

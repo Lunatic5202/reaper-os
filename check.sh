@@ -76,13 +76,23 @@ grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/
 grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
-         slash.frag slash.frag.qsb cover.png noise.png; do
+         Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
 grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
     && grep -q 'swaybg' packages/reaper-os-desktop/reaper-desktop \
     && ok "parallax wallpaper started, with a still fallback" || bad "living wallpaper"
 grep -q 'Notifications {}' $q/shell.qml && ok "notification server in the desktop shell" || bad "notifications not wired"
+grep -q '^        Bar {$' $q/shell.qml && grep -q 'Launcher { id: launcher }' $q/shell.qml \
+    && grep -q 'onLauncherRequested: launcher.toggle()' $q/shell.qml \
+    && ok "top bar on every screen, launcher wired to it" || bad "bar or launcher not wired"
+grep -q '^bind = $mod, SPACE, global, reaper:launcher$' packages/reaper-os-desktop/hyprland.conf \
+    && grep -q 'appid: "reaper"' $q/Launcher.qml && grep -q 'name: "launcher"' $q/Launcher.qml \
+    && ok "Super+Space opens the launcher" || bad "launcher shortcut"
+grep -q '% 5) / 2 - 1' $q/Wallpaper.qml && ok "parallax spread over the 5 workspaces" || bad "parallax workspace range"
+for f in candle-lit candle-ember candle-out hem speaker scroll bolt; do
+    [[ -s packages/reaper-os-desktop/bar/$f.png ]] || bad "bar sprite missing: $f"
+done
 grep -q 'DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"' packages/reaper-os-desktop/reaper-overlay \
     && ok "companion runs the pixel renderer" || bad "companion renderer"
 # Every file the desktop package lists exists.
@@ -145,7 +155,7 @@ cw, ch = r["cell"]
 assert set(r["moods"]) == {"idle", "sleeping", "curious", "working", "excited", "concerned", "alert"}
 for m, spec in r["moods"].items():
     assert Image.open(f"packages/reaper-os-desktop/companion/reaper-{m}.png").size == (cw * spec["frames"], ch), m
-for n in ("normal", "low", "critical"):
+for n in ("normal", "low", "critical", "curious"):
     assert Image.open(f"packages/reaper-os-desktop/notify/portrait-{n}.png").size == (64, 28)
 PY
 fi

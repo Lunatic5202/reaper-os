@@ -1,0 +1,250 @@
+// The top bar's face, in pixel art two screen pixels to the art pixel. Left:
+// the reaper's head (opens the launcher) and one candle per workspace, lit for
+// the one you're on, smouldering where windows wait, out where it's empty.
+// Middle: the day and the time. Right: waiting updates, sound, network and
+// battery. Its lower edge hangs torn, like the reaper's cloak.
+// Pure QtQuick, fed by Bar.qml, so it can be previewed without Quickshell.
+import QtQuick
+
+Item {
+    id: bar
+    property string dir: "/usr/share/reaper-os/bar"
+    property string iconDir: "/usr/share/icons/hicolor/16x16/apps"
+    property int workspaceCount: 5
+    property int activeWorkspace: 1
+    property var occupied: []          // workspace ids with windows
+    property date now: new Date()
+    property real battery: -1          // percent, -1 when there's no battery
+    property bool charging: false
+    property bool online: true
+    property real volume: 0.5          // 0..1
+    property bool muted: false
+    property int updates: 0
+    property bool animate: true
+    signal workspaceClicked(int id)
+    signal launcherClicked()
+    signal volumeScrolled(real delta)
+
+    readonly property int k: 2
+    readonly property int bodyH: 16 * k
+    implicitHeight: bodyH + 4 * k
+
+    // Body and hem.
+    Rectangle { width: parent.width; height: bar.bodyH; color: "#131217" }
+    Rectangle { y: bar.bodyH - bar.k; width: parent.width; height: bar.k; color: "#1b1b21" }
+    Row {
+        y: bar.bodyH
+        Repeater {
+            model: Math.ceil(bar.width / (32 * bar.k))
+            Image {
+                source: "file://" + bar.dir + "/hem.png"
+                smooth: false
+                width: 32 * bar.k; height: 5 * bar.k
+            }
+        }
+    }
+
+    // One clock for the flame, running only while it's needed.
+    property int flameFrame: 0
+    Timer {
+        interval: 160
+        repeat: true
+        running: bar.animate && bar.visible
+        onTriggered: bar.flameFrame = (bar.flameFrame + 1) % 4
+    }
+
+    // -- left: the reaper and the candles --
+    Row {
+        x: 4 * bar.k
+        height: bar.bodyH
+        spacing: 3 * bar.k
+        Image {
+            anchors.verticalCenter: parent.verticalCenter
+            source: "file://" + bar.iconDir + "/reaper-os.png"
+            smooth: false
+            width: 16 * bar.k * 0.75; height: width
+            sourceSize: Qt.size(16, 16)
+            TapHandler { onTapped: bar.launcherClicked() }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+        }
+        Item { width: bar.k; height: 1 }
+        Repeater {
+            model: bar.workspaceCount
+            Item {
+                id: slot
+                required property int index
+                readonly property int wsId: index + 1
+                readonly property bool active: wsId === bar.activeWorkspace
+                readonly property bool busy: bar.occupied.indexOf(wsId) >= 0
+                width: 7 * bar.k
+                height: bar.bodyH
+                clip: true
+                Item {
+                    y: bar.k
+                    width: 7 * bar.k; height: 14 * bar.k
+                    clip: true
+                    Image {
+                        smooth: false
+                        source: "file://" + bar.dir + (slot.active ? "/candle-lit.png"
+                                                      : slot.busy ? "/candle-ember.png" : "/candle-out.png")
+                        width: sourceSize.width * bar.k
+                        height: sourceSize.height * bar.k
+                        x: slot.active ? -bar.flameFrame * 7 * bar.k : 0
+                    }
+                }
+                TapHandler { onTapped: bar.workspaceClicked(slot.wsId) }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+            }
+        }
+    }
+
+    // -- middle: day and time --
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: bar.bodyH
+        spacing: 4 * bar.k
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: Qt.formatDateTime(bar.now, "ddd d MMM").toUpperCase()
+            color: "#87776d"
+            font.family: "monospace"; font.pixelSize: 11; font.letterSpacing: 1
+            renderType: Text.NativeRendering
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: Qt.formatDateTime(bar.now, "hh:mm")
+            color: "#ebcfb1"
+            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            renderType: Text.NativeRendering
+        }
+    }
+
+    // -- right: updates, sound, network, battery --
+    Row {
+        anchors.right: parent.right
+        anchors.rightMargin: 5 * bar.k
+        height: bar.bodyH
+        spacing: 6 * bar.k
+
+        Row {   // waiting updates: a small scroll and the count
+            visible: bar.updates > 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2 * bar.k
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/scroll.png"
+                smooth: false
+                width: 8 * bar.k; height: 7 * bar.k
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: bar.updates
+                color: "#bd8e59"
+                font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                renderType: Text.NativeRendering
+            }
+        }
+
+        Item {  // sound: a speaker and up to three pixel waves, or a rust x when muted
+            anchors.verticalCenter: parent.verticalCenter
+            width: 12 * bar.k; height: 7 * bar.k
+            Image {
+                source: "file://" + bar.dir + "/speaker.png"
+                smooth: false
+                width: 5 * bar.k; height: 7 * bar.k
+            }
+            Repeater {
+                model: 3
+                Rectangle {
+                    required property int index
+                    visible: !bar.muted && bar.volume > index / 3 + 0.01
+                    x: (6 + index * 2) * bar.k
+                    y: (2 - index) * bar.k
+                    width: bar.k
+                    height: (3 + index * 2) * bar.k
+                    color: "#ebcfb1"
+                }
+            }
+            Item {
+                visible: bar.muted
+                x: 7 * bar.k; y: 2 * bar.k
+                Repeater {
+                    model: 3
+                    Item {
+                        required property int index
+                        Rectangle { x: index * bar.k; y: index * bar.k; width: bar.k; height: bar.k; color: "#c7582e" }
+                        Rectangle { x: (2 - index) * bar.k; y: index * bar.k; width: bar.k; height: bar.k; color: "#c7582e" }
+                    }
+                }
+            }
+            WheelHandler {
+                onWheel: event => bar.volumeScrolled(event.angleDelta.y > 0 ? 0.05 : -0.05)
+            }
+        }
+
+        Item {  // network: three rising bars, dim with a rust x when offline
+            anchors.verticalCenter: parent.verticalCenter
+            width: 6 * bar.k; height: 7 * bar.k
+            Repeater {
+                model: 3
+                Rectangle {
+                    required property int index
+                    x: index * 2 * bar.k
+                    y: (7 - (index * 2 + 3)) * bar.k
+                    width: bar.k
+                    height: (index * 2 + 3) * bar.k
+                    color: bar.online ? "#ebcfb1" : "#4b525c"
+                }
+            }
+            Rectangle {
+                visible: !bar.online
+                x: 5 * bar.k; y: 0; width: bar.k; height: 3 * bar.k; color: "#c7582e"
+            }
+            Rectangle {
+                visible: !bar.online
+                x: 5 * bar.k; y: 4 * bar.k; width: bar.k; height: bar.k; color: "#c7582e"
+            }
+        }
+
+        Row {   // battery: four pixel cells, ochre to rust as it drains, a bolt when charging
+            visible: bar.battery >= 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2 * bar.k
+            Image {
+                visible: bar.charging
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/bolt.png"
+                smooth: false
+                width: 3 * bar.k; height: 6 * bar.k
+            }
+            Item {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 13 * bar.k; height: 7 * bar.k
+                readonly property int cells: Math.max(bar.battery > 0 ? 1 : 0, Math.ceil(bar.battery / 25))
+                readonly property color fill: bar.battery < 20 ? "#c7582e" : bar.battery < 50 ? "#bd8e59" : "#dcb57e"
+                Rectangle { x: 0; y: 0; width: 12 * bar.k; height: 7 * bar.k; color: "#87776d" }
+                Rectangle { x: bar.k; y: bar.k; width: 10 * bar.k; height: 5 * bar.k; color: "#131217" }
+                Rectangle { x: 12 * bar.k; y: 2 * bar.k; width: bar.k; height: 3 * bar.k; color: "#87776d" }
+                Repeater {
+                    model: 4
+                    Rectangle {
+                        required property int index
+                        visible: index < parent.cells
+                        x: (2 + index * 2) * bar.k
+                        y: 2 * bar.k
+                        width: bar.k
+                        height: 3 * bar.k
+                        color: parent.fill
+                    }
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(bar.battery) + "%"
+                color: bar.battery < 20 && !bar.charging ? "#c7582e" : "#ab9a8c"
+                font.family: "monospace"; font.pixelSize: 11
+                renderType: Text.NativeRendering
+            }
+        }
+    }
+}
