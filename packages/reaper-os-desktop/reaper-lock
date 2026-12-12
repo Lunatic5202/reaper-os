@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lock the screen with the Reaper OS hyprlock look, unless you have your own
+# ~/.config/hypr/hyprlock.conf. Runs one locker at a time.
+pidof hyprlock >/dev/null && exit 0
+own="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf"
+if [ -f "$own" ]; then
+    exec hyprlock
+fi
+exec hyprlock --config /usr/share/reaper-os/hypr/hyprlock.conf

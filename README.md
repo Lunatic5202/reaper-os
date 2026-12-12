@@ -31,8 +31,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
       airootfs/usr/local/    reaper-install and its archinstall config; the live Super+I key
     packages/
       deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
-      reaper-os-desktop/     PKGBUILD: reaper-session, reaper-overlay, reaper-desktop, Hyprland
-                             config and theme, the living wallpaper, icons, and a reaperd
+      reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
+                             hyprlock, hypridle and kitty configs, the living wallpaper, icons, and a reaperd
                              drop-in that turns on the update check
         quickshell/          the wallpaper layer and the login slash (QML + GLSL shader)
       reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
@@ -112,6 +112,15 @@ ordered dithering, then scaled up by whole numbers so every pixel stays crisp.
 - **Icons**: `reaper-os` in hicolor, hand-placed pixel sprites at 16 and 32
   px, scaled by whole numbers up to 512.
 - **Boot menu**: the moon and the reaper above the BIOS menu, at 2x.
+- **Lock screen** (`Super+L`, and after 10 minutes idle or before sleep; the
+  screen turns off at 15): hyprlock over the scene with the eyes at full
+  flare, a clock over the sky and the password box low in the dark ground.
+  No idle lock on the live ISO. Your own `~/.config/hypr/hyprlock.conf` or
+  `hypridle.conf` wins.
+- **Terminal** (`Super+Enter`): kitty in the same palette, unless you have a
+  kitty.conf of your own; `include /usr/share/reaper-os/kitty/reaper-os.conf`
+  at its top keeps the theme.
+- **Windows**: square corners, ember and gold borders on the focused window.
 
 ## Unchecked
 
@@ -135,6 +144,8 @@ Written without access to Arch's package repos, so check on first build:
 - The living wallpaper: Quickshell with QtMultimedia's `Video` (the package
   names `qt6-multimedia` and `qt6-multimedia-ffmpeg`), the eye glow lining up
   on screens that aren't 16:9, and how it looks on a real GPU.
+- hyprlock and hypridle: `--config` on both, and the label and input-field
+  options in hyprlock.conf, against the versions the ISO pulls in.
 - The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,
   not inside Quickshell on Hyprland. Whether the desktop draws under it in
   time on a real login.

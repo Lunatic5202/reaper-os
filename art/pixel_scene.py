@@ -10,6 +10,7 @@ numbers so every pixel stays crisp. Every animation loops seamlessly.
     python3 art/pixel_scene.py bootmenu   # 640x480 BIOS menu background
     python3 art/pixel_scene.py logo       # hand-drawn pixel icons, 16..512
     python3 art/pixel_scene.py slash      # cover the login slash cuts through, glow sprites
+    python3 art/pixel_scene.py lock       # hyprlock background
     python3 art/pixel_scene.py still N    # write frame N to /tmp/pixel-N.png (4x) for a look
 """
 from __future__ import annotations
@@ -814,6 +815,22 @@ def cover_and_glows():
     print("cover and glows")
 
 
+def lock():
+    """The lock screen: the scene a step darker, the reaper's eyes at full flare,
+    and a dark band low down where hyprlock draws the password box."""
+    s = Scene()
+    c = s.frame(int(FRAMES * 0.55))  # the eye flare
+    for k in range(1, 6):
+        c[c == IDX[f"sky{k}"]] = IDX[f"sky{k - 1}"]
+    a = np.asarray(to_rgb(c)).copy()
+    yy = np.arange(H)[:, None]
+    shade = np.clip((yy - H * 0.86) / (H * 0.05), 0, 1)
+    dark = shade > bayer(H, W)
+    a[dark] = PALETTE[IDX["void"]]
+    up(Image.fromarray(a), 4).save(ROOT / "packages/reaper-os-desktop/lock.png", optimize=True)
+    print("lock")
+
+
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what == "still":
@@ -830,6 +847,8 @@ def main():
         logo()
     if what in ("slash", "all"):
         cover_and_glows()
+    if what in ("lock", "all"):
+        lock()
 
 
 if __name__ == "__main__":

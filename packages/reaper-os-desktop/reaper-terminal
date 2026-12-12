@@ -1,0 +1,7 @@
+#!/bin/sh
+# Open kitty with the Reaper OS theme, unless you have a kitty.conf of your own.
+own="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/kitty.conf"
+if [ -f "$own" ]; then
+    exec kitty "$@"
+fi
+exec kitty --config /usr/share/reaper-os/kitty/reaper-os.conf "$@"

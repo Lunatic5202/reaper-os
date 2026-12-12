@@ -83,6 +83,16 @@ done
     && grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
     && grep -q 'swaybg' packages/reaper-os-desktop/reaper-desktop \
     && ok "living wallpaper shipped, started, with a still fallback" || bad "living wallpaper"
+d=packages/reaper-os-desktop
+for f in reaper-terminal reaper-lock reaper-idle; do
+    [[ -x $d/$f ]] || bad "$f missing or not executable"
+done
+[[ -s $d/hyprlock.conf && -s $d/hypridle.conf && -s $d/kitty/reaper-os.conf && -s $d/lock.png ]] \
+    && grep -q '^bind = $mod, Return, exec, reaper-terminal$' $d/hyprland.conf \
+    && grep -q '^bind = $mod, L, exec, reaper-lock$' $d/hyprland.conf \
+    && grep -q '^exec-once = reaper-idle$' $d/hyprland.conf \
+    && ok "lock screen, idle and terminal theme wired up" || bad "lock screen, idle or terminal theme"
+grep -q '\[ -d /run/archiso \] && exit 0' $d/reaper-idle && ok "no idle lock on the live ISO" || bad "idle lock would lock the live user out"
 grep -q 'mask: Region { width: 0; height: 0 }' $q/Slash.qml && ok "slash never takes input" || bad "slash input mask"
 # The compiled shader must match its source, when a shader compiler is here to check.
 qsb=$(command -v qsb || command -v pyside6-qsb || true)
@@ -101,6 +111,7 @@ from PIL import Image
 assert Image.open("profile/syslinux/splash.png").size == (640, 480)
 assert Image.open("packages/reaper-os-desktop/wallpaper.png").size == (1920, 1080)
 assert Image.open("packages/reaper-os-desktop/quickshell/cover.png").size == (1920, 1080)
+assert Image.open("packages/reaper-os-desktop/lock.png").size == (1920, 1080)
 sizes = set()
 for i in range(64):
     for kind in ("frame", "small"):
