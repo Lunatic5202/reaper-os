@@ -2,6 +2,8 @@
 // or a tap on the reaper in the bar opens it on the focused screen. Type,
 // Enter opens the app, Esc or a click outside closes it. ">" lists actions
 // (day, night, lock, power); a sum shows its answer and Enter copies it.
+// It dithers in over 180 ms and out over 120 ms (none with
+// REAPER_REDUCED_MOTION=1); the window stays until it has gone.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -11,6 +13,9 @@ Scope {
     id: root
     property bool open: false
     function toggle() { open = !open }
+
+    property real reveal: open ? 1 : 0
+    Behavior on reveal { NumberAnimation { duration: Motion.ms(root.open ? 180 : 120); easing.type: root.open ? Easing.OutCubic : Easing.InCubic } }
 
     GlobalShortcut {
         appid: "reaper"
@@ -47,7 +52,7 @@ Scope {
     }
 
     LazyLoader {
-        active: root.open
+        active: root.open || root.reveal > 0
         PanelWindow {
             id: win
             screen: {
@@ -56,11 +61,15 @@ Scope {
                 return Quickshell.screens[0]
             }
             anchors { top: true; bottom: true; left: true; right: true }
-            color: "#80131217"
+            color: Qt.rgba(0x13 / 255, 0x12 / 255, 0x17 / 255, 0.5 * root.reveal)
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "reaper-launcher"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // While it fades out, keys already go back to your windows.
+            WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // Clicks pass through as soon as it starts closing.
+            mask: Region { item: clickArea }
+            Item { id: clickArea; width: root.open ? win.width : 0; height: root.open ? win.height : 0 }
 
             TapHandler { onTapped: root.open = false }
 
@@ -70,6 +79,8 @@ Scope {
                 y: Math.round(win.height * 0.22 / panel.k) * panel.k
                 apps: root.apps
                 actions: root.actions
+                reveal: root.reveal
+                animate: !Motion.reduced
                 focus: true
                 onAct: id => root.run(id)
                 onCopy: text => { Quickshell.clipboardText = text; root.open = false }

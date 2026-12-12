@@ -2,6 +2,8 @@
 // pixels to the art pixel, the reaper's portrait on the left (calm, sleepy or
 // alert to match the urgency), the text in the moodboard's cream and taupe, and
 // a line of fire along the bottom that burns down as the notification ages.
+// It slides in from the right and, when dismissed or burnt out, slides back
+// out before it goes, so the cards below glide up instead of jumping.
 // Pure QtQuick, so it can be previewed without Quickshell.
 import QtQuick
 
@@ -32,6 +34,22 @@ Item {
     Component.onCompleted: slide = 0
     Behavior on slide { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     transform: Translate { x: Math.round(card.slide / card.k) * card.k }
+
+    // Leaving: slide out, then tell the server.
+    property bool leaving: false
+    function leave(how) {
+        if (leaving) return
+        leaving = true
+        fuse.stop()
+        outro.how = how
+        outro.start()
+    }
+    SequentialAnimation {
+        id: outro
+        property string how: "dismiss"
+        NumberAnimation { target: card; property: "slide"; to: card.width + 12; duration: card.animate ? 160 : 0; easing.type: Easing.InCubic }
+        ScriptAction { script: outro.how === "expire" ? card.expired() : card.dismissed() }
+    }
 
     // -- the frame: edges leave the four corner pixels empty (notched) --
     Rectangle { x: k; y: k; width: parent.width - 2 * k; height: parent.height - 2 * k; color: card.ink }
@@ -156,19 +174,28 @@ Item {
         width: Math.round((card.width - 4 * k) * card.remaining / card.k) * card.k
         height: k
         color: card.urgency === 2 ? "#e8803f" : "#8f3c29"
+        // A spark where it's burning, which stops while you hover.
+        Rectangle {
+            x: parent.width - card.k; y: -card.k
+            width: card.k; height: card.k
+            visible: card.animate && !hoverAll.hovered && card.remaining > 0 && card.spark
+            color: "#f6b46a"
+        }
     }
+    property bool spark: false
+    Timer { interval: 120; repeat: true; running: card.animate && card.visible && card.timeout > 0 && !hoverAll.hovered; onTriggered: card.spark = Math.random() < 0.6 }
     NumberAnimation on remaining {
         id: fuse
         running: card.timeout > 0
         from: 1; to: 0
         duration: Math.max(1, card.timeout)
         paused: hoverAll.hovered
-        onFinished: card.expired()
+        onFinished: card.leave("expire")
     }
 
     HoverHandler { id: hoverAll }
     TapHandler {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onTapped: card.dismissed()
+        onTapped: card.leave("dismiss")
     }
 }

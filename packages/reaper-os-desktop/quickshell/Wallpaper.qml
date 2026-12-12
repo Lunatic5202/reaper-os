@@ -36,7 +36,9 @@ PanelWindow {
 
     // Workspaces 1..5 spread across the parallax range.
     property real parallax: Math.max(-1, Math.min(1, ((workspaceId - 1) % 5) / 2 - 1))
-    Behavior on parallax { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
+    // Same length and curve as Hyprland's workspace slide, so the graveyard
+    // and the windows move together.
+    Behavior on parallax { NumberAnimation { duration: Motion.ms(500); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ash } }
 
     // The reaper on the hill dozes through the small hours.
     property int hour: new Date().getHours()
@@ -117,6 +119,7 @@ PanelWindow {
         dayMeta: win.dayMeta
         sprites: win.sprites
         day: Mode.day
+        duration: Motion.ms(3200)
         parallax: win.parallax
         running: !win.still
         mood: win.hour >= 1 && win.hour < 6 ? "sleeping" : "idle"

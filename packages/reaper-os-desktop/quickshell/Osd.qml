@@ -18,6 +18,8 @@ Scope {
     property bool ready: false
     Timer { interval: 2000; running: true; onTriggered: root.ready = true }
     Timer { id: hide; interval: 1400; onTriggered: root.shown = false }
+    property real reveal: shown ? 1 : 0
+    Behavior on reveal { NumberAnimation { duration: Motion.ms(root.shown ? 140 : 260); easing.type: root.shown ? Easing.OutCubic : Easing.InQuad } }
 
     function show(kind, value, muted) {
         root.kind = kind
@@ -41,7 +43,7 @@ Scope {
     }
 
     LazyLoader {
-        active: root.shown
+        active: root.shown || root.reveal > 0
         PanelWindow {
             id: win
             screen: {
@@ -63,6 +65,8 @@ Scope {
                 kind: root.kind
                 value: root.value
                 muted: root.muted
+                reveal: root.reveal
+                animate: !Motion.reduced
             }
         }
     }

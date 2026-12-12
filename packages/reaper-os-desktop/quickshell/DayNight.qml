@@ -57,12 +57,11 @@ Item {
         ownClock: false
         tick: dn.tick
         layer.enabled: dn.changing
-        layer.effect: ShaderEffect {
-            property real progress: dn.dayAmount
-            property real cell: dayScene.k
-            property size size: Qt.size(dayScene.width, dayScene.height)
-            property point origin: Qt.point(dayScene.ox, dayScene.oy)
-            fragmentShader: "dither.frag.qsb"
+        layer.effect: DitherEffect {
+            progress: dn.dayAmount
+            cell: dayScene.k
+            origin: Qt.point(dayScene.ox, dayScene.oy)
+            axis: Qt.point(0.5, 0)
         }
     }
 }

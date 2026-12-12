@@ -2,7 +2,9 @@
 // Each layer is drawn at a whole-number scale with no smoothing, and slides by
 // whole art pixels with `parallax` (-1..1): near layers move more than far
 // ones. One 12 fps clock drives everything; when `running` is false the scene
-// holds still and the compositor has nothing to redraw.
+// holds still and the compositor has nothing to redraw. Clouds and a low,
+// torn scud drift across the moon, the grass sways, candles flicker on the
+// graves, firelight moves in the ruins and embers rise.
 //
 // Plain QtQuick, so it can be previewed outside Quickshell.
 import QtQuick
@@ -167,6 +169,50 @@ Item {
                     height: sourceSize.height * scene.k
                     x: -(bird.modelData.left ? bird.spec.frames - 1 - bird.beat : bird.beat) * bird.spec.w * scene.k
                 }
+            }
+        }
+
+        // Fire: candles on the graves and firelight deep in the ruins. Each
+        // flame steps through its kind's flicker sequence, out of step with
+        // the others by its phase.
+        Repeater {
+            model: scene.meta && scene.meta.flames ? scene.meta.flames : []
+            delegate: Item {
+                id: flame
+                required property var modelData
+                readonly property var kind: scene.meta.fire[modelData.kind]
+                readonly property int look: kind.seq[(scene.tick + modelData.phase) % kind.seq.length]
+                x: modelData.x * scene.k + scene.shiftFor(modelData.depth)
+                y: modelData.y * scene.k
+                z: scene.meta.layers.findIndex(l => l.name === modelData.after) * 10 + 6
+                width: kind.w * scene.k
+                height: kind.h * scene.k
+                clip: true
+                Image {
+                    source: scene.url("fire-" + flame.modelData.kind)
+                    smooth: false
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: -flame.look * flame.kind.w * scene.k
+                }
+            }
+        }
+        // Embers lifting off the candles, cooling from gold to rust as they rise.
+        Repeater {
+            model: scene.meta && scene.meta.embers ? scene.meta.embers : []
+            delegate: Rectangle {
+                required property var modelData
+                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
+                readonly property real u: t / 0.7
+                visible: t < 0.7
+                x: Math.round(modelData.x0 + modelData.sway * Math.sin(2 * Math.PI * (u * 1.5 + modelData.phase))) * scene.k
+                   + scene.shiftFor(modelData.depth)
+                y: Math.round(modelData.y0 - modelData.rise * u) * scene.k
+                z: scene.meta.layers.findIndex(l => l.name === modelData.after) * 10 + 7
+                width: scene.k
+                height: scene.k
+                color: scene.meta.ember_colors[u < 0.35 ? 0 : u < 0.7 ? 1 : 2]
             }
         }
 

@@ -9,8 +9,8 @@ depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
          'kitty' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
          'libnotify' 'noto-fonts' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle')
 
-_scene=(sky stars sparkle clouds moon streak ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird)
-_scene_day=(sky sparkle clouds sun streak ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird)
+_scene=(sky stars sparkle clouds moon streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window)
+_scene_day=(sky sparkle clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window)
 _stones=(lock logout restart poweroff)
 _moods=(idle sleeping curious working excited concerned alert)
 _icons=(16 22 24 32 48 64 128 256 512)
@@ -22,7 +22,7 @@ source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 're
         'quickshell/shell.qml' 'quickshell/Wallpaper.qml' 'quickshell/Scene.qml'
         'quickshell/Notifications.qml' 'quickshell/NotificationCard.qml'
         'quickshell/Bar.qml' 'quickshell/BarContent.qml' 'quickshell/Launcher.qml' 'quickshell/LauncherPanel.qml'
-        'quickshell/Mode.qml' 'quickshell/DayNight.qml' 'quickshell/dither.frag' 'quickshell/dither.frag.qsb'
+        'quickshell/Mode.qml' 'quickshell/Motion.qml' 'quickshell/DayNight.qml' 'quickshell/DitherEffect.qml' 'quickshell/dither.frag' 'quickshell/dither.frag.qsb'
         'quickshell/SessionMenu.qml' 'quickshell/SessionPanel.qml' 'quickshell/Osd.qml' 'quickshell/OsdPanel.qml'
         'day-scene.json::scene-day/scene.json'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
@@ -55,7 +55,7 @@ package() {
   # The desktop shell: parallax wallpaper, top bar, launcher, notifications, login slash.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
     shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml \
-    Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml DayNight.qml dither.frag dither.frag.qsb \
+    Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # The graveyard, cut into parallax layers.

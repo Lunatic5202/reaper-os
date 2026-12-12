@@ -21,6 +21,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 3 | Branding: boot menu art, animated Plymouth splash, living wallpaper, login slash, icons, greeter text | Drafted here; slash shader tested in Qt, the rest not yet seen on a screen |
 | 3 | Day and night: a daylight graveyard, switching by the clock or by hand, day lock screen | Drafted here; rendered through Qt offscreen |
 | 3 | From other Hyprland setups: launcher actions and sums, power menu, volume and brightness popup | Drafted here; panels rendered offscreen |
+| 3 | Motion pass: panels dither in and out, gliding selection, storm cloud, grave candles, embers | Drafted here; reel rendered through Qt offscreen |
 | 3 | Branding still to do: os-release, splash on the live ISO | Not started |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
@@ -36,7 +37,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
       reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
                              hyprlock, hypridle and kitty configs, the parallax wallpaper, icons, and a reaperd
                              drop-in that turns on the update check
-        quickshell/          the desktop shell: wallpaper, day and night (Mode, DayNight + dither shader),
+        quickshell/          the desktop shell: wallpaper, day and night (Mode, DayNight + dither shader,
+                             DitherEffect), Motion (timings, reduced motion),
                              top bar, launcher, power menu, volume popup, notifications, login slash
                              (QML + GLSL shaders)
         reaper-mode          day, night, auto or toggle; the shell and lock screen follow it
@@ -56,6 +58,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     art/preview-scene.py     renders Scene.qml through real Qt, for previews
     art/preview-slash.py     renders the login slash through real Qt, for previews
     art/preview-desktop.py   renders the desktop by day or night, with the launcher, power menu or popup
+    art/preview-motion.py    renders the desktop in motion, frame by frame, for a reel
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
     check.sh                 offline sanity checks (no root, no network)
@@ -119,8 +122,12 @@ stays crisp. Regenerate with:
 - **Wallpaper**: the scene drawn at 480x270 (with a 16 px margin each side),
   cut into 15 depth layers. When you switch workspace (1 to 5 span the whole
   range) the layers shift by whole art pixels, near ones more than far ones, so the scene has depth.
-  Clouds and two banks of mist drift at different speeds, the grass sways,
-  stars sparkle and leaves fall. The reaper in the scene sleeps between 1 and
+  Clouds and two banks of mist drift at different speeds, and a low, torn
+  storm cloud races across the moon faster than anything else in the sky.
+  The grass sways, stars sparkle and leaves fall. Candles burn on two graves
+  (one cluster on the near slab), each flame flickering on its own, embers
+  lift off them and cool from gold to rust, and firelight moves deep in the
+  ruins behind three of the arches at night. The reaper in the scene sleeps between 1 and
   6 at night. It's cheap: about 270 KB of PNGs drawn by Qt Quick at 12 frames
   a second, no video decoding, and all of it stops while two or more windows
   or a fullscreen window cover the desktop, and under 20% battery when
@@ -160,6 +167,20 @@ stays crisp. Regenerate with:
   outside closes. Start with `>` for actions (day, night, follow the clock,
   show or hide the reaper, lock, power). Type a sum like `12*7+3` and it
   answers; Enter copies the answer.
+- **Motion**: every panel the shell draws (launcher, power menu, volume
+  popup) dithers in and out in the art's own Bayer pattern rather than
+  fading see-through, and stays on screen until it has gone; keys and clicks
+  go back to your windows the moment it starts closing. The launcher drops
+  into place and its ember glides between rows; the power menu's stones rise
+  out of the grass one after another and sink before acting; notifications
+  slide out before they go and the rest glide up. The parallax uses the same
+  length and curve as Hyprland's workspace slide, and Hyprland leaves the
+  shell's layers to animate themselves. `REAPER_REDUCED_MOTION=1` makes all
+  of it (and the login slash) happen at once.
+- **Mouse**: scroll over the candles to walk workspaces, click the speaker to
+  mute, scroll it for volume (once per notch, so touchpads don't race). In
+  the launcher the wheel walks the list, the mouse only picks a row when it
+  actually moves, and Ctrl+N/P, Ctrl+J/K, Page Up and Page Down work too.
 - **Power menu**: `Super+Escape`, right-click the hood, or `>power` in the
   launcher. Four gravestones rise out of the dark: lock, log out, restart,
   shut down. A candle sits on the chosen one; Left and Right move it, Enter
@@ -240,6 +261,9 @@ Written without access to Arch's package repos, so check on first build:
   brightness popup (`qs -p ... ipc call osd brightness N`), the default
   sink's `audio.volume` and `muted`, and `Quickshell.clipboardText` for the
   launcher's sums. SessionPanel.qml and OsdPanel.qml were rendered offscreen.
+- `animation = layers, 0` and `fadeLayers, 0` in hyprland.conf against the
+  Hyprland the ISO pulls in (it may want a Lua config; hyprlang .conf files
+  still load). Region masks that shrink to nothing while a panel closes.
 - makepkg's `name::path` renames in the desktop PKGBUILD's sources, used so
   the day scene's files don't collide with the night ones.
 - hyprlock and hypridle: `--config` on both, and the label and input-field

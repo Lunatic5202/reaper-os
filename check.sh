@@ -76,7 +76,7 @@ grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/
 grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
-         Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml DayNight.qml dither.frag dither.frag.qsb \
+         Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
          SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
@@ -105,6 +105,15 @@ grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'day: Mode.day' $q/Wallpaper.qm
   && $m toggle && [[ $($m) == night ]] && $m toggle && [[ $($m get) == auto ]] \
   && REAPER_DAY_START=00:00 REAPER_NIGHT_START=00:00 $m | grep -qx night; r=$?; rm -rf "$t"; exit $r ) \
     && ok "reaper-mode switches and follows the clock" || bad "reaper-mode"
+# Motion: every shell panel animates through Motion.ms (so REAPER_REDUCED_MOTION=1 stops it),
+# stays loaded until it has faded out, and Hyprland leaves the shell's layers to it.
+( for f in Launcher SessionMenu Osd; do grep -q 'Motion.ms(' $q/$f.qml && grep -q 'reveal > 0' $q/$f.qml || exit 1; done
+  grep -q 'Motion.ms(500)' $q/Wallpaper.qml && grep -q 'Motion.ms(3200)' $q/Wallpaper.qml \
+  && grep -q 'Motion.reduced' $q/shell.qml && grep -q 'pragma Singleton' $q/Motion.qml \
+  && grep -qx '    animation = layers, 0' packages/reaper-os-desktop/hyprland.conf \
+  && grep -q 'bezier = ash, 0.25, 0.1, 0.25, 1.0' packages/reaper-os-desktop/hyprland.conf \
+  && grep -q '0.25, 0.1, 0.25, 1.0' $q/Motion.qml ) \
+    && ok "panels animate in and out, reduced motion and Hyprland agree" || bad "motion wiring"
 grep -q '% 5) / 2 - 1' $q/Wallpaper.qml && ok "parallax spread over the 5 workspaces" || bad "parallax workspace range"
 for f in candle-lit candle-ember candle-out hem speaker scroll bolt sun moon; do
     [[ -s packages/reaper-os-desktop/bar/$f.png ]] || bad "bar sprite missing: $f"
@@ -177,7 +186,13 @@ for d, mode in (("scene", "night"), ("scene-day", "day")):
     assert Image.open(f"packages/reaper-os-desktop/{d}/bird.png").size == (b["w"] * b["frames"], b["h"])
     assert any(L["name"] == b["after"] for L in s["layers"])
     # Every scene file the package installs exists under that name.
-    names = {L["name"] for L in s["layers"]} | {"sparkle", "leaf", "bird"}
+    names = {L["name"] for L in s["layers"]} | {"sparkle", "leaf", "bird"} | {"fire-" + k for k in s["fire"]}
+    # Every flame names a fire sheet of the right size, and its sequence stays in the sheet.
+    for kind, f in s["fire"].items():
+        assert Image.open(f"packages/reaper-os-desktop/{d}/fire-{kind}.png").size == (f["w"] * f["frames"], f["h"]), kind
+        assert all(0 <= v < f["frames"] for v in f["seq"]), kind
+    assert all(fl["kind"] in s["fire"] for fl in s["flames"])
+    assert len(s["ember_colors"]) == 3
     assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
     # ...and the package lists exactly the files the scene uses.
     import subprocess

@@ -2,7 +2,9 @@
 // what you're looking for. A notched pixel frame two screen pixels to the art
 // pixel, a search line with a block cursor, and up to eight matches; the one
 // that Enter will open carries an ember. Start with > for actions (day,
-// night, lock, power), or type a sum to have it worked out. Pure QtQuick:
+// night, lock, power), or type a sum to have it worked out. It drops into
+// place and dithers in as it opens (reveal 0 to 1), the ember slides between
+// rows, and the frame grows and shrinks with the list. Pure QtQuick:
 // Launcher.qml feeds it the installed apps and actions, so it can be
 // previewed without Quickshell.
 import QtQuick
@@ -16,6 +18,7 @@ FocusScope {
     property int maxShown: 8
     property alias query: input.text
     property int selected: 0
+    property real reveal: 1            // 0 gone .. 1 open; Launcher.qml animates it
     signal launch(int index)           // index into apps
     signal act(string id)              // an action's id
     signal copy(string text)           // a worked-out sum, for the clipboard
@@ -83,7 +86,34 @@ FocusScope {
     function reset() { input.text = ""; selected = 0; input.forceActiveFocus() }
 
     width: 200 * k
-    height: 4 * k + 28 * k + 6 * k + Math.max(1, rows.length) * rowH + 14 * k
+    readonly property real fullHeight: 4 * k + 28 * k + 6 * k + Math.max(1, rows.length) * rowH + 14 * k
+    property real shownHeight: fullHeight
+    Behavior on shownHeight { enabled: panel.animate; NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+    height: Math.round(shownHeight / k) * k
+    clip: true
+
+    // Opening: drop six art pixels into place while dithering in.
+    transform: Translate { y: -Math.round((1 - panel.reveal) * 6) * panel.k }
+    layer.enabled: reveal < 1
+    layer.effect: DitherEffect { progress: panel.reveal; cell: panel.k; axis: Qt.point(0, 0.6) }
+
+    // The mouse only picks a row when it actually moves, so a list that
+    // reflows under a resting pointer while you type keeps your selection.
+    HoverHandler { id: pointer }
+    readonly property point pointerAt: pointer.point.scenePosition
+    property real pointerMovedAt: 0
+    onPointerAtChanged: pointerMovedAt = Date.now()
+    function pointerMoving() { return Date.now() - pointerMovedAt < 80 }
+
+    // The scroll wheel (or two fingers) walks the list a row per notch.
+    property real wheelAcc: 0
+    WheelHandler {
+        onWheel: event => {
+            panel.wheelAcc += event.angleDelta.y
+            while (panel.wheelAcc >= 120) { panel.move(-1); panel.wheelAcc -= 120 }
+            while (panel.wheelAcc <= -120) { panel.move(1); panel.wheelAcc += 120 }
+        }
+    }
 
     // -- the frame, notched like the notifications --
     readonly property color ink: "#131217"
@@ -158,8 +188,13 @@ FocusScope {
                 Timer { running: panel.animate && panel.visible; repeat: true; interval: 530; onTriggered: parent.on = !parent.on }
             }
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier))) { panel.move(1); event.accepted = true }
-                else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) { panel.move(-1); event.accepted = true }
+                const ctrl = event.modifiers & Qt.ControlModifier
+                if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier))
+                    || (ctrl && (event.key === Qt.Key_N || event.key === Qt.Key_J))) { panel.move(1); event.accepted = true }
+                else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab
+                         || (ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K))) { panel.move(-1); event.accepted = true }
+                else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_Home && ctrl) { panel.selected = 0; event.accepted = true }
+                else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_End && ctrl) { panel.selected = Math.max(0, panel.rows.length - 1); event.accepted = true }
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { panel.openSelected(); event.accepted = true }
                 else if (event.key === Qt.Key_Escape) { panel.closed(); event.accepted = true }
             }
@@ -175,6 +210,22 @@ FocusScope {
     }
 
     // -- the matches --
+    // The highlight and its ember glide to the row Enter will open.
+    property real selY: Math.min(selected, Math.max(0, rows.length - 1)) * rowH
+    Behavior on selY { enabled: panel.animate; NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+    Item {
+        visible: panel.rows.length > 0
+        x: list.x
+        y: list.y + Math.round(panel.selY / panel.k) * panel.k
+        width: list.width; height: panel.rowH
+        Rectangle { anchors.fill: parent; color: "#2a2428" }
+        Rectangle { x: 2 * panel.k; y: 5 * panel.k; width: 2 * panel.k; height: 3 * panel.k; color: "#e8803f" }
+        Rectangle { x: 2 * panel.k; y: 4 * panel.k; width: panel.k; height: panel.k; color: panel.emberHot ? "#f7e6cc" : "#f6b46a" }
+    }
+    // The ember's tip flickers while the launcher is open.
+    property bool emberHot: false
+    Timer { interval: 240; repeat: true; running: panel.animate && panel.visible; onTriggered: panel.emberHot = !panel.emberHot && Math.random() < 0.5 }
+
     Column {
         id: list
         x: 4 * k
@@ -192,11 +243,8 @@ FocusScope {
                 height: panel.rowH
                 Rectangle {
                     anchors.fill: parent
-                    color: row.current ? "#2a2428" : hover.hovered ? "#1d191d" : "transparent"
+                    color: !row.current && hover.hovered ? "#1d191d" : "transparent"
                 }
-                // The ember on the row Enter will open.
-                Rectangle { x: 2 * panel.k; y: 5 * panel.k; width: 2 * panel.k; height: 3 * panel.k; color: "#e8803f"; visible: row.current }
-                Rectangle { x: 2 * panel.k; y: 4 * panel.k; width: panel.k; height: panel.k; color: "#f6b46a"; visible: row.current }
                 Image {
                     x: 7 * panel.k
                     y: (parent.height - height) / 2
@@ -217,7 +265,11 @@ FocusScope {
                     elide: Text.ElideRight
                     renderType: Text.NativeRendering
                 }
-                HoverHandler { id: hover; onHoveredChanged: if (hovered) panel.selected = row.index }
+                HoverHandler {
+                    id: hover
+                    onHoveredChanged: if (hovered && panel.pointerMoving()) panel.selected = row.index
+                    onPointChanged: if (hovered && panel.pointerMoving()) panel.selected = row.index
+                }
                 TapHandler { onTapped: panel.choose(row.modelData) }
                 // Actions and sums get a small glyph where an app has its icon.
                 Text {
@@ -247,6 +299,7 @@ FocusScope {
     Text {
         x: 6 * k
         y: panel.height - 11 * k
+        visible: panel.height >= panel.fullHeight - panel.rowH
         text: ">  actions      2+2  sums"
         color: "#4d4347"
         font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
