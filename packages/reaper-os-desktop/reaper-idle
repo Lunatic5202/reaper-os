@@ -1,10 +1,10 @@
 #!/bin/sh
 # Lock after 10 minutes idle and before sleep, screen off after 15. Not on the
 # live ISO, whose user has no password to unlock with. Your own
-# ~/.config/hypr/hypridle.conf wins.
+# ~/.config/reaper-os/hypridle.conf wins.
 [ -d /run/archiso ] && exit 0
-own="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hypridle.conf"
+own="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hypridle.conf"
 if [ -f "$own" ]; then
-    exec hypridle
+    exec hypridle --config "$own"
 fi
 exec hypridle --config /usr/share/reaper-os/hypr/hypridle.conf

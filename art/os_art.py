@@ -104,7 +104,7 @@ def lock():
     print("lock")
 
 
-def icon(n):
+def icon(n, raw=False):
     """The hooded head with ember eyes, a bone blade curving over it."""
     c = np.full((n, n), CLEAR, np.uint8)
     s = n / 32
@@ -133,7 +133,7 @@ def icon(n):
             c[ey, ex] = C("ru4")
     solid = c != CLEAR
     c[neighbours4(solid) & ~solid] = C("ink0")
-    return to_rgb(c, alpha=True)
+    return c if raw else to_rgb(c, alpha=True)
 
 
 def icons():

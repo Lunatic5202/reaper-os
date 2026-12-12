@@ -7,4 +7,6 @@ export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
 export DEATHREAPER_START_FORM="${DEATHREAPER_START_FORM:-ember}"
 export DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"
 export DEATHREAPER_PIXEL_DIR="${DEATHREAPER_PIXEL_DIR:-/usr/share/reaper-os/companion}"
+# Without deathreaper (it's optional for the rice) there's no companion.
+[ -d /usr/share/deathreaper/quickshell ] || exit 0
 exec qs -p /usr/share/deathreaper/quickshell "$@"

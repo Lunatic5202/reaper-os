@@ -1,15 +1,17 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.9.0
+pkgver=0.10.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, terminal theme and icons"
 arch=('any')
 backup=('etc/pam.d/reaper-lock')
 license=('LicenseRef-Proprietary')
-depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell' 'deathreaper'
+depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
          'kitty' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
          'libnotify' 'noto-fonts' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
          'networkmanager' 'bluez' 'bluez-utils')
+optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
+            'reaper-os-plymouth: the boot splash')
 
 _scene=(sky stars sparkle clouds moon streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window)
 _scene_dusk=(sky stars clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window)
@@ -19,7 +21,7 @@ _stones=(lock logout restart poweroff)
 _moods=(idle sleeping curious working excited concerned alert)
 _icons=(16 22 24 32 48 64 128 256 512)
 _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell prev play pause next)
-source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
+source=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-idle' 'reaper-mode' 'reaper-brightness'
         'hyprland.conf' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf'
         'lock.png' 'lock-day.png' 'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper-day.png'
@@ -51,6 +53,8 @@ for _ in "${source[@]}"; do sha256sums+=('SKIP'); done
 
 package() {
   install -Dm755 reaper-session "$pkgdir/usr/bin/reaper-session"
+  # So display managers (SDDM, GDM, greetd's pickers) list Reaper OS as a session.
+  install -Dm644 reaper-os.desktop "$pkgdir/usr/share/wayland-sessions/reaper-os.desktop"
   install -Dm755 reaper-overlay "$pkgdir/usr/bin/reaper-overlay"
   install -Dm755 reaper-desktop "$pkgdir/usr/bin/reaper-desktop"
   install -Dm755 reaper-terminal "$pkgdir/usr/bin/reaper-terminal"
