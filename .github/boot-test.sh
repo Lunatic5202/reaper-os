@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Boots the ISO that was just built, in QEMU on the runner, twice:
+#   1. With a serial console, to check that it gets all the way to the login.
+#      This one decides whether the test passes.
+#   2. The way a person would see it (UEFI, the boot menu, the splash, the
+#      desktop if the virtual GPU can carry Hyprland), with a picture every
+#      two seconds. Those go in boot-test/shots and boot-test/boot-sheet.png.
+# A virtual machine is not a laptop: it says nothing about real GPUs, Wi-Fi
+# or sleep. It does catch a medium that can't find itself, an initramfs that
+# panics, or a service that keeps the login from starting.
+set -uo pipefail
+
+iso=$(ls out/*.iso | head -1)
+work=boot-test
+rm -rf "$work"; mkdir -p "$work/shots"
+
+base=(-machine q35 -m 4096 -smp 2 -no-reboot)
+if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+  base+=(-enable-kvm -cpu host)
+else
+  echo "::warning::No KVM on this runner, so the VM runs slowly."
+fi
+
+# -- 1. serial: does it reach the login? --
+uuid=$(blkid -p -s UUID -o value "$iso")
+echo "medium: $iso ($uuid)"
+bsdtar -xf "$iso" -C "$work" arch/boot/x86_64/vmlinuz-linux arch/boot/x86_64/initramfs-linux.img
+qemu-system-x86_64 "${base[@]}" -cdrom "$iso" \
+  -kernel "$work/arch/boot/x86_64/vmlinuz-linux" -initrd "$work/arch/boot/x86_64/initramfs-linux.img" \
+  -append "archisobasedir=arch archisosearchuuid=$uuid console=ttyS0,115200" \
+  -display none -vga std -serial "file:$work/serial.log" &
+vm=$!
+result="timed out"
+for _ in $(seq 1 160); do
+  sleep 3
+  if grep -qaE 'Started greetd\.service' "$work/serial.log"; then result="reached the login"; break; fi
+  if grep -qaE 'emergency mode|Kernel panic|Failed to mount|ERROR: .*not found' "$work/serial.log"; then result="failed"; break; fi
+  kill -0 "$vm" 2>/dev/null || { result="stopped"; break; }
+done
+# Give the session a few seconds to start before the VM goes.
+[[ $result == "reached the login" ]] && sleep 10
+kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
+echo "serial boot: $result"
+grep -aE 'FAILED|Failed to start' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | while read -r line; do
+  echo "::warning::$line"
+done
+tail -n 40 "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g'
+echo "$result" > "$work/result"
+
+# -- 2. pictures: what a person sees --
+ovmf=""
+for f in /usr/share/ovmf/OVMF.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/qemu/OVMF.fd; do
+  [[ -f $f ]] && { ovmf=$f; break; }
+done
+if [[ -z $ovmf ]]; then
+  echo "::warning::No UEFI firmware found; skipped the pictures."
+else
+  mon="$work/monitor.sock"
+  # A virtual GPU with 3D (virgl, drawn by the runner's Mesa) gives Hyprland a
+  # chance; if QEMU can't do that here, plain virtio graphics still shows the
+  # boot menu and the splash.
+  start_vm() {
+    rm -f "$mon"
+    qemu-system-x86_64 "${base[@]}" -bios "$ovmf" -cdrom "$iso" "$@" \
+      -monitor "unix:$mon,server,nowait" -serial null &
+    vm=$!
+    sleep 4
+    kill -0 "$vm" 2>/dev/null
+  }
+  if start_vm -device virtio-vga-gl -display egl-headless,gl=on; then
+    echo "pictures: virtio GPU with 3D"
+  else
+    start_vm -vga virtio -display none && echo "pictures: virtio GPU without 3D"
+  fi
+  t=4
+  while (( t <= 150 )) && kill -0 "$vm" 2>/dev/null; do
+    printf 'screendump %s/shots/%03d.ppm\n' "$work" "$t" | python3 -c '
+import socket, sys
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.recv(4096)
+s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
+    sleep 2; t=$((t + 2))
+  done
+  kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
+  python3 .github/boot-shots.py "$work" || true
+fi
+
+[[ $result == "reached the login" ]]

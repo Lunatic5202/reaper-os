@@ -79,3 +79,33 @@ jobs:
           gh release create latest-build "$iso" "$iso.sha256" --prerelease \
             --target ${{ github.sha }} --title "Latest build" \
             --notes "Built from ${GITHUB_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC'). $note Not yet tested on hardware."
+      - name: Boot it in a virtual machine
+        id: boot
+        if: steps.changed.outputs.build == 'true'
+        timeout-minutes: 20
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf libarchive-tools python3-pil
+          # Let this user open /dev/kvm.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          bash .github/boot-test.sh
+      - name: Keep the boot pictures
+        if: always() && steps.changed.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-test
+          path: boot-test/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Add the boot result to the latest build
+        if: always() && steps.changed.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ -f boot-test/boot-sheet.png ]] && gh release upload latest-build boot-test/boot-sheet.png --clobber || true
+          if [[ "${{ steps.boot.outcome }}" == success ]]; then line="It booted to the login in a virtual machine on GitHub."
+          else line="It did not reach the login in a virtual machine on GitHub; see the build's boot-test pictures."; fi
+          notes=$(gh release view latest-build --json body --jq .body)
+          gh release edit latest-build --notes "$notes $line"
