@@ -107,7 +107,9 @@ rice() {
     trap 'umount -R "$target" 2>/dev/null || true' EXIT
     local name
     name="$(. "$target/etc/os-release" 2>/dev/null; echo "${PRETTY_NAME:-Arch Linux}")"
-    local pkgs=(reaper-os-desktop deathreaper)
+    local pkgs=(reaper-os-desktop)
+    # The companion only if this ISO was built with him.
+    compgen -G "$repo/deathreaper-[0-9]*.pkg.tar.zst" >/dev/null && pkgs+=(deathreaper)
     step "The plan"
     say "Install ${pkgs[*]} into $name on $dev,"
     say "with what they need from the Arch mirrors (hyprland, quickshell, hyprlock, ...)."

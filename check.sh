@@ -7,7 +7,7 @@ fail=0
 ok() { printf 'PASS  %s\n' "$1"; }
 bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
 
-for f in build.sh run-vm.sh check.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
+for f in build.sh run-vm.sh check.sh .github/ci-build.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
          packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install install-rice.sh tests/test-installers.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
