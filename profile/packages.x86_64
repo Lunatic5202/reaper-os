@@ -1,7 +1,8 @@
 # Reaper OS live medium. Only what the desktop and the installer need:
-# Arch's rescue toolkit, servers, VM agents, extra filesystems and screen
-# readers are left out to keep the ISO small. The installed system gets the
-# full linux-firmware, fonts and tools from the network as usual.
+# Arch's rescue toolkit, servers, VM agents and extra filesystems are left
+# out to keep the ISO small. The installed system gets the
+# full linux-firmware, fonts and tools from the network as usual, plus the
+# drivers, apps and languages picked in reaper-install.
 base
 linux
 mkinitcpio
@@ -9,13 +10,14 @@ mkinitcpio-archiso
 syslinux
 amd-ucode
 intel-ucode
-# Firmware for the GPUs, Wi-Fi and sound most laptops have.
+# Firmware for the GPUs (NVIDIA, AMD, Intel), Wi-Fi and sound most laptops have.
 linux-firmware-amdgpu
 linux-firmware-atheros
 linux-firmware-broadcom
 linux-firmware-cirrus
 linux-firmware-intel
 linux-firmware-mediatek
+linux-firmware-nvidia
 linux-firmware-radeon
 linux-firmware-realtek
 sof-firmware
@@ -36,6 +38,12 @@ parted
 xfsprogs
 less
 nano
+pciutils
+# The speech boot entry: a screen reader on the text console, as on Arch's ISO.
+alsa-utils
+brltty
+espeakup
+livecd-sounds
 sudo
 zsh
 # --- Reaper OS ---

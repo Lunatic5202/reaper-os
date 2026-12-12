@@ -34,6 +34,7 @@ FocusScope {
         { name: "and the rest", keys: [
             ["Super Shift D", "show or hide him"],
             ["Print", "screenshot a region"],
+            ["Super Alt S", "screen reader on or off"],
             ["Super Shift E", "leave Hyprland"] ] }
     ]
     readonly property int leftRows: groups[0].keys.length + groups[1].keys.length + 2

@@ -54,6 +54,8 @@ sudo -u builder env REAPEROS_WORK=/tmp/reaperos-work REAPEROS_KEEP_WORK=1 ./buil
 echo "companion=$companion" > out/build-info
 
 # What takes the room on the live medium, biggest first, so the ISO stays lean.
+# A report only: head closing its pipe early must not fail the build.
+set +e +o pipefail
 root=/tmp/reaperos-work/x86_64/airootfs
 if [[ -d $root/var/lib/pacman/local ]]; then
     pacman --root "$root" --dbpath "$root/var/lib/pacman" -Qi 2>/dev/null \
@@ -67,3 +69,4 @@ if [[ -d $root/var/lib/pacman/local ]]; then
 fi
 { echo; echo "On the ISO:"; bsdtar -tvf out/*.iso 2>/dev/null | sort -k5 -rn | head -n 15; } >> out/sizes.txt || true
 ls -l out/*.iso
+set -e -o pipefail

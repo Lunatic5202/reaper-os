@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Install Reaper OS from the live system. Two ways:
-#   1  The whole OS: archinstall with Reaper OS settings filled in. It still
-#      asks for the disk, your user and passwords, and nothing is written to
-#      disk until you choose Install there.
+#   1  The whole OS: three questions first (graphics driver, what you'll use
+#      it for, language), then archinstall with Reaper OS settings and your
+#      picks filled in. It still asks for the disk, your user and passwords,
+#      and nothing is written to disk until you choose Install there. What
+#      you pick is downloaded during the install, not carried on the USB.
 #   2  Just the rice: put the Reaper desktop onto an Arch install already on
 #      this computer, as a "Reaper OS" session beside what it has. Its disk
 #      layout, bootloader, login screen and ~/.config stay as they are.
@@ -14,6 +16,7 @@ banner=/usr/local/share/reaper-os/install/banner.ans
 repo=/opt/reaper-os/repo
 conf=/etc/pacman.conf
 target=/mnt/reaper-target
+plan=/tmp/reaper-install.json
 
 bone=$'\e[38;2;235;207;177m'; stone=$'\e[38;2;135;119;109m'; rust=$'\e[38;2;199;88;46m'
 ochre=$'\e[38;2;189;142;89m'; off=$'\e[0m'
@@ -36,9 +39,90 @@ need_repo() {
 need_net() {
     if ! ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
         warn "No internet connection. Packages come from the Arch mirrors."
-        warn "Connect first (wired works by itself; use iwctl for Wi-Fi), then run reaper-install again."
+        warn "Connect first (wired works by itself; for Wi-Fi run nmtui), then run reaper-install again."
         exit 1
     fi
+}
+
+# -- The three questions before archinstall --------------------------------
+
+ask() {   # ask "prompt" default -> the answer, or the default on Enter
+    local a; read -r -p "  $1 " a; printf '%s' "${a:-$2}"
+}
+
+gpu=""            # nvidia | nouveau | (empty)
+has_amd=0 has_intel=0 has_nvidia=0
+graphics() {
+    local cards line
+    cards="$(lspci -nn 2>/dev/null | grep -E '\[03(00|02|80)\]' || true)"
+    grep -q '\[10de:' <<<"$cards" && has_nvidia=1
+    grep -q '\[1002:' <<<"$cards" && has_amd=1
+    grep -q '\[8086:' <<<"$cards" && has_intel=1
+    step "1  Graphics"
+    if [[ -n $cards ]]; then
+        while read -r line; do note "${line#*: }"; done <<<"$cards"
+    else
+        note "No graphics card found; the open-source drivers will be used."
+    fi
+    (( has_amd )) && say "AMD: the open-source driver, built in. Nothing to pick."
+    (( has_intel )) && say "Intel: the open-source driver, with video decoding. Nothing to pick."
+    if (( has_nvidia )); then
+        say "NVIDIA: which driver?"
+        say "${bone}1${off}  NVIDIA's own   ${stone}RTX cards and GTX 16 series or newer; best for games${off}"
+        say "${bone}2${off}  Open-source    ${stone}older cards (GTX 10 series and before)${off}"
+        case "$(ask "Which? [1, 2]" 1)" in 2) gpu=nouveau ;; *) gpu=nvidia ;; esac
+    fi
+    return 0
+}
+
+uses=()
+purposes() {
+    local d=1 a n
+    grep -qw 'accessibility=on' /proc/cmdline && d="1 5"
+    step "2  What will you use it for?"
+    say "${bone}1${off}  Everyday       ${stone}Firefox, LibreOffice, mpv, a file manager${off}"
+    say "${bone}2${off}  Coding         ${stone}Code - OSS, Neovim, compilers, git, GitHub CLI, Node, pipx${off}"
+    say "${bone}3${off}  Gaming         ${stone}Steam with 32-bit drivers, GameMode, MangoHud${off}"
+    say "${bone}4${off}  Creative       ${stone}GIMP, Krita, Inkscape, Blender, OBS Studio, Audacity${off}"
+    say "${bone}5${off}  Accessibility  ${stone}the Orca screen reader, on from the first login${off}"
+    note "Pick any. Type 0 for just the desktop."
+    a="$(ask "Type the numbers, like 1 3 [$d]:" "$d")"
+    for n in ${a//,/ }; do
+        case $n in
+            1) uses+=(everyday) ;; 2) uses+=(coding) ;; 3) uses+=(gaming) ;;
+            4) uses+=(creative) ;; 5) uses+=(accessibility) ;;
+        esac
+    done
+    return 0
+}
+
+lang_name="English" lang_loc="en_US" lang_ui=0
+language() {
+    local -a names=("English" "Hindi" "Bengali" "Marathi" "Tamil" "Telugu" "Gujarati" "Kannada"
+                    "Malayalam" "Punjabi" "Urdu" "Spanish" "French" "German" "Portuguese (Brazil)"
+                    "Russian" "Arabic" "Japanese" "Chinese (Simplified)" "Korean")
+    local -a locs=(en_US hi_IN bn_IN mr_IN ta_IN te_IN gu_IN kn_IN ml_IN pa_IN ur_IN
+                   es_ES fr_FR de_DE pt_BR ru_RU ar_EG ja_JP zh_CN ko_KR)
+    local i n
+    step "3  Language"
+    for i in "${!names[@]}"; do
+        printf '  %s%2d%s  %-22s' "$bone" $((i + 1)) "$off" "${names[$i]}"
+        (( i % 3 == 2 )) && echo
+    done
+    echo
+    note "Its fonts and a way to type it get installed. Reaper's own screens stay in English."
+    n="$(ask "Which? [1-${#names[@]}, Enter for English]" 1)"
+    [[ $n =~ ^[0-9]+$ && $n -ge 1 && $n -le ${#names[@]} ]] || n=1
+    lang_name=${names[$((n - 1))]} lang_loc=${locs[$((n - 1))]}
+    if [[ $lang_loc != en_US ]]; then
+        [[ "$(ask "Show apps like Firefox in $lang_name too? [Y/n]" y)" =~ ^[Yy] ]] && lang_ui=1
+    fi
+    return 0
+}
+
+write_plan() {
+    GPU=$gpu AMD=$has_amd INTEL=$has_intel USES="${uses[*]}" LOC=$lang_loc UI=$lang_ui \
+        python3 /usr/local/share/reaper-os/install/plan.py "$config" "$plan"
 }
 
 whole() {
@@ -49,11 +133,26 @@ whole() {
     [[ -f "$conf.reaper-orig" ]] || cp "$conf" "$conf.reaper-orig"
     cp "$conf.reaper-orig" "$conf"
     step "The whole OS"
+    note "Three questions first. Nothing is downloaded or written yet."
+    graphics
+    purposes
+    language
+    write_plan
+    local g=${gpu:-}
+    (( has_amd )) && g+="${g:+, }AMD"
+    (( has_intel )) && g+="${g:+, }Intel"
+    step "The plan"
+    say "Graphics: ${g:-open-source}"
+    say "For: ${uses[*]:-just the desktop}"
+    say "Language: $lang_name$( (( lang_ui )) && printf ', apps in it too')"
+    note "Your picks download during the install. Keyboard layout, time zone"
+    note "and the rest are in the installer's menu."
+    echo
     say "In the menu, set at least: Disk configuration, User account (with sudo),"
     say "and Root password if you want one. Then choose Install."
     echo
     read -r -p "  Press Enter to open the installer, or Ctrl-C to stop. " _
-    archinstall --config "$config" "$@"
+    archinstall --config "$plan" "$@"
 }
 
 # Linux partitions that hold an Arch root: "device|subvol" per line.

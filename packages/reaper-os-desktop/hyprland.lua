@@ -20,6 +20,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("reaper-desktop")
     hl.exec_cmd("reaper-overlay")
     hl.exec_cmd("reaper-idle")
+    -- Typing in other languages and the screen reader, when they are installed.
+    hl.exec_cmd("reaper-assist")
 end)
 
 hl.config({
@@ -97,6 +99,7 @@ hl.bind(key("A"), hl.dsp.global("reaper:settings"))
 hl.bind(key("slash"), hl.dsp.global("reaper:keys"))
 hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("SHIFT + E"), hl.dsp.exit())
+hl.bind(key("ALT + S"), hl.dsp.exec_cmd("reaper-assist screen-reader"))
 hl.bind(key("F"), hl.dsp.window.fullscreen())
 hl.bind(key("V"), hl.dsp.window.float({ action = "toggle" }))
 

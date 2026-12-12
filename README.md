@@ -28,6 +28,9 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 3 | The name and the splash everywhere: Reaper OS in os-release (live and installed, not the rice), the reaper splash on the live medium too | Drafted here; wiring checked, not yet booted |
 | 2 | Build check on GitHub: checks and the ISO on every push, posted as "Latest build" | Working; ISOs build on GitHub (without the companion until the token is added) |
 | 2 | Updates: `reaper-update`, a daily look, the reaper glad at the news | Drafted here; walked through against a throwaway repo |
+| 2 | A light live USB: rescue tools, servers and VM agents out, xz, NetworkManager live | Built and booted in a VM on GitHub |
+| 2 | Installer questions: graphics driver (NVIDIA, AMD, Intel), what it's for (everyday, coding, gaming, creative, accessibility), language (20, ten of them Indian) | Drafted here; the plan it writes is checked, the packs not yet installed on hardware |
+| 2 | Accessibility: the speech boot entry with a console screen reader; Orca on Super+Alt+S in the desktop | Drafted here; not yet heard |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
 ## Layout
@@ -176,8 +179,34 @@ run `reaper-install` in a terminal). It asks which you want:
 
 `reaper-install whole` or `reaper-install rice` skips the question.
 
-The whole OS opens archinstall with Reaper OS
-settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
+The boot menu's "with speech" entry starts a screen reader (speakup with
+espeakup, braille through brltty) on the text console instead of the desktop:
+log in as `root`, no password, and run `reaper-install` there.
+
+The whole OS first asks three things, then opens archinstall:
+
+1. **Graphics**: it lists the cards it finds. AMD and Intel get their
+   open-source drivers (Intel with video decoding); for NVIDIA you pick
+   NVIDIA's own driver (`nvidia-open`, RTX and GTX 16 series or newer) or the
+   open-source one for older cards.
+2. **What it's for**, any of: Everyday (Firefox, LibreOffice, mpv, Thunar),
+   Coding (Code - OSS, Neovim, base-devel, git, GitHub CLI, Node, pipx),
+   Gaming (multilib, Steam, the 32-bit drivers for your card, GameMode,
+   MangoHud), Creative (GIMP, Krita, Inkscape, Blender, OBS, Audacity) and
+   Accessibility (Orca, on from the first login). Accessibility is picked for
+   you when the USB was started with speech.
+3. **Language**: English, Hindi, Bengali, Marathi, Tamil, Telugu, Gujarati,
+   Kannada, Malayalam, Punjabi, Urdu, Spanish, French, German, Portuguese,
+   Russian, Arabic, Japanese, Chinese or Korean. You get its fonts, fcitx5
+   to type it (Ctrl+Space switches), its locale, and if you say so, apps
+   like Firefox in it. Reaper's own screens stay in English.
+
+None of that is on the USB: `plan.py` turns the answers into pacman runs
+inside the new system, one per pack, so one that fails leaves the rest and
+says how to retry it (also in /var/log/reaper-os-install.log). The answers
+are kept in /etc/reaper-os/install-choices.
+
+archinstall then has Reaper OS settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
 Asia/Kolkata, the Reaper packages from the repo on the ISO, and greetd with
 tuigreet starting `reaper-session`. You still pick the disk, create your user
 (give it sudo) and set passwords. Nothing touches the disk until you choose
