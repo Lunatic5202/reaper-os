@@ -1,28 +1,50 @@
-// Reaper OS: the living wallpaper. A looping video of the reaper, with a glow
-// over its eyes that follows the machine (reaperd's system feed): brighter
-// under load, red when a service has failed, ash grey when offline. The
-// video rests on low battery. A still image sits underneath in case video
-// can't play.
+// Reaper OS: the living wallpaper. The graveyard scene in parallax layers
+// (Scene.qml): changing workspace slides near layers further than far ones,
+// a whole art pixel at a time.
+//
+// Kept light on purpose. Everything runs off one 12 fps clock that only
+// moves small sprites and strips, and it stops entirely when the desktop
+// can't be seen: a fullscreen window, two or more windows on the workspace,
+// a low battery, or REAPER_STILL_WALLPAPER=1. A still picture sits underneath
+// in case the layers can't load.
 import QtQuick
-import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 PanelWindow {
     id: win
 
     readonly property string share: "/usr/share/reaper-os"
-    property var eyes: []
-    property real loopSeconds: 16
-    // From the feed. Missing or stale feed = calm defaults.
-    property real load: 0
-    property bool failed: false
-    property bool offline: false
+    property var meta: null
+    property var sprites: null
     property bool lowBattery: false
-    readonly property bool still: Quickshell.env("REAPER_STILL_WALLPAPER") === "1" || lowBattery
 
-    color: "#050405"
+    // Hyprland: which workspace this screen shows, and how covered it is.
+    readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property var workspace: monitor ? monitor.activeWorkspace : null
+    readonly property int workspaceId: workspace && workspace.id > 0 ? workspace.id : 1
+    readonly property int windowCount: workspace && workspace.toplevels ? workspace.toplevels.values.length : 0
+    readonly property bool covered: (workspace !== null && workspace.hasFullscreen === true) || windowCount >= 2
+    readonly property string motionMode: Quickshell.env("REAPER_WALLPAPER_MOTION") || "auto"   // auto | always | never
+    readonly property bool still: Quickshell.env("REAPER_STILL_WALLPAPER") === "1" || motionMode === "never"
+                                  || lowBattery || (motionMode === "auto" && covered)
+
+    // Workspaces 1..10 spread across the parallax range.
+    property real parallax: Math.max(-1, Math.min(1, ((workspaceId - 1) % 10) / 4.5 - 1))
+    Behavior on parallax { NumberAnimation { duration: 650; easing.type: Easing.OutCubic } }
+
+    // The reaper on the hill dozes through the small hours.
+    property int hour: new Date().getHours()
+    Timer {
+        interval: 60000
+        repeat: true
+        running: true
+        onTriggered: win.hour = new Date().getHours()
+    }
+
+    color: "#131217"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "reaper-wallpaper"
@@ -34,16 +56,19 @@ PanelWindow {
     }
 
     FileView {
-        path: win.share + "/wallpaper.json"
+        path: win.share + "/scene/scene.json"
         onLoaded: {
-            try {
-                const v = JSON.parse(text())
-                win.eyes = Array.isArray(v.eyes) ? v.eyes.slice(0, 2) : []
-                if (v.loop_seconds > 0) win.loopSeconds = v.loop_seconds
-            } catch (_) { win.eyes = [] }
+            try { win.meta = JSON.parse(text()) } catch (_) { win.meta = null }
+        }
+    }
+    FileView {
+        path: win.share + "/companion/reaper.json"
+        onLoaded: {
+            try { win.sprites = JSON.parse(text()) } catch (_) { win.sprites = null }
         }
     }
 
+    // reaperd's system feed, only for the battery: a draining laptop gets a still desktop.
     FileView {
         id: feed
         path: Quickshell.env("DEATHREAPER_SYSTEM_FILE") || ""
@@ -54,74 +79,36 @@ PanelWindow {
             try { v = JSON.parse(text()) } catch (_) {}
             const fresh = v && v.version === 1 && typeof v.sampled_ms === "number"
                           && Math.abs(Date.now() - v.sampled_ms) < 5000
-            win.load = fresh && v.cpu >= 0 && v.cpu <= 100 ? v.cpu / 100 : 0
-            win.failed = !!(fresh && v.failed > 0)
-            win.offline = !!(fresh && v.online === false)
             win.lowBattery = !!(fresh && v.battery !== null && v.battery < 20 && v.charging === false)
         }
-        onLoadFailed: {
-            win.load = 0
-            win.failed = false
-            win.offline = false
-            win.lowBattery = false
-        }
+        onLoadFailed: win.lowBattery = false
     }
     Timer {
-        interval: 2000
+        interval: 5000
         running: feed.path.length > 0
         repeat: true
         triggeredOnStart: true
         onTriggered: feed.reload()
     }
 
-    Item {
-        id: stage
+    Image {
         anchors.fill: parent
-        // The art is 16:9; crop it like the video does so the eye spots line up.
-        readonly property real k: Math.max(width / 1920, height / 1080)
-        readonly property real ox: (width - 1920 * k) / 2
-        readonly property real oy: (height - 1080 * k) / 2
+        source: "file://" + win.share + "/wallpaper.png"
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: false
+        visible: win.meta === null
+    }
 
-        Image {
-            anchors.fill: parent
-            source: "file://" + win.share + "/wallpaper.png"
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            smooth: false
-        }
-        Video {
-            id: video
-            anchors.fill: parent
-            source: "file://" + win.share + "/wallpaper.mp4"
-            fillMode: VideoOutput.PreserveAspectCrop
-            loops: MediaPlayer.Infinite
-            muted: true
-            autoPlay: !win.still
-            visible: playbackState === MediaPlayer.PlayingState
-        }
-        Connections {
-            target: win
-            function onStillChanged() { win.still ? video.pause() : video.play() }
-        }
-
-        // One pixel-art glow over both eyes (the art is 480x270 scaled 4x, so the
-        // 16 px glow sprite is drawn 8x and never smoothed).
-        Repeater {
-            model: win.eyes.length === 2
-                   ? [{ x: (win.eyes[0].x + win.eyes[1].x) / 2, y: (win.eyes[0].y + win.eyes[1].y) / 2 }]
-                   : []
-            delegate: Image {
-                required property var modelData
-                readonly property real size: 128 * stage.k
-                smooth: false
-                x: stage.ox + modelData.x * 1920 * stage.k - size / 2
-                y: stage.oy + modelData.y * 1080 * stage.k - size / 2
-                width: size
-                height: size
-                source: win.offline ? "glow-ash.png" : win.failed ? "glow-wound.png" : "glow-ember.png"
-                opacity: win.offline ? 0.85 : win.failed ? 0.9 : 0.12 + 0.75 * win.load
-                Behavior on opacity { NumberAnimation { duration: 900 } }
-            }
-        }
+    Scene {
+        anchors.fill: parent
+        visible: win.meta !== null
+        dir: win.share + "/scene"
+        companionDir: win.share + "/companion"
+        meta: win.meta
+        sprites: win.sprites
+        parallax: win.parallax
+        running: !win.still
+        mood: win.hour >= 1 && win.hour < 6 ? "sleeping" : "idle"
     }
 }

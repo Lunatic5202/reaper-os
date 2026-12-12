@@ -1,6 +1,10 @@
 #!/bin/sh
-# The reaper in the corner: Ember form, fed by reaperd's system feed.
+# The reaper in the corner: the pixel companion, fed by reaperd's system feed.
+# His mood (idle, asleep, curious, working, excited, concerned, alert) follows
+# the machine; the sprite sheets come from reaper-os-desktop.
 runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
 export DEATHREAPER_START_FORM="${DEATHREAPER_START_FORM:-ember}"
+export DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"
+export DEATHREAPER_PIXEL_DIR="${DEATHREAPER_PIXEL_DIR:-/usr/share/reaper-os/companion}"
 exec qs -p /usr/share/deathreaper/quickshell "$@"
