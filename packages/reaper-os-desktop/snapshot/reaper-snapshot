@@ -161,7 +161,7 @@ keep() {
     sub=$(subvol_of "$snaps")
     dev=$(findmnt -no SOURCE "$snaps" | sed 's/\[.*//')
     [[ -n $dev && -n $sub ]] || die "Couldn't find the Btrfs disk."
-    top=$(mktemp -d /run/reaper-snapshot.XXXXXX) || die "No room in /run."
+    top=$(mktemp -d "${REAPER_SNAP_RUN:-/run}/reaper-snapshot.XXXXXX") || die "No room in /run."
     mount -o subvolid=5 "$dev" "$top" || { rmdir "$top"; die "Couldn't open the Btrfs disk."; }
     old="$rootsub-before-$n-$(date +%Y%m%d%H%M%S)"
     # The newest system stays, renamed, until the next keep.
