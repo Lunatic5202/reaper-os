@@ -24,7 +24,10 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 3 | From other Hyprland setups: launcher actions and sums, power menu, volume and brightness popup | Drafted here; panels rendered offscreen |
 | 3 | Motion pass: panels dither in and out, gliding selection, storm cloud, grave candles, embers | Drafted here; reel rendered through Qt offscreen |
 | 3 | Quick settings, dusk and dawn, a reaper who reacts, a living lock screen, a gothic boot splash | Drafted here; panels, scenes and the lock tested through Qt offscreen |
+| 3 | First-boot welcome, Super+/ key sheet, sound (off until chosen) | Drafted here; welcome and key sheet clicked through offscreen, sounds made |
 | 3 | Branding still to do: os-release, splash on the live ISO | Not started |
+| 2 | Build check on GitHub: checks and the ISO on every push, posted as "Latest build" | Running; its first build found the makepkg source bug, now fixed |
+| 2 | Updates: `reaper-update`, a daily look, the reaper glad at the news | Drafted here; walked through against a throwaway repo |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
 ## Layout
@@ -52,6 +55,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
         session/             the power menu's gravestones
         companion/           the reaper's sprite sheets, one per mood (PNG + reaper.json)
         notify/              the reaper's portraits for notifications and the launcher
+        sound/               the clicks and the two ambience loops (WAV, made by art/sound_art.py)
+        reaper-update        updates from the source repo; reaper-update-check.timer looks daily
       reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
     art/pixkit.py            the palette, ordered dither and drawing helpers every script shares
     art/reaper_sprite.py     the reaper, seven moods, as sprite sheets
@@ -61,7 +66,9 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     art/lock_art.py          the living lock's pixel clock, font, password box and shade
     art/installer_art.py     the installer's terminal banner
     install-rice.sh          just the rice, onto an Arch you already have (--remove to undo)
-    tests/                   installers walked through with stubbed commands
+    tests/                   installers and reaper-update walked through with stubbed commands
+    .github/                 the GitHub build: checks, then the ISO in an Arch container (ci-build.sh)
+    art/sound_art.py         every sound, synthesised from scratch
     art/preview-scene.py     renders Scene.qml through real Qt, for previews
     art/preview-slash.py     renders the login slash through real Qt, for previews
     art/preview-desktop.py   renders the desktop by day or night, with the launcher, power menu or popup
@@ -88,6 +95,64 @@ On an Arch machine with about 15 GB free:
 
 `./build.sh packages` installs deathreaper's build tools (python-build,
 python-installer, python-setuptools, python-wheel) with pacman.
+Without a deathreaper checkout, `REAPEROS_NO_COMPANION=1 ./build.sh all`
+builds the rest; the ISO and its installer leave the companion out.
+
+### On GitHub
+
+Every push to main runs `check.sh` (offscreen panel, lock and welcome tests
+included), then builds the packages and the ISO in an Arch container and
+puts the ISO and its checksum up as the **Latest build** pre-release,
+replacing the last one. Pushes that only change docs skip the ISO. Run it by
+hand from the Actions tab (build, Run workflow).
+
+deathreaper is private, so that build can't see it by itself. To put the
+companion in the ISO, make a fine-grained GitHub token with read-only
+Contents access to just the deathreaper repo, and add it to this repo's
+secrets as `DEATHREAPER_TOKEN` (Settings, Secrets and variables, Actions).
+Without it the build still runs and says so in the release notes.
+
+A private repo gets 2,000 free Actions minutes a month; one ISO build takes
+roughly 15 to 25 of them.
+
+## Updates
+
+    reaper-update            # what's new, then update (asks first)
+    reaper-update --check    # just say whether there's a new version
+
+or type `> update` in the launcher. It brings its copy of this repo up to
+date (the checkout install-rice.sh was run from, otherwise
+`~/.local/share/reaper-os/src`, cloned from the URL in
+`/etc/reaper-os/update.conf`), runs a full `pacman -Syu`, rebuilds the Reaper
+packages you have installed and installs them. With a deathreaper checkout at
+`$DEATHREAPER_SRC` it updates the companion too. A new version means a higher
+`pkgver` in a package's PKGBUILD.
+
+Once a day (`reaper-update-check.timer`, started by the session) it looks,
+and the first time it sees a new version it sends a notification. The reaper
+perks up at that one instead of looking worried. While the repo is private,
+git on your machine has to be able to sign in to it (an SSH key or `gh auth
+setup-git`), or the daily look quietly finds nothing.
+
+## Welcome, keys and sound
+
+The first time you log in, after the slash, the reaper greets you: who he is,
+day or night (applied as you pick), the five keys that matter, and whether you
+want sound. Esc skips it; `> welcome` brings it back. It leaves
+`~/.local/state/reaper-os/welcomed` behind. `REAPER_NO_WELCOME=1` turns it off.
+
+**Super+/** (or `> keys`) shows every shortcut on one sheet. check.sh fails if
+the sheet lists a key hyprland.conf doesn't bind.
+
+**Sound** is off until you choose it in the welcome or with `> sound` and
+`> ambience`. The clicks are soft and low: a small bell as a panel opens, two
+notes for a notification, a bell tolled twice for a critical one (even in
+quiet hours), a gravestone settling when you lock and a rising note when you
+come back. The ambience is wind with candle crackle at night and a breeze with
+the odd bird by day, very quiet, and it stops while you're locked, away or in
+quiet hours. Every sound is synthesised by art/sound_art.py, nothing sampled,
+and played with `pw-play`, so the shell decodes and holds nothing. The choice
+lives in `~/.config/reaper-os/sound.json`, with a `volume` you can lower.
 
 ## Install to disk
 
@@ -160,6 +225,7 @@ stays crisp. Regenerate with:
     python3 art/os_art.py             # boot menu, cover, locks, icons, portraits, bar, gravestones
     python3 art/lock_art.py           # the living lock's clock, font, password box
     python3 art/installer_art.py      # the installer's terminal banner
+    python3 art/sound_art.py          # the sounds
 
 - **The reaper** has seven moods, told by his cape, eyes and scythe with no
   text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
@@ -353,6 +419,16 @@ Written without access to Arch's package repos, so check on first build:
   script expects `true`), and `misc:allow_session_lock_restore`. LockView.qml
   was typed into offscreen. Try `Super+L` once with a second TTY at hand.
 - hypridle's two-minute `ipc call reaper doze` and `wake` listener.
+- The welcome, key sheet and sound inside Quickshell: `Process` exit codes
+  for the welcome mark, `GlobalShortcut` `reaper:keys` with `bind = $mod,
+  slash`, `pw-play --volume` and its loop restarts, `n.hints` for the
+  update notification's category. WelcomePanel.qml and KeysPanel.qml were
+  clicked through offscreen; the sounds were never heard on speakers.
+- reaper-update against the real GitHub repo (sign-in for a private repo),
+  and the user timer starting from `exec-once`.
+- The GitHub build's first full run: mkarchiso inside a privileged Docker
+  container on GitHub's runner, and the ISO fitting under the 2 GB release
+  asset limit.
 - The two installers were walked through with every command stubbed, never
   for real. Check: `pacman -U` on the live ISO's packages pulling their
   depends from the target's mirrors; `arch-chroot ... mount -a` putting
