@@ -5,6 +5,8 @@
 #   ./build.sh all        both
 # Needs: base-devel, archiso, git, and a deathreaper checkout at
 # $DEATHREAPER_SRC (default ~/deathreaper) with the reaper/system-feed branch.
+# Without that checkout, REAPEROS_NO_COMPANION=1 builds everything but the
+# companion, and the ISO and its installer leave him out.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$here/repo"
@@ -17,8 +19,13 @@ packages() {
         exit 1
     fi
     mkdir -p "$repo"
-    # deathreaper first: --syncdeps installs its build tools with pacman (asks for sudo).
-    (cd "$here/packages/deathreaper" && PKGDEST="$repo" makepkg --syncdeps --clean --cleanbuild --force --noconfirm)
+    if [[ ${REAPEROS_NO_COMPANION:-0} == 1 ]]; then
+        echo "Leaving the companion out (REAPEROS_NO_COMPANION=1)."
+        rm -f "$repo"/deathreaper-*.pkg.tar.zst
+    else
+        # deathreaper first: --syncdeps installs its build tools with pacman (asks for sudo).
+        (cd "$here/packages/deathreaper" && PKGDEST="$repo" makepkg --syncdeps --clean --cleanbuild --force --noconfirm)
+    fi
     # The desktop and splash packages only copy files; their dependencies come from the repos at install time.
     for pkg in reaper-os-desktop reaper-os-plymouth; do
         (cd "$here/packages/$pkg" && PKGDEST="$repo" makepkg --nodeps --clean --cleanbuild --force --noconfirm)
@@ -34,6 +41,11 @@ iso() {
     profile="$(mktemp -d)/profile"
     cp -a "$here/profile" "$profile"
     sed -i "s|@REAPEROS_REPO@|$repo|" "$profile/pacman.conf"
+    if ! compgen -G "$repo/deathreaper-*.pkg.tar.zst" >/dev/null; then
+        # Built without the companion: take him off the live list and the installer's.
+        sed -i '/^deathreaper$/d' "$profile/packages.x86_64"
+        sed -i '/^ *"deathreaper",$/d' "$profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json"
+    fi
     # Ship the package repo on the ISO so reaper-install can put it on disk.
     mkdir -p "$profile/airootfs/opt/reaper-os/repo"
     cp -L "$repo"/*.pkg.tar.zst "$repo"/reaperos.db* "$repo"/reaperos.files* \
