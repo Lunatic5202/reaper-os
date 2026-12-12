@@ -3,10 +3,10 @@
 #   reaper-brightness up|down [STEP]   (STEP defaults to 5%)
 step="${2:-5%}"
 case "$1" in
-    up) brightnessctl -q set "$step+" ;;
-    down) brightnessctl -q set "$step-" ;;
+    up) brightnessctl -q -c backlight set "$step+" ;;
+    down) brightnessctl -q -c backlight set "$step-" ;;
     *) echo "usage: reaper-brightness up|down [STEP]" >&2; exit 2 ;;
 esac
-cur=$(brightnessctl get 2>/dev/null) max=$(brightnessctl max 2>/dev/null)
+cur=$(brightnessctl -c backlight get 2>/dev/null) max=$(brightnessctl -c backlight max 2>/dev/null)
 [ -n "$cur" ] && [ -n "$max" ] && [ "$max" -gt 0 ] || exit 0
 qs -p /usr/share/reaper-os/quickshell ipc call osd brightness $((cur * 100 / max)) >/dev/null 2>&1 || true

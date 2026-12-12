@@ -285,6 +285,15 @@ grep -q '^ConditionKernelCommandLine=reaper.selftest=1$' $a/etc/systemd/system/r
 taken="$(for f in packages/reaper-os-desktop/quickshell/*.qml; do n="$(basename "$f" .qml)"; grep -qx "$n" tests/qml-taken-names.txt && echo "$n"; done || true)"
 [[ -z $taken ]] && ok "no shell file shares a name with a Qt or Quickshell type" || bad "shell files named like Qt or Quickshell types: $taken"
 
+# Quick settings tell the truth on a computer without Wi-Fi or a backlight,
+# and the launcher hides the terminal's client and server entries.
+q=packages/reaper-os-desktop/quickshell
+grep -q 'grep -cx wifi' $q/QuickSettings.qml && grep -q '!q.wifiPresent ? "none"' $q/QuickPanel.qml \
+  && grep -q '"brightnessctl", "-m", "-c", "backlight"' $q/QuickSettings.qml && grep -q 'brightnessctl -q -c backlight set' packages/reaper-os-desktop/reaper-brightness \
+  && grep -q 'foot-?(client|server)' $q/Launcher.qml \
+  && ok "quick settings: no Wi-Fi card reads none, brightness only from a backlight; launcher hides terminal helpers" \
+  || bad "quick settings Wi-Fi or backlight check, or launcher filter"
+
 # The welcome and the key sheet.
 grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'KeySheet { id: keys' "$d/quickshell/shell.qml" \
   && grep -qF 'hl.bind(key("slash"), hl.dsp.global("reaper:keys"))' "$d/hyprland.lua" \
