@@ -1,9 +1,29 @@
 #!/bin/sh
-# Lock the screen with the Reaper OS hyprlock look (the day or night one, as
-# reaper-mode says), unless you have your own ~/.config/hypr/hyprlock.conf.
-# Runs one locker at a time.
+# Lock the screen. The Reaper OS lock is the living graveyard in the shell
+# (LockScreen.qml); if the shell isn't running or can't take the screens
+# within a few seconds, hyprlock locks instead with the day or night still.
+# Your own ~/.config/hypr/hyprlock.conf, or REAPER_LOCK=hyprlock, always
+# means hyprlock. Runs one locker at a time.
 pidof hyprlock >/dev/null && exit 0
+qs_dir=/usr/share/reaper-os/quickshell
 own="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf"
+
+if [ ! -f "$own" ] && [ "${REAPER_LOCK:-shell}" != hyprlock ] && command -v qs >/dev/null; then
+    if [ "$(qs -p "$qs_dir" ipc call lock secure 2>/dev/null)" = true ]; then
+        exit 0
+    fi
+    if qs -p "$qs_dir" ipc call lock lock >/dev/null 2>&1; then
+        i=0
+        while [ $i -lt 20 ]; do
+            sleep 0.2
+            [ "$(qs -p "$qs_dir" ipc call lock secure 2>/dev/null)" = true ] && exit 0
+            i=$((i + 1))
+        done
+        # It never took the screens: let go so hyprlock can.
+        qs -p "$qs_dir" ipc call lock abandon >/dev/null 2>&1
+    fi
+fi
+
 if [ -f "$own" ]; then
     exec hyprlock
 fi

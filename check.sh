@@ -88,10 +88,20 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   && grep -q 'ipc call reaper doze' packages/reaper-os-desktop/hypridle.conf \
   && grep -q 'ipc call reaper wake' packages/reaper-os-desktop/hypridle.conf ) \
   && ok "the reaper reacts: notifications, battery, idle" || bad "reaper reactions wiring"
+( d=packages/reaper-os-desktop
+  grep -q 'LockScreen {}' $d/quickshell/shell.qml \
+  && grep -q 'config: "reaper-lock"' $d/quickshell/LockScreen.qml \
+  && grep -qx 'auth include login' $d/pam-reaper-lock \
+  && grep -q 'etc/pam.d/reaper-lock' $d/PKGBUILD \
+  && grep -q 'ipc call lock lock' $d/reaper-lock \
+  && grep -q 'exec hyprlock --config' $d/reaper-lock \
+  && grep -q 'allow_session_lock_restore = true' $d/hyprland.conf \
+  && for f in lock.json clock.png font.png entry.png bullet.png shade.png; do [[ -s $d/lock/$f ]] || exit 1; done ) \
+  && ok "living lock screen wired, with hyprlock to fall back on" || bad "lock screen wiring"
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
          Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
-         SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml slash.frag slash.frag.qsb cover.png noise.png; do
+         SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
 grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
@@ -169,8 +179,10 @@ qtpy=${REAPER_QT_PYTHON:-python3}
 if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/null; then
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
+        && ok "lock screen answers typing, Enter, a wrong and a right password" || bad "lock screen test"
 else
-    echo "SKIP panel clicks (needs PySide6 and xvfb-run)"
+    echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi
 qsb=$(command -v qsb || command -v pyside6-qsb || true)
 if [[ -n $qsb ]]; then

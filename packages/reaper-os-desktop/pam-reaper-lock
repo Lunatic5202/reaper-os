@@ -1,0 +1,3 @@
+#%PAM-1.0
+# The Reaper OS lock screen checks your password the same way a console login does.
+auth include login

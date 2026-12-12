@@ -1,9 +1,10 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.8.0
+pkgver=0.9.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, terminal theme and icons"
 arch=('any')
+backup=('etc/pam.d/reaper-lock')
 license=('LicenseRef-Proprietary')
 depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell' 'deathreaper'
          'kitty' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
@@ -29,6 +30,8 @@ source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 're
         'quickshell/SessionMenu.qml' 'quickshell/SessionPanel.qml' 'quickshell/Osd.qml' 'quickshell/OsdPanel.qml'
         'day-scene.json::scene-day/scene.json' 'dusk-scene.json::scene-dusk/scene.json' 'dawn-scene.json::scene-dawn/scene.json'
         'quickshell/Quiet.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
+        'quickshell/SceneFiles.qml' 'quickshell/PixelText.qml' 'quickshell/LockView.qml' 'quickshell/LockScreen.qml'
+        'pam-reaper-lock' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
         'quickshell/cover.png' 'quickshell/noise.png'
         'scene/scene.json' 'companion/reaper.json'
@@ -58,12 +61,16 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/hypr" hyprland.conf hyprlock.conf hyprlock-day.conf hypridle.conf
   install -Dm644 reaper-os.conf "$pkgdir/usr/share/reaper-os/kitty/reaper-os.conf"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os" wallpaper.png wallpaper-day.png lock.png lock-day.png
-  # The desktop shell: parallax wallpaper, top bar, launcher, quick settings, notifications, login slash.
+  # The desktop shell: parallax wallpaper, top bar, launcher, quick settings, notifications, lock screen, login slash.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
     shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml \
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
+    SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
+  # The lock screen's pixel clock, font, password box and shade, and its PAM service.
+  install -Dm644 -t "$pkgdir/usr/share/reaper-os/lock" lock.json clock.png font.png entry.png bullet.png shade.png
+  install -Dm644 pam-reaper-lock "$pkgdir/etc/pam.d/reaper-lock"
   # The graveyard, cut into parallax layers.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/scene" scene.json "${_scene[@]/%/.png}"
   # The same scene by day.
