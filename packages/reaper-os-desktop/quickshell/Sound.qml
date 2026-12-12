@@ -1,7 +1,8 @@
 // Reaper OS sound: short pixel sounds for panels, notifications and the lock,
 // and a quiet graveyard ambience (wind and candle crackle by night, a soft
 // breeze and the odd bird by day). Both are off until you turn them on: in the
-// welcome, or "> sound" and "> ambience" in the launcher. The choice lives in
+// welcome, the Sounds and Ambience tiles in quick settings, or "> sound" and
+// "> ambience" in the launcher. The choice lives in
 // ~/.config/reaper-os/sound.json ({"ui": true, "ambience": false, "volume": 0.35}).
 //
 // Light on purpose: nothing is decoded or held in the shell. Each sound is a

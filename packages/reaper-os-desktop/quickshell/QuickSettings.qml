@@ -187,6 +187,8 @@ Scope {
                 day: Mode.day
                 quiet: Quiet.on
                 held: Quiet.held
+                sounds: Sound.ui
+                ambience: Sound.ambience
                 volume: root.sink && root.sink.audio ? root.sink.audio.volume : 0
                 muted: root.sink && root.sink.audio ? root.sink.audio.muted : false
                 brightness: root.brightness
@@ -206,6 +208,8 @@ Scope {
                 onBtMore: { root.open = false; Quickshell.execDetached(["reaper-terminal", "bluetoothctl"]) }
                 onModeClicked: Mode.cycle()
                 onQuietToggled: Quiet.toggle()
+                onSoundsToggled: { Sound.set(!Sound.ui, Sound.ambience); if (Sound.ui) Sound.play("open") }
+                onAmbienceToggled: Sound.set(Sound.ui, !Sound.ambience)
                 onVolumeSet: v => { if (root.sink && root.sink.audio) { root.sink.audio.muted = false; root.sink.audio.volume = v } }
                 onMuteToggled: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
                 onBrightnessSet: v => root.setBrightness(v)

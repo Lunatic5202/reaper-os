@@ -93,7 +93,7 @@ Item {{
         x: parent.width - width - 12; y: 32 + 8
         barDir: "{pkg / 'bar'}"; animate: false; reveal: {reveal}
         wifiOn: true; wifiName: "graveyard-5g"; btOn: true; btName: "Bone Buds"
-        modeSetting: "auto"; day: {str(day).lower()}; quiet: true; held: 3
+        modeSetting: "auto"; day: {str(day).lower()}; quiet: true; held: 3; sounds: true; ambience: true
         volume: 0.6; brightness: 0.8; battery: 76
         hasPlayer: {str(settings == "music").lower()}; title: "Requiem for the Lantern"; artist: "The Hollow Choir"
         playing: true; progress: 0.42
