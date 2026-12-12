@@ -32,11 +32,19 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     packages/
       deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
       reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
-                             hyprlock, hypridle and kitty configs, the living wallpaper, icons, and a reaperd
+                             hyprlock, hypridle and kitty configs, the parallax wallpaper, icons, and a reaperd
                              drop-in that turns on the update check
-        quickshell/          the wallpaper layer and the login slash (QML + GLSL shader)
+        quickshell/          the desktop shell: wallpaper, notifications, login slash (QML + GLSL shader)
+        scene/               the graveyard, cut into parallax layers (PNG + scene.json)
+        companion/           the reaper's sprite sheets, one per mood (PNG + reaper.json)
+        notify/              the reaper's portraits for notifications
       reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
-    art/pixel_scene.py       draws every picture and animation as pixel art (numpy + Pillow + ffmpeg)
+    art/pixkit.py            the palette, ordered dither and drawing helpers every script shares
+    art/reaper_sprite.py     the reaper, seven moods, as sprite sheets
+    art/graveyard.py         the graveyard scene and its parallax layers; stills and frames for previews
+    art/boot_art.py          the boot splash: an ember that burns up into the reaper
+    art/os_art.py            boot menu, login cover, lock screen, icons, notification portraits
+    art/preview-scene.py     renders Scene.qml through real Qt, for previews
     art/preview-slash.py     renders the login slash through real Qt, for previews
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
@@ -79,48 +87,75 @@ rebuilding the packages and running `sudo pacman -U` on them.
 
 ## Art
 
-Everything is pixel art, drawn from code by `art/pixel_scene.py`: a hooded
-reaper with a scythe floating in front of a huge moon over a misty graveyard.
-The scene is drawn at 480x270 with a fixed palette of about 50 colours and
-ordered dithering, then scaled up by whole numbers so every pixel stays crisp.
-`python3 art/pixel_scene.py all` redraws it all in under a minute;
-`wallpaper`, `splash`, `bootmenu`, `logo` and `slash` redo one part, and
-`still N` writes frame N to /tmp for a look.
+Everything is pixel art drawn from code, after the moodboard: a small hooded
+reaper with a tattered cape and a wooden scythe on a grassy graveyard slope,
+a huge moon and a ruined cathedral behind him, mist and pines below, an old
+tree dropping rust-red leaves. One 32-colour palette taken from the moodboard
+(ink, slate, taupe, cream, ochre, rust; no purple), Bayer ordered dithering,
+rim light on the moon side, and whole-number scaling only so every pixel
+stays crisp. Regenerate with:
 
-- **Living wallpaper**: a 16 second seamless loop at 12 frames a second
-  (H.264, 1080p, about 0.6 MB) with a still underneath. The reaper bobs and
-  breathes, its cloak sways and its tattered hem dissolves into the fog, its
-  eyes flare, a glint runs along the blade, three lost souls circle it, embers
-  rise from glowing cracks in the ground, fog wisps drift and stars twinkle.
-  Over the eyes sits a pixel glow that follows the machine through reaperd's
-  feed: brighter with CPU load, red when a service has failed, ash grey
-  offline. The video pauses under 20% battery when unplugged, or always with
-  `REAPER_STILL_WALLPAPER=1`. If Quickshell can't run it, `reaper-desktop`
-  falls back to swaybg with the still.
-- **Login slash**: when Hyprland starts, a scythe cut crosses the screen, it
-  flashes and the screen shakes in whole pixels, and the cover burns away from
-  the cut in chunky pixels with hard palette bands of fire, scorch and sparks,
-  showing the desktop. It's a GPU shader (`quickshell/slash.frag`, compiled to
-  `slash.frag.qsb` with `qsb`; check.sh says if the two drift apart) that
-  snaps every calculation to the art's pixel grid. It never takes input, plays
-  once per login, and is skipped with `REAPER_NO_SLASH=1`.
-- **Boot splash** (installed system): 64 frames of the reaper on black, about
-  6 a second, with a pixel line of fire under it that fills as the system
-  starts and a pixel password box if you encrypt the disk. archinstall sets
-  Plymouth up with its spinner theme and the last install step switches it
-  to `reaper`.
-- **Icons**: `reaper-os` in hicolor, hand-placed pixel sprites at 16 and 32
-  px, scaled by whole numbers up to 512.
-- **Boot menu**: the moon and the reaper above the BIOS menu, at 2x.
-- **Lock screen** (`Super+L`, and after 10 minutes idle or before sleep; the
-  screen turns off at 15): hyprlock over the scene with the eyes at full
-  flare, a clock over the sky and the password box low in the dark ground.
-  No idle lock on the live ISO. Your own `~/.config/hypr/hyprlock.conf` or
-  `hypridle.conf` wins.
-- **Terminal** (`Super+Enter`): kitty in the same palette, unless you have a
-  kitty.conf of your own; `include /usr/share/reaper-os/kitty/reaper-os.conf`
+    python3 art/reaper_sprite.py      # companion sprite sheets
+    python3 art/graveyard.py layers   # the scene's parallax layers and wallpaper.png
+    python3 art/boot_art.py splash    # Plymouth frames
+    python3 art/os_art.py             # boot menu, cover, lock, icons, portraits
+
+- **The reaper** has seven moods, told by his cape, eyes and scythe with no
+  text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
+  the grass), curious (tilts his hood one way then the other), working (sweeps
+  the scythe), excited (hops, cape flaring), concerned (wrapped tight, eyes
+  drooping, a small tremble) and alert (stands tall, cape snapping up, eyes
+  wide).
+- **Wallpaper**: the scene drawn at 480x270 (with a 16 px margin each side),
+  cut into 15 depth layers. When you switch workspace the layers shift by
+  whole art pixels, near ones more than far ones, so the scene has depth.
+  Clouds and two banks of mist drift at different speeds, the grass sways,
+  stars sparkle and leaves fall. The reaper in the scene sleeps between 1 and
+  6 at night. It's cheap: about 270 KB of PNGs drawn by Qt Quick at 12 frames
+  a second, no video decoding, and all of it stops while two or more windows
+  or a fullscreen window cover the desktop, and under 20% battery when
+  unplugged. `REAPER_WALLPAPER_MOTION=always|never|auto` (default auto) or
+  `REAPER_STILL_WALLPAPER=1` override that. If Quickshell can't run it,
+  `reaper-desktop` falls back to swaybg with the still.
+- **Companion**: deathreaper's corner overlay runs its pixel renderer, so the
+  reaper on your desktop is the same sprite, and his mood follows the system
+  through reaperd's feed: alert when a service has failed, concerned on heat,
+  low battery, memory or disk pressure or lost network, excited for a few
+  seconds when the charger or network comes back, working under load or while
+  the assistant thinks, curious when updates or a reboot are waiting, asleep
+  late at night. His lines appear on a small pixel plate.
+- **Notifications**: the desktop shell is the notification server. Cards slide
+  in at the top right as pixel panels with the reaper's portrait (calm, sleepy
+  for low priority, eyes flaring for critical) and a line of fire along the
+  bottom that burns down until the card goes. Hover to keep one, click to
+  dismiss it. Critical ones stay until dismissed. Run no other notification
+  daemon (mako, dunst, swaync) alongside it.
+- **Login slash**: when Hyprland starts, a scythe cut crosses the screen and
+  the cover burns away from the cut in chunky pixels, in hard rust bands with
+  scorch and sparks, showing the desktop. It's a GPU shader
+  (`quickshell/slash.frag`, compiled to `slash.frag.qsb` with `qsb`; check.sh
+  says if the two drift apart) that snaps every calculation to the art's pixel
+  grid. It never takes input, plays once per login, and is skipped with
+  `REAPER_NO_SLASH=1`.
+- **Boot splash** (installed system): the moodboard's evolution row. An ember
+  flickers on a patch of grass before the moon, burns up into a small hooded
+  wisp holding the flame, and the wisp burns up into the reaper, his cape
+  snapping open as he arrives. That plays once; then he idles while a line of
+  fire fills a pixel track under him. A pixel password box appears if you
+  encrypt the disk.
+- **Boot menu**: the reaper and the moon above the BIOS menu, at 2x.
+- **Lock screen** (`Super+L`, after 10 minutes idle or before sleep; the
+  screen turns off at 15): the reaper sits down in the grass and sleeps, the
+  clock sits in the sky above the moon and the password box low in the dark
+  ground. No idle lock on the live ISO. Your own `~/.config/hypr/hyprlock.conf`
+  or `hypridle.conf` wins.
+- **Icons**: `reaper-os` in hicolor, the hooded head with ember eyes under a
+  bone blade, at 16 and 32 px, scaled by whole numbers up to 512.
+- **Terminal** (`Super+Enter`): kitty in the moodboard palette, unless you
+  have a kitty.conf of your own; `include /usr/share/reaper-os/kitty/reaper-os.conf`
   at its top keeps the theme.
-- **Windows**: square corners, ember and gold borders on the focused window.
+- **Windows**: square corners, rust and ochre borders on the focused window,
+  slate on the rest, one light blur pass.
 
 ## Unchecked
 
@@ -141,9 +176,12 @@ Written without access to Arch's package repos, so check on first build:
 - The Plymouth script theme (frame cycling, `%` and the boot progress
   callback) and the archinstall `plymouth` setting (newer archinstall); the
   BIOS menu colours over the new splash.
-- The living wallpaper: Quickshell with QtMultimedia's `Video` (the package
-  names `qt6-multimedia` and `qt6-multimedia-ffmpeg`), the eye glow lining up
-  on screens that aren't 16:9, and how it looks on a real GPU.
+- The wallpaper's Hyprland hooks: `Hyprland.monitorFor`, a workspace's
+  `toplevels` and `hasFullscreen` (used to pause when the desktop is covered).
+  Scene.qml itself renders identically to the Python composer offscreen.
+- The notification server (Quickshell.Services.Notifications) and the
+  companion's pixel renderer inside Quickshell; both were previewed only as
+  plain Qt Quick.
 - hyprlock and hypridle: `--config` on both, and the label and input-field
   options in hyprlock.conf, against the versions the ISO pulls in.
 - The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,

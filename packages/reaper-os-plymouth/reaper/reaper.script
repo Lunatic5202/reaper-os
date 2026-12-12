@@ -1,13 +1,15 @@
-# Reaper OS boot splash, in pixel art. The reaper floats and breathes, its
-# cloak sways and dissolves, lost souls circle it, embers rise, and a line of
-# fire under it fills as the system starts.
+# Reaper OS boot splash, in pixel art. An ember flickers on a patch of grass
+# before the moon, burns up into a small hooded wisp holding the flame, and the
+# wisp burns up into the reaper, his cape snapping open as he arrives. That plays
+# once; then he idles while a line of fire under him fills as the system starts.
 # A disk password prompt appears under it when needed.
 
-Window.SetBackgroundTopColor(0.020, 0.016, 0.027);
-Window.SetBackgroundBottomColor(0.020, 0.016, 0.027);
+Window.SetBackgroundTopColor(0.075, 0.071, 0.090);
+Window.SetBackgroundBottomColor(0.075, 0.071, 0.090);
 
 FRAMES = 64;
-TICKS_PER_FRAME = 8;   # 50 refreshes a second -> about 6 frames a second, one loop every ~10 s
+INTRO = 48;            # frames 0..47 play once (the arrival), 48..63 loop (idle)
+TICKS_PER_FRAME = 8;   # 50 refreshes a second -> about 6 frames a second
 # 3x pixels on big screens, 2x on small ones; never scaled here, so pixels stay crisp.
 if (Window.GetHeight() >= 900) prefix = "frame-";
 else prefix = "small-";
@@ -22,24 +24,32 @@ y = Window.GetY() + Window.GetHeight() / 2 - lit.GetHeight() / 2 - 40;
 reaper_sprite = Sprite(lit);
 reaper_sprite.SetPosition(x, y, 1);
 
-# Boot progress: a streak of fire that stretches from the left.
+# Boot progress: a line of fire that fills a dark pixel track from the left.
+track_image = Image("track.png");
 bar_image = Image("bar.png");
-bar_w = bar_image.GetWidth();
-bar_x = Window.GetX() + Window.GetWidth() / 2 - bar_w / 2;
-bar_y = y + lit.GetHeight() + 8;
+track_x = Window.GetX() + Window.GetWidth() / 2 - track_image.GetWidth() / 2;
+track_y = y + lit.GetHeight() + 12;
+track_sprite = Sprite(track_image);
+track_sprite.SetPosition(track_x, track_y, 2);
+bar_w = track_image.GetWidth() - 6;   # inside the one-pixel (3 px) border
+bar_x = track_x + 3;
+bar_y = track_y + 3;
 bar_sprite = Sprite();
-bar_sprite.SetPosition(bar_x, bar_y, 2);
+bar_sprite.SetPosition(bar_x, bar_y, 3);
 
 tick = 0;
 fun refresh_callback() {
     global.tick++;
-    reaper_sprite.SetImage(frames[Math.Int(global.tick / TICKS_PER_FRAME) % FRAMES]);
+    n = Math.Int(global.tick / TICKS_PER_FRAME);
+    if (n >= INTRO) n = INTRO + (n - INTRO) % (FRAMES - INTRO);
+    reaper_sprite.SetImage(frames[n]);
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 
 fun progress_callback(duration, progress) {
-    w = Math.Int(bar_w * progress);
-    if (w < 1) w = 1;
+    # Whole art pixels only (3 screen px), so the fill steps like the art.
+    w = Math.Int(bar_w * progress / 3) * 3;
+    if (w < 3) w = 3;
     bar_sprite.SetImage(bar_image.Scale(w, bar_image.GetHeight()));
 }
 Plymouth.SetBootProgressFunction(progress_callback);
@@ -48,7 +58,7 @@ Plymouth.SetBootProgressFunction(progress_callback);
 entry_image = Image("entry.png");
 bullet_image = Image("bullet.png");
 entry_x = Window.GetX() + Window.GetWidth() / 2 - entry_image.GetWidth() / 2;
-entry_y = bar_y + 24;
+entry_y = track_y + 30;
 entry_sprite = Sprite(entry_image);
 entry_sprite.SetPosition(entry_x, entry_y, 3);
 entry_sprite.SetOpacity(0);
@@ -57,14 +67,14 @@ bullet_sprites = [];
 
 fun display_password_callback(prompt, bullets) {
     entry_sprite.SetOpacity(1);
-    prompt_image = Image.Text(prompt, 0.91, 0.86, 0.78);
+    prompt_image = Image.Text(prompt, 0.922, 0.812, 0.694);
     prompt_sprite.SetImage(prompt_image);
     prompt_sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - prompt_image.GetWidth() / 2,
                               entry_y - prompt_image.GetHeight() - 8, 3);
     prompt_sprite.SetOpacity(1);
-    for (i = 0; i < bullets && i < 20; i++) {
+    for (i = 0; i < bullets && i < 19; i++) {
         if (!bullet_sprites[i]) bullet_sprites[i] = Sprite(bullet_image);
-        bullet_sprites[i].SetPosition(entry_x + 14 + i * 16, entry_y + 14, 4);
+        bullet_sprites[i].SetPosition(entry_x + 12 + i * 12, entry_y + 13, 4);
         bullet_sprites[i].SetOpacity(1);
     }
     for (; bullet_sprites[i]; i++) bullet_sprites[i].SetOpacity(0);
