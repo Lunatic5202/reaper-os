@@ -68,21 +68,31 @@ for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config
     assert k not in c, k
 PY
 fi
-for f in reaper.plymouth reaper.script entry.png bullet.png bar.png frame-{00..63}.png small-{00..63}.png; do
+for f in reaper.plymouth reaper.script entry.png bullet.png bar.png track.png frame-{00..63}.png small-{00..63}.png; do
     [[ -s packages/reaper-os-plymouth/reaper/$f ]] || bad "splash theme file missing: $f"
 done
 grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
     && ok "splash theme paths" || bad "splash theme paths"
 grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
 q=packages/reaper-os-desktop/quickshell
-for f in shell.qml Wallpaper.qml Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png \
-         glow-ember.png glow-wound.png glow-ash.png; do
+for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
+         slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
-[[ -s packages/reaper-os-desktop/wallpaper.mp4 && -s packages/reaper-os-desktop/wallpaper.json ]] \
-    && grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
+grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
     && grep -q 'swaybg' packages/reaper-os-desktop/reaper-desktop \
-    && ok "living wallpaper shipped, started, with a still fallback" || bad "living wallpaper"
+    && ok "parallax wallpaper started, with a still fallback" || bad "living wallpaper"
+grep -q 'Notifications {}' $q/shell.qml && ok "notification server in the desktop shell" || bad "notifications not wired"
+grep -q 'DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"' packages/reaper-os-desktop/reaper-overlay \
+    && ok "companion runs the pixel renderer" || bad "companion renderer"
+# Every file the desktop package lists exists.
+( cd packages/reaper-os-desktop && source PKGBUILD && for f in "${source[@]}"; do [[ -s $f ]] || { echo "missing $f"; exit 1; }; done ) \
+    && ok "desktop package sources present" || bad "desktop package sources"
+( cd packages/reaper-os-plymouth && source PKGBUILD && [[ ${#source[@]} == "${#sha256sums[@]}" ]] \
+    && for f in "${source[@]}"; do [[ -s $f ]] || exit 1; done ) && ok "splash package sources present" || bad "splash package sources"
+# Nothing purple: the moodboard palette has none.
+! grep -rqiE '#(3e3058|77568a|6c5a9e|9a8ad0|a585c0|3a2d4a)' packages/reaper-os-desktop profile/syslinux \
+    && ok "no purple left in the theme" || bad "purple colour left in the theme"
 d=packages/reaper-os-desktop
 for f in reaper-terminal reaper-lock reaper-idle; do
     [[ -x $d/$f ]] || bad "$f missing or not executable"
@@ -124,8 +134,19 @@ wp = Image.open("packages/reaper-os-desktop/wallpaper.png").convert("RGB")
 assert wp.resize((480, 270), Image.NEAREST).resize((1920, 1080), Image.NEAREST).tobytes() == wp.tobytes()
 for px in (16, 22, 24, 32, 48, 64, 128, 256, 512):
     assert Image.open(f"packages/reaper-os-desktop/icons/reaper-os-{px}.png").size == (px, px)
-w = json.load(open("packages/reaper-os-desktop/wallpaper.json"))
-assert len(w["eyes"]) == 2 and all(0 < e["x"] < 1 and 0 < e["y"] < 1 for e in w["eyes"])
+# The scene's layers line up with its description, and the companion's sheets with theirs.
+s = json.load(open("packages/reaper-os-desktop/scene/scene.json"))
+assert s["visible"] == 480 and s["height"] == 270
+for L in s["layers"]:
+    im = Image.open(f"packages/reaper-os-desktop/scene/{L['name']}.png")
+    assert im.size == (L["w"] * L["frames"], L["h"]), L["name"]
+r = json.load(open("packages/reaper-os-desktop/companion/reaper.json"))
+cw, ch = r["cell"]
+assert set(r["moods"]) == {"idle", "sleeping", "curious", "working", "excited", "concerned", "alert"}
+for m, spec in r["moods"].items():
+    assert Image.open(f"packages/reaper-os-desktop/companion/reaper-{m}.png").size == (cw * spec["frames"], ch), m
+for n in ("normal", "low", "critical"):
+    assert Image.open(f"packages/reaper-os-desktop/notify/portrait-{n}.png").size == (64, 28)
 PY
 fi
 ! grep -rq "Arch Linux install medium" profile/syslinux profile/efiboot profile/grub \

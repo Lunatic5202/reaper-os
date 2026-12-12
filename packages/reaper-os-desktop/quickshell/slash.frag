@@ -23,16 +23,17 @@ layout(binding = 2) uniform sampler2D noise;
 
 const float CUT_END = 0.16;   // the blade has crossed by here
 const float EDGE = 0.03;      // width of the burning front
-const float CHAR = 0.07;      // how far the scorch runs ahead of the front
+const float SCORCH = 0.07;    // how far the scorch runs ahead of the front
 
-// Palette, from art/pixel_scene.py.
-const vec3 EM5 = vec3(1.000, 0.957, 0.863);
-const vec3 EM4 = vec3(1.000, 0.824, 0.561);
-const vec3 EM3 = vec3(1.000, 0.541, 0.165);
-const vec3 EM2 = vec3(0.831, 0.290, 0.090);
-const vec3 EM1 = vec3(0.561, 0.141, 0.063);
-const vec3 EM0 = vec3(0.290, 0.071, 0.039);
-const vec3 ASH = vec3(0.043, 0.035, 0.063);
+// Palette, from art/pixkit.py (the moodboard's).
+const vec3 EM5 = vec3(0.969, 0.902, 0.800);   // cr2
+const vec3 EM4 = vec3(0.965, 0.706, 0.416);   // ru4
+const vec3 EM3 = vec3(0.910, 0.502, 0.247);   // ru3
+const vec3 EM2 = vec3(0.780, 0.345, 0.180);   // ru2
+const vec3 EM1 = vec3(0.561, 0.235, 0.161);   // ru1
+const vec3 EM0 = vec3(0.353, 0.165, 0.125);   // ru0
+const vec3 ASH = vec3(0.043, 0.039, 0.051);   // ink0
+const vec3 CHAR = vec3(0.114, 0.098, 0.114);  // ck0
 
 float tex(vec2 q) {
     return texture(noise, fract(q)).r;
@@ -81,12 +82,12 @@ void main() {
     vec3 col = c.rgb;
 
     // Scorch ahead of the front, in two dithered steps toward black.
-    float sc = 1.0 - clamp((open - EDGE) / CHAR, 0.0, 1.0);
+    float sc = 1.0 - clamp((open - EDGE) / SCORCH, 0.0, 1.0);
     if (open > EDGE) {
         if (sc > 0.66 || (sc > 0.4 && dith < 0.5))
-            col = mix(col, ASH, 0.8);
+            col = ASH;
         else if (sc > 0.15 && dith < (sc - 0.15) * 2.0)
-            col = mix(col, ASH, 0.5);
+            col = CHAR;
     }
 
     // The burning front: hard palette bands, dithered where they meet.
@@ -107,7 +108,7 @@ void main() {
     float trail = drawn * (1.0 - step(0.001, burn));
     float head = exp(-pow((along - cut) * 20.0, 2.0)) * (1.0 - step(1.0, cut));
     if (trail > 0.5) {
-        float gl = 1.0 - d / ((1.2 + 4.0 * head) * px);
+        float gl = 1.0 - d / ((0.8 + 2.0 * head) * px);
         if (gl * (0.6 + 0.4 * head) > dith) col = gl > 0.6 ? EM3 : EM2;
         if (d < 0.6 * px) col = EM5;
         else if (d < 1.1 * px) col = EM4;
@@ -115,7 +116,7 @@ void main() {
 
     // One flash the moment the cut lands, in two dithered frames of light.
     float flash = exp(-pow((progress - CUT_END) / 0.01, 2.0)) * exp(-d / 0.08);
-    if (flash > 0.25 && dith < flash * 0.6) col = mix(col, EM5, 0.6);
+    if (flash > 0.25 && dith < flash * 0.6) col = EM5;
 
     // Burnt through: the desktop shows. The cover is opaque, so this is premultiplied.
     float keep = step(0.0, open);

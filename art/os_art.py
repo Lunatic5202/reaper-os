@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Reaper OS stills cut from the graveyard scene, plus the icons.
+
+    python3 art/os_art.py            # everything below
+    python3 art/os_art.py bootmenu   # profile/syslinux/splash.png (640x480)
+    python3 art/os_art.py cover      # the login cover the slash burns away
+    python3 art/os_art.py lock       # the lock screen: the reaper asleep
+    python3 art/os_art.py icons      # hicolor app icons
+    python3 art/os_art.py portraits  # the reaper's face on notifications
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pixkit import CLEAR, C, bayer, despeckle, ellipse, neighbours4, poly, shift, text_mask, to_rgb, up  # noqa: E402
+import graveyard as g  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+_COMP = None
+
+
+def comp():
+    global _COMP
+    if _COMP is None:
+        _COMP = g.Composer()
+    return _COMP
+
+
+SKY_DOWN = {"sl0": "ink3", "ink3": "ink2", "ink2": "ink1", "ink1": "ink0"}
+
+
+def darker_sky(c):
+    """One step darker, only in the sky colours, so the scene reads as later."""
+    out = c.copy()
+    for a, b in SKY_DOWN.items():
+        out[c == C(a)] = C(b)
+    return out
+
+
+def dark_band(c, y0, y1):
+    """Fade to ink0 between rows y0 and y1 in ordered-dither steps."""
+    h, w = c.shape
+    yy = np.arange(h)[:, None]
+    shade = np.clip((yy - y0) / max(1, y1 - y0), 0, 1)
+    c[(shade > bayer(h, w)) | (yy >= y1)] = C("ink0")
+    return c
+
+
+def title(c, text, cx, y, scale=2):
+    m = text_mask(text, scale)
+    h, w = m.shape
+    x = cx - w // 2
+    shadow = np.zeros_like(c, bool)
+    shadow[y + scale:y + scale + h, x + scale // 2 + 1:x + scale // 2 + 1 + w] = m
+    c[shadow] = C("ru1")
+    face = np.zeros_like(c, bool)
+    face[y:y + h, x:x + w] = m
+    c[face] = C("cr1")
+    c[face & ~shift(face, 0, 1)] = C("cr2")
+    return c
+
+
+def bootmenu():
+    """640x480 BIOS menu background: the reaper and the moon above, the menu
+    in the dark ground below (rows 19 to 29 of 30)."""
+    f = comp().frame(int(g.LOOP * 0.3))
+    c = f[30:270, 100:420].copy()
+    dark_band(c, 140, 152)
+    up(to_rgb(c), 2).save(ROOT / "profile/syslinux/splash.png", optimize=True)
+    print("bootmenu")
+
+
+def cover():
+    f = darker_sky(comp().frame(int(g.LOOP * 0.55)))
+    title(f, "REAPER OS", 240, 246, 3)
+    up(to_rgb(f), 4).save(ROOT / "packages/reaper-os-desktop/quickshell/cover.png", optimize=True)
+    print("cover")
+
+
+def lock():
+    """While you're away he sits down in the grass and sleeps."""
+    f = darker_sky(comp().frame(int(g.LOOP * 0.4), mood="sleeping"))
+    dark_band(f, 228, 240)
+    up(to_rgb(f), 4).save(ROOT / "packages/reaper-os-desktop/lock.png", optimize=True)
+    print("lock")
+
+
+def icon(n):
+    """The hooded head with ember eyes, a bone blade curving over it."""
+    c = np.full((n, n), CLEAR, np.uint8)
+    s = n / 32
+    hood = ellipse(15 * s, 18 * s, 10.5 * s, 10.5 * s, n, n)
+    hood |= poly([(8 * s, 11 * s), (3 * s, 13 * s), (1.5 * s, 18 * s), (6 * s, 16 * s)], n, n)
+    hood |= poly([(5 * s, 26 * s), (26 * s, 26 * s), (29 * s, 31 * s), (2 * s, 31 * s)], n, n)
+    hood = despeckle(hood)
+    face = ellipse(17 * s, 19.5 * s, 6.2 * s, 5.6 * s, n, n) & hood
+    blade = (ellipse(20 * s, 12 * s, 11 * s, 9 * s, n, n) & ~ellipse(17 * s, 14 * s, 11 * s, 9 * s, n, n)
+             & (np.mgrid[0:n, 0:n][0] < 12 * s) & (np.mgrid[0:n, 0:n][1] > 8 * s))
+    c[blade] = C("tp2")
+    c[blade & ~shift(blade, 0, 1)] = C("cr1")
+    c[hood] = C("ck2")
+    out = ~hood
+    c[hood & (shift(out, 0, -1) | shift(out, 1, 0))] = C("ck1")
+    lit = hood & (shift(out, 0, 1) | shift(out, -1, 0))
+    c[lit] = C("ru1")
+    if n >= 32:
+        c[lit & shift(out, 0, 1) & shift(out, 0, 2)] = C("ru2")
+    c[face] = C("ink0")
+    ey = round(19.5 * s)
+    for ex in (round(14 * s), round(19 * s)):
+        w = max(1, round(2 * s))
+        c[ey:ey + w, ex:ex + w] = C("ru3")
+        if n >= 32:
+            c[ey, ex] = C("ru4")
+    solid = c != CLEAR
+    c[neighbours4(solid) & ~solid] = C("ink0")
+    return to_rgb(c, alpha=True)
+
+
+def icons():
+    dest = ROOT / "packages/reaper-os-desktop/icons"
+    dest.mkdir(parents=True, exist_ok=True)
+    i16, i32 = icon(16), icon(32)
+    sizes = {16: (i16, 1), 32: (i32, 1), 48: (i16, 3), 64: (i32, 2), 128: (i32, 4), 256: (i32, 8), 512: (i32, 16)}
+    for px, (src, k) in sizes.items():
+        up(src, k).save(dest / f"reaper-os-{px}.png", optimize=True)
+    for px in (22, 24):
+        im = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+        im.paste(i16, ((px - 16) // 2, (px - 16) // 2))
+        im.save(dest / f"reaper-os-{px}.png", optimize=True)
+    print("icons")
+
+
+
+def portraits():
+    """Head-and-shoulders portraits of the reaper for notifications: calm for a
+    normal one, eyes half shut for a low one, alert for a critical one. Each is
+    a 2-frame sheet (the second frame blinks or flares) of 32x28 cells."""
+    import reaper_sprite as rs
+    dest = ROOT / "packages/reaper-os-desktop/notify"
+    dest.mkdir(parents=True, exist_ok=True)
+    cw, ch = 32, 28
+    for name, mood, frames in (("normal", "idle", (0, 12)), ("low", "idle", (11, 12)), ("critical", "alert", (0, 3))):
+        cells = []
+        for i in frames:
+            p = rs.pose_for(mood, i, rs.MOODS[mood][0])
+            s = rs.build(mood, i)
+            hx = rs.BX + p["jitter"] + p["lean"]
+            hy = 17 + p["crouch"] + p["head_dy"] + p["bob"]
+            x0, y0 = int(hx) - 16, int(hy) - 16
+            cell = np.full((ch, cw), C("ink1"), np.uint8)
+            crop = s[max(0, y0):y0 + ch, max(0, x0):x0 + cw]
+            cell[max(0, -y0):max(0, -y0) + crop.shape[0], max(0, -x0):max(0, -x0) + crop.shape[1]][crop != CLEAR] = crop[crop != CLEAR]
+            cells.append(cell)
+        to_rgb(np.hstack(cells)).save(dest / f"portrait-{name}.png")
+    print("portraits")
+
+
+if __name__ == "__main__":
+    jobs = {"bootmenu": bootmenu, "cover": cover, "lock": lock, "icons": icons, "portraits": portraits}
+    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    for name, job in jobs.items():
+        if what in (name, "all"):
+            job()
