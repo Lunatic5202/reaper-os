@@ -1,0 +1,294 @@
+"""Walk the Settings window the way a person would, offscreen: Wi-Fi (join a
+locked network, forget a saved one, the switch), Bluetooth (pair, connect,
+forget), screens (change the size and zoom, apply, keep or let it go back by
+itself) and the keyboard (add a layout by searching, make it first, remove).
+With --shots DIR it saves a picture of every page.
+
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-settings.py [--shots DIR]
+"""
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QObject, QPoint, QPointF, QSize, Qt, QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQuick import QQuickView
+from PySide6.QtTest import QTest
+
+pkg = Path(__file__).resolve().parent.parent / "packages/reaper-os-desktop"
+shots = Path(sys.argv[sys.argv.index("--shots") + 1]) if "--shots" in sys.argv else None
+
+qml = f'''
+import QtQuick
+import "{(pkg / 'quickshell').as_uri()}"
+Item {{
+    width: 760; height: 460
+    property var log: []
+    function note(s) {{ log = log.concat([s]) }}
+    Rectangle {{ anchors.fill: parent; color: "#0b0a0d" }}
+    SettingsPanel {{
+        id: w
+        objectName: "settings"
+        x: 20; y: 20
+        share: "{pkg}"; animate: false
+        wifiRadio: "on"
+        nets: [
+            {{ name: "Graveyard", inUse: true, signal: 82, locked: true, saved: true, enterprise: false }},
+            {{ name: "Chapel Guest", inUse: false, signal: 64, locked: false, saved: false, enterprise: false }},
+            {{ name: "Crypt 5G", inUse: false, signal: 41, locked: true, saved: false, enterprise: false }},
+            {{ name: "Old Cafe", inUse: false, signal: 30, locked: true, saved: true, enterprise: false }},
+            {{ name: "University", inUse: false, signal: 55, locked: true, saved: false, enterprise: true }}
+        ]
+        btPower: "on"
+        devices: [
+            {{ mac: "AA:BB:CC:DD:EE:01", paired: true, connected: true, kind: "audio-headset", name: "Ember Buds" }},
+            {{ mac: "AA:BB:CC:DD:EE:02", paired: true, connected: false, kind: "input-keyboard", name: "MX Keys" }},
+            {{ mac: "11:22:33:44:55:77", paired: false, connected: false, kind: "", name: "Bell Speaker" }}
+        ]
+        monitors: [
+            {{ name: "eDP-1", description: "BOE 0x0BCA", width: 2560, height: 1600, refreshRate: 165.0, x: 0, y: 0,
+               scale: 1.6, transform: 0, disabled: false, focused: true,
+               availableModes: ["2560x1600@165.00Hz", "2560x1600@60.00Hz", "1920x1200@165.00Hz", "1920x1200@60.00Hz"] }},
+            {{ name: "HDMI-A-1", description: "Dell Inc. DELL U2720Q", width: 3840, height: 2160, refreshRate: 60.0, x: 1600, y: 0,
+               scale: 1.5, transform: 0, disabled: false, focused: false,
+               availableModes: ["3840x2160@60.00Hz", "3840x2160@30.00Hz", "2560x1440@59.95Hz", "1920x1080@60.00Hz"] }}
+        ]
+        layouts: ["us"]
+        allLayouts: [["us", "English (US)"], ["de", "German"], ["gb", "English (UK)"], ["in", "Indian"], ["fr", "French"], ["ru", "Russian"]]
+        onWifiRadioSet: on => note("radio " + on)
+        onWifiScan: note("scan")
+        onWifiJoin: (n, pw) => note("join " + n + " pw=" + pw)
+        onWifiLeave: n => note("leave " + n)
+        onWifiForget: n => note("forget " + n)
+        onWifiTerminal: note("terminal")
+        onBtPowerSet: on => note("bt " + on)
+        onBtScan: note("btscan")
+        onBtPair: m => note("pair " + m)
+        onBtConnect: m => note("connect " + m)
+        onBtDisconnect: m => note("disconnect " + m)
+        onBtForget: m => note("btforget " + m)
+        onScreenTry: (n, mode, pos, sc, rot, on) => note("try " + [n, mode, pos, sc, rot, on].join(" "))
+        onScreenKeep: note("keep")
+        onScreenUndo: note("undo")
+        onKeyboardSet: l => {{ note("kb " + l.join(",")); layouts = l }}
+        onCloseRequested: note("close")
+        Component.onCompleted: forceActiveFocus()
+    }}
+}}
+'''
+h = Path("/tmp/test-settings.qml")
+h.write_text(qml)
+app = QGuiApplication(sys.argv)
+v = QQuickView()
+v.setSource(QUrl.fromLocalFile(str(h)))
+if v.errors():
+    for e in v.errors():
+        print(e.toString())
+    sys.exit(1)
+v.resize(QSize(760, 460))
+v.show()
+v.requestActivate()
+QTest.qWaitForWindowExposed(v)
+root = v.rootObject()
+w = root.findChild(QObject, "settings")
+fails = []
+n = 0
+
+
+def want(cond, what):
+    if not cond:
+        fails.append(what)
+
+
+def log():
+    v_ = root.property("log")
+    return v_.toVariant() if hasattr(v_, "toVariant") else list(v_)
+
+
+def last():
+    l_ = log()
+    return l_[-1] if l_ else ""
+
+
+def key(k, mod=Qt.NoModifier):
+    QTest.keyClick(v, k, mod)
+    QTest.qWait(20)
+
+
+def typed(s):
+    for ch in s:
+        QTest.keyClick(v, ch)
+    QTest.qWait(20)
+
+
+def shot(name):
+    global n
+    if shots:
+        shots.mkdir(parents=True, exist_ok=True)
+        QTest.qWait(60)
+        n += 1
+        v.grabWindow().save(str(shots / f"settings-{n:02d}-{name}.png"))
+
+
+def click_text(t):
+    """Click the first visible Text in the panel that reads t."""
+    def walk(o):
+        for c in o.childItems():
+            yield c
+            yield from walk(c)
+    for it in walk(w):
+        if not it.inherits("QQuickText"):
+            continue
+        if it.property("text") == t and it.property("visible") and it.isVisible():
+            p = it.mapToScene(QPointF(it.width() / 2, it.height() / 2))
+            QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p.x()), int(p.y())))
+            QTest.qWait(30)
+            return True
+    return False
+
+
+# -- Wi-Fi --
+QTest.qWait(50)
+want(w.property("page") == "wifi", "opens on Wi-Fi")
+want(w.property("wifiSel") == "Graveyard", "the network in use is picked first")
+shot("wifi")
+key(Qt.Key_Down)
+want(w.property("wifiSel") == "Chapel Guest", "Down moves to the next network")
+key(Qt.Key_Return)
+want(last() == "join Chapel Guest pw=", "Enter joins an open network")
+key(Qt.Key_Down)
+want(w.property("wifiSel") == "Crypt 5G", "Down again")
+key(Qt.Key_Return)
+want(not last().startswith("join Crypt"), "a locked network asks for its password first")
+QTest.qWait(60)
+want(w.property("editing"), "the list holds still while the password is asked")
+typed("bone dust")
+want(w.property("password") == "bone dust", "the password goes in its box")
+shot("wifi-password")
+key(Qt.Key_Return)
+want(last() == "join Crypt 5G pw=bone dust", "Enter in the box joins with it")
+want(w.property("password") == "", "the password is cleared after")
+w.setProperty("busy", "Connecting to Crypt 5G...")
+QTest.qWait(30)
+want(not click_text("forget") or last() != "forget Old Cafe", "nothing else runs while busy")
+shot("wifi-busy")
+w.setProperty("busy", "")
+w.setProperty("message", "Couldn't join Crypt 5G: wrong password")
+w.setProperty("messageBad", True)
+key(Qt.Key_Down)
+key(Qt.Key_Return)
+want(last() == "join Old Cafe pw=", "a saved network joins without a password")
+want(click_text("forget"), "a saved network can be forgotten")
+want(last() == "forget Old Cafe", "forget")
+key(Qt.Key_Down)
+want(w.property("wifiSel") == "University", "to the work network")
+shot("wifi-enterprise")
+key(Qt.Key_Return)
+want(last() == "terminal", "a work network sends you to the tool that asks its user name")
+key(Qt.Key_Up); key(Qt.Key_Up); key(Qt.Key_Up); key(Qt.Key_Up)
+want(w.property("wifiSel") == "Graveyard", "Up goes back to the top")
+want(click_text("disconnect"), "the network in use can be left")
+want(last() == "leave Graveyard", "leave")
+want(click_text("on"), "the Wi-Fi switch")
+want(last() == "radio false", "switching Wi-Fi off")
+w.setProperty("wifiRadio", "off")
+QTest.qWait(30)
+shot("wifi-off")
+w.setProperty("wifiRadio", "on")
+w.setProperty("message", "")
+w.setProperty("messageBad", False)
+
+# -- Bluetooth --
+key(Qt.Key_Tab)
+want(w.property("page") == "bluetooth", "Tab goes to Bluetooth")
+want(w.property("btSel") == "AA:BB:CC:DD:EE:01", "the connected device first")
+shot("bluetooth")
+key(Qt.Key_Down)
+key(Qt.Key_Return)
+want(last() == "connect AA:BB:CC:DD:EE:02", "Enter connects a paired device")
+key(Qt.Key_Down)
+want(click_text("pair"), "a new device can be paired")
+want(last() == "pair 11:22:33:44:55:77", "pair")
+want(click_text("find new devices"), "looking for new devices")
+want(last() == "btscan", "scan")
+w.setProperty("btLooking", True)
+QTest.qWait(30)
+shot("bluetooth-looking")
+w.setProperty("btLooking", False)
+key(Qt.Key_Up); key(Qt.Key_Up)
+want(click_text("forget"), "a paired device can be forgotten")
+want(last() == "btforget AA:BB:CC:DD:EE:01", "forget the buds")
+
+# -- Screens --
+key(Qt.Key_Tab)
+want(w.property("page") == "screens", "Tab goes to screens")
+want(w.property("screenSel") == "eDP-1", "the focused screen first")
+want(w.property("scaleIndex") == 3, "an odd zoom like 1.6 is kept as a choice")
+shot("screens")
+key(Qt.Key_Down)
+want(w.property("screenSel") == "HDMI-A-1", "Down picks the next screen")
+want(w.property("modeIndex") == 0, "its mode is the one it runs")
+click_text(">")                                     # size
+want(w.property("screenDirty"), "changing something marks it")
+want(click_text("apply"), "apply")
+want(last() == "try HDMI-A-1 3840x2160@30 1600x0 1.5 0 true", "apply tries the new mode where the screen already is: " + last())
+w.setProperty("screenState", "confirm")
+QTest.qWait(30)
+shot("screens-confirm")
+key(Qt.Key_Return)
+want(last() == "keep", "Enter keeps it")
+w.setProperty("screenState", "")
+# Let it go back by itself.
+w.setProperty("screenSel", "eDP-1")
+QTest.qWait(30)
+want(not w.property("screenDirty"), "picking another screen starts clean")
+w.setProperty("scaleIndex", 0)
+w.setProperty("screenDirty", True)
+QTest.qWait(10)
+key(Qt.Key_Return)
+want(last().startswith("try eDP-1 2560x1600@165 0x0 1 0"), "Enter applies: " + last())
+w.setProperty("screenState", "confirm")
+QTest.qWait(30)
+w.setProperty("confirmLeft", 1)
+QTest.qWait(1150)
+want(last() == "undo", "it goes back by itself when nobody keeps it")
+w.setProperty("screenState", "")
+
+# -- Keyboard --
+key(Qt.Key_Tab)
+want(w.property("page") == "keyboard", "Tab goes to the keyboard")
+shot("keyboard")
+want(click_text("add a layout..."), "the add box")
+typed("ger")
+QTest.qWait(30)
+shot("keyboard-search")
+key(Qt.Key_Return)
+want(last() == "kb us,de", "Enter adds the first match: " + last())
+want(click_text("add a layout..."), "the add box again")
+typed("Indian")
+want(click_text("Indian"), "a match can be clicked")
+want(last() == "kb us,de,in", "clicking adds it")
+key(Qt.Key_Escape)                                  # out of the box
+key(Qt.Key_Down)
+want(click_text("make it first"), "make it first")
+want(last() == "kb de,us,in", "German first: " + last())
+shot("keyboard-three")
+want(click_text("remove"), "remove")
+want(last() == "kb us,in", "the first one removed: " + last())
+key(Qt.Key_Tab)
+want(w.property("page") == "wifi", "Tab wraps round to Wi-Fi")
+key(Qt.Key_Backtab)
+want(w.property("page") == "keyboard", "Shift+Tab goes back")
+
+# No Wi-Fi, no Bluetooth.
+w.setProperty("wifiRadio", "none")
+w.setProperty("btPower", "none")
+w.setProperty("page", "wifi")
+QTest.qWait(30)
+shot("no-wifi")
+key(Qt.Key_Escape)
+want(last() == "close", "Esc closes it")
+
+if fails:
+    print("\n".join(fails))
+    sys.exit(1)
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; keyboard add, first, remove")

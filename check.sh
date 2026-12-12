@@ -9,7 +9,7 @@ bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
 
 for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
          packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install install-rice.sh tests/test-installers.sh \
-         packages/reaper-os-desktop/reaper-update tests/test-update.sh; do
+         packages/reaper-os-desktop/reaper-update tests/test-update.sh packages/reaper-os-desktop/reaper-settings tests/test-settings.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -117,6 +117,22 @@ grep -q 'config/reaper-os/hyprland.lua' "$d/reaper-session" && ! grep -q 'config
   && ok "rice leaves your own Hyprland config alone" || bad "reaper-session reads ~/.config/hypr"
 if bash tests/test-installers.sh >/dev/null 2>&1; then ok "installers walk through every path (stubbed)"; else bad "installer walk-through"; fi
 
+# Settings without a terminal: reaper-settings, the window's wiring, the keyboard from install.
+if bash tests/test-settings.sh >/dev/null 2>&1; then ok "reaper-settings reads Wi-Fi and Bluetooth, joins with a piped password, saves screens and keyboard (stubbed)"; else bad "reaper-settings test"; fi
+grep -q 'install -Dm755 reaper-settings "$pkgdir/usr/bin/reaper-settings"' "$d/PKGBUILD" \
+  && grep -q 'SettingsWindow.qml SettingsPanel.qml' "$d/PKGBUILD" \
+  && grep -qF 'hl.bind(key("comma"), hl.dsp.global("reaper:preferences"))' "$d/hyprland.lua" \
+  && grep -q 'name: "preferences"' "$d/quickshell/SettingsWindow.qml" \
+  && grep -q 'onMoreRequested: page => prefs.show(page)' "$d/quickshell/shell.qml" \
+  && grep -q 'root.moreRequested("wifi")' "$d/quickshell/QuickSettings.qml" \
+  && ! grep -q 'reaper-terminal", "nmtui"\|reaper-terminal", "bluetoothctl"' "$d/quickshell/QuickSettings.qml" \
+  && grep -q 'onWifiRequested' "$d/quickshell/shell.qml" && grep -q 'id: "settings", name: "Settings"' "$d/quickshell/Launcher.qml" \
+  && grep -q '\["Super ,", "settings"\]' "$d/quickshell/KeysPanel.qml" \
+  && ok "settings window wired: Super+comma, launcher, quick settings, the installer's Wi-Fi" || bad "settings window wiring"
+grep -q '/etc/vconsole.conf' "$d/hyprland.lua" && grep -q '/reaper-os/settings.lua' "$d/hyprland.lua" \
+  && grep -q 'pcall(chunk)' "$d/hyprland.lua" \
+  && ok "desktop keyboard follows the install's layout; saved settings read at login" || bad "hyprland.lua keyboard and settings"
+
 # Updates: reaper-update, the daily look, and the reaper glad at the news.
 grep -q 'install -Dm755 reaper-update' "$d/PKGBUILD" && grep -q 'reaper-update-check.timer' "$d/PKGBUILD" \
   && grep -q 'systemctl --user start reaper-update-check.timer' "$d/hyprland.lua" \
@@ -195,7 +211,7 @@ i=profile/airootfs/usr/local/bin/reaper-install
 q=packages/reaper-os-desktop/quickshell
 grep -q 'openssl passwd -6 -stdin' $i && grep -q 'IFS= read -r pw' $i \
   && grep -q '"guided", "-"' $q/Installer.qml && grep -q 'password + "\\n" + JSON.stringify(answers)' $q/Installer.qml \
-  && grep -q 'Installer { id: installer }' $q/shell.qml && grep -q 'onInstallRequested: installer.show()' $q/shell.qml \
+  && grep -q 'id: installer' $q/shell.qml && grep -q 'onInstallRequested: installer.show()' $q/shell.qml \
   && grep -q 'ipc call installer open' profile/airootfs/usr/local/share/reaper-os/live/hyprland.lua \
   && grep -q "'quickshell/InstallerPanel.qml'" packages/reaper-os-desktop/PKGBUILD && grep -q 'Installer.qml InstallerPanel.qml' packages/reaper-os-desktop/PKGBUILD \
   && grep -q 'reaper-install guided' profile/airootfs/usr/local/bin/reaper-selftest \
@@ -271,7 +287,7 @@ if 'for _, d in ipairs({ "left", "right", "up", "down" })' in src:
 if "for i = 1, 5 do" in src:
     for i in range(1, 6): add(f"SUPER + {i}"); add(f"SUPER + SHIFT + {i}")
 names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
-         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT"}
+         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
 assert caps
 for cap in caps:
@@ -391,6 +407,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "welcome and key sheet answer keys, picks, a click and Esc" || bad "welcome test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-installer.py >/dev/null 2>&1 \
         && ok "installer window walks through the whole OS, the rice, a failure and offline" || bad "installer window test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-settings.py >/dev/null 2>&1 \
+        && ok "settings window: Wi-Fi, Bluetooth, screens with keep or go back, keyboard layouts" || bad "settings window test"
 else
     echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi

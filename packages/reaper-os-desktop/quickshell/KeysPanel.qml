@@ -18,6 +18,7 @@ FocusScope {
             ["Super Space", "launcher; > for actions"],
             ["Super Enter", "terminal"],
             ["Super A", "quick settings"],
+            ["Super ,", "settings"],
             ["Super L", "lock"],
             ["Super Esc", "power menu"],
             ["Super /", "this sheet"] ] },

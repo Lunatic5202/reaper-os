@@ -1,0 +1,213 @@
+#!/bin/bash
+# What the Settings window (Super+comma) asks of the system. Every answer is
+# plain lines of tab-separated fields, so the window, a script or you can read it.
+#
+#   reaper-settings wifi [scan]        radio<TAB>on|off|none, then one line per
+#                                      network: net, in use, signal 0-100,
+#                                      locked, saved, enterprise, name
+#   reaper-settings wifi-radio on|off
+#   reaper-settings wifi-join NAME     a saved network, or a new one with its
+#                                      password on stdin (nothing for an open one)
+#   reaper-settings wifi-leave NAME | wifi-forget NAME
+#   reaper-settings bt [scan]          power<TAB>on|off|none, then one line per
+#                                      device: dev, address, paired, connected,
+#                                      kind, name
+#   reaper-settings bt-power on|off
+#   reaper-settings bt-pair|bt-connect|bt-disconnect|bt-forget ADDRESS
+#   reaper-settings screen OUTPUT MODE POSITION SCALE ROTATION ON [save]
+#                                      ROTATION 0-3 (quarter turns), ON 1 or 0
+#   reaper-settings keyboard-layouts   layout<TAB>code<TAB>name, from xkeyboard-config
+#   reaper-settings keyboard LAYOUTS [save]   e.g. us,de; Alt+Shift switches
+#
+# Screens and the keyboard change at once through Hyprland; with "save" they
+# are also written to ~/.config/reaper-os/settings.lua, which the Reaper
+# Hyprland config reads at login. Nothing else in $HOME is touched.
+set -u
+export LC_ALL=C
+tab=$(printf '\t')
+
+conf_dir="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os"
+conf="$conf_dir/settings.lua"
+
+fail() { printf 'fail\t%s\n' "$*"; exit 1; }
+
+# Put LINE in settings.lua in place of the one ending in "-- TAG".
+save_line() {
+    local tag="$1" line="$2" tmp
+    mkdir -p "$conf_dir" || fail "can't write $conf_dir"
+    tmp=$(mktemp "$conf_dir/.settings.XXXXXX") || fail "can't write $conf_dir"
+    {
+        if [ -f "$conf" ]; then
+            awk -v t=" -- $tag" 'substr($0, length($0) - length(t) + 1) != t && !/^-- Reaper OS Settings/' "$conf"
+        fi
+        printf '%s -- %s\n' "$line" "$tag"
+    } | { printf -- '-- Reaper OS Settings writes this file; the Settings window (Super+comma) rewrites its lines.\n'; cat; } >"$tmp"
+    mv -f "$tmp" "$conf"
+}
+
+# Hyprland 0.57 takes changes as Lua over its socket.
+hypr_eval() {
+    local out
+    out=$(hyprctl eval "$1" 2>&1) || fail "${out:-Hyprland is not answering}"
+    case "$out" in error*|*"error:"*) fail "$out" ;; esac
+}
+
+# nmcli's terse lines escape ':' and '\' inside fields.
+nm_split='
+{
+    gsub(/\\\\/, "\001"); gsub(/\\:/, "\002")
+    n = split($0, f, ":")
+    for (i = 1; i <= n; i++) { gsub("\001", "\\", f[i]); gsub("\002", ":", f[i]); gsub("\t", " ", f[i]) }
+}'
+
+wifi() {
+    command -v nmcli >/dev/null || { printf 'radio\tnone\n'; return; }
+    local radio dev
+    dev=$(nmcli -t -f TYPE device 2>/dev/null | grep -cx wifi)
+    if [ "${dev:-0}" -eq 0 ]; then printf 'radio\tnone\n'; return; fi
+    radio=$(nmcli -t -f WIFI general 2>/dev/null)
+    [ "$radio" = enabled ] && printf 'radio\ton\n' || { printf 'radio\toff\n'; return; }
+    [ "${1:-}" = scan ] && nmcli device wifi rescan >/dev/null 2>&1 && sleep 2
+    {
+        nmcli -t -e yes -f NAME,TYPE connection show 2>/dev/null | awk "$nm_split"'
+            f[2] == "802-11-wireless" { print "known\t" f[1] }'
+        nmcli -t -e yes -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan no 2>/dev/null | awk "$nm_split"'
+            f[4] != "" {
+                locked = (f[3] != "" && f[3] != "--") ? 1 : 0
+                ent = (f[3] ~ /802\.1X/) ? 1 : 0
+                print "seen\t" (f[1] == "*" ? 1 : 0) "\t" (f[2] + 0) "\t" locked "\t" ent "\t" f[4]
+            }'
+    } | awk -F '\t' '
+        $1 == "known" { known[$2] = 1; next }
+        {
+            s = $6
+            if (!(s in sig)) { order[++n] = s; sig[s] = -1 }
+            if ($2 == 1) use[s] = 1
+            if ($3 > sig[s]) { sig[s] = $3; lock[s] = $4; ent[s] = $5 }
+        }
+        END {
+            for (i = 1; i <= n; i++) {
+                s = order[i]
+                print "net\t" (use[s] ? 1 : 0) "\t" sig[s] "\t" lock[s] "\t" ((s in known) ? 1 : 0) "\t" ent[s] "\t" s
+            }
+        }' | sort -t "$tab" -k2,2nr -k5,5nr -k3,3nr
+}
+
+wifi_join() {
+    local ssid="$1" pw="" out
+    [ -n "$ssid" ] || fail "which network?"
+    if nmcli -t -e yes -f NAME,TYPE connection show 2>/dev/null | awk "$nm_split"'f[2] == "802-11-wireless" { print f[1] }' | grep -qxF -- "$ssid"; then
+        out=$(nmcli -w 25 connection up id "$ssid" 2>&1) && { echo ok; return; }
+        fail "$(printf '%s' "$out" | tail -n1)"
+    fi
+    IFS= read -r pw || true
+    if [ -z "$pw" ]; then
+        out=$(nmcli -w 25 device wifi connect "$ssid" 2>&1 </dev/null)
+    else
+        # --ask reads the password from stdin, so it never shows in ps.
+        out=$(printf '%s\n' "$pw" | nmcli -w 25 --ask device wifi connect "$ssid" 2>&1)
+    fi
+    if [ $? -eq 0 ]; then echo ok; return; fi
+    # A failed first try leaves a half-made profile behind; take it away so
+    # the network isn't shown as saved.
+    nmcli connection delete id "$ssid" >/dev/null 2>&1
+    case "$out" in
+        *[Ss]ecrets*|*password*|*802-11-wireless-security*) fail "wrong password" ;;
+        *) fail "$(printf '%s' "$out" | grep -v '^Password' | tail -n1)" ;;
+    esac
+}
+
+bt() {
+    command -v bluetoothctl >/dev/null || { printf 'power\tnone\n'; return; }
+    local show
+    show=$(bluetoothctl show 2>/dev/null)
+    case "$show" in *Controller*) ;; *) printf 'power\tnone\n'; return ;; esac
+    case "$show" in *"Powered: yes"*) printf 'power\ton\n' ;; *) printf 'power\toff\n'; return ;; esac
+    [ "${1:-}" = scan ] && bluetoothctl --timeout 10 scan on >/dev/null 2>&1
+    local paired connected
+    paired=$(bluetoothctl devices Paired 2>/dev/null | awk '{ print $2 }')
+    connected=$(bluetoothctl devices Connected 2>/dev/null | awk '{ print $2 }')
+    bluetoothctl devices 2>/dev/null | while read -r word mac name; do
+        [ "$word" = Device ] || continue
+        # Things that never said their name show their address; leave them out.
+        case "$name" in "" | ??-??-??-??-??-??) continue ;; esac
+        local p=0 c=0 kind=""
+        printf '%s\n' "$paired" | grep -qxF -- "$mac" && p=1
+        printf '%s\n' "$connected" | grep -qxF -- "$mac" && c=1
+        [ "$p" = 1 ] && kind=$(bluetoothctl info "$mac" 2>/dev/null | sed -n 's/^[[:space:]]*Icon: //p' | head -n1)
+        printf 'dev\t%s\t%s\t%s\t%s\t%s\n' "$mac" "$p" "$c" "${kind:-}" "${name//$tab/ }"
+    done | sort -t "$tab" -k4,4nr -k3,3nr -k6,6
+}
+
+bt_do() {
+    local what="$1" mac="${2:-}" out
+    [[ "$mac" =~ ^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$ ]] || fail "which device?"
+    case "$what" in
+        bt-pair)
+            out=$(bluetoothctl --timeout 25 pair "$mac" 2>&1)
+            case "$out" in *"Pairing successful"*|*AlreadyExists*) ;; *) fail "it didn't pair; is it in pairing mode?" ;; esac
+            bluetoothctl trust "$mac" >/dev/null 2>&1
+            out=$(bluetoothctl --timeout 15 connect "$mac" 2>&1)
+            case "$out" in *"Connection successful"*) ;; *) fail "paired, but it didn't connect" ;; esac ;;
+        bt-connect)
+            out=$(bluetoothctl --timeout 15 connect "$mac" 2>&1)
+            case "$out" in *"Connection successful"*) ;; *) fail "it didn't connect; is it on and nearby?" ;; esac ;;
+        bt-disconnect) bluetoothctl disconnect "$mac" >/dev/null 2>&1 || fail "it didn't let go" ;;
+        bt-forget) bluetoothctl remove "$mac" >/dev/null 2>&1 || fail "couldn't forget it" ;;
+    esac
+    echo ok
+}
+
+screen() {
+    local out="${1:-}" mode="${2:-}" pos="${3:-}" scale="${4:-}" rot="${5:-}" on="${6:-}" save="${7:-}"
+    [[ "$out" =~ ^[A-Za-z0-9._-]{1,32}$ ]] || fail "which screen?"
+    [[ "$mode" =~ ^(preferred|highres|highrr|[0-9]{3,5}x[0-9]{3,5}(@[0-9]{1,3}(\.[0-9]{1,3})?)?)$ ]] || fail "that mode isn't one"
+    [[ "$pos" =~ ^(auto|auto-(left|right|up|down)|-?[0-9]{1,5}x-?[0-9]{1,5})$ ]] || fail "that place isn't one"
+    [[ "$scale" =~ ^(auto|[0-3](\.[0-9]{1,3})?)$ ]] || fail "that size isn't one"
+    [[ "$rot" =~ ^[0-3]$ ]] || fail "that turn isn't one"
+    [[ "$on" =~ ^[01]$ ]] || fail "on is 1 or 0"
+    local line
+    if [ "$on" = 1 ]; then
+        line="hl.monitor({ output = \"$out\", mode = \"$mode\", position = \"$pos\", scale = \"$scale\", transform = $rot })"
+    else
+        line="hl.monitor({ output = \"$out\", disabled = true })"
+    fi
+    hypr_eval "$line"
+    [ "$save" = save ] && save_line "screen $out" "$line"
+    echo ok
+}
+
+keyboard_layouts() {
+    local lst=/usr/share/X11/xkb/rules/base.lst
+    [ -r "$lst" ] || fail "xkeyboard-config isn't installed"
+    sed -n '/^! layout/,/^$/p' "$lst" | sed -n 's/^  \([a-z0-9_]\{1,16\}\) \{1,\}\(.*\)$/layout\t\1\t\2/p'
+}
+
+keyboard() {
+    local layouts="${1:-}" save="${2:-}"
+    [[ "$layouts" =~ ^[a-z0-9_]{1,16}(,[a-z0-9_]{1,16}){0,3}$ ]] || fail "those aren't layouts"
+    local opts=""
+    [[ "$layouts" == *,* ]] && opts="grp:alt_shift_toggle"
+    local line="hl.config({ input = { kb_layout = \"$layouts\", kb_variant = \"\", kb_options = \"$opts\" } })"
+    hypr_eval "$line"
+    [ "$save" = save ] && save_line "keyboard" "$line"
+    echo ok
+}
+
+case "${1:-}" in
+    wifi) wifi "${2:-}" ;;
+    wifi-radio) [[ "${2:-}" =~ ^(on|off)$ ]] || fail "on or off"; nmcli radio wifi "$2" >/dev/null 2>&1 || fail "the Wi-Fi didn't switch"; echo ok ;;
+    wifi-join) wifi_join "${2:-}" ;;
+    wifi-leave) nmcli connection down id "${2:-}" >/dev/null 2>&1 || fail "couldn't leave it"; echo ok ;;
+    wifi-forget) nmcli connection delete id "${2:-}" >/dev/null 2>&1 || fail "couldn't forget it"; echo ok ;;
+    bt) bt "${2:-}" ;;
+    bt-power)
+        [[ "${2:-}" =~ ^(on|off)$ ]] || fail "on or off"
+        [ "$2" = on ] && rfkill unblock bluetooth >/dev/null 2>&1
+        bluetoothctl power "$2" >/dev/null 2>&1 || fail "Bluetooth didn't switch"; echo ok ;;
+    bt-pair|bt-connect|bt-disconnect|bt-forget) bt_do "$1" "${2:-}" ;;
+    screen) shift; screen "$@" ;;
+    keyboard-layouts) keyboard_layouts ;;
+    keyboard) keyboard "${2:-}" "${3:-}" ;;
+    *) sed -n '2,24s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

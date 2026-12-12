@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# reaper-settings against stand-ins for nmcli, bluetoothctl and hyprctl:
+# what it reads, the password going over stdin, what it saves, and what it refuses.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+S="$here/packages/reaper-os-desktop/reaper-settings"
+t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+mkdir -p "$t/bin"
+cat >"$t/bin/nmcli" <<'EOF'
+#!/bin/bash
+case "$*" in
+  "-t -f TYPE device") printf 'ethernet\nwifi\n' ;;
+  "-t -f WIFI general") echo enabled ;;
+  *"NAME,TYPE connection show"*) printf 'Home\\:Net:802-11-wireless\nWired:802-3-ethernet\nCafe:802-11-wireless\n' ;;
+  *"device wifi list"*) printf '*:70:WPA2:Home\\:Net\n :82:WPA2:Home\\:Net\n :40::Cafe\n :55:WPA2 802.1X:Uni\n :30:WPA3:Crypt\n :20:WPA2:\n' ;;
+  *"--ask device wifi connect"*) read -r p; echo "argv: $*" >>"$LOG"; [ "$p" = "bone dust" ] || { echo "Error: Secrets were required, but not provided." >&2; exit 4; } ;;
+  *) echo "nmcli $*" >>"$LOG" ;;
+esac
+EOF
+cat >"$t/bin/bluetoothctl" <<'EOF'
+#!/bin/bash
+case "$*" in
+  show) printf 'Controller 00:11:22:33:44:55 (public)\n\tPowered: yes\n' ;;
+  "devices Paired") printf 'Device AA:BB:CC:DD:EE:01 Buds\n' ;;
+  "devices Connected") printf 'Device AA:BB:CC:DD:EE:01 Buds\n' ;;
+  devices) printf 'Device AA:BB:CC:DD:EE:01 Buds\nDevice 11:22:33:44:55:66 11-22-33-44-55-66\nDevice 11:22:33:44:55:77 Bell\n' ;;
+  "info AA:BB:CC:DD:EE:01") printf '\tIcon: audio-headset\n' ;;
+  *pair*) echo "Pairing successful" ;;
+  *connect*) echo "Connection successful" ;;
+  *) echo "bt $*" >>"$LOG" ;;
+esac
+EOF
+printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
+chmod +x "$t/bin/"*
+export PATH="$t/bin:$PATH" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" LOG="$t/log"
+: >"$LOG"
+tab=$(printf '\t')
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+w=$(bash "$S" wifi)
+[ "$(sed -n 1p <<<"$w")" = "radio${tab}on" ] || fail "radio line: $w"
+grep -qx "net${tab}1${tab}82${tab}1${tab}1${tab}0${tab}Home:Net" <<<"$w" || fail "the network in use, strongest, colon kept: $w"
+[ "$(sed -n 2p <<<"$w" | cut -f7)" = "Home:Net" ] || fail "in use first"
+grep -qx "net${tab}0${tab}55${tab}1${tab}0${tab}1${tab}Uni" <<<"$w" || fail "work network marked"
+grep -qx "net${tab}0${tab}40${tab}0${tab}1${tab}0${tab}Cafe" <<<"$w" || fail "open saved network"
+[ "$(grep -c '^net' <<<"$w")" = 4 ] || fail "duplicates and hidden networks left out: $w"
+
+[ "$(printf 'wrong\n' | bash "$S" wifi-join Crypt)" = "fail${tab}wrong password" ] || fail "a wrong password says so"
+grep -q 'connection delete id Crypt' "$LOG" || fail "a failed join leaves no half profile"
+[ "$(printf 'bone dust\n' | bash "$S" wifi-join Crypt)" = ok ] || fail "joining with the password"
+! grep -q 'bone dust' "$LOG" || fail "the password never goes on a command line"
+[ "$(bash "$S" wifi-join Cafe </dev/null)" = ok ] && grep -q 'connection up id Cafe' "$LOG" || fail "a saved network comes up by name"
+
+b=$(bash "$S" bt)
+grep -qx "dev${tab}AA:BB:CC:DD:EE:01${tab}1${tab}1${tab}audio-headset${tab}Buds" <<<"$b" || fail "paired device: $b"
+grep -qx "dev${tab}11:22:33:44:55:77${tab}0${tab}0${tab}${tab}Bell" <<<"$b" || fail "new device: $b"
+! grep -q '11-22-33' <<<"$b" || fail "nameless devices left out"
+[ "$(bash "$S" bt-pair 11:22:33:44:55:77)" = ok ] && grep -q 'bt trust 11:22:33:44:55:77' "$LOG" || fail "pairing trusts it"
+[ "$(bash "$S" bt-pair 'x; rm -rf /')" = "fail${tab}which device?" ] || fail "bad address refused"
+
+[ "$(bash "$S" screen DP-1 2560x1440@143.97 auto-right 1.25 1 1)" = ok ] || fail "screen try"
+[ ! -e "$XDG_CONFIG_HOME/reaper-os/settings.lua" ] || fail "a try isn't saved"
+bash "$S" screen DP-1 2560x1440@143.97 auto-right 1.25 1 1 save >/dev/null
+bash "$S" screen DP-10 preferred auto 1 0 1 save >/dev/null
+bash "$S" screen DP-1 1920x1080 0x0 1 0 1 save >/dev/null
+bash "$S" keyboard us,de save >/dev/null
+c="$XDG_CONFIG_HOME/reaper-os/settings.lua"
+[ "$(grep -c -- '-- screen DP-1$' "$c")" = 1 ] && grep -qF 'mode = "1920x1080"' "$c" || fail "a screen's line is replaced, not added: $(cat "$c")"
+grep -q -- '-- screen DP-10$' "$c" || fail "DP-10 kept apart from DP-1"
+grep -qF 'kb_layout = "us,de", kb_variant = "", kb_options = "grp:alt_shift_toggle"' "$c" || fail "keyboard saved"
+grep -qF "hyprctl eval hl.monitor({ output = \"DP-1\", mode = \"2560x1440@143.97\", position = \"auto-right\", scale = \"1.25\", transform = 1 })" "$LOG" || fail "live screen change"
+for bad in 'DP-1"; os.exit() --' ; do
+    [ "$(bash "$S" screen "$bad" preferred auto 1 0 1)" = "fail${tab}which screen?" ] || fail "odd screen name refused"
+done
+[ "$(bash "$S" screen DP-1 preferred auto 1 0 0 save)" = ok ] && grep -qF 'hl.monitor({ output = "DP-1", disabled = true }) -- screen DP-1' "$c" || fail "switch a screen off"
+[ "$(bash "$S" keyboard 'us"')" = "fail${tab}those aren't layouts" ] || fail "odd layout refused"
+[ "$(bash "$S" keyboard us,de,fr,ru,in)" = "fail${tab}those aren't layouts" ] || fail "four layouts at most"
+if [ -r /usr/share/X11/xkb/rules/base.lst ]; then
+    bash "$S" keyboard-layouts | grep -qx "layout${tab}de${tab}German" || fail "layout names from xkeyboard-config"
+fi
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, refusals"

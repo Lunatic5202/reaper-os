@@ -348,11 +348,26 @@ stays crisp. Regenerate with:
 - **Quick settings** (`Super+A`, or click the network or battery in the bar):
   a pixel panel with Wi-Fi, Bluetooth, day and night, quiet mode, sounds and
   ambience tiles
-  (right-click Wi-Fi or Bluetooth for nmtui or bluetoothctl), volume and
+  (right-click Wi-Fi or Bluetooth for the Settings window), volume and
   brightness sliders of ember cells (drag, click or scroll), and whatever is
   playing, with previous, play and next. Quiet mode holds back everything but
   critical notifications and counts what it held. The media keys work through
   the same player.
+- **Settings** (`Super+,`, "> settings" in the launcher, or a right click on
+  Wi-Fi or Bluetooth in quick settings): one pixel window, no terminal.
+  Wi-Fi lists what's in reach with its strength; Enter joins, a locked one
+  asks for its password in place (it goes to NetworkManager over a pipe, never
+  on a command line), saved ones can be left or forgotten. Bluetooth lists your
+  devices and finds new ones, then pairs, trusts and connects in one go.
+  Screens are drawn as they sit; change the size, zoom, turn and place of
+  each, or switch one off, and it asks "keep these?" and goes back by itself
+  after 15 seconds, so a black screen fixes itself. The keyboard takes up to
+  four layouts (search to add one; Alt+Shift switches). The reaper works while
+  it waits and looks pleased or worried at the result. Everything goes
+  through `reaper-settings`, which you can run yourself; screens and the
+  keyboard are kept in `~/.config/reaper-os/settings.lua`, which the Hyprland
+  config reads at login. Until you pick a layout, the desktop uses the one
+  chosen at install.
 - **Companion**: deathreaper's corner overlay runs its pixel renderer, so the
   reaper on your desktop is the same sprite, and his mood follows the system
   through reaperd's feed: alert when a service has failed, concerned on heat,
@@ -493,6 +508,13 @@ Written without access to Arch's package repos, so check on first build:
   show` and `devices Connected`, and `brightnessctl -m`; `Quickshell.Services.Mpris`
   for the music section and the media keys; NetworkManager and bluez enabled
   by the installer. QuickPanel.qml was clicked through offscreen.
+- The Settings window's system half: `nmcli --ask` taking a new network's
+  password on stdin, `bluetoothctl pair` with devices that want a PIN typed,
+  `hyprctl eval` with `hl.monitor` and `hl.config({ input = ... })` changing
+  screens and the layout live (read from Hyprland 0.57's source), and
+  `hyprctl -j devices` giving the layout. reaper-settings was run against
+  stand-ins for nmcli, bluetoothctl and hyprctl, and SettingsPanel.qml was
+  clicked through offscreen.
 - The living lock: `WlSessionLock` and `WlSessionLockSurface`, `PamContext`
   with `config: "reaper-lock"`, what `qs ipc call lock secure` prints (the
   script expects `true`), and `misc:allow_session_lock_restore`. LockView.qml

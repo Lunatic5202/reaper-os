@@ -30,6 +30,9 @@ print(f"{len(dumps)} pictures, {len(kept)} distinct")
 # The last picture at full size: by then Super+I has opened the installer window.
 if dumps and dumps[-1].with_suffix(".png").exists():
     Image.open(dumps[-1].with_suffix(".png")).save(work / "last-frame.png", optimize=True)
+# At 112 s the Settings window is open on its screens page.
+if (work / "shots/112.png").exists():
+    Image.open(work / "shots/112.png").save(work / "settings-frame.png", optimize=True)
 if not kept:
     sys.exit(0)
 # At most twelve on the sheet, spread over the whole boot.
