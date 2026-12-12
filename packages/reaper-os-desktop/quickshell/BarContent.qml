@@ -1,8 +1,9 @@
 // The top bar's face, in pixel art two screen pixels to the art pixel. Left:
-// the reaper's head (opens the launcher) and one candle per workspace, lit for
+// the reaper's head (opens the launcher; a right click opens the power menu) and one candle per workspace, lit for
 // the one you're on, smouldering where windows wait, out where it's empty.
-// Middle: the day and the time. Right: waiting updates, sound, network and
-// battery. Its lower edge hangs torn, like the reaper's cloak.
+// Middle: the day and the time. Right: the sun or the moon (tap to switch
+// between following the clock, day and night), waiting updates, sound,
+// network and battery. Its lower edge hangs torn, like the reaper's cloak.
 // Pure QtQuick, fed by Bar.qml, so it can be previewed without Quickshell.
 import QtQuick
 
@@ -21,8 +22,12 @@ Item {
     property bool muted: false
     property int updates: 0
     property bool animate: true
+    property bool day: false
+    property string modeSetting: "auto"  // auto | day | night
     signal workspaceClicked(int id)
+    signal modeClicked()
     signal launcherClicked()
+    signal sessionClicked()
     signal volumeScrolled(real delta)
 
     readonly property int k: 2
@@ -65,6 +70,7 @@ Item {
             width: 16 * bar.k * 0.75; height: width
             sourceSize: Qt.size(16, 16)
             TapHandler { onTapped: bar.launcherClicked() }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: bar.sessionClicked() }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
         Item { width: bar.k; height: 1 }
@@ -125,6 +131,23 @@ Item {
         anchors.rightMargin: 5 * bar.k
         height: bar.bodyH
         spacing: 6 * bar.k
+
+        Item {  // day or night: the sun or the moon; a short line under it when it's pinned, not following the clock
+            anchors.verticalCenter: parent.verticalCenter
+            width: 7 * bar.k; height: 9 * bar.k
+            Image {
+                source: "file://" + bar.dir + (bar.day ? "/sun.png" : "/moon.png")
+                smooth: false
+                width: 7 * bar.k; height: 7 * bar.k
+            }
+            Rectangle {
+                visible: bar.modeSetting !== "auto"
+                x: 2 * bar.k; y: 8 * bar.k
+                width: 3 * bar.k; height: bar.k
+                color: "#bd8e59"
+            }
+            TapHandler { onTapped: bar.modeClicked() }
+        }
 
         Row {   // waiting updates: a small scroll and the count
             visible: bar.updates > 0

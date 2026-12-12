@@ -1,9 +1,12 @@
 #!/bin/sh
-# Lock the screen with the Reaper OS hyprlock look, unless you have your own
-# ~/.config/hypr/hyprlock.conf. Runs one locker at a time.
+# Lock the screen with the Reaper OS hyprlock look (the day or night one, as
+# reaper-mode says), unless you have your own ~/.config/hypr/hyprlock.conf.
+# Runs one locker at a time.
 pidof hyprlock >/dev/null && exit 0
 own="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf"
 if [ -f "$own" ]; then
     exec hyprlock
 fi
-exec hyprlock --config /usr/share/reaper-os/hypr/hyprlock.conf
+conf=/usr/share/reaper-os/hypr/hyprlock.conf
+[ "$(reaper-mode 2>/dev/null)" = day ] && conf=/usr/share/reaper-os/hypr/hyprlock-day.conf
+exec hyprlock --config "$conf"

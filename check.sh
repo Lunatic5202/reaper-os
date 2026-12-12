@@ -76,27 +76,44 @@ grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/
 grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
-         Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml slash.frag slash.frag.qsb cover.png noise.png; do
+         Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml DayNight.qml dither.frag dither.frag.qsb \
+         SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
 grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
     && grep -q 'swaybg' packages/reaper-os-desktop/reaper-desktop \
     && ok "parallax wallpaper started, with a still fallback" || bad "living wallpaper"
 grep -q 'Notifications {}' $q/shell.qml && ok "notification server in the desktop shell" || bad "notifications not wired"
-grep -q '^        Bar {$' $q/shell.qml && grep -q 'Launcher { id: launcher }' $q/shell.qml \
+grep -q '^        Bar {$' $q/shell.qml && grep -q 'id: launcher$' $q/shell.qml \
     && grep -q 'onLauncherRequested: launcher.toggle()' $q/shell.qml \
     && ok "top bar on every screen, launcher wired to it" || bad "bar or launcher not wired"
 grep -q '^bind = $mod, SPACE, global, reaper:launcher$' packages/reaper-os-desktop/hyprland.conf \
     && grep -q 'appid: "reaper"' $q/Launcher.qml && grep -q 'name: "launcher"' $q/Launcher.qml \
     && ok "Super+Space opens the launcher" || bad "launcher shortcut"
+grep -q '^bind = $mod, Escape, global, reaper:session$' packages/reaper-os-desktop/hyprland.conf \
+    && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session }' $q/shell.qml \
+    && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
+grep -q 'reaper-brightness up$' packages/reaper-os-desktop/hyprland.conf && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
+    && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd {}$' $q/shell.qml \
+    && ok "volume and brightness popup wired" || bad "volume or brightness popup"
+grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'day: Mode.day' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
+    && grep -q 'hyprlock-day.conf' packages/reaper-os-desktop/reaper-lock \
+    && ok "day and night wired into wallpaper and lock" || bad "day and night wiring"
+# reaper-mode: the setting cycles auto, day, night, and "now" follows it.
+( t=$(mktemp -d); export XDG_STATE_HOME=$t; m=packages/reaper-os-desktop/reaper-mode
+  [[ $($m get) == auto ]] && $m toggle && [[ $($m get) == day && $($m) == day ]] \
+  && $m toggle && [[ $($m) == night ]] && $m toggle && [[ $($m get) == auto ]] \
+  && REAPER_DAY_START=00:00 REAPER_NIGHT_START=00:00 $m | grep -qx night; r=$?; rm -rf "$t"; exit $r ) \
+    && ok "reaper-mode switches and follows the clock" || bad "reaper-mode"
 grep -q '% 5) / 2 - 1' $q/Wallpaper.qml && ok "parallax spread over the 5 workspaces" || bad "parallax workspace range"
-for f in candle-lit candle-ember candle-out hem speaker scroll bolt; do
+for f in candle-lit candle-ember candle-out hem speaker scroll bolt sun moon; do
     [[ -s packages/reaper-os-desktop/bar/$f.png ]] || bad "bar sprite missing: $f"
 done
 grep -q 'DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"' packages/reaper-os-desktop/reaper-overlay \
     && ok "companion runs the pixel renderer" || bad "companion renderer"
 # Every file the desktop package lists exists.
-( cd packages/reaper-os-desktop && source PKGBUILD && for f in "${source[@]}"; do [[ -s $f ]] || { echo "missing $f"; exit 1; }; done ) \
+( cd packages/reaper-os-desktop && source PKGBUILD && [[ ${#source[@]} == "${#sha256sums[@]}" ]] \
+    && for f in "${source[@]}"; do [[ -s ${f#*::} ]] || { echo "missing ${f#*::}"; exit 1; }; done ) \
     && ok "desktop package sources present" || bad "desktop package sources"
 ( cd packages/reaper-os-plymouth && source PKGBUILD && [[ ${#source[@]} == "${#sha256sums[@]}" ]] \
     && for f in "${source[@]}"; do [[ -s $f ]] || exit 1; done ) && ok "splash package sources present" || bad "splash package sources"
@@ -104,7 +121,7 @@ grep -q 'DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"' packages/reaper-
 ! grep -rqiE '#(3e3058|77568a|6c5a9e|9a8ad0|a585c0|3a2d4a)' packages/reaper-os-desktop profile/syslinux \
     && ok "no purple left in the theme" || bad "purple colour left in the theme"
 d=packages/reaper-os-desktop
-for f in reaper-terminal reaper-lock reaper-idle; do
+for f in reaper-terminal reaper-lock reaper-idle reaper-mode reaper-brightness; do
     [[ -x $d/$f ]] || bad "$f missing or not executable"
 done
 [[ -s $d/hyprlock.conf && -s $d/hypridle.conf && -s $d/kitty/reaper-os.conf && -s $d/lock.png ]] \
@@ -120,9 +137,12 @@ if [[ -n $qsb ]]; then
     tmp=$(mktemp)
     "$qsb" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$tmp" $q/slash.frag >/dev/null 2>&1 \
         && cmp -s "$tmp" $q/slash.frag.qsb && ok "slash shader compiled from source" || bad "slash.frag.qsb is stale: recompile it"
+    "$qsb" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$tmp" $q/dither.frag >/dev/null 2>&1 \
+        && cmp -s "$tmp" $q/dither.frag.qsb && ok "day and night dither shader compiled from source" \
+        || bad "dither.frag.qsb is stale: recompile it"
     rm -f "$tmp"
 else
-    echo "SKIP slash shader freshness (no qsb here)"
+    echo "SKIP shader freshness (no qsb here)"
 fi
 if command -v python3 >/dev/null && python3 -c 'import PIL' 2>/dev/null; then
     python3 - <<'PY' && ok "art sizes" || bad "art sizes"
@@ -132,6 +152,8 @@ assert Image.open("profile/syslinux/splash.png").size == (640, 480)
 assert Image.open("packages/reaper-os-desktop/wallpaper.png").size == (1920, 1080)
 assert Image.open("packages/reaper-os-desktop/quickshell/cover.png").size == (1920, 1080)
 assert Image.open("packages/reaper-os-desktop/lock.png").size == (1920, 1080)
+assert Image.open("packages/reaper-os-desktop/lock-day.png").size == (1920, 1080)
+assert Image.open("packages/reaper-os-desktop/wallpaper-day.png").size == (1920, 1080)
 sizes = set()
 for i in range(64):
     for kind in ("frame", "small"):
@@ -145,11 +167,29 @@ assert wp.resize((480, 270), Image.NEAREST).resize((1920, 1080), Image.NEAREST).
 for px in (16, 22, 24, 32, 48, 64, 128, 256, 512):
     assert Image.open(f"packages/reaper-os-desktop/icons/reaper-os-{px}.png").size == (px, px)
 # The scene's layers line up with its description, and the companion's sheets with theirs.
-s = json.load(open("packages/reaper-os-desktop/scene/scene.json"))
-assert s["visible"] == 480 and s["height"] == 270
-for L in s["layers"]:
-    im = Image.open(f"packages/reaper-os-desktop/scene/{L['name']}.png")
-    assert im.size == (L["w"] * L["frames"], L["h"]), L["name"]
+for d, mode in (("scene", "night"), ("scene-day", "day")):
+    s = json.load(open(f"packages/reaper-os-desktop/{d}/scene.json"))
+    assert s["visible"] == 480 and s["height"] == 270 and s["mode"] == mode
+    for L in s["layers"]:
+        im = Image.open(f"packages/reaper-os-desktop/{d}/{L['name']}.png")
+        assert im.size == (L["w"] * L["frames"], L["h"]), (d, L["name"])
+    b = s["bird"]
+    assert Image.open(f"packages/reaper-os-desktop/{d}/bird.png").size == (b["w"] * b["frames"], b["h"])
+    assert any(L["name"] == b["after"] for L in s["layers"])
+    # Every scene file the package installs exists under that name.
+    names = {L["name"] for L in s["layers"]} | {"sparkle", "leaf", "bird"}
+    assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
+    # ...and the package lists exactly the files the scene uses.
+    import subprocess
+    arr = "_scene" if mode == "night" else "_scene_day"
+    listed = subprocess.run(["bash", "-c", f"cd packages/reaper-os-desktop && source PKGBUILD && echo ${{{arr}[@]}}"],
+                            capture_output=True, text=True).stdout.split()
+    assert set(listed) == names, (d, set(listed) ^ names)
+assert json.load(open("packages/reaper-os-desktop/scene-day/scene.json"))["birds"]
+for n in ("lock", "logout", "restart", "poweroff"):
+    assert Image.open(f"packages/reaper-os-desktop/session/stone-{n}.png").size == (24, 32)
+for n in ("sun", "moon"):
+    assert Image.open(f"packages/reaper-os-desktop/bar/{n}.png").size == (7, 7)
 r = json.load(open("packages/reaper-os-desktop/companion/reaper.json"))
 cw, ch = r["cell"]
 assert set(r["moods"]) == {"idle", "sleeping", "curious", "working", "excited", "concerned", "alert"}

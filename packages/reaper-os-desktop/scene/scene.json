@@ -136,6 +136,7 @@
    "fps": 8
   }
  ],
+ "mode": "night",
  "sparkles": [
   {
    "x": 262,
@@ -168,6 +169,14 @@
    "phase": 0.7932985304052319
   }
  ],
+ "birds": [],
+ "bird": {
+  "w": 7,
+  "h": 4,
+  "frames": 4,
+  "after": "streak",
+  "depth": 2
+ },
  "reaper": {
   "x": 136,
   "y": 122,

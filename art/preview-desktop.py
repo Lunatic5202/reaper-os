@@ -1,7 +1,8 @@
 """Render the whole desktop through real Qt (offscreen): the graveyard, the top
-bar, a notification and the launcher, laid out as on a 1920x1080 screen.
+bar, a notification and optionally the launcher, the power menu or the volume
+popup, laid out as on a 1920x1080 screen.
 
-    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-desktop.py OUT.png [launcher]
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-desktop.py OUT.png [day] [launcher[=QUERY]] [session] [osd]
 
 Reads the art straight from the package folders, not /usr/share. Only the pure
 QtQuick halves (Scene, BarContent, NotificationCard, LauncherPanel) load here;
@@ -17,13 +18,18 @@ from PySide6.QtQuick import QQuickView
 root = Path(__file__).resolve().parent.parent
 pkg = root / "packages/reaper-os-desktop"
 out = Path(sys.argv[1])
-launcher = len(sys.argv) > 2 and sys.argv[2] == "launcher"
+opts = sys.argv[2:]
+day = "day" in opts
+launcher = next((o.split("=", 1)[1] if "=" in o else "f" for o in opts if o.startswith("launcher")), None)
+session = "session" in opts
+osd = "osd" in opts
+scrim = launcher is not None or session
 w, h = 1920, 1080
 # The bar looks for the 16px icon under its installed name.
 icons = Path("/tmp/reaper-preview-icons")
 icons.mkdir(exist_ok=True)
 (icons / "reaper-os.png").write_bytes((pkg / "icons/reaper-os-16.png").read_bytes())
-meta = json.loads((pkg / "scene/scene.json").read_text())
+meta = json.loads((pkg / ("scene-day" if day else "scene") / "scene.json").read_text())
 sprites = json.loads((pkg / "companion/reaper.json").read_text())
 apps = [("Firefox", "Web Browser"), ("Files", "File Manager"), ("Fiery", "Notes"), ("kitty", "Terminal"),
         ("Krita", "Paint"), ("Settings", ""), ("Spotify", "Music"), ("Steam", "Games")]
@@ -36,17 +42,18 @@ Item {{
     Rectangle {{ anchors.fill: parent; color: "#131217" }}
     Scene {{
         anchors.fill: parent
-        dir: "{pkg / 'scene'}"; companionDir: "{pkg / 'companion'}"
+        dir: "{pkg / ("scene-day" if day else "scene")}"; companionDir: "{pkg / 'companion'}"
         meta: {json.dumps(meta)}; sprites: {json.dumps(sprites)}
         parallax: -0.5; running: false; tick: 40; mood: "idle"
     }}
-    Rectangle {{ anchors.fill: parent; color: "#80131217"; visible: {str(launcher).lower()} }}
+    Rectangle {{ anchors.fill: parent; color: "{'#c00b0a0d' if session else '#80131217'}"; visible: {str(scrim).lower()} }}
     BarContent {{
         width: parent.width
         dir: "{pkg / 'bar'}"; iconDir: "{icons}"
         activeWorkspace: 2; occupied: [1, 2, 4]
         now: new Date(2026, 11, 12, 21, 40)
         battery: 76; updates: 12; volume: 0.6; animate: false
+        day: {str(day).lower()}; modeSetting: "auto"
     }}
     NotificationCard {{
         x: parent.width - width - 12; y: 48
@@ -55,10 +62,25 @@ Item {{
         portraitDir: "{pkg / 'notify'}"; animate: false; timeout: 0
     }}
     LauncherPanel {{
-        visible: {str(launcher).lower()}
+        visible: {str(launcher is not None).lower()}
         x: Math.round((parent.width - width) / 4) * 2; y: 238
         apps: [{apps_js}]; portraitDir: "{pkg / 'notify'}"; animate: false
-        Component.onCompleted: query = "f"
+        actions: [{{id: "day", name: "Day", hint: "stay in daylight"}}, {{id: "night", name: "Night", hint: "stay in the dark"}},
+                  {{id: "auto", name: "Follow the clock", hint: "day and night by the hour"}},
+                  {{id: "companion", name: "Show or hide the reaper", hint: "the companion in the corner"}},
+                  {{id: "lock", name: "Lock", hint: "he sleeps while you're away"}},
+                  {{id: "power", name: "Power", hint: "log out, restart, shut down"}}]
+        Component.onCompleted: query = "{launcher or ''}"
+    }}
+    SessionPanel {{
+        visible: {str(session).lower()}
+        x: Math.round((parent.width - width) / 2); y: Math.round((parent.height - height) / 2)
+        dir: "{pkg / 'session'}"; barDir: "{pkg / 'bar'}"; animate: false; selected: 3
+    }}
+    OsdPanel {{
+        visible: {str(osd).lower()}
+        x: Math.round((parent.width - width) / 2); y: parent.height - height - 72
+        barDir: "{pkg / 'bar'}"; value: 0.62
     }}
 }}
 '''

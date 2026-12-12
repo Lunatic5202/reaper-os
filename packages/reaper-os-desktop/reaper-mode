@@ -1,0 +1,33 @@
+#!/bin/sh
+# Day and night for the Reaper OS desktop.
+#   reaper-mode            print the mode in force now: day or night
+#   reaper-mode get        print the setting: auto, day or night
+#   reaper-mode auto       follow the clock (day from REAPER_DAY_START to REAPER_NIGHT_START)
+#   reaper-mode day|night  stay in one mode until you change it
+#   reaper-mode toggle     auto, then day, then night, then auto again
+# The desktop watches the setting file and changes within a second.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
+file="$state/mode"
+day_start="${REAPER_DAY_START:-06:00}"
+night_start="${REAPER_NIGHT_START:-18:00}"
+
+setting() {
+    s=$(head -n1 "$file" 2>/dev/null)
+    case "$s" in day|night|auto) echo "$s" ;; *) echo auto ;; esac
+}
+now_mode() {
+    s=$(setting)
+    if [ "$s" != auto ]; then echo "$s"; return; fi
+    now=$(date +%H%M); a=$(echo "$day_start" | tr -d :); b=$(echo "$night_start" | tr -d :)
+    if [ "$now" -ge "$a" ] && [ "$now" -lt "$b" ]; then echo day; else echo night; fi
+}
+put() { mkdir -p "$state" && printf '%s\n' "$1" > "$file"; }
+
+case "${1:-now}" in
+    now) now_mode ;;
+    get) setting ;;
+    auto|day|night) put "$1" ;;
+    toggle)
+        case "$(setting)" in auto) put day ;; day) put night ;; *) put auto ;; esac ;;
+    *) echo "usage: reaper-mode [get|auto|day|night|toggle]" >&2; exit 2 ;;
+esac

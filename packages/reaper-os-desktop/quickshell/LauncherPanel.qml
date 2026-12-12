@@ -1,28 +1,55 @@
 // The app launcher's face: the reaper leans in, head tilted, while you type
 // what you're looking for. A notched pixel frame two screen pixels to the art
 // pixel, a search line with a block cursor, and up to eight matches; the one
-// that Enter will open carries an ember. Pure QtQuick: Launcher.qml feeds it
-// the installed apps, so it can be previewed without Quickshell.
+// that Enter will open carries an ember. Start with > for actions (day,
+// night, lock, power), or type a sum to have it worked out. Pure QtQuick:
+// Launcher.qml feeds it the installed apps and actions, so it can be
+// previewed without Quickshell.
 import QtQuick
 
 FocusScope {
     id: panel
     property var apps: []              // [{ name, generic, keywords, icon }]
+    property var actions: []           // [{ id, name, hint, keywords }]
     property string portraitDir: "/usr/share/reaper-os/notify"
     property bool animate: true
     property int maxShown: 8
     property alias query: input.text
     property int selected: 0
     signal launch(int index)           // index into apps
+    signal act(string id)              // an action's id
+    signal copy(string text)           // a worked-out sum, for the clipboard
     signal closed()
 
     readonly property int k: 2
     readonly property int rowH: 13 * k
 
-    // Matches: names that start with the query first, then names that contain
-    // it, then the generic name and keywords. Empty query: everything, A to Z.
-    readonly property var matches: {
-        const q = query.trim().toLowerCase()
+    // A sum, if the query is one: digits, + - * / % ^, brackets and dots only.
+    function sum(q) {
+        let e = q.trim()
+        if (e.startsWith("=")) e = e.slice(1)
+        if (!/^[\d\s.+\-*\/%^()]+$/.test(e) || !/\d/.test(e) || !/[+\-*\/%^]/.test(e.replace(/^\s*-/, ""))) return null
+        try {
+            const v = Function('"use strict"; return (' + e.replace(/\^/g, "**") + ")")()
+            if (typeof v !== "number" || !isFinite(v)) return null
+            return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e10) / 1e10)
+        } catch (_) { return null }
+    }
+
+    // What the list shows. A sum: its answer. ">": actions. Otherwise apps:
+    // names that start with the query first, then names that contain it, then
+    // the generic name and keywords. Empty query: every app, A to Z.
+    readonly property var rows: {
+        const raw = query
+        const total = sum(raw)
+        if (total !== null) return [{ kind: "sum", name: "= " + total, value: total }]
+        if (raw.trim().startsWith(">")) {
+            const q = raw.trim().slice(1).trim().toLowerCase()
+            return actions.filter(a => q.length === 0 || a.name.toLowerCase().indexOf(q) >= 0
+                                   || (a.keywords || []).some(w => String(w).indexOf(q) >= 0))
+                          .slice(0, maxShown).map(a => ({ kind: "action", id: a.id, name: a.name, hint: a.hint || "" }))
+        }
+        const q = raw.trim().toLowerCase()
         const scored = []
         for (let i = 0; i < apps.length; i++) {
             const a = apps[i]
@@ -36,21 +63,27 @@ FocusScope {
             if (score >= 0) scored.push({ i: i, s: score, n: name })
         }
         scored.sort((x, y) => y.s - x.s || (x.n < y.n ? -1 : x.n > y.n ? 1 : 0))
-        return scored.slice(0, maxShown).map(x => x.i)
+        return scored.slice(0, maxShown).map(x => ({ kind: "app", index: x.i, name: apps[x.i].name, icon: apps[x.i].icon || "" }))
     }
     onQueryChanged: selected = 0
 
     function move(d) {
-        if (matches.length === 0) return
-        selected = (selected + d + matches.length) % matches.length
+        if (rows.length === 0) return
+        selected = (selected + d + rows.length) % rows.length
+    }
+    function choose(r) {
+        if (!r) return
+        if (r.kind === "app") launch(r.index)
+        else if (r.kind === "action") act(r.id)
+        else if (r.kind === "sum") copy(r.value)
     }
     function openSelected() {
-        if (matches.length > 0) launch(matches[Math.min(selected, matches.length - 1)])
+        if (rows.length > 0) choose(rows[Math.min(selected, rows.length - 1)])
     }
     function reset() { input.text = ""; selected = 0; input.forceActiveFocus() }
 
     width: 200 * k
-    height: 4 * k + 28 * k + 6 * k + Math.max(1, matches.length) * rowH + 6 * k
+    height: 4 * k + 28 * k + 6 * k + Math.max(1, rows.length) * rowH + 14 * k
 
     // -- the frame, notched like the notifications --
     readonly property color ink: "#131217"
@@ -148,12 +181,12 @@ FocusScope {
         y: 4 * k + 28 * k + 6 * k
         width: panel.width - 8 * k
         Repeater {
-            model: panel.matches
+            model: panel.rows
             Item {
                 id: row
-                required property int modelData
+                required property var modelData
                 required property int index
-                readonly property var app: panel.apps[modelData]
+                readonly property var app: modelData
                 readonly property bool current: index === panel.selected
                 width: list.width
                 height: panel.rowH
@@ -169,7 +202,7 @@ FocusScope {
                     y: (parent.height - height) / 2
                     width: 10 * panel.k; height: 10 * panel.k
                     sourceSize: Qt.size(width, height)
-                    source: row.app && row.app.icon ? row.app.icon : ""
+                    source: row.app.kind === "app" && row.app.icon ? row.app.icon : ""
                     visible: status === Image.Ready
                     asynchronous: true
                 }
@@ -177,18 +210,29 @@ FocusScope {
                     x: 20 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - 3 * panel.k
-                    text: row.app ? row.app.name : ""
-                    color: row.current ? "#f7e6cc" : "#ab9a8c"
+                    text: row.app.name + (row.app.hint ? "  <font color=\"#5d534f\">" + row.app.hint + "</font>" : "")
+                    textFormat: row.app.hint ? Text.StyledText : Text.PlainText
+                    color: row.app.kind === "sum" ? "#dcb57e" : row.current ? "#f7e6cc" : "#ab9a8c"
                     font.family: "monospace"; font.pixelSize: 13; font.bold: row.current
                     elide: Text.ElideRight
                     renderType: Text.NativeRendering
                 }
                 HoverHandler { id: hover; onHoveredChanged: if (hovered) panel.selected = row.index }
-                TapHandler { onTapped: panel.launch(row.modelData) }
+                TapHandler { onTapped: panel.choose(row.modelData) }
+                // Actions and sums get a small glyph where an app has its icon.
+                Text {
+                    x: 9 * panel.k
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: row.app.kind !== "app"
+                    text: row.app.kind === "sum" ? "=" : ">"
+                    color: "#c7582e"
+                    font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                    renderType: Text.NativeRendering
+                }
             }
         }
         Text {
-            visible: panel.matches.length === 0
+            visible: panel.rows.length === 0
             height: panel.rowH
             x: 20 * panel.k
             verticalAlignment: Text.AlignVCenter
@@ -197,5 +241,15 @@ FocusScope {
             font.family: "monospace"; font.pixelSize: 12
             renderType: Text.NativeRendering
         }
+    }
+
+    // A quiet reminder of what else it does.
+    Text {
+        x: 6 * k
+        y: panel.height - 11 * k
+        text: ">  actions      2+2  sums"
+        color: "#4d4347"
+        font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
+        renderType: Text.NativeRendering
     }
 }

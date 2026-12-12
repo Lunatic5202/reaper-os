@@ -13,6 +13,7 @@ import Quickshell.Services.Pipewire
 PanelWindow {
     id: win
     signal launcherRequested()
+    signal sessionRequested()
 
     readonly property string share: "/usr/share/reaper-os"
     readonly property var monitor: Hyprland.monitorFor(screen)
@@ -87,8 +88,12 @@ PanelWindow {
         volume: win.sink && win.sink.audio ? win.sink.audio.volume : 0
         muted: win.sink && win.sink.audio ? win.sink.audio.muted : false
         animate: !win.covered
+        day: Mode.day
+        modeSetting: Mode.setting
+        onModeClicked: Mode.cycle()
         onWorkspaceClicked: id => Hyprland.dispatch("workspace " + id)
         onLauncherClicked: win.launcherRequested()
+        onSessionClicked: win.sessionRequested()
         onVolumeScrolled: delta => {
             if (!win.sink || !win.sink.audio) return
             win.sink.audio.muted = false
