@@ -43,6 +43,7 @@ TILE = 1024              # fog and cloud strips repeat every 1024 px
 SCROLL = {"clouds": -1.5, "streak": -3.0, "fog_far": -2.0, "fog_mid": -3.5}
 
 MOON = (360.0, 104.0, 50.0)   # centre x, y, radius
+SUN = (316.0, 84.0, 17.0)     # by day: smaller, low over the ruins
 REAPER_X = 168                # reaper body centre in scene pixels
 
 # Parallax depth: how many art pixels a layer slides from one end of the
@@ -83,14 +84,34 @@ def outline(c, color="ink0", where=None):
     c[o] = C(color)
 
 
+# Colour ramps, dark to light, for lifting night colours into day ones.
+RAMPS = [["ink0", "ink1", "ink2", "ink3", "sl0", "sl1", "sl2", "sl3", "sl4", "sl5"],
+         ["ck0", "ck1", "ck2", "ck3", "tp0", "tp1", "tp2", "cr0", "cr1", "cr2"],
+         ["oc0", "oc1", "oc2", "oc3", "oc4", "cr1"],
+         ["ru0", "ru1", "ru2", "ru3", "ru4"]]
+
+
+def lift(arr, steps=1):
+    """Move every colour `steps` along its ramp (clamped); CLEAR stays clear."""
+    lut = np.arange(256, dtype=np.uint8)
+    for r in RAMPS:
+        idx = [C(n) for n in r]
+        for i, c in enumerate(idx):
+            lut[c] = idx[min(len(idx) - 1, i + steps)]
+    return lut[arr]
+
+
 class World:
-    def __init__(self, seed=7):
+    def __init__(self, seed=7, day=False):
+        self.day = day
         self.rng = np.random.default_rng(seed)
         self.yy, self.xx = np.mgrid[0:SH, 0:SW].astype(np.float32)
         self.B = bayer(SH, SW)
 
     # -- sky ---------------------------------------------------------------------------
     def sky(self):
+        if self.day:
+            return self.day_sky()
         v = np.clip(self.yy / 175, 0, 1) ** 1.3
         c = ramp(v, [C("ink1"), C("ink2"), C("ink3"), C("sl0")], sharp=2.0)
         # The moon lifts the sky around it a single step, dithered: a hint, not a glow.
@@ -102,6 +123,33 @@ class World:
         lift = (halo * 0.7 > self.B) & (c == C("ink2"))
         c[lift] = C("ink3")
         return c.astype(np.uint8)
+
+    def day_sky(self):
+        """An autumn afternoon: pale slate overhead warming to cream at the
+        horizon, lifted one dithered step around the low sun."""
+        v = np.clip(self.yy / 180, 0, 1) ** 1.15
+        c = ramp(v, [C("sl3"), C("sl4"), C("sl5"), C("cr0"), C("cr1")], sharp=2.0)
+        mx, my, mr = SUN
+        d = np.hypot(self.xx - mx, self.yy - my)
+        halo = np.clip(1 - (d - mr) / 26, 0, 1) * (d > mr)
+        up1 = {C("sl3"): C("sl4"), C("sl4"): C("sl5"), C("sl5"): C("cr0"), C("cr0"): C("cr1"), C("cr1"): C("cr2")}
+        for strength in (0.85,):
+            hit = halo * strength > self.B
+            out = c.copy()
+            for a, b in up1.items():
+                out[hit & (c == a)] = b
+            c = out
+        return c.astype(np.uint8)
+
+    def sun(self):
+        """A pale low sun: a flat cream disc with a dithered rim, no glow."""
+        mx, my, mr = SUN
+        c = np.full((SH, SW), CLEAR, np.uint8)
+        d = np.hypot(self.xx + 0.5 - mx, self.yy + 0.5 - my) / mr
+        c[d <= 1] = C("cr2")
+        rim = (d <= 1) & (d > 0.84)
+        c[rim & (self.B < 0.5)] = C("cr1")
+        return c
 
     def stars(self):
         """Fixed stars (single pixels) plus a few four-point sparkles that twinkle."""
@@ -170,11 +218,15 @@ class World:
             band = np.exp(-((yy - 58) / 26) ** 2) * 0.8 + np.exp(-((yy - 124) / 10) ** 2) * 0.55
             v = ((n - 0.5) * 2.4 + band * gaps) - 0.62
             cols = [CLEAR, C("ink3"), C("sl0"), C("sl1"), C("sl2")]
+            if self.day:
+                cols = [CLEAR, C("sl5"), C("cr0"), C("cr1"), C("cr2")]
         else:  # the thin streak that crosses the moon
             n = periodic_noise(h, w, 14, 24, 4, 33)
             band = np.exp(-((yy - 92) / 5) ** 2) + 0.8 * np.exp(-((yy - 122) / 4) ** 2)
             v = (n - 0.45) * 2.2 + band - 0.75
             cols = [CLEAR, C("sl1"), C("sl2"), C("sl3"), C("sl4")]
+            if self.day:
+                cols = [CLEAR, C("sl4"), C("sl5"), C("cr0"), C("cr1")]
         v = np.clip(v, 0, 1)
         # Stretch the dither: clouds are made of horizontal dashes in the moodboard.
         Bw = np.tile(bayer(4, 4), (h // 4 + 1, w // 4 + 1))[:h, :w]
@@ -192,9 +244,10 @@ class World:
         ridge = 150 - np.clip((x - 220) / 160, 0, 1) ** 0.8 * 22 + 2 * np.sin(x * 0.07)
         ridge = np.where(x > 470, ridge + (x - 470) * 1.6, ridge)       # the cliff
         hill = self.yy >= ridge[None, :]
-        c[hill] = C("ink3")
-        # Moonlit ridge.
-        c[hill & ~shift(hill, 0, 1)] = C("sl0")
+        body, edge = (C("sl3"), C("sl4")) if self.day else (C("ink3"), C("sl0"))
+        c[hill] = body
+        # Lit ridge.
+        c[hill & ~shift(hill, 0, 1)] = edge
         walls = np.zeros((SH, SW), bool)
 
         def rect(x0, y0, x1, y1):
@@ -238,10 +291,12 @@ class World:
             rect(cx - 4, y - 9, cx + 5, y + 1)
             arch(cx, y - 7, 2.6, y + 1)
         walls &= ~hill | (self.yy < ridge[None, :] + 2)
-        c[walls] = C("ink3")
-        # The moon side of each wall is one step lighter.
-        c[walls & shift(~walls, -1, 0) & (self.xx < 400)] = C("sl0")
-        c[walls & ~shift(walls, 0, 1)] = C("sl0")
+        # By day the ruins stand against the sun, a shade darker than the hill.
+        wall = C("sl2") if self.day else C("ink3")
+        c[walls] = wall
+        # The lit side of each wall is one step lighter.
+        c[walls & shift(~walls, -1, 0) & (self.xx < 400)] = edge
+        c[walls & ~shift(walls, 0, 1)] = edge
         self.ruins_ridge = ridge
         return c
 
@@ -514,20 +569,31 @@ def ground_fill(world, ymin, ymax):
     return c
 
 
-def build_layers():
-    w = World()
+def build_layers(day=False):
+    w = World(day=day)
     L = {}
     L["sky"] = w.sky()
-    L["stars"], sparkles = w.stars()
-    L["moon"] = w.moon()
+    if day:
+        L["stars"], sparkles = np.full((SH, SW), CLEAR, np.uint8), []
+        L["moon"] = w.sun()
+        L["ruins"] = w.ruins()
+        L["fog_far"] = w.fog(138, 182, 51, [C("sl5"), C("cr0"), C("cr0"), C("cr1")], 0.62)
+        L["pines_far"] = w.pines(186, 22, 3, C("sl3"), C("sl4"))
+        L["fog_mid"] = w.fog(166, 212, 52, [C("sl4"), C("sl5"), C("cr0"), C("cr1")], 0.58)
+        L["pines_near"] = w.pines(214, 28, 8, C("sl1"), C("sl2"), spread=1.3)
+    else:
+        L["stars"], sparkles = w.stars()
+        L["moon"] = w.moon()
+        L["ruins"] = w.ruins()
+        L["fog_far"] = w.fog(138, 182, 51, [C("sl0"), C("sl1"), C("sl2"), C("sl3")], 0.62)
+        L["pines_far"] = w.pines(186, 22, 3, C("sl0"), C("sl1"))
+        L["fog_mid"] = w.fog(166, 212, 52, [C("sl1"), C("sl2"), C("sl3"), C("sl4")], 0.58)
+        L["pines_near"] = w.pines(214, 28, 8, C("ink3"), C("sl0"), spread=1.3)
     L["clouds"] = w.clouds("high")
     L["streak"] = w.clouds("streak")
-    L["ruins"] = w.ruins()
-    L["fog_far"] = w.fog(138, 182, 51, [C("sl0"), C("sl1"), C("sl2"), C("sl3")], 0.62)
-    L["pines_far"] = w.pines(186, 22, 3, C("sl0"), C("sl1"))
-    L["fog_mid"] = w.fog(166, 212, 52, [C("sl1"), C("sl2"), C("sl3"), C("sl4")], 0.58)
-    L["pines_near"] = w.pines(214, 28, 8, C("ink3"), C("sl0"), spread=1.3)
     L["tree"] = w.tree()
+    if day:
+        L["tree"] = lift(L["tree"])
 
     # Ground, split at the reaper's feet so grass lower on the screen grows in front of him.
     feet = float(slope(REAPER_X)) + 3
@@ -547,8 +613,11 @@ def build_layers():
         g[gb != CLEAR] = gb[gb != CLEAR]
         ground.append(g)
         front.append(grass_frame(w, blades, t, feet, SH + 40, props))
+    if day:
+        ground = [lift(g) for g in ground]
+        front = [lift(g) for g in front]
     layers = dict(L=L, ground=ground, front=front, sparkles=sparkles, feet=feet,
-                  leaf_spots=w.leaf_spots)
+                  leaf_spots=w.leaf_spots, birds=birds() if day else [])
     return layers
 
 
@@ -596,6 +665,54 @@ def leaves(spots, n=9):
     return out
 
 
+BIRD_W, BIRD_H, BIRD_FRAMES = 7, 4, 4
+
+
+def bird_sheet():
+    """A crow far off, flying right, in four wingbeats: up, level, down, level."""
+    g = [["1.....1", ".1...1.", "..122..", "......."],
+         [".......", "11...11", "..122..", "......."],
+         [".......", ".......", ".11221.", "1.....1"],
+         [".......", "11...11", "..122..", "......."]]
+    cells = []
+    for rows in g:
+        cell = np.full((BIRD_H, BIRD_W), CLEAR, np.uint8)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    cell[y, x] = C("ink1") if ch == "1" else C("ink0")
+        cells.append(cell)
+    return np.hstack(cells)
+
+
+def birds():
+    """Crows crossing the sky now and then: a loose flock of three and two
+    strays. Each crosses once per 16 s loop and is off screen half the time."""
+    rng = np.random.default_rng(23)
+    out = []
+    for (y0, dy, phase, left, n) in ((58, -6, 0.05, False, 3), (88, 4, 0.55, True, 1), (40, 2, 0.8, False, 1)):
+        for k in range(n):
+            out.append({"x0": -40.0 - 9 * k, "y0": float(y0 + 4 * k * (1 if k % 2 else -1) * 0.5 + 3 * k),
+                        "dx": float(2 * SW + 80), "dy": float(dy), "bob": float(rng.uniform(1, 2.5)),
+                        "phase": float((phase + 0.012 * k) % 1), "left": bool(left),
+                        "flap": int(rng.choice([6, 8])), "glide": float(rng.uniform(0.3, 0.6))})
+    return out
+
+
+def bird_pos(b, frame):
+    """Where a bird is at a loop frame, its wingbeat, and whether it's on screen."""
+    t = (frame / LOOP + b["phase"]) % 1.0
+    x = b["x0"] + b["dx"] * t
+    if b["left"]:
+        x = SW - x
+    y = b["y0"] + b["dy"] * t + b["bob"] * math.sin(2 * math.pi * t * 5)
+    secs = frame / FPS
+    # Flap for a while, then glide with wings level.
+    beat = int(secs * b["flap"]) % BIRD_FRAMES
+    gliding = ((secs / 2 + b["phase"]) % 1.0) < b["glide"]
+    return round(x), round(y), 1 if gliding else beat, -BIRD_W < x < SW
+
+
 def leaf_pos(lf, frame):
     """Position and turn of a leaf at a loop frame (0..LOOP)."""
     t = (frame / LOOP * lf["cycles"] + lf["phase"]) % 1.0
@@ -609,8 +726,10 @@ def leaf_pos(lf, frame):
 # -- composition: what the desktop draws, done here for stills, reels and other art -----
 
 class Composer:
-    def __init__(self):
-        self.lay = build_layers()
+    def __init__(self, day=False):
+        self.day = day
+        self.lay = build_layers(day)
+        self.bird = bird_sheet()
         self.sparkle = World.sparkle_sheet()
         self.leaf = leaf_sheet()
         self.leaves = leaves(self.lay["leaf_spots"])
@@ -618,7 +737,7 @@ class Composer:
 
     def frame(self, f, parallax=0.0, mood="idle", view=True, drop=()):
         L = self.lay["L"]
-        c = np.full((SH, SW), C("ink1"), np.uint8)
+        c = np.full((SH, SW), C("sl4") if self.day else C("ink1"), np.uint8)
 
         def off(name):
             return -math.floor(parallax * DEPTH.get(name, 0) / 2 + 0.5)
@@ -645,6 +764,11 @@ class Composer:
         paste(L["clouds"], "clouds", scroll=f * SCROLL["clouds"] / FPS)
         paste(L["moon"], "moon")
         paste(L["streak"], "clouds", scroll=f * SCROLL["streak"] / FPS)
+        for b in self.lay["birds"]:
+            x, y, beat, on = bird_pos(b, f)
+            if on:
+                cell = self.bird[:, beat * BIRD_W:(beat + 1) * BIRD_W]
+                stamp(c, cell[:, ::-1] if b["left"] else cell, x + off("clouds"), y)
         paste(L["ruins"], "ruins")
         paste(L["fog_far"], "fog_far", scroll=f * SCROLL["fog_far"] / FPS)
         paste(L["pines_far"], "pines_far")
@@ -667,12 +791,12 @@ class Composer:
         return c[:, MARGIN:MARGIN + VW] if view else c
 
 
-def write_layers():
-    dest = ROOT / "packages/reaper-os-desktop/scene"
+def write_layers(day=False):
+    dest = ROOT / "packages/reaper-os-desktop" / ("scene-day" if day else "scene")
     dest.mkdir(parents=True, exist_ok=True)
     for old in dest.glob("*.png"):
         old.unlink()
-    comp = Composer()
+    comp = Composer(day)
     lay, L = comp.lay, comp.lay["L"]
     meta = {"width": SW, "height": SH, "visible": VW, "fps": FPS, "loop": LOOP, "layers": []}
 
@@ -682,14 +806,19 @@ def write_layers():
         meta["layers"].append({"name": name, "y": y0, "w": int(arr.shape[1] // frames), "h": int(arr.shape[0]),
                                "depth": DEPTH[depth_key], "scroll": scroll, "frames": frames, "fps": fps})
 
+    meta["mode"] = "day" if day else "night"
     save("sky", L["sky"], "sky")
-    save("stars", L["stars"], "stars")
+    if not day:
+        save("stars", L["stars"], "stars")
     meta["sparkles"] = lay["sparkles"]
     to_rgb(comp.sparkle, alpha=True).save(dest / "sparkle.png")
     # Scroll speeds in art pixels per second.
     save("clouds", L["clouds"], "clouds", scroll=SCROLL["clouds"])
-    save("moon", L["moon"], "moon")
+    save("sun" if day else "moon", L["moon"], "moon")
     save("streak", L["streak"], "clouds", scroll=SCROLL["streak"])
+    meta["birds"] = lay["birds"]
+    meta["bird"] = {"w": BIRD_W, "h": BIRD_H, "frames": BIRD_FRAMES, "after": "streak", "depth": DEPTH["clouds"]}
+    to_rgb(comp.bird, alpha=True).save(dest / "bird.png")
     save("ruins", L["ruins"], "ruins")
     save("fog-far", L["fog_far"], "fog_far", scroll=SCROLL["fog_far"])
     save("pines-far", L["pines_far"], "pines_far")
@@ -714,18 +843,20 @@ def write_layers():
     (dest / "scene.json").write_text(json.dumps(meta, indent=1) + "\n")
     # A flat still for anything that can't animate.
     still = comp.frame(int(LOOP * 0.3))
-    up(to_rgb(still), 4).save(ROOT / "packages/reaper-os-desktop/wallpaper.png", optimize=True)
-    print("scene layers")
+    up(to_rgb(still), 4).save(ROOT / "packages/reaper-os-desktop" / ("wallpaper-day.png" if day else "wallpaper.png"),
+                              optimize=True)
+    print("scene layers", meta["mode"])
     return comp
 
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "layers"
     if what == "layers":
-        write_layers()
-    elif what == "still":
+        write_layers(False)
+        write_layers(True)
+    elif what in ("still", "daystill"):
         t = float(sys.argv[2]) if len(sys.argv) > 2 else 4.0
-        comp = Composer()
+        comp = Composer(what == "daystill")
         up(to_rgb(comp.frame(int(t * FPS) % LOOP)), 4).save("/tmp/graveyard.png")
         up(to_rgb(comp.frame(int(t * FPS) % LOOP)), 2).save("/tmp/graveyard2.png")
         print("/tmp/graveyard.png")

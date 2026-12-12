@@ -1,6 +1,8 @@
 // Reaper OS: the living wallpaper. The graveyard scene in parallax layers
 // (Scene.qml): changing workspace slides near layers further than far ones,
-// a whole art pixel at a time.
+// a whole art pixel at a time. By day it's an autumn afternoon with crows
+// crossing the sky; by night the moon and the stars (Mode.qml decides, and
+// DayNight.qml dithers one into the other).
 //
 // Kept light on purpose. Everything runs off one 12 fps clock that only
 // moves small sprites and strips, and it stops entirely when the desktop
@@ -18,6 +20,7 @@ PanelWindow {
 
     readonly property string share: "/usr/share/reaper-os"
     property var meta: null
+    property var dayMeta: null
     property var sprites: null
     property bool lowBattery: false
 
@@ -62,6 +65,12 @@ PanelWindow {
         }
     }
     FileView {
+        path: win.share + "/scene-day/scene.json"
+        onLoaded: {
+            try { win.dayMeta = JSON.parse(text()) } catch (_) { win.dayMeta = null }
+        }
+    }
+    FileView {
         path: win.share + "/companion/reaper.json"
         onLoaded: {
             try { win.sprites = JSON.parse(text()) } catch (_) { win.sprites = null }
@@ -93,20 +102,21 @@ PanelWindow {
 
     Image {
         anchors.fill: parent
-        source: "file://" + win.share + "/wallpaper.png"
+        source: "file://" + win.share + (Mode.day ? "/wallpaper-day.png" : "/wallpaper.png")
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: false
-        visible: win.meta === null
+        visible: !scenes.ready
     }
 
-    Scene {
+    DayNight {
+        id: scenes
         anchors.fill: parent
-        visible: win.meta !== null
-        dir: win.share + "/scene"
-        companionDir: win.share + "/companion"
-        meta: win.meta
+        share: win.share
+        nightMeta: win.meta
+        dayMeta: win.dayMeta
         sprites: win.sprites
+        day: Mode.day
         parallax: win.parallax
         running: !win.still
         mood: win.hour >= 1 && win.hour < 6 ? "sleeping" : "idle"

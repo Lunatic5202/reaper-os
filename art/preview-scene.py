@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render Scene.qml through real Qt (offscreen) to check the layers line up.
 
-    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-scene.py OUTDIR [W H PARALLAX TICK MOOD]
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-scene.py OUTDIR [W H PARALLAX TICK MOOD SCENEDIR]
 
 Reads the art straight from the package folders, not /usr/share."""
 import json
@@ -19,8 +19,9 @@ w, h = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (1920, 108
 par = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
 tick = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 mood = sys.argv[6] if len(sys.argv) > 6 else "idle"
+scene_dir = sys.argv[7] if len(sys.argv) > 7 else "scene"
 out.mkdir(parents=True, exist_ok=True)
-meta = json.loads((pkg / "scene/scene.json").read_text())
+meta = json.loads((pkg / scene_dir / "scene.json").read_text())
 sprites = json.loads((pkg / "companion/reaper.json").read_text())
 qml = f'''
 import QtQuick
@@ -30,7 +31,7 @@ Item {{
     Rectangle {{ anchors.fill: parent; color: "#131217" }}
     Scene {{
         objectName: "scene"; anchors.fill: parent
-        dir: "{pkg / 'scene'}"; companionDir: "{pkg / 'companion'}"
+        dir: "{pkg / scene_dir}"; companionDir: "{pkg / 'companion'}"
         meta: {json.dumps(meta)}; sprites: {json.dumps(sprites)}
         parallax: {par}; running: false; tick: {tick}; mood: "{mood}"
     }}

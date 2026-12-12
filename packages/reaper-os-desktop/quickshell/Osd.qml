@@ -1,0 +1,69 @@
+// Shows OsdPanel near the bottom of the focused screen for a moment when the
+// volume changes (PipeWire) or the brightness changes (reaper-brightness tells
+// it over Quickshell's IPC). Nothing runs while it's hidden.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+
+Scope {
+    id: root
+    property bool shown: false
+    property string kind: "volume"
+    property real value: 0
+    property bool muted: false
+    // Ignore the first values PipeWire reports at login.
+    property bool ready: false
+    Timer { interval: 2000; running: true; onTriggered: root.ready = true }
+    Timer { id: hide; interval: 1400; onTriggered: root.shown = false }
+
+    function show(kind, value, muted) {
+        root.kind = kind
+        root.value = value
+        root.muted = muted
+        root.shown = true
+        hide.restart()
+    }
+
+    readonly property var sink: Pipewire.defaultAudioSink
+    PwObjectTracker { objects: root.sink ? [root.sink] : [] }
+    Connections {
+        target: root.sink && root.sink.audio ? root.sink.audio : null
+        function onVolumeChanged() { if (root.ready) root.show("volume", root.sink.audio.volume, root.sink.audio.muted) }
+        function onMutedChanged() { if (root.ready) root.show("volume", root.sink.audio.volume, root.sink.audio.muted) }
+    }
+
+    IpcHandler {
+        target: "osd"
+        function brightness(percent: int): void { root.show("brightness", percent / 100, false) }
+    }
+
+    LazyLoader {
+        active: root.shown
+        PanelWindow {
+            id: win
+            screen: {
+                const m = Hyprland.focusedMonitor
+                for (const s of Quickshell.screens) if (m && s.name === m.name) return s
+                return Quickshell.screens[0]
+            }
+            anchors { bottom: true }
+            margins { bottom: 72 }
+            implicitWidth: panel.width
+            implicitHeight: panel.height
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "reaper-osd"
+            mask: Region {}
+            OsdPanel {
+                id: panel
+                kind: root.kind
+                value: root.value
+                muted: root.muted
+            }
+        }
+    }
+}

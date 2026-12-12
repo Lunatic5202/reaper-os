@@ -24,11 +24,21 @@ ROOT = Path(__file__).resolve().parent.parent
 _COMP = None
 
 
+_COMP_DAY = None
+
+
 def comp():
     global _COMP
     if _COMP is None:
         _COMP = g.Composer()
     return _COMP
+
+
+def comp_day():
+    global _COMP_DAY
+    if _COMP_DAY is None:
+        _COMP_DAY = g.Composer(day=True)
+    return _COMP_DAY
 
 
 SKY_DOWN = {"sl0": "ink3", "ink3": "ink2", "ink2": "ink1", "ink1": "ink0"}
@@ -87,6 +97,10 @@ def lock():
     f = darker_sky(comp().frame(int(g.LOOP * 0.4), mood="sleeping"))
     dark_band(f, 228, 240)
     up(to_rgb(f), 4).save(ROOT / "packages/reaper-os-desktop/lock.png", optimize=True)
+    # By day he naps in the afternoon light; the clock is drawn dark on the pale sky.
+    f = comp_day().frame(int(g.LOOP * 0.4), mood="sleeping")
+    dark_band(f, 228, 240)
+    up(to_rgb(f), 4).save(ROOT / "packages/reaper-os-desktop/lock-day.png", optimize=True)
     print("lock")
 
 
@@ -209,14 +223,74 @@ def bar_sprites():
         "speaker": ["...L.", "..LL.", "LLWL.", "LWWL.", "LLWL.", "..LL.", "...L."],
         "scroll": ["pDDDDDp.", ".WWWWWD.", ".WkkkWD.", ".WWWWWD.", ".WkkWWD.", ".WWWWWD.", "pDDDDDp."],
         "bolt": ["..y", ".y.", "yyy", ".y.", "y..", "..."],
+        # Day and night for the mode switch: a sun with short rays, a crescent moon.
+        "sun": ["...Y...", ".Y...Y.", "..yYy..", "YyYYYyY", "..yYy..", ".Y...Y.", "...Y..."],
+        "moon": ["..HHH..", ".HHk...", "HHk....", "HHk....", "HHk....", ".HHk...", "..HHH.."],
     }
     for name, rows in glyphs.items():
         to_rgb(grid(rows), alpha=True).save(dest / f"{name}.png")
     print("bar sprites")
 
 
+SESSION_GLYPHS = {
+    "lock": ["..XXXXX..", ".X.....X.", ".X.....X.", "XXXXXXXXX", "XXXX.XXXX", "XXXX.XXXX", "XXXXXXXXX", "XXXXXXXXX"],
+    "logout": ["XXXXX....", "X...X....", "X...X..X.", "X...XXXXX", "X...X..X.", "X...X....", "XXXXX....", "........."],
+    "restart": ["..XXXX.X.", ".X....XX.", "X....XXX.", "X........", "X.......X", "X.......X", ".X.....X.", "..XXXXX.."],
+    "poweroff": ["....X....", "..X.X.X..", ".X..X..X.", "X...X...X", "X.......X", "X.......X", ".X.....X.", "..XXXXX.."],
+}
+
+
+def session_sprites():
+    """Gravestones for the power menu, each engraved with its glyph: lock, log
+    out, restart, shut down. 24x32, lit from the right like everything else."""
+    dest = ROOT / "packages/reaper-os-desktop/session"
+    dest.mkdir(parents=True, exist_ok=True)
+    W, H = 24, 32
+    yy, xx = np.mgrid[0:H, 0:W]
+    B = bayer(H, W)
+    for i, (name, rows) in enumerate(SESSION_GLYPHS.items()):
+        m = ((yy >= 11) & (xx >= 1) & (xx <= 22) & (yy <= 29)) | (np.hypot(xx - 11.5, yy - 11.5) <= 10.6)
+        m &= yy <= 29
+        m = despeckle(m)
+        c = np.full((H, W), CLEAR, np.uint8)
+        c[m] = C("sl1")
+        out = ~m
+        c[m & shift(out, -1, 0)] = C("sl3")                    # lit right edge
+        c[m & shift(out, 0, 1) & (xx > 8)] = C("sl3")           # lit top
+        c[m & shift(out, 1, 0)] = C("ink3")                     # shadowed left
+        tex = np.random.default_rng(60 + i).random((H, W))
+        c[m & (c == C("sl1")) & (tex < 0.10)] = C("sl2")
+        c[m & (c == C("sl1")) & (tex > 0.93)] = C("sl0")
+        # Engraving: cut in dark, the lower right lip catching the light.
+        g = np.zeros((H, W), bool)
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch == "X":
+                    g[8 + y, 7 + x] = True
+        c[g] = C("ink2")
+        c[shift(g, 1, 1) & ~g & m] = C("sl3")
+        # Grass and moss at the foot.
+        foot = m & (yy >= 27)
+        c[foot & (B < 0.6)] = C("oc1")
+        c[(yy == 29) & m] = C("oc0")
+        rng = np.random.default_rng(80 + i)
+        for _ in range(11):
+            x = int(rng.integers(0, W))
+            hgt = int(rng.choice([1, 2, 2, 3, 4]))
+            lean = int(rng.choice([-1, 0, 0, 1]))
+            for k in range(hgt):
+                y, xx_ = 31 - k, x + (lean if k >= 2 else 0)
+                if 0 <= y < H and 0 <= xx_ < W:
+                    c[y, xx_] = C("oc3") if k == hgt - 1 and hgt > 2 else C("oc2") if k == hgt - 1 else C("oc1")
+        # A one-pixel ink outline.
+        o = shift(m, 1, 0) | shift(m, -1, 0) | shift(m, 0, 1) | shift(m, 0, -1)
+        c[o & ~m & (c == CLEAR)] = C("ink0")
+        to_rgb(c, alpha=True).save(dest / f"stone-{name}.png")
+    print("session stones")
+
+
 if __name__ == "__main__":
-    jobs = {"bootmenu": bootmenu, "cover": cover, "lock": lock, "icons": icons, "portraits": portraits, "bar": bar_sprites}
+    jobs = {"bootmenu": bootmenu, "cover": cover, "lock": lock, "icons": icons, "portraits": portraits, "bar": bar_sprites, "session": session_sprites}
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     for name, job in jobs.items():
         if what in (name, "all"):

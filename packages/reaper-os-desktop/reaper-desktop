@@ -8,4 +8,6 @@ mkdir -p "$runtime/reaper-os"
 : > "$runtime/reaper-os/slashed"
 export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
 qs -p /usr/share/reaper-os/quickshell "$@" && exit 0
-exec swaybg --image /usr/share/reaper-os/wallpaper.png --mode fill
+still=/usr/share/reaper-os/wallpaper.png
+[ "$(reaper-mode 2>/dev/null)" = day ] && still=/usr/share/reaper-os/wallpaper-day.png
+exec swaybg --image "$still" --mode fill

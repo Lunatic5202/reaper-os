@@ -18,6 +18,7 @@ Item {
     property bool running: true
     property string mood: "idle"
     property int tick: 0             // 12 per second
+    property bool ownClock: true     // false when a parent drives `tick`
 
     readonly property int artW: meta ? meta.width : 512
     readonly property int artH: meta ? meta.height : 270
@@ -41,7 +42,7 @@ Item {
     Timer {
         interval: Math.round(1000 / scene.fps)
         repeat: true
-        running: scene.running && scene.visible && scene.meta !== null
+        running: scene.ownClock && scene.running && scene.visible && scene.meta !== null
         onTriggered: scene.tick = (scene.tick + 1) % (scene.fps * 3600)
     }
 
@@ -135,6 +136,37 @@ Item {
                 width: sourceSize.width * scene.k
                 height: sourceSize.height * scene.k
                 x: -reaper.frame * reaper.cw * scene.k
+            }
+        }
+
+        // Crows crossing the sky by day: flap, glide, flap.
+        Repeater {
+            model: scene.meta && scene.meta.birds ? scene.meta.birds : []
+            delegate: Item {
+                id: bird
+                required property var modelData
+                readonly property var spec: scene.meta.bird
+                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property real t: (scene.seconds / loop + modelData.phase) % 1
+                readonly property real ax: modelData.x0 + modelData.dx * t
+                readonly property real px: modelData.left ? scene.artW - ax : ax
+                readonly property bool gliding: ((scene.seconds / 2 + modelData.phase) % 1) < modelData.glide
+                readonly property int beat: gliding ? 1 : Math.floor(scene.seconds * modelData.flap) % spec.frames
+                visible: px > -spec.w && px < scene.artW
+                x: Math.round(px) * scene.k + scene.shiftFor(spec.depth)
+                y: Math.round(modelData.y0 + modelData.dy * t + modelData.bob * Math.sin(2 * Math.PI * t * 5)) * scene.k
+                z: scene.meta.layers.findIndex(l => l.name === spec.after) * 10 + 5
+                width: spec.w * scene.k
+                height: spec.h * scene.k
+                clip: true
+                Image {
+                    source: scene.url("bird")
+                    smooth: false
+                    mirror: bird.modelData.left
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: -(bird.modelData.left ? bird.spec.frames - 1 - bird.beat : bird.beat) * bird.spec.w * scene.k
+                }
             }
         }
 

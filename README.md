@@ -19,7 +19,9 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
 | 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | Drafted here; not yet run |
 | 3 | Branding: boot menu art, animated Plymouth splash, living wallpaper, login slash, icons, greeter text | Drafted here; slash shader tested in Qt, the rest not yet seen on a screen |
-| 3 | Branding still to do: lock screen, os-release, splash on the live ISO | Not started |
+| 3 | Day and night: a daylight graveyard, switching by the clock or by hand, day lock screen | Drafted here; rendered through Qt offscreen |
+| 3 | From other Hyprland setups: launcher actions and sums, power menu, volume and brightness popup | Drafted here; panels rendered offscreen |
+| 3 | Branding still to do: os-release, splash on the live ISO | Not started |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
 ## Layout
@@ -34,10 +36,15 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
       reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
                              hyprlock, hypridle and kitty configs, the parallax wallpaper, icons, and a reaperd
                              drop-in that turns on the update check
-        quickshell/          the desktop shell: wallpaper, top bar, launcher, notifications, login slash
-                             (QML + GLSL shader)
+        quickshell/          the desktop shell: wallpaper, day and night (Mode, DayNight + dither shader),
+                             top bar, launcher, power menu, volume popup, notifications, login slash
+                             (QML + GLSL shaders)
+        reaper-mode          day, night, auto or toggle; the shell and lock screen follow it
+        reaper-brightness    brightness keys: brightnessctl plus the popup
         bar/                 the top bar's candles, torn hem and status glyphs
-        scene/               the graveyard, cut into parallax layers (PNG + scene.json)
+        scene/               the night graveyard, cut into parallax layers (PNG + scene.json)
+        scene-day/           the same graveyard by day, with a sun and crows
+        session/             the power menu's gravestones
         companion/           the reaper's sprite sheets, one per mood (PNG + reaper.json)
         notify/              the reaper's portraits for notifications and the launcher
       reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
@@ -48,7 +55,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     art/os_art.py            boot menu, login cover, lock screen, icons, portraits, bar sprites
     art/preview-scene.py     renders Scene.qml through real Qt, for previews
     art/preview-slash.py     renders the login slash through real Qt, for previews
-    art/preview-desktop.py   renders wallpaper, bar, a notification and the launcher together
+    art/preview-desktop.py   renders the desktop by day or night, with the launcher, power menu or popup
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
     check.sh                 offline sanity checks (no root, no network)
@@ -99,9 +106,9 @@ rim light on the moon side, and whole-number scaling only so every pixel
 stays crisp. Regenerate with:
 
     python3 art/reaper_sprite.py      # companion sprite sheets
-    python3 art/graveyard.py layers   # the scene's parallax layers and wallpaper.png
+    python3 art/graveyard.py layers   # both scenes' parallax layers, wallpaper.png and wallpaper-day.png
     python3 art/boot_art.py splash    # Plymouth frames
-    python3 art/os_art.py             # boot menu, cover, lock, icons, portraits, bar
+    python3 art/os_art.py             # boot menu, cover, locks, icons, portraits, bar, gravestones
 
 - **The reaper** has seven moods, told by his cape, eyes and scythe with no
   text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
@@ -120,6 +127,17 @@ stays crisp. Regenerate with:
   unplugged. `REAPER_WALLPAPER_MOTION=always|never|auto` (default auto) or
   `REAPER_STILL_WALLPAPER=1` override that. If Quickshell can't run it,
   `reaper-desktop` falls back to swaybg with the still.
+- **Day and night**: the graveyard has a daytime too. The same palette, one
+  step lighter along each colour ramp, a pale sky, a flat sun low over the
+  ruins, warm mist, and a few crows flapping across now and then (no moon,
+  no stars, nothing glowing). By default it follows the clock (day from 06:00,
+  night from 18:00; set `REAPER_DAY_START` and `REAPER_NIGHT_START` to move
+  them). The sun or moon glyph in the bar cycles auto, day and night, with an
+  ochre underline when you've pinned one; `reaper-mode day|night|auto|toggle`
+  and the launcher do the same. The change sweeps across the screen as an
+  ordered-dither dissolve over about three seconds, and both scenes share one
+  12 fps clock, so it costs no more than one. The lock screen and the still
+  fallback follow the mode too.
 - **Companion**: deathreaper's corner overlay runs its pixel renderer, so the
   reaper on your desktop is the same sprite, and his mood follows the system
   through reaperd's feed: alert when a service has failed, concerned on heat,
@@ -139,7 +157,16 @@ stays crisp. Regenerate with:
   tilted, and glances each time you type. Names that start with what you
   typed come first, then names that contain it, then generic names and
   keywords. Up and Down or Tab move the ember, Enter opens, Esc or a click
-  outside closes.
+  outside closes. Start with `>` for actions (day, night, follow the clock,
+  show or hide the reaper, lock, power). Type a sum like `12*7+3` and it
+  answers; Enter copies the answer.
+- **Power menu**: `Super+Escape`, right-click the hood, or `>power` in the
+  launcher. Four gravestones rise out of the dark: lock, log out, restart,
+  shut down. A candle sits on the chosen one; Left and Right move it, Enter
+  picks, Esc closes.
+- **Volume and brightness**: a small pixel plate of 16 embers at the bottom
+  when the volume, mute or brightness changes, gone after a moment. The
+  brightness keys run `reaper-brightness`, which needs `brightnessctl`.
 - **Notifications**: the desktop shell is the notification server. Cards slide
   in at the top right as pixel panels with the reaper's portrait (calm, sleepy
   for low priority, eyes flaring for critical) and a line of fire along the
@@ -204,6 +231,17 @@ Written without access to Arch's package repos, so check on first build:
   reaper:launcher`, `DesktopEntries` and `Quickshell.iconPath`, and the input
   mask that lets clicks through the bar's hem. BarContent.qml and
   LauncherPanel.qml themselves were rendered offscreen.
+- Day and night: `Mode.qml` is a `pragma Singleton` found by its file name
+  with no qmldir; `FileView` with `watchChanges` on the mode file;
+  `layer.effect` with a `ShaderEffect` (dither.frag.qsb) inside Quickshell.
+  The scenes and the sweep were rendered through Qt offscreen.
+- The power menu's and popup's Quickshell halves: `GlobalShortcut` for
+  `reaper:session`, `Hyprland.dispatch("exit")`, `IpcHandler` for the
+  brightness popup (`qs -p ... ipc call osd brightness N`), the default
+  sink's `audio.volume` and `muted`, and `Quickshell.clipboardText` for the
+  launcher's sums. SessionPanel.qml and OsdPanel.qml were rendered offscreen.
+- makepkg's `name::path` renames in the desktop PKGBUILD's sources, used so
+  the day scene's files don't collide with the night ones.
 - hyprlock and hypridle: `--config` on both, and the label and input-field
   options in hyprlock.conf, against the versions the ISO pulls in.
 - The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,

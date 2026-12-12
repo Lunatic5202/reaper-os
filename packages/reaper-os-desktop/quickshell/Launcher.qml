@@ -1,6 +1,7 @@
 // The app launcher: Super+Space (Hyprland's global shortcut reaper:launcher)
 // or a tap on the reaper in the bar opens it on the focused screen. Type,
-// Enter opens the app, Esc or a click outside closes it.
+// Enter opens the app, Esc or a click outside closes it. ">" lists actions
+// (day, night, lock, power); a sum shows its answer and Enter copies it.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -27,6 +28,24 @@ Scope {
         icon: e.icon ? Quickshell.iconPath(e.icon, true) : ""
     }))
 
+    readonly property var actions: [
+        { id: "day", name: "Day", hint: "stay in daylight", keywords: ["light", "sun", "mode"] },
+        { id: "night", name: "Night", hint: "stay in the dark", keywords: ["dark", "moon", "mode"] },
+        { id: "auto", name: "Follow the clock", hint: "day and night by the hour", keywords: ["auto", "mode"] },
+        { id: "companion", name: "Show or hide the reaper", hint: "the companion in the corner", keywords: ["deathreaper", "companion"] },
+        { id: "lock", name: "Lock", hint: "he sleeps while you're away", keywords: ["screen"] },
+        { id: "power", name: "Power", hint: "log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off"] }
+    ]
+    signal sessionRequested()
+
+    function run(id) {
+        open = false
+        if (id === "day" || id === "night" || id === "auto") Mode.set(id)
+        else if (id === "lock") Quickshell.execDetached(["reaper-lock"])
+        else if (id === "companion") Quickshell.execDetached(["qs", "-p", "/usr/share/deathreaper/quickshell", "ipc", "call", "deathreaper", "toggle"])
+        else if (id === "power") sessionRequested()
+    }
+
     LazyLoader {
         active: root.open
         PanelWindow {
@@ -50,7 +69,10 @@ Scope {
                 x: Math.round((win.width - width) / 2 / panel.k) * panel.k
                 y: Math.round(win.height * 0.22 / panel.k) * panel.k
                 apps: root.apps
+                actions: root.actions
                 focus: true
+                onAct: id => root.run(id)
+                onCopy: text => { Quickshell.clipboardText = text; root.open = false }
                 Component.onCompleted: reset()
                 onClosed: root.open = false
                 onLaunch: index => {
