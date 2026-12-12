@@ -59,7 +59,7 @@ ShellRoot {
         onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
     }
 
-    Keys { id: keys; onOpenChanged: Sound.play(open ? "open" : "close") }
+    KeySheet { id: keys; onOpenChanged: Sound.play(open ? "open" : "close") }
 
     // Once, the first time you log in: who he is, day or night, the keys, sound.
     Welcome { id: welcome; ready: root.slashDone }

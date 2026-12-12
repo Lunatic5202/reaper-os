@@ -280,8 +280,13 @@ grep -q '^ConditionKernelCommandLine=reaper.selftest=1$' $a/etc/systemd/system/r
     && grep -q default_layout /tmp/rs-plan.json \
     && ok "install test only runs when GitHub asks" || bad "install test wiring"
 
+# A shell file named like a QtQuick or Quickshell type is hidden by the import,
+# and then the whole shell fails to load.
+taken="$(for f in packages/reaper-os-desktop/quickshell/*.qml; do n="$(basename "$f" .qml)"; grep -qx "$n" tests/qml-taken-names.txt && echo "$n"; done || true)"
+[[ -z $taken ]] && ok "no shell file shares a name with a Qt or Quickshell type" || bad "shell files named like Qt or Quickshell types: $taken"
+
 # The welcome and the key sheet.
-grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'Keys { id: keys' "$d/quickshell/shell.qml" \
+grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'KeySheet { id: keys' "$d/quickshell/shell.qml" \
   && grep -qF 'hl.bind(key("slash"), hl.dsp.global("reaper:keys"))' "$d/hyprland.lua" \
   && ok "first-boot welcome and Super+/ key sheet wired" || bad "welcome or key sheet wiring"
 python3 - "$d" <<'PY' && ok "key sheet matches hyprland.lua" || bad "key sheet lists a key hyprland.lua doesn't bind"
