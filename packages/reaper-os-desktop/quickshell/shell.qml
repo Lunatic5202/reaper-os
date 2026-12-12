@@ -1,5 +1,5 @@
 // Reaper OS desktop layer: the living wallpaper and the pixel top bar on every
-// screen, the app launcher, the power menu, the volume and brightness popup,
+// screen, the app launcher, quick settings, the power menu, the volume and brightness popup,
 // the pixel notifications, and the slash that opens the session once per
 // login (reaper-desktop decides).
 import QtQuick
@@ -24,6 +24,7 @@ ShellRoot {
             screen: modelData
             onLauncherRequested: launcher.toggle()
             onSessionRequested: session.toggle()
+            onSettingsRequested: settings.toggle()
         }
     }
 
@@ -34,7 +35,9 @@ ShellRoot {
 
     SessionMenu { id: session }
 
-    Osd {}
+    QuickSettings { id: settings }
+
+    Osd { suppressed: settings.open }
 
     Notifications {}
 

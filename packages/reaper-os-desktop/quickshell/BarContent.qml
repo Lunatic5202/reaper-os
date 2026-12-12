@@ -3,7 +3,7 @@
 // the one you're on, smouldering where windows wait, out where it's empty.
 // Middle: the day and the time. Right: the sun or the moon (tap to switch
 // between following the clock, day and night), waiting updates, sound,
-// network and battery. Its lower edge hangs torn, like the reaper's cloak.
+// network and battery; tap network or battery for quick settings. Its lower edge hangs torn, like the reaper's cloak.
 // Pure QtQuick, fed by Bar.qml, so it can be previewed without Quickshell.
 import QtQuick
 
@@ -31,6 +31,7 @@ Item {
     signal volumeScrolled(real delta)
     signal workspaceScrolled(int delta)
     signal muteClicked()
+    signal settingsClicked()
 
     // Wheels and touchpads send many small steps; act once per notch.
     function notches(acc, delta) {
@@ -254,6 +255,8 @@ Item {
                 visible: !bar.online
                 x: 5 * bar.k; y: 4 * bar.k; width: bar.k; height: bar.k; color: "#c7582e"
             }
+            TapHandler { onTapped: bar.settingsClicked() }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
 
         Row {   // battery: four pixel cells, ochre to rust as it drains, a bolt when charging
@@ -295,6 +298,8 @@ Item {
                 font.family: "monospace"; font.pixelSize: 11
                 renderType: Text.NativeRendering
             }
+            TapHandler { onTapped: bar.settingsClicked() }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
     }
 }

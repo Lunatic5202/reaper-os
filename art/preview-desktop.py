@@ -2,7 +2,7 @@
 bar, a notification and optionally the launcher, the power menu or the volume
 popup, laid out as on a 1920x1080 screen.
 
-    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-desktop.py OUT.png [day] [launcher[=QUERY]] [session] [osd]
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-desktop.py OUT.png [day] [launcher[=QUERY]] [session] [osd] [settings[=nomusic]]
 
 Reads the art straight from the package folders, not /usr/share. Only the pure
 QtQuick halves (Scene, BarContent, NotificationCard, LauncherPanel) load here;
@@ -23,6 +23,7 @@ day = "day" in opts
 launcher = next((o.split("=", 1)[1] if "=" in o else "f" for o in opts if o.startswith("launcher")), None)
 session = "session" in opts
 osd = "osd" in opts
+settings = next((o.split("=", 1)[1] if "=" in o else "music" for o in opts if o.startswith("settings")), None)
 scrim = launcher is not None or session
 reveal = next((float(o.split("=", 1)[1]) for o in opts if o.startswith("reveal=")), 1.0)
 w, h = 1920, 1080
@@ -57,6 +58,7 @@ Item {{
         day: {str(day).lower()}; modeSetting: "auto"
     }}
     NotificationCard {{
+        visible: {str(settings is None).lower()}
         x: parent.width - width - 12; y: 48
         appName: "reaperd"; summary: "12 updates are waiting"
         body: "Nothing urgent. They'll keep until you're ready."
@@ -83,6 +85,16 @@ Item {{
         visible: {str(osd).lower()}
         x: Math.round((parent.width - width) / 2); y: parent.height - height - 72
         barDir: "{pkg / 'bar'}"; value: 0.62; animate: false; reveal: {reveal}
+    }}
+    QuickPanel {{
+        visible: {str(settings is not None).lower()}
+        x: parent.width - width - 12; y: 32 + 8
+        barDir: "{pkg / 'bar'}"; animate: false; reveal: {reveal}
+        wifiOn: true; wifiName: "graveyard-5g"; btOn: true; btName: "Bone Buds"
+        modeSetting: "auto"; day: {str(day).lower()}; quiet: true; held: 3
+        volume: 0.6; brightness: 0.8; battery: 76
+        hasPlayer: {str(settings == "music").lower()}; title: "Requiem for the Lantern"; artist: "The Hollow Choir"
+        playing: true; progress: 0.42
     }}
 }}
 '''
