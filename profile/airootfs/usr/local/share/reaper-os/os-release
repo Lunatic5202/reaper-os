@@ -1,0 +1,8 @@
+NAME="Reaper OS"
+PRETTY_NAME="Reaper OS"
+ID=reaperos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;199;88;46"
+HOME_URL="https://github.com/Lunatic5202/reaper-os"
+LOGO=reaper-os

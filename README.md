@@ -25,8 +25,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 3 | Motion pass: panels dither in and out, gliding selection, storm cloud, grave candles, embers | Drafted here; reel rendered through Qt offscreen |
 | 3 | Quick settings, dusk and dawn, a reaper who reacts, a living lock screen, a gothic boot splash | Drafted here; panels, scenes and the lock tested through Qt offscreen |
 | 3 | First-boot welcome, Super+/ key sheet, sound (off until chosen) | Drafted here; welcome and key sheet clicked through offscreen, sounds made |
-| 3 | Branding still to do: os-release, splash on the live ISO | Not started |
-| 2 | Build check on GitHub: checks and the ISO on every push, posted as "Latest build" | Running; its first build found the makepkg source bug, now fixed |
+| 3 | The name and the splash everywhere: Reaper OS in os-release (live and installed, not the rice), the reaper splash on the live medium too | Drafted here; wiring checked, not yet booted |
+| 2 | Build check on GitHub: checks and the ISO on every push, posted as "Latest build" | Working; ISOs build on GitHub (without the companion until the token is added) |
 | 2 | Updates: `reaper-update`, a daily look, the reaper glad at the news | Drafted here; walked through against a throwaway repo |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
@@ -57,7 +57,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
         notify/              the reaper's portraits for notifications and the launcher
         sound/               the clicks and the two ambience loops (WAV, made by art/sound_art.py)
         reaper-update        updates from the source repo; reaper-update-check.timer looks daily
-      reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
+      reaper-os-plymouth/    PKGBUILD: the animated boot splash (live medium and installed system)
     art/pixkit.py            the palette, ordered dither and drawing helpers every script shares
     art/reaper_sprite.py     the reaper, seven moods, as sprite sheets
     art/graveyard.py         the graveyard scene and its parallax layers; stills and frames for previews
@@ -332,7 +332,13 @@ stays crisp. Regenerate with:
   says if the two drift apart) that snaps every calculation to the art's pixel
   grid. It never takes input, plays once per login, and is skipped with
   `REAPER_NO_SLASH=1`.
-- **Boot splash** (installed system): the moodboard's evolution row, set in
+- **Its own name**: the live medium and a whole-OS install call themselves
+  Reaper OS (`NAME`, `ID=reaperos`, `ID_LIKE=arch`), so fastfetch, the boot
+  banner and anything that reads os-release say so. The filesystem package
+  owns `/etc/os-release`, so a tmpfiles rule points it at Reaper's copy each
+  boot; an update that restores the Arch name lasts only until the next boot.
+  Just the rice never touches it.
+- **Boot splash** (live medium and installed system): the moodboard's evolution row, set in
   the graveyard. Between a leaning headstone and grave candles, under a moon
   with storm scud tearing across it, an ember flickers on the grass, burns up
   into a small hooded wisp holding the flame, and the wisp burns up into the

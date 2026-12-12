@@ -129,6 +129,8 @@ zsh
 # --- Reaper OS (phase 1) ---
 deathreaper
 reaper-os-desktop
+reaper-os-plymouth
+plymouth
 greetd
 mesa
 vulkan-intel
