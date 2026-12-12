@@ -1,8 +1,8 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.20.0
+pkgver=0.21.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
+pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
 backup=('etc/pam.d/reaper-lock' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
@@ -41,7 +41,7 @@ _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' '
         'day-scene.json::scene-day/scene.json' 'dusk-scene.json::scene-dusk/scene.json' 'dawn-scene.json::scene-dawn/scene.json'
         'quickshell/Quiet.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
         'quickshell/SceneFiles.qml' 'quickshell/PixelText.qml' 'quickshell/LockView.qml' 'quickshell/LockScreen.qml'
-        'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/KeySheet.qml' 'quickshell/PixelFrame.qml' 'quickshell/KeysPanel.qml'
+        'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/KeySheet.qml' 'quickshell/PixelFrame.qml' 'quickshell/LockCutIn.qml' 'quickshell/KeysPanel.qml'
         'quickshell/ReaperSprite.qml' 'quickshell/Installer.qml' 'quickshell/InstallerPanel.qml'
         'quickshell/SettingsWindow.qml' 'quickshell/SettingsPanel.qml'
         'snapshot/reaper-snapshot' 'snapshot/reaper-snapshot-prompt' 'snapshot/initcpio-install' 'snapshot/initcpio-hook'
@@ -59,6 +59,10 @@ for _f in "${_scene_dusk[@]}"; do _files+=("dusk-$_f.png::scene-dusk/$_f.png"); 
 for _f in "${_scene_dawn[@]}"; do _files+=("dawn-$_f.png::scene-dawn/$_f.png"); done
 for _s in "${_stones[@]}"; do _files+=("session/stone-$_s.png"); done
 for _m in "${_moods[@]}"; do _files+=("companion/reaper-$_m.png"); done
+# The unlock cut-ins' sheets, renamed so their short names can't clash.
+_cutin=(mid big slash portrait band speed arrow)
+for _c in "${_cutin[@]}"; do _files+=("cutin-$_c.png::lock/cutin/$_c.png"); done
+_files+=('cutin.json::lock/cutin/cutin.json')
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done
 for _b in "${_bar[@]}"; do _files+=("bar/$_b.png"); done
 for _s in "${_sounds[@]}"; do _files+=("sound/$_s.wav"); done
@@ -109,10 +113,12 @@ package() {
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
-    Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
+    Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # The lock screen's pixel clock, font, password box and shade, and its PAM service.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/lock" lock.json clock.png font.png entry.png bullet.png shade.png
+  install -Dm644 cutin.json "$pkgdir/usr/share/reaper-os/lock/cutin/cutin.json"
+  for _c in "${_cutin[@]}"; do install -Dm644 "cutin-$_c.png" "$pkgdir/usr/share/reaper-os/lock/cutin/$_c.png"; done
   install -Dm644 pam-reaper-lock "$pkgdir/etc/pam.d/reaper-lock"
   # The graveyard, cut into parallax layers.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/scene" scene.json "${_scene[@]/%/.png}"

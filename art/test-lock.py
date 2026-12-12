@@ -3,6 +3,9 @@ press Enter, get it wrong, get it right. Checks the dots, the reaper's mood
 and what gets submitted, and can save a picture of the lock.
 
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-lock.py [shot.png] [phase]
+
+With a shot it also saves a picture of each unlock cut-in, part way through,
+next to it (shot-cutin-slash.png and so on).
 """
 import json
 import sys
@@ -39,6 +42,7 @@ Item {{
         reduced: true
         now: new Date(2026, 11, 12, 23, 47)
         onSubmitted: p => parent.log = parent.log.concat(["submit " + p])
+        onSkipped: parent.log = parent.log.concat(["skip"])
     }}
 }}
 '''
@@ -109,7 +113,27 @@ expect("Esc clears", lv.property("typed"), "")
 lv.setProperty("auth", "accepted")
 expect("wakes glad", lv.property("mood"), "excited")
 
+
+# The cut-ins: each plays when it opens, unless motion is reduced, and a key skips.
+ci = v.rootObject().findChild(QObject, "cutin")
+expect("no cut-in with reduced motion", ci.property("playing"), False)
+lv.setProperty("reduced", False)
+for name in ("slash", "stage", "banner", "fight", "dialog"):
+    lv.setProperty("auth", "idle")
+    lv.setProperty("cutin", name)
+    lv.setProperty("auth", "accepted")
+    expect(f"{name} plays", ci.property("playing"), True)
+    QTest.qWait(700)
+    if shot:
+        v.grabWindow().save(shot.replace(".png", f"-cutin-{name}.png"))
+n = len(list(v.rootObject().property("log").toVariant()))
+QTest.keyClick(v, "q")
+expect("a key skips the cut-in", list(v.rootObject().property("log").toVariant())[n:], ["skip"])
+expect("skipping types nothing", lv.property("typed"), "")
+lv.setProperty("auth", "idle")
+expect("cut-in gone once it's open", ci.property("playing"), False)
+
 if problems:
     print("\n".join(problems))
     sys.exit(1)
-print("lock answers: typing, rubbing out, Enter, wrong, right")
+print("lock answers: typing, rubbing out, Enter, wrong, right, and five cut-ins")
