@@ -43,15 +43,6 @@ PanelWindow {
     // and the windows move together.
     Behavior on parallax { NumberAnimation { duration: Motion.ms(500); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.ash } }
 
-    // The reaper on the hill dozes through the small hours.
-    property int hour: new Date().getHours()
-    Timer {
-        interval: 60000
-        repeat: true
-        running: true
-        onTriggered: win.hour = new Date().getHours()
-    }
-
     color: "#131217"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Background
@@ -108,6 +99,7 @@ PanelWindow {
             const fresh = v && v.version === 1 && typeof v.sampled_ms === "number"
                           && Math.abs(Date.now() - v.sampled_ms) < 5000
             win.lowBattery = !!(fresh && v.battery !== null && v.battery < 20 && v.charging === false)
+            if (fresh) Reaper.setPower(typeof v.battery === "number" ? v.battery : -1, v.charging === true)
         }
         onLoadFailed: win.lowBattery = false
     }
@@ -142,6 +134,7 @@ PanelWindow {
         duration: Motion.ms(3200)
         parallax: win.parallax
         running: !win.still
-        mood: win.hour >= 1 && win.hour < 6 ? "sleeping" : "idle"
+        // The reaper on the hill: Reaper.qml decides how he feels.
+        mood: Reaper.mood
     }
 }

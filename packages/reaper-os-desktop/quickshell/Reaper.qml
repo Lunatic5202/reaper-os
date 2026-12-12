@@ -1,0 +1,52 @@
+// What the reaper on the hill is feeling, shared by the desktop. He looks up
+// when a notification comes, startles at a critical one, worries when the
+// battery runs low, perks up when you plug in, dozes when you've been away
+// for two minutes (hypridle tells the shell) and sleeps through the small
+// hours. The strongest feeling wins:
+//   alert > concerned > excited > curious > sleeping > idle
+// Quiet hours keep him calm too: only critical notifications reach him.
+pragma Singleton
+import QtQuick
+import Quickshell
+
+Singleton {
+    id: reaper
+    property bool startled: false      // a critical notification, for a few seconds
+    property bool noticing: false      // any other notification, or a panel opening
+    property bool cheered: false       // just plugged in
+    property bool lowPower: false
+    property bool away: false          // no input for a while
+    property int hour: new Date().getHours()
+
+    readonly property string mood: startled ? "alert"
+                                 : lowPower ? "concerned"
+                                 : cheered ? "excited"
+                                 : noticing ? "curious"
+                                 : (away || (hour >= 1 && hour < 6)) ? "sleeping"
+                                 : "idle"
+
+    function notice(urgency) {
+        if (urgency >= 2) { startled = true; startledFor.restart() }
+        else if (!Quiet.on) { noticing = true; noticingFor.restart() }
+    }
+    // A panel opening is a glance, not a fright.
+    function glance() { noticing = true; noticingFor.restart() }
+    property bool wasCharging: false
+    function setPower(battery, charging) {
+        lowPower = battery >= 0 && battery < 20 && !charging
+        if (charging && !wasCharging && battery >= 0) { cheered = true; cheeredFor.restart() }
+        wasCharging = charging
+    }
+    function doze() { away = true }
+    function wake() { away = false }
+
+    Timer { id: startledFor; interval: 5000; onTriggered: reaper.startled = false }
+    Timer { id: noticingFor; interval: 4000; onTriggered: reaper.noticing = false }
+    Timer { id: cheeredFor; interval: 3500; onTriggered: reaper.cheered = false }
+    Timer {
+        interval: 60000
+        repeat: true
+        running: true
+        onTriggered: reaper.hour = new Date().getHours()
+    }
+}
