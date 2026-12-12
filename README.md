@@ -16,7 +16,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | --- | --- | --- |
 | 0 | reaperd system feed, overlay reactions | In deathreaper `reaper/system-feed`; try it on your laptop |
 | 1 | First live ISO: Hyprland, reaper in Ember, autologin | Drafted here; not yet built or booted |
-| 2 | Installable: archinstall config, greetd login, pacman hooks, failed services, updates | Not started |
+| 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
+| 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | Drafted here; not yet run |
 | 3 | Branding: Plymouth splash, boot menu art, greeter, lock screen, os-release | Not started |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
@@ -26,9 +27,11 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
       packages.x86_64        releng's list plus the Reaper OS block at the end
       pacman.conf            adds the local [reaperos] repo (path filled in by build.sh)
       airootfs/etc/          live user (sysusers), greetd autologin, sudo for the live user
+      airootfs/usr/local/    reaper-install and its archinstall config; the live Super+I key
     packages/
       deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
-      reaper-os-desktop/     PKGBUILD: reaper-session, reaper-overlay, Hyprland config and theme
+      reaper-os-desktop/     PKGBUILD: reaper-session, reaper-overlay, Hyprland config and theme,
+                             and a reaperd drop-in that turns on the update check
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
     check.sh                 offline sanity checks (no root, no network)
@@ -52,6 +55,22 @@ On an Arch machine with about 15 GB free:
 `./build.sh packages` installs deathreaper's build tools (python-build,
 python-installer, python-setuptools, python-wheel) with pacman.
 
+## Install to disk
+
+Boot the ISO, connect to the internet, then press Super+I in the desktop (or
+run `reaper-install` in a terminal). It opens archinstall with Reaper OS
+settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
+Asia/Kolkata, the Reaper packages from the repo on the ISO, and greetd with
+tuigreet starting `reaper-session`. You still pick the disk, create your user
+(give it sudo) and set passwords. Nothing touches the disk until you choose
+Install.
+
+The base system comes from the Arch mirrors; deathreaper and
+reaper-os-desktop come from the copy of the [reaperos] repo on the ISO. The
+installed system doesn't keep that repo in its pacman.conf (the path only
+exists on the ISO), so until there's a hosted repo, update those two by
+rebuilding the packages and running `sudo pacman -U` on them.
+
 ## Unchecked
 
 Written without access to Arch's package repos, so check on first build:
@@ -63,6 +82,11 @@ Written without access to Arch's package repos, so check on first build:
   reaper-session calls `Hyprland --config` directly.
 - Hyprland config syntax in packages/reaper-os-desktop/hyprland.conf against
   the Hyprland version the ISO pulls in.
+- `reaper-install`: the archinstall config was written against archinstall's
+  current source (field names and values checked there), but it hasn't been
+  run. `greetd-tuigreet` should be in [extra].
+- `checkupdates` (pacman-contrib) inside the reaperd user unit, with the
+  drop-in's network and memory allowances.
 
 ## Licences
 

@@ -1,0 +1,66 @@
+{
+  "archinstall-language": "English",
+  "audio_config": {
+    "audio": "pipewire"
+  },
+  "bootloader_config": {
+    "bootloader": "Systemd-boot",
+    "uki": false,
+    "removable": false
+  },
+  "hostname": "reaper",
+  "kernels": [
+    "linux"
+  ],
+  "locale_config": {
+    "kb_layout": "us",
+    "sys_enc": "UTF-8",
+    "sys_lang": "en_US"
+  },
+  "mirror_config": {
+    "custom_repositories": [
+      {
+        "name": "reaperos",
+        "url": "file:///opt/reaper-os/repo",
+        "sign_check": "Optional",
+        "sign_option": "TrustAll"
+      }
+    ]
+  },
+  "network_config": {
+    "type": "nm"
+  },
+  "ntp": true,
+  "packages": [
+    "deathreaper",
+    "reaper-os-desktop",
+    "greetd",
+    "greetd-tuigreet",
+    "mesa",
+    "vulkan-intel",
+    "vulkan-radeon",
+    "upower",
+    "pacman-contrib",
+    "fakeroot",
+    "git",
+    "nano"
+  ],
+  "profile_config": {
+    "profile": {
+      "main": "Minimal"
+    },
+    "gfx_driver": "All open-source"
+  },
+  "services": [
+    "greetd"
+  ],
+  "swap": {
+    "enabled": true,
+    "algorithm": "zstd"
+  },
+  "timezone": "Asia/Kolkata",
+  "custom_commands": [
+    "install -Dm644 /dev/stdin /etc/greetd/config.toml <<'GREETD'\n# Reaper OS login: tuigreet starts the Reaper Hyprland session.\n[terminal]\nvt = 1\n\n[default_session]\ncommand = \"tuigreet --time --remember --asterisks --greeting 'The reaper is waiting.' --cmd reaper-session\"\nuser = \"greeter\"\nGREETD",
+    "sed -i '/^\\[reaperos\\]$/,/^Server = file:\\/\\/\\/opt\\/reaper-os\\/repo$/d' /etc/pacman.conf"
+  ]
+}

@@ -1,3 +1,8 @@
+Reaper OS live.
+
+To install Reaper OS to this computer, connect to the internet (wired works by
+itself; use iwctl for Wi-Fi) and run reaper-install. In the desktop, Super+I opens it.
+
 To install [38;2;23;147;209mArch Linux[0m follow the installation guide:
 https://wiki.archlinux.org/title/Installation_guide
 

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Install Reaper OS to this computer's disk with archinstall.
+# The settings come prefilled (Reaper packages, greetd login, PipeWire,
+# NetworkManager); archinstall's menu still asks for the disk, your user and
+# passwords, and nothing is written to disk until you choose Install there.
+set -euo pipefail
+
+config=/usr/local/share/reaper-os/install/user_configuration.json
+repo=/opt/reaper-os/repo
+conf=/etc/pacman.conf
+
+if [[ $EUID -ne 0 ]]; then
+    exec sudo "$0" "$@"
+fi
+if [[ ! -f "$repo/reaperos.db" ]]; then
+    echo "The Reaper package repo is missing from this live system ($repo)." >&2
+    echo "This ISO was built without it; rebuild with ./build.sh all." >&2
+    exit 1
+fi
+if ! ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
+    echo "No internet connection. The base system comes from the Arch mirrors." >&2
+    echo "Connect first (wired works by itself; use iwctl for Wi-Fi), then run reaper-install again." >&2
+    exit 1
+fi
+
+# archinstall appends the [reaperos] repo to the live pacman.conf. Start from
+# the clean copy each time so a second run doesn't add it twice.
+[[ -f "$conf.reaper-orig" ]] || cp "$conf" "$conf.reaper-orig"
+cp "$conf.reaper-orig" "$conf"
+
+cat <<'TEXT'
+
+  Installing Reaper OS.
+  In the menu, set at least: Disk configuration, User account (with sudo),
+  and Root password if you want one. Then choose Install.
+
+TEXT
+read -r -p "Press Enter to open the installer, or Ctrl-C to stop. " _
+archinstall --config "$config" "$@"

@@ -8,7 +8,7 @@ ok() { printf 'PASS  %s\n' "$1"; }
 bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
 
 for f in build.sh run-vm.sh check.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
-         packages/reaper-os-desktop/reaper-overlay; do
+         packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -40,4 +40,32 @@ PY
 fi
 grep -q '^exec-once = reaper-overlay$' packages/reaper-os-desktop/hyprland.conf && ok "overlay autostarts" || bad "overlay autostart"
 grep -q 'deathreaper-reaperd.service' packages/reaper-os-desktop/hyprland.conf && ok "reaperd autostarts" || bad "reaperd autostart"
+[[ -x profile/airootfs/usr/local/bin/reaper-install ]] && ok "installer is executable" || bad "installer not executable"
+grep -q '\["/usr/local/bin/reaper-install"\]="0:0:755"' profile/profiledef.sh \
+    && ok "installer permissions in profiledef" || bad "installer permissions in profiledef"
+grep -q 'airootfs/opt/reaper-os/repo' build.sh && ok "ISO ships the package repo" || bad "ISO repo copy"
+grep -q 'check-updates' packages/reaper-os-desktop/reaperd-reaper-os.conf && ok "update check drop-in" || bad "update check drop-in"
+grep -q '^C /home/reaper/.config/hypr/hyprland.conf' profile/airootfs/etc/tmpfiles.d/reaper-live.conf \
+    && ok "live session gets the installer key" || bad "live hyprland config"
+if command -v python3 >/dev/null; then
+    python3 - <<'PY' && ok "archinstall config" || bad "archinstall config"
+import json
+c = json.load(open("profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json"))
+repos = c["mirror_config"]["custom_repositories"]
+assert repos == [{"name": "reaperos", "url": "file:///opt/reaper-os/repo",
+                  "sign_check": "Optional", "sign_option": "TrustAll"}], repos
+for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet"):
+    assert p in c["packages"], p
+assert c["services"] == ["greetd"]
+assert c["profile_config"]["profile"]["main"] == "Minimal"
+assert c["bootloader_config"]["bootloader"] == "Systemd-boot"
+assert c["audio_config"]["audio"] == "pipewire"
+assert c["network_config"]["type"] == "nm"
+assert any("/etc/greetd/config.toml" in x for x in c["custom_commands"])
+assert any("[reaperos" in x and "/etc/pacman.conf" in x for x in c["custom_commands"])
+# Nothing personal or secret is baked into the ISO.
+for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config", "auth_config"):
+    assert k not in c, k
+PY
+fi
 exit $fail
