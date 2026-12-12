@@ -7,14 +7,15 @@ arch=('any')
 license=('LicenseRef-Proprietary')
 depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell' 'deathreaper'
          'kitty' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
-         'libnotify' 'noto-fonts' 'pacman-contrib' 'fakeroot')
-source=('reaper-session' 'reaper-overlay' 'hyprland.conf' 'reaperd-reaper-os.conf')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+         'libnotify' 'noto-fonts' 'pacman-contrib' 'fakeroot' 'swaybg')
+source=('reaper-session' 'reaper-overlay' 'hyprland.conf' 'reaperd-reaper-os.conf' 'wallpaper.png')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 reaper-session "$pkgdir/usr/bin/reaper-session"
   install -Dm755 reaper-overlay "$pkgdir/usr/bin/reaper-overlay"
   install -Dm644 hyprland.conf "$pkgdir/usr/share/reaper-os/hypr/hyprland.conf"
+  install -Dm644 wallpaper.png "$pkgdir/usr/share/reaper-os/wallpaper.png"
   # Reaper OS turns on the update check that plain deathreaper leaves off.
   install -Dm644 reaperd-reaper-os.conf \
     "$pkgdir/usr/lib/systemd/user/deathreaper-reaperd.service.d/reaper-os.conf"

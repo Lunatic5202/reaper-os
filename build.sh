@@ -19,8 +19,10 @@ packages() {
     mkdir -p "$repo"
     # deathreaper first: --syncdeps installs its build tools with pacman (asks for sudo).
     (cd "$here/packages/deathreaper" && PKGDEST="$repo" makepkg --syncdeps --clean --cleanbuild --force --noconfirm)
-    # The desktop package only copies files; its dependencies come from the ISO's package list.
-    (cd "$here/packages/reaper-os-desktop" && PKGDEST="$repo" makepkg --nodeps --clean --cleanbuild --force --noconfirm)
+    # The desktop and splash packages only copy files; their dependencies come from the repos at install time.
+    for pkg in reaper-os-desktop reaper-os-plymouth; do
+        (cd "$here/packages/$pkg" && PKGDEST="$repo" makepkg --nodeps --clean --cleanbuild --force --noconfirm)
+    done
     rm -f "$repo"/reaperos.db* "$repo"/reaperos.files*
     repo-add --remove "$repo/reaperos.db.tar.zst" "$repo"/*.pkg.tar.zst
 }

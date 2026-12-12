@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Reaper
+Description=Reaper OS: the hooded reaper, ember eyes breathing while the system starts
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/reaper
+ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script
