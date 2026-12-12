@@ -23,4 +23,5 @@ file_permissions=(
   ["/usr/local/bin/Installation_guide"]="0:0:755"
   ["/usr/local/bin/livecd-sound"]="0:0:755"
   ["/etc/sudoers.d/10-reaper-live"]="0:0:440"
+  ["/usr/local/bin/reaper-install"]="0:0:755"
 )

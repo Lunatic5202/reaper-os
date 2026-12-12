@@ -32,6 +32,10 @@ iso() {
     profile="$(mktemp -d)/profile"
     cp -a "$here/profile" "$profile"
     sed -i "s|@REAPEROS_REPO@|$repo|" "$profile/pacman.conf"
+    # Ship the package repo on the ISO so reaper-install can put it on disk.
+    mkdir -p "$profile/airootfs/opt/reaper-os/repo"
+    cp -L "$repo"/*.pkg.tar.zst "$repo"/reaperos.db* "$repo"/reaperos.files* \
+        "$profile/airootfs/opt/reaper-os/repo/"
     sudo rm -rf "$work"
     sudo mkarchiso -v -w "$work" -o "$out" "$profile"
     sudo rm -rf "$work"
