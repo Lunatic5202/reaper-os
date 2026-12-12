@@ -66,7 +66,7 @@ fi
 boot=/mnt/selftest-boot
 mkdir -p "$boot"
 if mount "${disk}1" "$boot"; then
-    sed -i '/^options/ s/$/ console=tty0 console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1/' \
+    sed -i '/^options/ s/$/ console=tty0 console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1 systemd.journald.forward_to_console=1/' \
         "$boot"/loader/entries/*.conf && say "boot entries: $(ls "$boot"/loader/entries | tr '\n' ' ')"
     umount "$boot"
 else
