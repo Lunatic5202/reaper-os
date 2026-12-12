@@ -42,15 +42,18 @@ Scope {
     }
 
     // -- Wi-Fi --
+    property bool wifiPresent: false
     property bool wifiOn: false
     property string wifiName: ""
     Process {
         id: wifiRead
-        command: ["sh", "-c", "nmcli -t -f WIFI general 2>/dev/null; nmcli -t -f ACTIVE,SSID device wifi list --rescan no 2>/dev/null | sed -n 's/^yes://p' | head -n1"]
+        // The radio says "enabled" even with no Wi-Fi card, so ask for a card too.
+        command: ["sh", "-c", "nmcli -t -f WIFI general 2>/dev/null; nmcli -t -f ACTIVE,SSID device wifi list --rescan no 2>/dev/null | sed -n 's/^yes://p' | head -n1; echo; nmcli -t -f TYPE device 2>/dev/null | grep -cx wifi"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n")
-                root.wifiOn = lines[0].trim() === "enabled"
+                root.wifiPresent = parseInt(lines[lines.length - 2] || lines[lines.length - 1] || "0") > 0
+                root.wifiOn = root.wifiPresent && lines[0].trim() === "enabled"
                 root.wifiName = (lines[1] || "").trim().replace(/\\:/g, ":")
             }
         }
@@ -90,7 +93,7 @@ Scope {
     property real brightness: -1
     Process {
         id: lightRead
-        command: ["brightnessctl", "-m"]
+        command: ["brightnessctl", "-m", "-c", "backlight"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = text.trim().split(",")
@@ -101,7 +104,7 @@ Scope {
     }
     function setBrightness(v) {
         brightness = v
-        lightWrite.command = ["brightnessctl", "-q", "set", Math.round(v * 100) + "%"]
+        lightWrite.command = ["brightnessctl", "-q", "-c", "backlight", "set", Math.round(v * 100) + "%"]
         lightWrite.running = true
     }
     Process { id: lightWrite }
@@ -180,6 +183,7 @@ Scope {
                 animate: !Motion.reduced
                 Component.onCompleted: forceActiveFocus()
 
+                wifiPresent: root.wifiPresent
                 wifiOn: root.wifiOn
                 wifiName: root.wifiName
                 btPresent: root.btPresent
@@ -204,7 +208,7 @@ Scope {
                 canPrev: root.player ? root.player.canGoPrevious : false
                 canNext: root.player ? root.player.canGoNext : false
 
-                onWifiToggled: root.setWifi(!root.wifiOn)
+                onWifiToggled: if (root.wifiPresent) root.setWifi(!root.wifiOn)
                 onWifiMore: { root.open = false; root.moreRequested("wifi") }
                 onBtToggled: if (root.btPresent) root.setBluetooth(!root.btOn)
                 onBtMore: { root.open = false; root.moreRequested("bluetooth") }

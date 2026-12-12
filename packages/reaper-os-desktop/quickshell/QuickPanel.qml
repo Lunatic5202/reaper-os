@@ -20,6 +20,7 @@ Item {
     property bool btOn: false
     property string btName: ""
     property bool btPresent: true
+    property bool wifiPresent: true
     property string modeSetting: "auto"     // auto | day | night
     property bool day: false
     property bool quiet: false
@@ -190,7 +191,7 @@ Item {
             glyph: "wifi"; glyphW: 9; glyphH: 7
             label: "Wi-Fi"
             on: q.wifiOn
-            sub: !q.wifiOn ? "off" : q.wifiName.length ? q.wifiName : "not joined"
+            sub: !q.wifiPresent ? "none" : !q.wifiOn ? "off" : q.wifiName.length ? q.wifiName : "not joined"
             onClicked: q.wifiToggled()
             onMore: q.wifiMore()
         }

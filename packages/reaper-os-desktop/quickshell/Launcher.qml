@@ -24,8 +24,10 @@ Scope {
         onPressed: root.toggle()
     }
 
-    // Installed apps that want to be shown, as plain data for the panel.
-    readonly property var entries: DesktopEntries.applications.values.filter(e => e && !e.noDisplay)
+    // Installed apps that want to be shown, as plain data for the panel. The
+    // terminal's client and server entries are plumbing, not apps to pick.
+    readonly property var entries: DesktopEntries.applications.values
+        .filter(e => e && !e.noDisplay && !/foot-?(client|server)$/i.test(e.id || ""))
     readonly property var apps: entries.map(e => ({
         name: e.name,
         generic: e.genericName || "",
