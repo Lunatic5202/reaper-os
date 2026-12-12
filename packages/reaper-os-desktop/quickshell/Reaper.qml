@@ -1,6 +1,6 @@
 // What the reaper on the hill is feeling, shared by the desktop. He looks up
 // when a notification comes, startles at a critical one, worries when the
-// battery runs low, perks up when you plug in, dozes when you've been away
+// battery runs low, perks up when you plug in or a new Reaper OS is out, dozes when you've been away
 // for two minutes (hypridle tells the shell) and sleeps through the small
 // hours. The strongest feeling wins:
 //   alert > concerned > excited > curious > sleeping > idle
@@ -38,6 +38,8 @@ Singleton {
         if (charging && !wasCharging && battery >= 0) { cheered = true; cheeredFor.restart() }
         wasCharging = charging
     }
+    // Good news for him too, like a new Reaper OS being out.
+    function cheer() { cheered = true; cheeredFor.restart() }
     function doze() { away = true }
     function wake() { away = false }
 

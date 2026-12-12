@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Update Reaper OS from its source repository: rebuilds the Reaper packages you
+# have installed and installs them after a full `pacman -Syu`.
+#   reaper-update            show what's new, ask, then update
+#   reaper-update --yes      don't ask
+#   reaper-update --check    exit 0 and print the new version if there is one,
+#                            1 if you're up to date, 2 if it couldn't look
+#   reaper-update --notify   the daily check: tell the desktop once per new version
+# Source: the checkout install-rice.sh noted, else $REAPER_SRC, else a clone in
+# ~/.local/share/reaper-os/src of the URL in /etc/reaper-os/update.conf.
+# The companion is rebuilt too when a deathreaper checkout is at $DEATHREAPER_SRC.
+set -euo pipefail
+
+conf=/etc/reaper-os/update.conf
+REPO_URL=https://github.com/Lunatic5202/reaper-os.git
+BRANCH=main
+# shellcheck disable=SC1090
+[[ -r $conf ]] && . "$conf"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
+data="${XDG_DATA_HOME:-$HOME/.local/share}/reaper-os"
+
+if [[ -t 1 ]]; then
+    bone=$'\e[38;2;235;207;177m' dim=$'\e[38;2;135;119;109m' rust=$'\e[38;2;199;88;46m' off=$'\e[0m'
+else
+    bone="" dim="" rust="" off=""
+fi
+say() { printf '  %s\n' "$*"; }
+note() { printf '  %s%s%s\n' "$dim" "$*" "$off"; }
+warn() { printf '  %s%s%s\n' "$rust" "$*" "$off" >&2; }
+
+mode=update yes=0
+for a in "$@"; do
+    case $a in
+        --check) mode=check ;;
+        --notify) mode=notify ;;
+        --yes|-y) yes=1 ;;
+        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) warn "Unknown option: $a"; exit 2 ;;
+    esac
+done
+[[ $EUID -ne 0 ]] || { warn "Run reaper-update as your own user; it asks for sudo when it needs it."; exit 2; }
+
+# Where the source lives.
+src=""
+if [[ -r $state/rice-installed ]]; then
+    src="$(sed -n 's/^src=//p' "$state/rice-installed" | tail -n1)"
+fi
+src="${REAPER_SRC:-$src}"
+[[ -n $src ]] || src="$data/src"
+
+fetch() {
+    if [[ ! -d $src/.git ]]; then
+        [[ $mode == update ]] && note "Getting the Reaper OS source into $src"
+        mkdir -p "$(dirname "$src")"
+        GIT_TERMINAL_PROMPT=$([[ $mode == update ]] && echo 1 || echo 0) \
+            git clone --quiet --branch "$BRANCH" "$REPO_URL" "$src" || return 1
+    fi
+    GIT_TERMINAL_PROMPT=$([[ $mode == update ]] && echo 1 || echo 0) \
+        git -C "$src" fetch --quiet origin "$BRANCH" || return 1
+}
+pkgver_of() {   # pkgver of a package's PKGBUILD at origin/BRANCH
+    git -C "$src" show "origin/$BRANCH:packages/$1/PKGBUILD" 2>/dev/null \
+        | sed -n "s/^pkgver=['\"]\{0,1\}\([^'\"]*\).*/\1/p" | head -n1
+}
+installed_of() { pacman -Q "$1" 2>/dev/null | awk '{print $2}' | sed 's/-[0-9]*$//'; }
+
+# Which Reaper packages are newer upstream than what's installed.
+newer() {
+    local p have want
+    for p in reaper-os-desktop reaper-os-plymouth; do
+        have="$(installed_of "$p")"; [[ -n $have ]] || continue
+        want="$(pkgver_of "$p")"; [[ -n $want ]] || continue
+        if [[ $(vercmp "$want" "$have") -gt 0 ]]; then printf '%s %s %s\n' "$p" "$have" "$want"; fi
+    done
+}
+
+if ! fetch; then
+    [[ $mode == update ]] && warn "Couldn't reach $REPO_URL. Check the network, or that git can sign in to it."
+    exit 2
+fi
+mapfile -t ups < <(newer)
+
+case $mode in
+    check)
+        [[ ${#ups[@]} -gt 0 ]] || exit 1
+        printf '%s\n' "${ups[@]}"
+        exit 0 ;;
+    notify)
+        [[ ${#ups[@]} -gt 0 ]] || exit 0
+        ver="$(awk '$1 == "reaper-os-desktop" {print $3}' <<<"$(printf '%s\n' "${ups[@]}")")"
+        ver="${ver:-$(awk '{print $3; exit}' <<<"${ups[0]}")}"
+        mkdir -p "$state"
+        [[ $(cat "$state/update-notified" 2>/dev/null) == "$ver" ]] && exit 0
+        notify-send --app-name "Reaper OS" --category reaper.update --icon reaper-os \
+            "A new Reaper OS is out" "Version $ver. Open the launcher and type > update, or run reaper-update." \
+            && echo "$ver" > "$state/update-notified"
+        exit 0 ;;
+esac
+
+printf '\n  %sReaper OS update%s\n\n' "$bone" "$off"
+if [[ ${#ups[@]} -eq 0 ]]; then
+    say "You're up to date."
+    [[ $yes == 1 ]] && exit 0
+    read -r -p "  Rebuild and reinstall anyway? [y/N] " a || a=n
+    [[ ${a:-n} =~ ^[Yy] ]] || exit 0
+else
+    for u in "${ups[@]}"; do
+        read -r p have want <<<"$u"
+        say "$p  $have -> $want"
+    done
+    printf '\n'
+    note "What changed:"
+    git -C "$src" log --no-merges --format='    %s' "HEAD..origin/$BRANCH" 2>/dev/null | head -n 12 || true
+    printf '\n'
+    if [[ $yes == 0 ]]; then
+        read -r -p "  Update now? It runs a full pacman -Syu first. [Y/n] " a || a=n
+        [[ ${a:-y} =~ ^[Yy] ]] || { note "Nothing changed."; exit 0; }
+    fi
+fi
+
+if ! git -C "$src" merge --ff-only --quiet "origin/$BRANCH"; then
+    warn "$src has changes of its own that don't fast-forward; update it by hand, then run this again."
+    exit 1
+fi
+
+sudo pacman -Syu
+dest="$(mktemp -d)"
+trap 'rm -rf "${dest:-}"' EXIT
+build=()
+for p in reaper-os-desktop reaper-os-plymouth; do
+    [[ -n $(installed_of "$p") ]] && build+=("$p")
+done
+for p in "${build[@]}"; do
+    (cd "$src/packages/$p" && PKGDEST="$dest" makepkg --nodeps --clean --cleanbuild --force --noconfirm >/dev/null) \
+        || { warn "Building $p failed."; exit 1; }
+done
+if [[ -n $(installed_of deathreaper) && -d ${DEATHREAPER_SRC:-$HOME/deathreaper}/.git ]]; then
+    git -C "${DEATHREAPER_SRC:-$HOME/deathreaper}" pull --ff-only --quiet || warn "Couldn't update the deathreaper checkout; building it as it is."
+    (cd "$src/packages/deathreaper" && PKGDEST="$dest" makepkg --syncdeps --clean --cleanbuild --force --noconfirm >/dev/null) \
+        || warn "Building the companion failed; the rest still updates."
+fi
+sudo pacman -U --needed "$dest"/*.pkg.tar.zst
+rm -f "$state/update-notified"
+printf '\n'
+say "Done. Log out and back in (Super+Escape) to see the new desktop."

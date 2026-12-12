@@ -1,6 +1,7 @@
 // Reaper OS desktop layer: the living wallpaper and the pixel top bar on every
 // screen, the app launcher, quick settings, the power menu, the volume and brightness popup,
-// the pixel notifications, the lock screen, and the slash that opens the session once per
+// the pixel notifications, the lock screen, the key sheet, the first-boot welcome, the sounds,
+// and the slash that opens the session once per
 // login (reaper-desktop decides).
 import QtQuick
 import Quickshell
@@ -39,14 +40,24 @@ ShellRoot {
     Launcher {
         id: launcher
         onSessionRequested: session.open = true
-        onOpenChanged: if (open) Reaper.glance()
+        onKeysRequested: keys.open = true
+        onWelcomeRequested: welcome.show()
+        onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
     }
 
-    SessionMenu { id: session }
+    SessionMenu { id: session; onOpenChanged: Sound.play(open ? "open" : "close") }
 
     LockScreen {}
 
-    QuickSettings { id: settings; onOpenChanged: if (open) Reaper.glance() }
+    QuickSettings {
+        id: settings
+        onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
+    }
+
+    Keys { id: keys; onOpenChanged: Sound.play(open ? "open" : "close") }
+
+    // Once, the first time you log in: who he is, day or night, the keys, sound.
+    Welcome { id: welcome; ready: root.slashDone }
 
     Osd { suppressed: settings.open }
 

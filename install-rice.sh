@@ -151,6 +151,7 @@ install() {
     mkdir -p "$state"
     {
         for p in "${pkgs[@]}"; do echo "package=$p"; done
+        echo "src=$here"   # reaper-update rebuilds from this checkout
         [[ -n $before && $before != reaper ]] && echo "plymouth_before=$before"
         echo "installed=$(date -Iseconds)"
     } > "$record"

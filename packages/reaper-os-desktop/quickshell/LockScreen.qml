@@ -18,8 +18,10 @@ Scope {
     onLockedChanged: {
         Reaper.locked = locked
         if (locked) { auth = "idle"; notice = "" }
+        Sound.play(locked ? "lock" : "unlock")
     }
 
+    onAuthChanged: if (auth === "failed") Sound.play("wrong")
     function check(password) {
         if (auth !== "idle") return
         pending = password

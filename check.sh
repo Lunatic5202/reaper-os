@@ -8,7 +8,8 @@ ok() { printf 'PASS  %s\n' "$1"; }
 bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
 
 for f in build.sh run-vm.sh check.sh .github/ci-build.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
-         packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install install-rice.sh tests/test-installers.sh; do
+         packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install install-rice.sh tests/test-installers.sh \
+         packages/reaper-os-desktop/reaper-update tests/test-update.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -74,7 +75,7 @@ done
 grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
     && ok "splash theme paths" || bad "splash theme paths"
 grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 96 frames" || bad "splash frame count"
-( grep -q 'QuickSettings { id: settings' packages/reaper-os-desktop/quickshell/shell.qml \
+( grep -A1 'QuickSettings {' packages/reaper-os-desktop/quickshell/shell.qml | grep -q 'id: settings' \
   && grep -q '^bind = \$mod, A, global, reaper:settings' packages/reaper-os-desktop/hyprland.conf \
   && grep -q 'global, reaper:playpause' packages/reaper-os-desktop/hyprland.conf \
   && grep -q 'Quiet.on' packages/reaper-os-desktop/quickshell/Notifications.qml \
@@ -113,6 +114,55 @@ grep -q "optdepends=.*deathreaper\|^ *'deathreaper:" "$d/PKGBUILD" && ! grep -qE
 grep -q 'config/reaper-os/hyprland.conf' "$d/reaper-session" && ! grep -q 'config/hypr/hyprland.conf' "$d/reaper-session" \
   && ok "rice leaves your own Hyprland config alone" || bad "reaper-session reads ~/.config/hypr"
 if bash tests/test-installers.sh >/dev/null 2>&1; then ok "installers walk through every path (stubbed)"; else bad "installer walk-through"; fi
+
+# Updates: reaper-update, the daily look, and the reaper glad at the news.
+grep -q 'install -Dm755 reaper-update' "$d/PKGBUILD" && grep -q 'reaper-update-check.timer' "$d/PKGBUILD" \
+  && grep -q 'systemctl --user start reaper-update-check.timer' "$d/hyprland.conf" \
+  && grep -q 'ExecStart=/usr/bin/reaper-update --notify' "$d/reaper-update-check.service" \
+  && grep -q 'Reaper.cheer()' "$d/quickshell/Notifications.qml" && grep -q 'echo "src=$here"' install-rice.sh \
+  && ok "updates wired: command, daily look, his reaction, the rice's checkout" || bad "update wiring"
+if bash tests/test-update.sh >/dev/null 2>&1; then ok "reaper-update walks through check, notify once, update (stubbed)"; else bad "reaper-update walk-through"; fi
+# The welcome and the key sheet.
+grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'Keys { id: keys' "$d/quickshell/shell.qml" \
+  && grep -q 'bind = $mod, slash, global, reaper:keys' "$d/hyprland.conf" \
+  && ok "first-boot welcome and Super+/ key sheet wired" || bad "welcome or key sheet wiring"
+python3 - "$d" <<'PY' && ok "key sheet matches hyprland.conf" || bad "key sheet lists a key hyprland.conf doesn't bind"
+import re, sys
+d = sys.argv[1]
+binds = set()
+for line in open(f"{d}/hyprland.conf"):
+    m = re.match(r"\s*bind[a-z]*\s*=\s*([^,]*),\s*([^,]+),", line)
+    if m:
+        mods = m.group(1).replace("$mod", "SUPER").upper().split()
+        binds.add((frozenset(mods), m.group(2).strip().upper()))
+names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
+         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT"}
+caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
+assert caps
+for cap in caps:
+    *mods, key = cap.upper().split()
+    key = names.get(key, key)
+    assert (frozenset(mods), key) in binds, cap
+PY
+# Sounds: every one the shell plays is made and packaged, and they stay small.
+python3 - "$d" <<'PY' && ok "every sound the shell plays exists, small and 22 kHz mono" || bad "sounds"
+import re, sys, wave, glob, os, subprocess
+d = sys.argv[1]
+used = set()
+for f in glob.glob(f"{d}/quickshell/*.qml"):
+    used |= set(re.findall(r'Sound\.play\("(\w+)"', open(f).read()))
+for f in glob.glob(f"{d}/quickshell/*.qml"):
+    for a, b in re.findall(r'Sound\.play\([^"]*"(\w+)"\s*:\s*"(\w+)"', open(f).read()):
+        used |= {a, b}
+used |= {"ambience-day", "ambience-night"}
+listed = set(subprocess.run(["bash", "-c", f"cd {d} && source PKGBUILD && echo ${{_sounds[@]}}"],
+                            capture_output=True, text=True).stdout.split())
+assert used <= listed, used - listed
+for n in listed:
+    w = wave.open(f"{d}/sound/{n}.wav")
+    assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, 22050), n
+    assert os.path.getsize(f"{d}/sound/{n}.wav") < 1_000_000, n
+PY
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
          Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
@@ -130,7 +180,7 @@ grep -q '^bind = $mod, SPACE, global, reaper:launcher$' packages/reaper-os-deskt
     && grep -q 'appid: "reaper"' $q/Launcher.qml && grep -q 'name: "launcher"' $q/Launcher.qml \
     && ok "Super+Space opens the launcher" || bad "launcher shortcut"
 grep -q '^bind = $mod, Escape, global, reaper:session$' packages/reaper-os-desktop/hyprland.conf \
-    && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session }' $q/shell.qml \
+    && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session' $q/shell.qml \
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
 grep -q 'reaper-brightness up$' packages/reaper-os-desktop/hyprland.conf && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
     && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd { suppressed: settings.open }$' $q/shell.qml \
@@ -160,11 +210,17 @@ done
 grep -q 'DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"' packages/reaper-os-desktop/reaper-overlay \
     && ok "companion runs the pixel renderer" || bad "companion renderer"
 # Every file the desktop package lists exists.
-( cd packages/reaper-os-desktop && source PKGBUILD && [[ ${#source[@]} == "${#sha256sums[@]}" ]] \
-    && for f in "${source[@]}"; do [[ -s ${f#*::} ]] || { echo "missing ${f#*::}"; exit 1; }; done ) \
+# Local files sit in subfolders, which makepkg won't take as sources: they're in _files,
+# copied flat by prepare(). A source=() entry with a slash would fail makepkg on the spot.
+for p in reaper-os-desktop reaper-os-plymouth; do
+    ( cd packages/$p && source PKGBUILD && for f in "${source[@]}"; do [[ $f != */* || $f == *://* ]] || exit 1; done ) \
+        && ok "$p: no local sources in subfolders" || bad "$p: makepkg can't take a local source in a subfolder"
+done
+( cd packages/reaper-os-desktop && source PKGBUILD && [[ $(declare -f prepare) == *'_files[@]'* ]] \
+    && for f in "${_files[@]}"; do [[ -s ${f#*::} ]] || { echo "missing ${f#*::}"; exit 1; }; done ) \
     && ok "desktop package sources present" || bad "desktop package sources"
-( cd packages/reaper-os-plymouth && source PKGBUILD && [[ ${#source[@]} == "${#sha256sums[@]}" ]] \
-    && for f in "${source[@]}"; do [[ -s $f ]] || exit 1; done ) && ok "splash package sources present" || bad "splash package sources"
+( cd packages/reaper-os-plymouth && source PKGBUILD && [[ ${#_files[@]} == 198 ]] \
+    && for f in "${_files[@]}"; do [[ -s $f ]] || exit 1; done ) && ok "splash package sources present" || bad "splash package sources"
 # Nothing purple: the moodboard palette has none.
 ! grep -rqiE '#(3e3058|77568a|6c5a9e|9a8ad0|a585c0|3a2d4a)' packages/reaper-os-desktop profile/syslinux \
     && ok "no purple left in the theme" || bad "purple colour left in the theme"
@@ -196,6 +252,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
         && ok "lock screen answers typing, Enter, a wrong and a right password" || bad "lock screen test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-welcome.py >/dev/null 2>&1 \
+        && ok "welcome and key sheet answer keys, picks, a click and Esc" || bad "welcome test"
 else
     echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi

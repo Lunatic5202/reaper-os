@@ -1,0 +1,62 @@
+// Reaper OS sound: short pixel sounds for panels, notifications and the lock,
+// and a quiet graveyard ambience (wind and candle crackle by night, a soft
+// breeze and the odd bird by day). Both are off until you turn them on: in the
+// welcome, or "> sound" and "> ambience" in the launcher. The choice lives in
+// ~/.config/reaper-os/sound.json ({"ui": true, "ambience": false, "volume": 0.35}).
+//
+// Light on purpose: nothing is decoded or held in the shell. Each sound is a
+// short pw-play of a small WAV, and the ambience is one pw-play that stops
+// while the screen is locked, you're away, or quiet hours are on.
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: snd
+    property string dir: "/usr/share/reaper-os/sound"
+    readonly property string file: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/reaper-os/sound.json"
+    property bool ui: false
+    property bool ambience: false
+    property real volume: 0.35
+
+    function parse(t) {
+        try {
+            const o = JSON.parse(t)
+            ui = !!o.ui
+            ambience = !!o.ambience
+            if (o.volume !== undefined) volume = Math.max(0, Math.min(1, Number(o.volume) || 0))
+        } catch (_) {}
+    }
+    function set(u, a) {
+        ui = u; ambience = a
+        const json = JSON.stringify({ ui: u, ambience: a, volume: Math.round(volume * 100) / 100 })
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"', "sh", file, json])
+    }
+    // force: a critical notification still sounds during quiet hours.
+    function play(name, force) {
+        if (!ui || (Quiet.on && !force)) return
+        Quickshell.execDetached(["pw-play", "--volume", String(volume), dir + "/" + name + ".wav"])
+    }
+
+    FileView {
+        path: snd.file
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: snd.parse(text())
+    }
+
+    // -- ambience --
+    readonly property bool wanted: ambience && !Reaper.locked && !Reaper.away && !Quiet.on
+    readonly property string loop: dir + "/" + (Mode.day ? "ambience-day" : "ambience-night") + ".wav"
+    onWantedChanged: player.running = wanted
+    onLoopChanged: if (player.running) { player.running = false; again.restart() }
+    Process {
+        id: player
+        command: ["pw-play", "--volume", String(snd.volume * 0.6), snd.loop]
+        // The loop file ends where it begins, so starting it again is seamless enough.
+        onExited: if (snd.wanted) again.restart()
+    }
+    Timer { id: again; interval: 30; onTriggered: player.running = snd.wanted }
+}
