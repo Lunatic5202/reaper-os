@@ -105,6 +105,8 @@ jobs:
             && gh release upload latest-build live-installer.png --clobber || true
           [[ -f boot-test/settings-frame.png ]] && cp boot-test/settings-frame.png live-settings.png \
             && gh release upload latest-build live-settings.png --clobber || true
+          [[ -f boot-test/tour-sheet.png ]] && cp boot-test/tour-sheet.png live-tour.png \
+            && gh release upload latest-build live-tour.png --clobber || true
           if [[ "${{ steps.boot.outcome }}" == success ]]; then line="It booted to the login in a virtual machine on GitHub (pictures in boot-sheet.png)."
           else line="It did not reach the login in a virtual machine on GitHub; see boot-sheet.png and the build log."; fi
           notes=$(gh release view latest-build --json body --jq .body)
