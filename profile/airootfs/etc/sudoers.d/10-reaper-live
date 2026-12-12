@@ -1,0 +1,2 @@
+# Live medium only: the reaper user may administer the live system.
+reaper ALL=(ALL:ALL) NOPASSWD: ALL

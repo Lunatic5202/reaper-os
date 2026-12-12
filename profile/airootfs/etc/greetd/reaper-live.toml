@@ -1,0 +1,12 @@
+# Live medium: log the reaper user straight into Hyprland once at boot.
+# After logging out, agreety asks for a user (reaper, no password on the live medium).
+[terminal]
+vt = 1
+
+[initial_session]
+command = "reaper-session"
+user = "reaper"
+
+[default_session]
+command = "agreety --cmd reaper-session"
+user = "greeter"
