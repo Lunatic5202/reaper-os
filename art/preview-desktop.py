@@ -2,7 +2,7 @@
 bar, a notification and optionally the launcher, the power menu or the volume
 popup, laid out as on a 1920x1080 screen.
 
-    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-desktop.py OUT.png [day] [launcher[=QUERY]] [session] [osd] [settings[=nomusic]]
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-desktop.py OUT.png [day|dusk|dawn] [launcher[=QUERY]] [session] [osd] [settings[=nomusic]]
 
 Reads the art straight from the package folders, not /usr/share. Only the pure
 QtQuick halves (Scene, BarContent, NotificationCard, LauncherPanel) load here;
@@ -19,7 +19,8 @@ root = Path(__file__).resolve().parent.parent
 pkg = root / "packages/reaper-os-desktop"
 out = Path(sys.argv[1])
 opts = sys.argv[2:]
-day = "day" in opts
+tod = next((o for o in opts if o in ("day", "dusk", "dawn")), "night")
+day = tod != "night"
 launcher = next((o.split("=", 1)[1] if "=" in o else "f" for o in opts if o.startswith("launcher")), None)
 session = "session" in opts
 osd = "osd" in opts
@@ -31,7 +32,8 @@ w, h = 1920, 1080
 icons = Path("/tmp/reaper-preview-icons")
 icons.mkdir(exist_ok=True)
 (icons / "reaper-os.png").write_bytes((pkg / "icons/reaper-os-16.png").read_bytes())
-meta = json.loads((pkg / ("scene-day" if day else "scene") / "scene.json").read_text())
+scene_dir = {"night": "scene", "day": "scene-day", "dusk": "scene-dusk", "dawn": "scene-dawn"}[tod]
+meta = json.loads((pkg / scene_dir / "scene.json").read_text())
 sprites = json.loads((pkg / "companion/reaper.json").read_text())
 apps = [("Firefox", "Web Browser"), ("Files", "File Manager"), ("Fiery", "Notes"), ("kitty", "Terminal"),
         ("Krita", "Paint"), ("Settings", ""), ("Spotify", "Music"), ("Steam", "Games")]
@@ -44,7 +46,7 @@ Item {{
     Rectangle {{ anchors.fill: parent; color: "#131217" }}
     Scene {{
         anchors.fill: parent
-        dir: "{pkg / ("scene-day" if day else "scene")}"; companionDir: "{pkg / 'companion'}"
+        dir: "{pkg / scene_dir}"; companionDir: "{pkg / 'companion'}"
         meta: {json.dumps(meta)}; sprites: {json.dumps(sprites)}
         parallax: -0.5; running: false; tick: 40; mood: "idle"
     }}
@@ -55,7 +57,7 @@ Item {{
         activeWorkspace: 2; occupied: [1, 2, 4]
         now: new Date(2026, 11, 12, 21, 40)
         battery: 76; updates: 12; volume: 0.6; animate: false
-        day: {str(day).lower()}; modeSetting: "auto"
+        day: {str(tod in ('day', 'dusk')).lower()}; modeSetting: "auto"
     }}
     NotificationCard {{
         visible: {str(settings is None).lower()}
