@@ -56,6 +56,14 @@ main_entry() {
 }
 field() { sed -n "s/^$2[[:space:]]\{1,\}//p" "$1"; }
 
+# archinstall leaves loader.conf without a "default" line, and then the boot
+# menu could start on a snapshot entry. Name the main entry as the default.
+pin_default() {   # main-entry-path
+    local conf=$boot/loader/loader.conf
+    grep -q '^default[[:space:]]' "$conf" 2>/dev/null && return 0
+    printf 'default %s\n' "${1##*/}" >>"$conf"
+}
+
 # The initramfs only knows how to boot a snapshot with the busybox hooks.
 hook_ready() {
     local hooks
@@ -132,6 +140,7 @@ take() {
         say "Saved snapshot $n. No boot entry: the reaper-snapshot initramfs hook isn't on."
     else
         prune   # make room first; the new one is the newest, so it stays
+        pin_default "$main"
         entry_for "$n" "$main"; rc=$?
         if (( rc == 0 )); then
             say "Saved snapshot $n. If this update goes wrong, restart and pick \"Reaper OS before the update\" in the boot menu."

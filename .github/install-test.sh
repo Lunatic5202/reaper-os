@@ -72,7 +72,15 @@ if grep -qa 'SNAPTEST: next boot is snapshot 1' "$work/firstboot.log"; then
   if [[ $result == "reached the login" ]] && grep -qa 'SNAPTEST: kept' "$work/snapboot.log"; then
     boot_disk "$work/keptboot.log"; echo "after keeping it: $result" | tee -a "$work/report.txt"
     grep -aE 'FAILED|Failed to start' "$work/keptboot.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | tee -a "$work/report.txt"
-    grep -qa 'SNAPTEST: done' "$work/keptboot.log" && snap=ok || snap="the third boot didn't finish"
+    if ! grep -qa 'SNAPTEST: boot 2: status booted 1, root overlay, marker A' "$work/snapboot.log"; then
+      snap="the second boot wasn't the snapshot"
+    elif ! grep -qa 'SNAPTEST: boot 3: status current, root btrfs, marker A' "$work/keptboot.log"; then
+      snap="keeping the snapshot didn't make it the system"
+    elif grep -qa 'RAM layer LEAKED' "$work/keptboot.log"; then
+      snap="a change made in the snapshot stayed"
+    else
+      grep -qa 'SNAPTEST: done' "$work/keptboot.log" && snap=ok || snap="the third boot didn't finish"
+    fi
   else
     snap="the snapshot boot didn't finish"
   fi

@@ -13,7 +13,8 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 top=$t/top; boot=$t/boot; stubs=$t/stubs
 mkdir -p "$top/@/etc" "$top/@snapshots" "$boot/loader/entries" "$stubs" "$t/etc/mkinitcpio.conf.d"
 echo old > "$top/@/etc/version"
-printf 'default 2026-12-12_18-43-36_linux.conf\ntimeout 3\n' > "$boot/loader/loader.conf"
+# As archinstall leaves it: bootctl's template with the timeout turned on, no default.
+printf 'timeout 3\n#console-mode keep\n' > "$boot/loader/loader.conf"
 printf '# Created by: archinstall\ntitle\tReaper OS\nlinux\t/vmlinuz-linux\ninitrd\t/initramfs-linux.img\noptions root=PARTUUID=abc rootflags=subvol=@ rw rootfstype=btrfs\n' \
   > "$boot/loader/entries/2026-12-12_18-43-36_linux.conf"
 echo kernel-1 > "$boot/vmlinuz-linux"; echo initrd-1 > "$boot/initramfs-linux.img"; echo fb-1 > "$boot/initramfs-linux-fallback.img"
@@ -61,10 +62,12 @@ out=$(run pacman)
 e=$boot/loader/entries/reaper-snapshot-2.conf
 check "update: snapshot 2, read-only, with info" '[[ -f $top/@snapshots/2/.ro && $(sed -n s/^why=//p $top/@snapshots/2.info) == update && $(sed -n s/^root=//p $top/@snapshots/2.info) == @ ]]'
 check "boot entry points at the snapshot and its kernel copy" 'grep -q "^options.*rootflags=subvol=/@snapshots/2 rw.* reaper_snapshot=2$" $e && grep -q "^linux	/reaper-snapshots/2/vmlinuz-linux" $e && grep -q "^initrd	/reaper-snapshots/2/initramfs-linux.img" $e && [[ $(cat $boot/reaper-snapshots/2/vmlinuz-linux) == kernel-1 ]]'
+check "the main entry becomes the default, so the menu doesn't start on a snapshot" '[[ $(grep -c "^default" $boot/loader/loader.conf) == 1 ]] && grep -qx "default 2026-12-12_18-43-36_linux.conf" $boot/loader/loader.conf'
 check "entry title" 'grep -q "^title	Reaper OS before the update of " $e'
 check "the main entry is untouched" 'grep -q "rootflags=subvol=@ rw" $boot/loader/entries/2026-12-12_18-43-36_linux.conf'
 check "message names the boot menu" '[[ $out == *"boot menu"* ]]'
 for i in 3 4 5; do sed -i 's/^date=.*/date=2026-01-01T00:00:00+00:00/' "$top/@snapshots/$((i-1)).info"; run take "n$i" >/dev/null; done
+check "the default is written once" '[[ $(grep -c "^default" $boot/loader/loader.conf) == 1 ]]'
 check "keeps the newest three" '[[ $(ls -d $top/@snapshots/*/ | wc -l) == 3 && ! -d $top/@snapshots/2 && ! -e $e && ! -d $boot/reaper-snapshots/2 && -d $top/@snapshots/5 ]]'
 check "list" '[[ $(run list | wc -l) == 3 && $(run list | tail -n1 | cut -f1,3,4) == "5	n5	yes" ]]'
 check "status on the newest system" '[[ $(run status) == current ]]'

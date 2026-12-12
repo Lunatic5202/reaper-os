@@ -18,16 +18,19 @@ case $stage in
     say "list: $(reaper-snapshot list | tr '\t\n' ' ;')"
     say "entry: $(grep -h '^options' /boot/loader/entries/reaper-snapshot-1.conf 2>&1 | grep -o 'rootflags=[^ ]*\|reaper_snapshot=[^ ]*' | tr '\n' ' ')"
     say "initramfs hook: $(lsinitcpio /boot/initramfs-linux.img 2>/dev/null | grep -c 'hooks/reaper-snapshot\|overlay.ko') files"
+    say "loader.conf: $(grep -v '^#' /boot/loader/loader.conf | tr '\n' ';')"
     echo B > /etc/reaper-snaptest
     sed -n 's/^default[[:space:]]*//p' /boot/loader/loader.conf > /boot/reaper-snaptest-default
-    sed -i 's/^default.*/default reaper-snapshot-1.conf/' /boot/loader/loader.conf
+    sed -i '/^default/d' /boot/loader/loader.conf
+    echo 'default reaper-snapshot-1.conf' >> /boot/loader/loader.conf
     echo 2 > "$state"
     say "next boot is snapshot 1"
     ;;
 2)
     say "boot 2: status $(reaper-snapshot status), root $(findmnt -no FSTYPE /), marker $(cat /etc/reaper-snaptest)"
     touch /etc/reaper-snaptest-write && say "writable: yes" || say "writable: NO"
-    sed -i "s/^default.*/default $(cat /boot/reaper-snaptest-default)/" /boot/loader/loader.conf
+    sed -i '/^default/d' /boot/loader/loader.conf
+    [[ -s /boot/reaper-snaptest-default ]] && echo "default $(cat /boot/reaper-snaptest-default)" >> /boot/loader/loader.conf
     say "keep: $(reaper-snapshot keep 1 2>&1)"
     echo 3 > "$state"
     say "kept"
