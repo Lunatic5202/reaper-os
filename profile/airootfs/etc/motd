@@ -3,3 +3,4 @@ Reaper OS live.
 To install Reaper OS to this computer, connect to the internet and run
 reaper-install. In the desktop, Super+I opens it. Wired connections work by
 themselves; for Wi-Fi, run nmtui and pick your network.
+With the speech boot entry you stay on this text console, and reaper-install works here.

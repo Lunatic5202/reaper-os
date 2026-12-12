@@ -124,6 +124,48 @@ grep -q 'install -Dm755 reaper-update' "$d/PKGBUILD" && grep -q 'reaper-update-c
   && grep -q 'Reaper.cheer()' "$d/quickshell/Notifications.qml" && grep -q 'echo "src=$here"' install-rice.sh \
   && ok "updates wired: command, daily look, his reaction, the rice's checkout" || bad "update wiring"
 if bash tests/test-update.sh >/dev/null 2>&1; then ok "reaper-update walks through check, notify once, update (stubbed)"; else bad "reaper-update walk-through"; fi
+# The installer's three questions: drivers, uses and language become pacman
+# runs inside the new system, one per pack, and the USB carries none of it.
+python3 - <<'PY' && ok "installer turns graphics, uses and language into packs" || bad "installer plan"
+import json, os, subprocess, sys
+P = "profile/airootfs/usr/local/share/reaper-os/install"
+def run(**env):
+    out = "/tmp/reaper-plan-check.json"
+    subprocess.run([sys.executable, "-I", f"{P}/plan.py", f"{P}/user_configuration.json", out],
+                   env={**os.environ, **env}, check=True)
+    c = json.load(open(out))
+    return c, "\n".join(c["custom_commands"])
+c, cmds = run(GPU="nvidia", INTEL="1", USES="everyday gaming accessibility", LOC="hi_IN", UI="1")
+assert not {"vulkan-intel", "vulkan-radeon"} & set(c["packages"])
+assert "nvidia-open" in cmds and "vulkan-intel" in cmds and "kms" in cmds
+assert "multilib" in cmds and "steam" in cmds and "lib32-nvidia-utils" in cmds
+assert cmds.index("multilib") < cmds.index("steam")
+assert "firefox" in cmds and "orca" in cmds and "/etc/reaper-os/screen-reader" in cmds
+assert "fcitx5-m17n" in cmds and "hi_IN" in cmds and "/etc/locale.conf" in cmds
+assert all("|| echo 'Reaper OS:" in x for x in c["custom_commands"] if x.startswith("pacman -S "))
+c, cmds = run(GPU="", AMD="1", USES="", LOC="ja_JP", UI="0")
+assert "vulkan-radeon" in cmds and "nvidia" not in cmds and "steam" not in cmds
+assert "fcitx5-mozc" in cmds and "noto-fonts-cjk" in cmds and "/etc/locale.conf" not in cmds
+c, cmds = run(GPU="evil; rm -rf /", USES="x", LOC="xx_YY; reboot")
+assert "evil" not in cmds and "reboot" not in cmds and "vulkan-swrast" in cmds
+PY
+grep -q 'write_plan' profile/airootfs/usr/local/bin/reaper-install \
+  && grep -q 'archinstall --config "$plan"' profile/airootfs/usr/local/bin/reaper-install \
+  && grep -q 'lspci -nn' profile/airootfs/usr/local/bin/reaper-install \
+  && ok "reaper-install asks before archinstall" || bad "reaper-install questions"
+# NVIDIA, AMD and Intel firmware and the console screen reader stay on the USB.
+for p in linux-firmware-nvidia linux-firmware-amdgpu linux-firmware-intel brltty espeakup pciutils; do
+    grep -qx "$p" profile/packages.x86_64 || bad "live medium lacks $p"
+done
+[[ -f profile/efiboot/loader/entries/02-archiso-speech-linux.conf ]] \
+  && grep -q 'LABEL archspeech' profile/syslinux/archiso_sys-linux.cfg \
+  && grep -q 'ConditionKernelCommandLine=!accessibility=on' profile/airootfs/etc/systemd/system/greetd.service.d/reaper-live.conf \
+  && [[ -L profile/airootfs/etc/systemd/system/multi-user.target.wants/livecd-talk.service ]] \
+  && ok "speech boot entry stays on the console with the screen reader" || bad "speech boot entry"
+grep -q 'hl.exec_cmd("reaper-assist")' "$d/hyprland.lua" && grep -q "'reaper-assist'" "$d/PKGBUILD" \
+  && grep -q 'fcitx5' "$d/reaper-session" \
+  && ok "session starts typing helpers and the screen reader when installed" || bad "reaper-assist wiring"
+
 # The welcome and the key sheet.
 grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'Keys { id: keys' "$d/quickshell/shell.qml" \
   && grep -qF 'hl.bind(key("slash"), hl.dsp.global("reaper:keys"))' "$d/hyprland.lua" \

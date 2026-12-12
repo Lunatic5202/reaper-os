@@ -1,0 +1,24 @@
+#!/bin/sh
+# Helpers the session starts if they're installed: typing in other languages
+# (fcitx5) and the Orca screen reader (when reaper-install set it up, or after
+# Super+Alt+S). Nothing happens when neither is installed.
+#   reaper-assist                 start what's set up (Hyprland runs this)
+#   reaper-assist screen-reader   turn Orca on or off
+flag="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/screen-reader"
+case "${1:-}" in
+  screen-reader)
+    command -v orca >/dev/null 2>&1 || { notify-send -a "Reaper OS" "No screen reader" "Install it with: sudo pacman -S orca"; exit 1; }
+    if pgrep -x orca >/dev/null 2>&1; then
+      pkill -x orca; rm -f "$flag"
+      notify-send -a "Reaper OS" "Screen reader off"
+    else
+      mkdir -p "${flag%/*}" && : >"$flag"
+      orca --replace >/dev/null 2>&1 &
+      notify-send -a "Reaper OS" "Screen reader on"
+    fi ;;
+  *)
+    command -v fcitx5 >/dev/null 2>&1 && fcitx5 -d --replace >/dev/null 2>&1
+    if command -v orca >/dev/null 2>&1 && { [ -e "$flag" ] || [ -e /etc/reaper-os/screen-reader ]; }; then
+      orca --replace >/dev/null 2>&1 &
+    fi ;;
+esac

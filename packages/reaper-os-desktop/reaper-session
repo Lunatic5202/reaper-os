@@ -6,6 +6,10 @@
 config="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hyprland.lua"
 [ -f "$config" ] || config=/usr/share/reaper-os/hypr/hyprland.lua
 # start-hyprland watches over Hyprland and is how Hyprland wants to be started.
+# Typing in other languages, when fcitx5 is installed (reaper-assist starts it).
+if command -v fcitx5 >/dev/null 2>&1; then
+  export XMODIFIERS=@im=fcitx QT_IM_MODULE=fcitx SDL_IM_MODULE=fcitx
+fi
 # Its chatter goes to a log, not the screen the boot splash just left.
 log="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/session.log"
 mkdir -p "${log%/*}" && : >"$log" || log=/dev/null

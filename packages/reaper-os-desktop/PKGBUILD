@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.14.1
+pkgver=0.15.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates, terminal theme and icons"
 arch=('any')
@@ -13,7 +13,9 @@ depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quick
 optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
             'git: reaper-update, which rebuilds Reaper OS from its source'
-            'noto-fonts: Noto Sans Mono for the lock screen and terminal, and text in more scripts')
+            'noto-fonts: Noto Sans Mono for the lock screen and terminal, and text in more scripts'
+            'fcitx5: typing in other languages, started with the session'
+            'orca: the screen reader, on Super+Alt+S')
 
 _scene=(sky stars sparkle clouds moon streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window)
 _scene_dusk=(sky stars clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window)
@@ -25,7 +27,7 @@ _icons=(16 22 24 32 48 64 128 256 512)
 _sounds=(open close notify critical lock unlock wrong ambience-night ambience-day)
 _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next)
 _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
-        'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-update' 'update.conf'
+        'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-assist' 'reaper-update' 'update.conf'
         'reaper-update-check.service' 'reaper-update-check.timer'
         'hyprland.lua' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf'
         'lock.png' 'lock-day.png' 'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper-day.png'
@@ -78,6 +80,7 @@ package() {
   install -Dm755 reaper-idle "$pkgdir/usr/bin/reaper-idle"
   install -Dm755 reaper-mode "$pkgdir/usr/bin/reaper-mode"
   install -Dm755 reaper-brightness "$pkgdir/usr/bin/reaper-brightness"
+  install -Dm755 reaper-assist "$pkgdir/usr/bin/reaper-assist"
   # Updates: reaper-update, its source setting, and the daily look (started by the session).
   install -Dm755 reaper-update "$pkgdir/usr/bin/reaper-update"
   install -Dm644 update.conf "$pkgdir/etc/reaper-os/update.conf"
