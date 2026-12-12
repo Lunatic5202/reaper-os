@@ -118,12 +118,7 @@ FocusScope {
     // -- the frame, notched like the notifications --
     readonly property color ink: "#131217"
     readonly property color edge: "#5d534f"
-    Rectangle { x: k; y: k; width: parent.width - 2 * k; height: parent.height - 2 * k; color: panel.ink }
-    Rectangle { x: k; y: 0; width: parent.width - 2 * k; height: k; color: panel.edge }
-    Rectangle { x: k; y: parent.height - k; width: parent.width - 2 * k; height: k; color: panel.edge }
-    Rectangle { x: 0; y: k; width: k; height: parent.height - 2 * k; color: panel.edge }
-    Rectangle { x: parent.width - k; y: k; width: k; height: parent.height - 2 * k; color: panel.edge }
-    Rectangle { x: 2 * k; y: k; width: parent.width - 4 * k; height: k; color: "#24262d" }
+    PixelFrame { k: panel.k; fill: panel.ink; edge: panel.edge }
     // Rust rim on the right edge, as on everything the moon doesn't light.
     Rectangle { x: parent.width - 2 * k; y: 3 * k; width: k; height: parent.height - 6 * k; color: "#5a2a20" }
 
@@ -218,7 +213,7 @@ FocusScope {
         x: list.x
         y: list.y + Math.round(panel.selY / panel.k) * panel.k
         width: list.width; height: panel.rowH
-        Rectangle { anchors.fill: parent; color: "#2a2428" }
+        PixelFrame { k: panel.k; steps: [1]; fill: "#2a2428"; edge: "#2a2428"; lip: "transparent" }
         Rectangle { x: 2 * panel.k; y: 5 * panel.k; width: 2 * panel.k; height: 3 * panel.k; color: "#e8803f" }
         Rectangle { x: 2 * panel.k; y: 4 * panel.k; width: panel.k; height: panel.k; color: panel.emberHot ? "#f7e6cc" : "#f6b46a" }
     }

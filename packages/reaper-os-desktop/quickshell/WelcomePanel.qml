@@ -88,12 +88,7 @@ FocusScope {
     layer.effect: DitherEffect { progress: w.reveal; cell: w.k; axis: Qt.point(0.5, 0.8) }
 
     // The frame, as the other panels draw it.
-    Rectangle { x: w.k; y: w.k; width: parent.width - 2 * w.k; height: parent.height - 2 * w.k; color: w.ink }
-    Rectangle { x: w.k; y: 0; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
-    Rectangle { x: w.k; y: parent.height - w.k; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
-    Rectangle { x: 0; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
-    Rectangle { x: parent.width - w.k; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
-    Rectangle { x: 2 * w.k; y: w.k; width: parent.width - 4 * w.k; height: w.k; color: "#24262d" }
+    PixelFrame { k: w.k; fill: w.ink; edge: w.edge }
 
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
 
@@ -149,12 +144,7 @@ FocusScope {
         signal picked()
         width: w.textW * w.k
         height: 22 * w.k
-        Rectangle {
-            anchors.fill: parent
-            color: c.current ? "#1f1d22" : "transparent"
-            border.width: c.current ? w.k : 0
-            border.color: "#3a3236"
-        }
+        PixelFrame { k: w.k; steps: [2, 1]; fill: c.current ? "#1f1d22" : "transparent"; edge: c.current ? "#3a3236" : fill; lip: "transparent" }
         Rectangle {
             x: 4 * w.k; y: (c.height - 3 * w.k) / 2
             width: 3 * w.k; height: 3 * w.k
@@ -204,7 +194,8 @@ FocusScope {
                 width: w.textW * w.k; height: 12 * w.k
                 Rectangle {
                     width: 46 * w.k; height: 10 * w.k
-                    color: "#1f1d22"; border.width: w.k; border.color: "#3a3236"
+                    color: "transparent"
+                    PixelFrame { k: w.k; steps: [1]; fill: "#1f1d22"; edge: "#3a3236"; lip: "transparent" }
                     Text {
                         anchors.centerIn: parent
                         text: modelData[0]

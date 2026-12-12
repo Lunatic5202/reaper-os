@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.19.3
+pkgver=0.20.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -41,7 +41,7 @@ _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' '
         'day-scene.json::scene-day/scene.json' 'dusk-scene.json::scene-dusk/scene.json' 'dawn-scene.json::scene-dawn/scene.json'
         'quickshell/Quiet.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
         'quickshell/SceneFiles.qml' 'quickshell/PixelText.qml' 'quickshell/LockView.qml' 'quickshell/LockScreen.qml'
-        'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/KeySheet.qml' 'quickshell/KeysPanel.qml'
+        'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/KeySheet.qml' 'quickshell/PixelFrame.qml' 'quickshell/KeysPanel.qml'
         'quickshell/ReaperSprite.qml' 'quickshell/Installer.qml' 'quickshell/InstallerPanel.qml'
         'quickshell/SettingsWindow.qml' 'quickshell/SettingsPanel.qml'
         'snapshot/reaper-snapshot' 'snapshot/reaper-snapshot-prompt' 'snapshot/initcpio-install' 'snapshot/initcpio-hook'
@@ -109,7 +109,7 @@ package() {
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
-    Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
+    Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # The lock screen's pixel clock, font, password box and shade, and its PAM service.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/lock" lock.json clock.png font.png entry.png bullet.png shade.png

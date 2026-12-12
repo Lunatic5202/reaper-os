@@ -31,12 +31,7 @@ Item {
 
     readonly property color ink: "#131217"
     readonly property color edge: "#5d534f"
-    Rectangle { x: osd.k; y: osd.k; width: parent.width - 2 * osd.k; height: parent.height - 2 * osd.k; color: osd.ink }
-    Rectangle { x: osd.k; y: 0; width: parent.width - 2 * osd.k; height: osd.k; color: osd.edge }
-    Rectangle { x: osd.k; y: parent.height - osd.k; width: parent.width - 2 * osd.k; height: osd.k; color: osd.edge }
-    Rectangle { x: 0; y: osd.k; width: osd.k; height: parent.height - 2 * osd.k; color: osd.edge }
-    Rectangle { x: parent.width - osd.k; y: osd.k; width: osd.k; height: parent.height - 2 * osd.k; color: osd.edge }
-    Rectangle { x: 2 * osd.k; y: osd.k; width: parent.width - 4 * osd.k; height: osd.k; color: "#24262d" }
+    PixelFrame { k: osd.k; fill: osd.ink; edge: osd.edge }
 
     Image {
         x: 5 * osd.k; y: 5 * osd.k

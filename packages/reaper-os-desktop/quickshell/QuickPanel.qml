@@ -83,13 +83,8 @@ Item {
     readonly property color text1: "#ebcfb1"
     readonly property color text2: "#87776d"
 
-    // The frame: ink with a stone edge and notched corners, a lighter lip on top.
-    Rectangle { x: q.k; y: q.k; width: parent.width - 2 * q.k; height: parent.height - 2 * q.k; color: q.ink }
-    Rectangle { x: q.k; y: 0; width: parent.width - 2 * q.k; height: q.k; color: q.edge }
-    Rectangle { x: q.k; y: parent.height - q.k; width: parent.width - 2 * q.k; height: q.k; color: q.edge }
-    Rectangle { x: 0; y: q.k; width: q.k; height: parent.height - 2 * q.k; color: q.edge }
-    Rectangle { x: parent.width - q.k; y: q.k; width: q.k; height: parent.height - 2 * q.k; color: q.edge }
-    Rectangle { x: 2 * q.k; y: q.k; width: parent.width - 4 * q.k; height: q.k; color: "#24262d" }
+    // The frame: ink with a stone edge, stepped corners and a lighter lip on top.
+    PixelFrame { k: q.k; fill: q.ink; edge: q.edge }
 
     // Clicks inside the panel stay inside it.
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
@@ -139,15 +134,16 @@ Item {
         Behavior on lit { enabled: q.animate; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         transform: Translate { y: tile.pressed ? q.k : 0 }
 
-        Rectangle { x: q.k; y: 0; width: parent.width - 2 * q.k; height: parent.height; color: tile.on ? "#3b2f22" : "#1b1b21" }
-        Rectangle { x: 0; y: q.k; width: parent.width; height: parent.height - 2 * q.k; color: tile.on ? "#3b2f22" : "#1b1b21" }
-        Rectangle {   // the lip: light on top when on, a stone edge when off
-            x: q.k; y: 0; width: parent.width - 2 * q.k; height: q.k
-            color: tile.on ? "#8a6c45" : (hover.hovered ? "#5d534f" : "#24262d")
+        // The body with stepped corners; its lip is light on top when on, a
+        // stone edge when off.
+        PixelFrame {
+            k: q.k; steps: [2, 1]
+            fill: tile.on ? "#3b2f22" : "#1b1b21"; edge: fill
+            lip: tile.on ? "#8a6c45" : (hover.hovered ? "#5d534f" : "#24262d"); lipRow: 0
         }
         Rectangle {   // the ember floor
-            x: q.k; y: parent.height - q.k
-            width: Math.round((parent.width - 2 * q.k) * tile.lit / q.k) * q.k
+            x: 2 * q.k; y: parent.height - q.k
+            width: Math.round((parent.width - 4 * q.k) * tile.lit / q.k) * q.k
             height: q.k
             color: "#e8803f"
         }

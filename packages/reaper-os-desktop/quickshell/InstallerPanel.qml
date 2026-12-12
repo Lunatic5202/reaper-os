@@ -227,12 +227,7 @@ FocusScope {
     layer.effect: DitherEffect { progress: w.reveal; cell: w.k; axis: Qt.point(0.5, 0.8) }
 
     // The frame, as the other panels draw it.
-    Rectangle { x: w.k; y: w.k; width: parent.width - 2 * w.k; height: parent.height - 2 * w.k; color: w.ink }
-    Rectangle { x: w.k; y: 0; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
-    Rectangle { x: w.k; y: parent.height - w.k; width: parent.width - 2 * w.k; height: w.k; color: w.edge }
-    Rectangle { x: 0; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
-    Rectangle { x: parent.width - w.k; y: w.k; width: w.k; height: parent.height - 2 * w.k; color: w.edge }
-    Rectangle { x: 2 * w.k; y: w.k; width: parent.width - 4 * w.k; height: w.k; color: "#24262d" }
+    PixelFrame { k: w.k; fill: w.ink; edge: w.edge }
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
 
     // He watches: glad, curious about your disks, wary when something will be
@@ -294,12 +289,7 @@ FocusScope {
         width: w.tw * w.k
         height: rows * w.k
         opacity: usable ? 1 : 0.45
-        Rectangle {
-            anchors.fill: parent
-            color: c.current ? w.well : (hov.hovered && c.usable ? "#18171c" : "transparent")
-            border.width: c.current ? w.k : 0
-            border.color: w.seam
-        }
+        PixelFrame { k: w.k; steps: [2, 1]; fill: c.current ? w.well : (hov.hovered && c.usable ? "#18171c" : "transparent"); edge: c.current ? w.seam : fill; lip: "transparent" }
         Rectangle {
             x: 4 * w.k; y: (c.height - (c.box ? 5 : 3) * w.k) / 2
             width: (c.box ? 5 : 3) * w.k; height: width
@@ -349,8 +339,8 @@ FocusScope {
         }
         Rectangle {
             y: 9 * w.k; width: parent.width; height: 14 * w.k
-            color: w.well
-            border.width: w.k; border.color: input.activeFocus ? "#8f3c29" : w.seam
+            color: "transparent"
+            PixelFrame { k: w.k; steps: [2, 1]; fill: w.well; edge: input.activeFocus ? "#8f3c29" : w.seam; lip: "transparent" }
             TextInput {
                 id: input
                 x: 4 * w.k; y: (parent.height - height) / 2
@@ -589,8 +579,8 @@ FocusScope {
                     required property int index
                     readonly property bool on: index === w.langIndex
                     width: (w.tw / 4 - 2) * w.k; height: 13 * w.k
-                    color: on ? w.well : (lh2.hovered ? "#18171c" : "transparent")
-                    border.width: on ? w.k : 0; border.color: w.seam
+                    color: "transparent"
+                    PixelFrame { k: w.k; steps: [2, 1]; fill: parent.on ? w.well : (lh2.hovered ? "#18171c" : "transparent"); edge: parent.on ? w.seam : fill; lip: "transparent" }
                     Rectangle { x: 3 * w.k; y: 5 * w.k; width: 3 * w.k; height: 3 * w.k; color: parent.on ? w.ember : w.seam }
                     Text {
                         x: 9 * w.k; anchors.verticalCenter: parent.verticalCenter
@@ -681,7 +671,7 @@ FocusScope {
         property string text
         signal step(int d)
         width: w.tw * w.k; height: 14 * w.k
-        Rectangle { anchors.fill: parent; color: w.well; border.width: w.k; border.color: w.seam }
+        PixelFrame { k: w.k; steps: [2, 1]; fill: w.well; edge: w.seam; lip: "transparent" }
         Text {
             x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
             text: "<"; color: sl.hovered ? w.text1 : w.ochre
@@ -783,7 +773,7 @@ FocusScope {
         visible: w.page === "ready"
         x: w.tx * w.k; y: (w.artH - 46) * w.k
         width: w.tw * w.k; height: 16 * w.k
-        Rectangle { anchors.fill: parent; color: w.well; border.width: w.k; border.color: holding.held ? w.ember : w.seam }
+        PixelFrame { k: w.k; steps: [2, 1]; fill: w.well; edge: holding.held ? w.ember : w.seam; lip: "transparent" }
         Rectangle {
             x: w.k; y: w.k; height: parent.height - 2 * w.k
             width: Math.round((parent.width - 2 * w.k) * w.hold / w.k) * w.k
