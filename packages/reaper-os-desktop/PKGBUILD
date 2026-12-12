@@ -2,7 +2,7 @@
 pkgname=reaper-os-desktop
 pkgver=0.8.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session, day and night parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, terminal theme and icons"
+pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, terminal theme and icons"
 arch=('any')
 license=('LicenseRef-Proprietary')
 depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell' 'deathreaper'
@@ -11,6 +11,8 @@ depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
          'networkmanager' 'bluez' 'bluez-utils')
 
 _scene=(sky stars sparkle clouds moon streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window)
+_scene_dusk=(sky stars clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window)
+_scene_dawn=(sky clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window)
 _scene_day=(sky sparkle clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window)
 _stones=(lock logout restart poweroff)
 _moods=(idle sleeping curious working excited concerned alert)
@@ -25,7 +27,7 @@ source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 're
         'quickshell/Bar.qml' 'quickshell/BarContent.qml' 'quickshell/Launcher.qml' 'quickshell/LauncherPanel.qml'
         'quickshell/Mode.qml' 'quickshell/Motion.qml' 'quickshell/DayNight.qml' 'quickshell/DitherEffect.qml' 'quickshell/dither.frag' 'quickshell/dither.frag.qsb'
         'quickshell/SessionMenu.qml' 'quickshell/SessionPanel.qml' 'quickshell/Osd.qml' 'quickshell/OsdPanel.qml'
-        'day-scene.json::scene-day/scene.json'
+        'day-scene.json::scene-day/scene.json' 'dusk-scene.json::scene-dusk/scene.json' 'dawn-scene.json::scene-dawn/scene.json'
         'quickshell/Quiet.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
         'quickshell/cover.png' 'quickshell/noise.png'
@@ -35,6 +37,8 @@ source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 're
 for _f in "${_scene[@]}"; do source+=("scene/$_f.png"); done
 # The day scene's files share names with the night's, so makepkg gets them renamed.
 for _f in "${_scene_day[@]}"; do source+=("day-$_f.png::scene-day/$_f.png"); done
+for _f in "${_scene_dusk[@]}"; do source+=("dusk-$_f.png::scene-dusk/$_f.png"); done
+for _f in "${_scene_dawn[@]}"; do source+=("dawn-$_f.png::scene-dawn/$_f.png"); done
 for _s in "${_stones[@]}"; do source+=("session/stone-$_s.png"); done
 for _m in "${_moods[@]}"; do source+=("companion/reaper-$_m.png"); done
 for _px in "${_icons[@]}"; do source+=("icons/reaper-os-$_px.png"); done
@@ -67,6 +71,15 @@ package() {
   local f
   for f in "${_scene_day[@]}"; do
     install -Dm644 "day-$f.png" "$pkgdir/usr/share/reaper-os/scene-day/$f.png"
+  done
+  # ...at dusk and at dawn.
+  install -Dm644 dusk-scene.json "$pkgdir/usr/share/reaper-os/scene-dusk/scene.json"
+  for f in "${_scene_dusk[@]}"; do
+    install -Dm644 "dusk-$f.png" "$pkgdir/usr/share/reaper-os/scene-dusk/$f.png"
+  done
+  install -Dm644 dawn-scene.json "$pkgdir/usr/share/reaper-os/scene-dawn/scene.json"
+  for f in "${_scene_dawn[@]}"; do
+    install -Dm644 "dawn-$f.png" "$pkgdir/usr/share/reaper-os/scene-dawn/$f.png"
   done
   # The power menu's gravestones.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/session" $(printf "stone-%s.png " "${_stones[@]}")

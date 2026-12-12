@@ -2,6 +2,9 @@
 # Day and night for the Reaper OS desktop.
 #   reaper-mode            print the mode in force now: day or night
 #   reaper-mode get        print the setting: auto, day or night
+#   reaper-mode phase      print the scene in force now: night, dawn, day or dusk
+#                          (dawn and dusk last REAPER_TWILIGHT_MINUTES either side
+#                          of the change, 45 unless set; auto only)
 #   reaper-mode auto       follow the clock (day from REAPER_DAY_START to REAPER_NIGHT_START)
 #   reaper-mode day|night  stay in one mode until you change it
 #   reaper-mode toggle     auto, then day, then night, then auto again
@@ -21,13 +24,25 @@ now_mode() {
     now=$(date +%H%M); a=$(echo "$day_start" | tr -d :); b=$(echo "$night_start" | tr -d :)
     if [ "$now" -ge "$a" ] && [ "$now" -lt "$b" ]; then echo day; else echo night; fi
 }
+phase() {
+    s=$(setting)
+    if [ "$s" != auto ]; then echo "$s"; return; fi
+    tw="${REAPER_TWILIGHT_MINUTES:-45}"
+    now=$(( $(date +%-H) * 60 + $(date +%-M) ))
+    mins() { h=${1%%:*}; m=${1#*:}; echo $(( ${h#0} * 60 + ${m#0} )); }
+    near() { d=$(( $1 - $2 )); [ $d -lt 0 ] && d=$(( -d )); [ $d -gt 720 ] && d=$(( 1440 - d )); [ $d -lt "$tw" ]; }
+    if [ "$tw" -gt 0 ] && near "$now" "$(mins "$day_start")"; then echo dawn
+    elif [ "$tw" -gt 0 ] && near "$now" "$(mins "$night_start")"; then echo dusk
+    else now_mode; fi
+}
 put() { mkdir -p "$state" && printf '%s\n' "$1" > "$file"; }
 
 case "${1:-now}" in
     now) now_mode ;;
     get) setting ;;
+    phase) phase ;;
     auto|day|night) put "$1" ;;
     toggle)
         case "$(setting)" in auto) put day ;; day) put night ;; *) put auto ;; esac ;;
-    *) echo "usage: reaper-mode [get|auto|day|night|toggle]" >&2; exit 2 ;;
+    *) echo "usage: reaper-mode [get|phase|auto|day|night|toggle]" >&2; exit 2 ;;
 esac

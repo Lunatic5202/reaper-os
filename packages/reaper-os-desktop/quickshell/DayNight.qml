@@ -1,26 +1,72 @@
-// The graveyard by night and by day, and the change between them. Only the
-// scene in force is drawn; while they change (a few seconds) both run and the
-// day scene is dithered in or out over the night one by dither.frag.
-// Plain QtQuick, so it can be previewed outside Quickshell.
+// The graveyard at night, dawn, day and dusk, and the change between them.
+// Only the scene in force is loaded; while one changes into the next (a few
+// seconds) both run and the new one is dithered in over the old by
+// dither.frag. Plain QtQuick, so it can be previewed outside Quickshell.
 import QtQuick
 
 Item {
     id: dn
     property string share: "/usr/share/reaper-os"
+    // scene.json for each time of day; a missing twilight falls back to night or day.
     property var nightMeta: null
     property var dayMeta: null
+    property var duskMeta: null
+    property var dawnMeta: null
     property var sprites: null
     property real parallax: 0
     property bool running: true
     property string mood: "idle"
     property bool day: false
+    property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
-    property real dayAmount: day ? 1 : 0            // 0 night .. 1 day
-    Behavior on dayAmount { NumberAnimation { duration: dn.duration; easing.type: Easing.InOutSine } }
-    readonly property bool changing: dayAmount > 0 && dayAmount < 1
-    readonly property bool ready: (nightMeta !== null && dayAmount < 1) || (dayMeta !== null && dayAmount > 0)
 
-    // One 12 fps clock for both scenes, so nothing jumps mid-change.
+    readonly property var dirs: ({ night: "/scene", day: "/scene-day", dusk: "/scene-dusk", dawn: "/scene-dawn" })
+    function metaOf(p) {
+        return p === "night" ? nightMeta : p === "day" ? dayMeta : p === "dusk" ? duskMeta : dawnMeta
+    }
+    // The phase we can draw: twilight without its files shows the nearer of night or day.
+    function usable(p) {
+        if (metaOf(p) !== null) return p
+        if (p === "dawn") return nightMeta !== null ? "night" : "day"
+        if (p === "dusk") return dayMeta !== null ? "day" : "night"
+        return p
+    }
+
+    // `under` is fully drawn; `over` dithers in on top of it by `amount`.
+    property string under: "night"
+    property string over: "night"
+    property real amount: 1
+    readonly property bool changing: amount < 1
+    readonly property bool ready: metaOf(under) !== null
+    property bool started: false
+    Component.onCompleted: { started = true; settle() }
+    onPhaseChanged: change()
+    onNightMetaChanged: settle()
+    onDayMetaChanged: settle()
+    onDuskMetaChanged: settle()
+    onDawnMetaChanged: settle()
+    // Files arriving at start-up don't fade; they just show.
+    function settle() { if (!changing) { under = usable(phase); over = under } }
+    function change() {
+        if (!started) return
+        const next = usable(phase)
+        if (next === over) return
+        // Mid-change, whichever scene is nearer to showing goes underneath.
+        if (changing && amount >= 0.5) under = over
+        over = next
+        fade.stop()
+        amount = 0
+        fade.start()
+    }
+    NumberAnimation {
+        id: fade
+        target: dn; property: "amount"; to: 1
+        duration: dn.duration
+        easing.type: Easing.InOutSine
+        onFinished: dn.under = dn.over
+    }
+
+    // One 12 fps clock for every scene, so nothing jumps mid-change.
     property int tick: 0
     Timer {
         interval: Math.round(1000 / 12)
@@ -29,39 +75,34 @@ Item {
         onTriggered: dn.tick = (dn.tick + 1) % (12 * 3600)
     }
 
-    Scene {
-        id: night
-        anchors.fill: parent
-        visible: dn.nightMeta !== null && (dn.dayAmount < 1 || dn.dayMeta === null)
-        dir: dn.share + "/scene"
-        companionDir: dn.share + "/companion"
-        meta: dn.nightMeta
-        sprites: dn.sprites
-        parallax: dn.parallax
-        running: dn.running
-        mood: dn.mood
-        ownClock: false
-        tick: dn.tick
-    }
-    Scene {
-        id: dayScene
-        anchors.fill: parent
-        visible: dn.dayMeta !== null && dn.dayAmount > 0
-        dir: dn.share + "/scene-day"
-        companionDir: dn.share + "/companion"
-        meta: dn.dayMeta
-        sprites: dn.sprites
-        parallax: dn.parallax
-        running: dn.running
-        mood: dn.mood
-        ownClock: false
-        tick: dn.tick
-        layer.enabled: dn.changing
-        layer.effect: DitherEffect {
-            progress: dn.dayAmount
-            cell: dayScene.k
-            origin: Qt.point(dayScene.ox, dayScene.oy)
-            axis: Qt.point(0.5, 0)
+    Repeater {
+        model: ["night", "dawn", "day", "dusk"]
+        Loader {
+            id: slot
+            required property string modelData
+            readonly property bool isOver: dn.changing && modelData === dn.over
+            anchors.fill: parent
+            active: dn.metaOf(modelData) !== null && (modelData === dn.under || isOver)
+            z: isOver ? 1 : 0
+            sourceComponent: Scene {
+                id: scene
+                dir: dn.share + dn.dirs[slot.modelData]
+                companionDir: dn.share + "/companion"
+                meta: dn.metaOf(slot.modelData)
+                sprites: dn.sprites
+                parallax: dn.parallax
+                running: dn.running
+                mood: dn.mood
+                ownClock: false
+                tick: dn.tick
+                layer.enabled: slot.isOver
+                layer.effect: DitherEffect {
+                    progress: dn.amount
+                    cell: scene.k
+                    origin: Qt.point(scene.ox, scene.oy)
+                    axis: Qt.point(0.5, 0)
+                }
+            }
         }
     }
 }

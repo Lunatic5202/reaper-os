@@ -101,6 +101,29 @@ def lift(arr, steps=1):
     return lut[arr]
 
 
+# Dusk and dawn are the day scene in other light: each colour moves to its
+# twilight counterpart, a step darker, warm (dusk) or cool and misty (dawn).
+TWILIGHT = {
+    "dusk": {"sl0": "ink2", "sl1": "ink3", "sl2": "sl0", "sl3": "tp0", "sl4": "tp1", "sl5": "tp2",
+             "cr0": "oc3", "cr1": "oc4", "cr2": "ru4", "tp1": "tp0", "tp2": "tp1",
+             "ck1": "ck0", "ck2": "ck1", "ck3": "ck2",
+             "oc1": "oc0", "oc2": "oc1", "oc3": "oc2", "oc4": "ru3"},
+    "dawn": {"sl0": "ink3", "sl1": "sl0", "sl2": "sl1", "sl3": "sl2", "sl4": "sl3", "sl5": "sl4",
+             "cr0": "sl4", "cr1": "sl5", "cr2": "cr0", "tp0": "ck3", "tp1": "tp0", "tp2": "tp1",
+             "oc2": "oc1", "oc3": "oc2", "oc4": "tp2", "ru3": "ru2", "ru4": "ru3"},
+}
+SUN_DUSK = (250.0, 124.0, 20.0)   # big and low, sinking toward the far fog
+SUN_DAWN = (214.0, 132.0, 12.0)   # small and pale, just up over the hill
+
+
+def twilight(arr, tod):
+    """The day colours of `arr` in dusk or dawn light; CLEAR stays clear."""
+    lut = np.arange(256, dtype=np.uint8)
+    for a, b in TWILIGHT[tod].items():
+        lut[C(a)] = C(b)
+    return lut[arr]
+
+
 class World:
     def __init__(self, seed=7, day=False):
         self.day = day
@@ -140,6 +163,44 @@ class World:
                 out[hit & (c == a)] = b
             c = out
         return c.astype(np.uint8)
+
+    def twilight_sky(self, tod):
+        """Dusk: ink overhead through rust to ochre on the horizon. Dawn: slate
+        paling to cream, a thin ochre line where the sun comes up."""
+        v = np.clip(self.yy / 178, 0, 1) ** (1.25 if tod == "dusk" else 1.1)
+        if tod == "dusk":
+            cols = [C("ink2"), C("ink3"), C("tp0"), C("ru0"), C("ru1"), C("ru2"), C("ru3"), C("oc4")]
+            mx, my, mr = SUN_DUSK
+        else:
+            cols = [C("sl1"), C("sl2"), C("sl3"), C("sl4"), C("sl5"), C("cr0"), C("cr1"), C("oc4")]
+            mx, my, mr = SUN_DAWN
+        c = ramp(v, cols, sharp=2.0)
+        # One dithered step brighter around the sun, wider at dusk.
+        d = np.hypot(self.xx - mx, self.yy - my)
+        halo = np.clip(1 - (d - mr) / (40 if tod == "dusk" else 28), 0, 1) * (d > mr)
+        hit = halo * 0.85 > self.B
+        nxt = {a: b for a, b in zip(cols, cols[1:])}
+        out = c.copy()
+        for a, b in nxt.items():
+            out[hit & (c == a)] = b
+        return out.astype(np.uint8)
+
+    def twilight_sun(self, tod):
+        """Dusk: a big flat rust disc, banded by the haze. Dawn: a small pale one."""
+        mx, my, mr = SUN_DUSK if tod == "dusk" else SUN_DAWN
+        c = np.full((SH, SW), CLEAR, np.uint8)
+        d = np.hypot(self.xx + 0.5 - mx, self.yy + 0.5 - my) / mr
+        disc = d <= 1
+        if tod == "dusk":
+            c[disc] = C("ru4")
+            c[disc & (d > 0.8) & (self.B < 0.5)] = C("ru3")
+            # Haze lies across the lower half in thin bands.
+            band = disc & (self.yy > my) & (((self.yy.astype(int) - int(my)) % 5) == 2)
+            c[band] = C("ru3")
+        else:
+            c[disc] = C("cr1")
+            c[disc & (d > 0.8) & (self.B < 0.5)] = C("cr0")
+        return c
 
     def sun(self):
         """A pale low sun: a flat cream disc with a dithered rim, no glow."""
@@ -580,7 +641,27 @@ def ground_fill(world, ymin, ymax):
     return c
 
 
-def build_layers(day=False):
+def build_layers(day=False, tod=None):
+    tod = tod or ("day" if day else "night")
+    if tod in ("dusk", "dawn"):
+        lay = build_layers(True)
+        w = World(day=True)
+        L = {k: (twilight(v, tod) if v is not None else v) for k, v in lay["L"].items()}
+        L["sky"] = w.twilight_sky(tod)
+        L["moon"] = w.twilight_sun(tod)
+        if tod == "dusk":
+            # The first stars, high up where the sky has gone dark.
+            st, _ = World().stars()
+            st[int(SH * 0.22):] = CLEAR
+            L["stars"] = st
+        lay["L"] = L
+        lay["ground"] = [twilight(g, tod) for g in lay["ground"]]
+        lay["front"] = [twilight(g, tod) for g in lay["front"]]
+        # The candles burn through both; at dusk the ruins' windows light up too.
+        w.ruins()
+        lay["flames"], lay["embers"] = lights(w, lay["stones"], tod == "dawn")
+        return lay
+    day = tod == "day"
     w = World(day=day)
     L = {}
     L["sky"] = w.sky()
@@ -629,7 +710,7 @@ def build_layers(day=False):
         ground = [lift(g) for g in ground]
         front = [lift(g) for g in front]
     flames, embers = lights(w, stones, day)
-    layers = dict(L=L, ground=ground, front=front, sparkles=sparkles, feet=feet,
+    layers = dict(L=L, ground=ground, front=front, sparkles=sparkles, feet=feet, stones=stones,
                   leaf_spots=w.leaf_spots, birds=birds() if day else [], flames=flames, embers=embers)
     return layers
 
@@ -861,9 +942,10 @@ def leaf_pos(lf, frame):
 # -- composition: what the desktop draws, done here for stills, reels and other art -----
 
 class Composer:
-    def __init__(self, day=False):
-        self.day = day
-        self.lay = build_layers(day)
+    def __init__(self, day=False, tod=None):
+        self.tod = tod or ("day" if day else "night")
+        self.day = self.tod != "night"
+        self.lay = build_layers(tod=self.tod)
         self.bird = bird_sheet()
         self.sparkle = World.sparkle_sheet()
         self.leaf = leaf_sheet()
@@ -873,7 +955,7 @@ class Composer:
 
     def frame(self, f, parallax=0.0, mood="idle", view=True, drop=()):
         L = self.lay["L"]
-        c = np.full((SH, SW), C("sl4") if self.day else C("ink1"), np.uint8)
+        c = np.full((SH, SW), C({"night": "ink1", "day": "sl4", "dusk": "tp0", "dawn": "sl3"}[self.tod]), np.uint8)
 
         def off(name):
             return -math.floor(parallax * DEPTH.get(name, 0) / 2 + 0.5)
@@ -952,12 +1034,17 @@ class Composer:
                     c[y, x] = C(col)
 
 
-def write_layers(day=False):
-    dest = ROOT / "packages/reaper-os-desktop" / ("scene-day" if day else "scene")
+SCENE_DIRS = {"night": "scene", "day": "scene-day", "dusk": "scene-dusk", "dawn": "scene-dawn"}
+
+
+def write_layers(day=False, tod=None):
+    tod = tod or ("day" if day else "night")
+    day = tod != "night"
+    dest = ROOT / "packages/reaper-os-desktop" / SCENE_DIRS[tod]
     dest.mkdir(parents=True, exist_ok=True)
     for old in dest.glob("*.png"):
         old.unlink()
-    comp = Composer(day)
+    comp = Composer(tod=tod)
     lay, L = comp.lay, comp.lay["L"]
     meta = {"width": SW, "height": SH, "visible": VW, "fps": FPS, "loop": LOOP, "layers": []}
 
@@ -967,9 +1054,9 @@ def write_layers(day=False):
         meta["layers"].append({"name": name, "y": y0, "w": int(arr.shape[1] // frames), "h": int(arr.shape[0]),
                                "depth": DEPTH[depth_key], "scroll": scroll, "frames": frames, "fps": fps})
 
-    meta["mode"] = "day" if day else "night"
+    meta["mode"] = tod
     save("sky", L["sky"], "sky")
-    if not day:
+    if tod in ("night", "dusk"):
         save("stars", L["stars"], "stars")
     meta["sparkles"] = lay["sparkles"]
     to_rgb(comp.sparkle, alpha=True).save(dest / "sparkle.png")
@@ -1012,9 +1099,10 @@ def write_layers(day=False):
     meta["reaper_after"] = "ground"
     (dest / "scene.json").write_text(json.dumps(meta, indent=1) + "\n")
     # A flat still for anything that can't animate.
-    still = comp.frame(int(LOOP * 0.3))
-    up(to_rgb(still), 4).save(ROOT / "packages/reaper-os-desktop" / ("wallpaper-day.png" if day else "wallpaper.png"),
-                              optimize=True)
+    if tod in ("night", "day"):
+        still = comp.frame(int(LOOP * 0.3))
+        up(to_rgb(still), 4).save(ROOT / "packages/reaper-os-desktop" / ("wallpaper-day.png" if day else "wallpaper.png"),
+                                  optimize=True)
     print("scene layers", meta["mode"])
     return comp
 
@@ -1022,11 +1110,11 @@ def write_layers(day=False):
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "layers"
     if what == "layers":
-        write_layers(False)
-        write_layers(True)
-    elif what in ("still", "daystill"):
+        for tod in ("night", "day", "dusk", "dawn"):
+            write_layers(tod=tod)
+    elif what in ("still", "daystill", "duskstill", "dawnstill"):
         t = float(sys.argv[2]) if len(sys.argv) > 2 else 4.0
-        comp = Composer(what == "daystill")
+        comp = Composer(tod={"still": "night", "daystill": "day", "duskstill": "dusk", "dawnstill": "dawn"}[what])
         up(to_rgb(comp.frame(int(t * FPS) % LOOP)), 4).save("/tmp/graveyard.png")
         up(to_rgb(comp.frame(int(t * FPS) % LOOP)), 2).save("/tmp/graveyard2.png")
         print("/tmp/graveyard.png")

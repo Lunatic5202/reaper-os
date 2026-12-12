@@ -1,8 +1,9 @@
 // Reaper OS: the living wallpaper. The graveyard scene in parallax layers
 // (Scene.qml): changing workspace slides near layers further than far ones,
 // a whole art pixel at a time. By day it's an autumn afternoon with crows
-// crossing the sky; by night the moon and the stars (Mode.qml decides, and
-// DayNight.qml dithers one into the other).
+// crossing the sky; by night the moon and the stars; at dusk a rust sky with
+// the sun sinking behind the old bridge, at dawn a grey one with a pale sun
+// (Mode.qml decides, and DayNight.qml dithers one into the next).
 //
 // Kept light on purpose. Everything runs off one 12 fps clock that only
 // moves small sprites and strips, and it stops entirely when the desktop
@@ -21,6 +22,8 @@ PanelWindow {
     readonly property string share: "/usr/share/reaper-os"
     property var meta: null
     property var dayMeta: null
+    property var duskMeta: null
+    property var dawnMeta: null
     property var sprites: null
     property bool lowBattery: false
 
@@ -73,6 +76,20 @@ PanelWindow {
         }
     }
     FileView {
+        path: win.share + "/scene-dusk/scene.json"
+        printErrors: false
+        onLoaded: {
+            try { win.duskMeta = JSON.parse(text()) } catch (_) { win.duskMeta = null }
+        }
+    }
+    FileView {
+        path: win.share + "/scene-dawn/scene.json"
+        printErrors: false
+        onLoaded: {
+            try { win.dawnMeta = JSON.parse(text()) } catch (_) { win.dawnMeta = null }
+        }
+    }
+    FileView {
         path: win.share + "/companion/reaper.json"
         onLoaded: {
             try { win.sprites = JSON.parse(text()) } catch (_) { win.sprites = null }
@@ -117,8 +134,11 @@ PanelWindow {
         share: win.share
         nightMeta: win.meta
         dayMeta: win.dayMeta
+        duskMeta: win.duskMeta
+        dawnMeta: win.dawnMeta
         sprites: win.sprites
         day: Mode.day
+        phase: Mode.phase
         duration: Motion.ms(3200)
         parallax: win.parallax
         running: !win.still

@@ -103,7 +103,7 @@ grep -q '^bind = $mod, Escape, global, reaper:session$' packages/reaper-os-deskt
 grep -q 'reaper-brightness up$' packages/reaper-os-desktop/hyprland.conf && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
     && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd { suppressed: settings.open }$' $q/shell.qml \
     && ok "volume and brightness popup wired" || bad "volume or brightness popup"
-grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'day: Mode.day' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
+grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'phase: Mode.phase' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
     && grep -q 'hyprlock-day.conf' packages/reaper-os-desktop/reaper-lock \
     && ok "day and night wired into wallpaper and lock" || bad "day and night wiring"
 # reaper-mode: the setting cycles auto, day, night, and "now" follows it.
@@ -148,6 +148,15 @@ done
 grep -q '\[ -d /run/archiso \] && exit 0' $d/reaper-idle && ok "no idle lock on the live ISO" || bad "idle lock would lock the live user out"
 grep -q 'mask: Region { width: 0; height: 0 }' $q/Slash.qml && ok "slash never takes input" || bad "slash input mask"
 # The compiled shader must match its source, when a shader compiler is here to check.
+# reaper-mode's dawn and dusk, at a few times of day (a stand-in date tells the time).
+t=$(mktemp -d); phases=""
+for hm in 0530 0650 1200 1720 1845 0005; do
+    printf '#!/bin/sh\ncase "$1" in +%%-H) echo %d;; +%%-M) echo %d;; +%%H%%M) echo %s;; esac\n' $((10#${hm:0:2})) $((10#${hm:2:2})) $hm > "$t/date"
+    chmod +x "$t/date"
+    phases+="$(HOME=$t PATH=$t:$PATH sh packages/reaper-os-desktop/reaper-mode phase) "
+done
+rm -rf "$t"
+[[ $phases == "dawn day day dusk night night " ]] && ok "dawn and dusk come at the right times" || bad "reaper-mode phase: $phases"
 # Click through the panels offscreen when Qt for Python and a virtual display are here.
 qtpy=${REAPER_QT_PYTHON:-python3}
 if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/null; then
@@ -191,7 +200,7 @@ assert wp.resize((480, 270), Image.NEAREST).resize((1920, 1080), Image.NEAREST).
 for px in (16, 22, 24, 32, 48, 64, 128, 256, 512):
     assert Image.open(f"packages/reaper-os-desktop/icons/reaper-os-{px}.png").size == (px, px)
 # The scene's layers line up with its description, and the companion's sheets with theirs.
-for d, mode in (("scene", "night"), ("scene-day", "day")):
+for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk"), ("scene-dawn", "dawn")):
     s = json.load(open(f"packages/reaper-os-desktop/{d}/scene.json"))
     assert s["visible"] == 480 and s["height"] == 270 and s["mode"] == mode
     for L in s["layers"]:
@@ -211,7 +220,7 @@ for d, mode in (("scene", "night"), ("scene-day", "day")):
     assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
     # ...and the package lists exactly the files the scene uses.
     import subprocess
-    arr = "_scene" if mode == "night" else "_scene_day"
+    arr = {"night": "_scene", "day": "_scene_day", "dusk": "_scene_dusk", "dawn": "_scene_dawn"}[mode]
     listed = subprocess.run(["bash", "-c", f"cd packages/reaper-os-desktop && source PKGBUILD && echo ${{{arr}[@]}}"],
                             capture_output=True, text=True).stdout.split()
     assert set(listed) == names, (d, set(listed) ^ names)
