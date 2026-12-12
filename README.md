@@ -18,6 +18,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 1 | First live ISO: Hyprland, reaper in Ember, autologin | Drafted here; not yet built or booted |
 | 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
 | 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | Drafted here; not yet run |
+| 2 | Two ways in: the whole OS, or just the rice on an Arch you already have (`install-rice.sh`, with an undo) | Drafted here; both paths walked through with stubbed commands |
 | 3 | Branding: boot menu art, animated Plymouth splash, living wallpaper, login slash, icons, greeter text | Drafted here; slash shader tested in Qt, the rest not yet seen on a screen |
 | 3 | Day and night: a daylight graveyard, switching by the clock or by hand, day lock screen | Drafted here; rendered through Qt offscreen |
 | 3 | From other Hyprland setups: launcher actions and sums, power menu, volume and brightness popup | Drafted here; panels rendered offscreen |
@@ -32,7 +33,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
       packages.x86_64        releng's list plus the Reaper OS block at the end
       pacman.conf            adds the local [reaperos] repo (path filled in by build.sh)
       airootfs/etc/          live user (sysusers), greetd autologin, sudo for the live user
-      airootfs/usr/local/    reaper-install and its archinstall config; the live Super+I key
+      airootfs/usr/local/    reaper-install (whole OS or just the rice), its archinstall config, its banner;
+                             the live Super+I key
     packages/
       deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
       reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
@@ -57,6 +59,9 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
     art/boot_art.py          the boot splash: an ember that burns up into the reaper
     art/os_art.py            boot menu, login cover, lock screen, icons, portraits, bar sprites
     art/lock_art.py          the living lock's pixel clock, font, password box and shade
+    art/installer_art.py     the installer's terminal banner
+    install-rice.sh          just the rice, onto an Arch you already have (--remove to undo)
+    tests/                   installers walked through with stubbed commands
     art/preview-scene.py     renders Scene.qml through real Qt, for previews
     art/preview-slash.py     renders the login slash through real Qt, for previews
     art/preview-desktop.py   renders the desktop by day or night, with the launcher, power menu or popup
@@ -87,7 +92,18 @@ python-installer, python-setuptools, python-wheel) with pacman.
 ## Install to disk
 
 Boot the ISO, connect to the internet, then press Super+I in the desktop (or
-run `reaper-install` in a terminal). It opens archinstall with Reaper OS
+run `reaper-install` in a terminal). It asks which you want:
+
+1. **The whole OS**: a fresh Arch install with everything set up, below.
+2. **Just the rice**: Reaper OS's desktop added to an Arch you already have
+   on this machine. It looks for Arch installs on the disks (read-only, btrfs
+   `@` subvolumes included), you pick one, and it installs the packages into
+   it from the ISO after a full `pacman -Syu` there. Your files, users and
+   bootloader stay as they are. Encrypted disks need `cryptsetup open` first.
+
+`reaper-install whole` or `reaper-install rice` skips the question.
+
+The whole OS opens archinstall with Reaper OS
 settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
 Asia/Kolkata, the Reaper packages from the repo on the ISO, and greetd with
 tuigreet starting `reaper-session`. You still pick the disk, create your user
@@ -99,6 +115,34 @@ reaper-os-desktop come from the copy of the [reaperos] repo on the ISO. The
 installed system doesn't keep that repo in its pacman.conf (the path only
 exists on the ISO), so until there's a hosted repo, update those two by
 rebuilding the packages and running `sudo pacman -U` on them.
+
+## Just the rice
+
+Already on Arch with your own setup? Clone this repo and run
+
+    ./install-rice.sh
+
+as your normal user (it uses sudo when it needs to). It builds
+reaper-os-desktop from this checkout and installs it, after a full system
+upgrade so nothing is left half updated. It asks two things, both off unless
+you say yes: the boot splash (it only switches Plymouth to the reaper theme if
+`plymouth` is already in your mkinitcpio HOOKS, and tells you how otherwise)
+and turning on Bluetooth. If a deathreaper checkout is at `$DEATHREAPER_SRC`
+it offers the companion too; without it you get the whole desktop, minus the
+reaper in the corner.
+
+Nothing of yours is touched. Reaper OS is its own session: pick **Reaper OS**
+at your login screen and your usual Hyprland session is still there beside
+it. Your `~/.config/hypr` is never read or written. To change the Reaper
+session itself, put your own files in `~/.config/reaper-os/`:
+`hyprland.conf`, `hyprlock.conf` or `hypridle.conf` replaces the shipped one.
+
+    ./install-rice.sh --remove
+
+takes off every package it installed (it keeps a note in
+`~/.local/state/reaper-os/rice-installed`) and puts your old Plymouth theme
+back. `--yes` skips the questions, `--splash` / `--no-splash` answer that one
+up front.
 
 ## Art
 
@@ -115,6 +159,7 @@ stays crisp. Regenerate with:
     python3 art/boot_art.py splash    # Plymouth frames
     python3 art/os_art.py             # boot menu, cover, locks, icons, portraits, bar, gravestones
     python3 art/lock_art.py           # the living lock's clock, font, password box
+    python3 art/installer_art.py      # the installer's terminal banner
 
 - **The reaper** has seven moods, told by his cape, eyes and scythe with no
   text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
@@ -240,10 +285,10 @@ stays crisp. Regenerate with:
   service `/etc/pam.d/reaper-lock`, which includes `login`); the wallpaper
   stops behind it. If the shell can't take the screens within four seconds,
   `reaper-lock` uses hyprlock with a still of the same scene instead, and
-  `REAPER_LOCK=hyprlock` or your own `~/.config/hypr/hyprlock.conf` always
+  `REAPER_LOCK=hyprlock` or a `~/.config/reaper-os/hyprlock.conf` always
   means hyprlock. If the shell ever dies while locked, Hyprland allows a new
   lock to take over: from a TTY, `hyprctl --instance 0 dispatch exec
-  reaper-lock`. No idle lock on the live ISO. Your own `hypridle.conf` wins.
+  reaper-lock`. No idle lock on the live ISO. A `~/.config/reaper-os/hypridle.conf` wins.
 - **Icons**: `reaper-os` in hicolor, the hooded head with ember eyes under a
   bone blade, at 16 and 32 px, scaled by whole numbers up to 512.
 - **Terminal** (`Super+Enter`): kitty in the moodboard palette, unless you
@@ -308,6 +353,11 @@ Written without access to Arch's package repos, so check on first build:
   script expects `true`), and `misc:allow_session_lock_restore`. LockView.qml
   was typed into offscreen. Try `Super+L` once with a second TTY at hand.
 - hypridle's two-minute `ipc call reaper doze` and `wake` listener.
+- The two installers were walked through with every command stubbed, never
+  for real. Check: `pacman -U` on the live ISO's packages pulling their
+  depends from the target's mirrors; `arch-chroot ... mount -a` putting
+  `/boot` in place before `pacman -Syu` inside the chroot; the btrfs `@`
+  probe; display managers listing `/usr/share/wayland-sessions/reaper-os.desktop`.
 - The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,
   not inside Quickshell on Hyprland. Whether the desktop draws under it in
   time on a real login.

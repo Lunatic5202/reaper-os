@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Reaper OS
+Comment=The Reaper OS Hyprland desktop: the living graveyard, the reaper and his tools
+Exec=reaper-session
+Type=Application
+DesktopNames=Hyprland

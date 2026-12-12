@@ -8,7 +8,7 @@ ok() { printf 'PASS  %s\n' "$1"; }
 bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
 
 for f in build.sh run-vm.sh check.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
-         packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install; do
+         packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install install-rice.sh tests/test-installers.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -45,7 +45,7 @@ grep -q '\["/usr/local/bin/reaper-install"\]="0:0:755"' profile/profiledef.sh \
     && ok "installer permissions in profiledef" || bad "installer permissions in profiledef"
 grep -q 'airootfs/opt/reaper-os/repo' build.sh && ok "ISO ships the package repo" || bad "ISO repo copy"
 grep -q 'check-updates' packages/reaper-os-desktop/reaperd-reaper-os.conf && ok "update check drop-in" || bad "update check drop-in"
-grep -q '^C /home/reaper/.config/hypr/hyprland.conf' profile/airootfs/etc/tmpfiles.d/reaper-live.conf \
+grep -q '^C /home/reaper/.config/reaper-os/hyprland.conf' profile/airootfs/etc/tmpfiles.d/reaper-live.conf \
     && ok "live session gets the installer key" || bad "live hyprland config"
 if command -v python3 >/dev/null; then
     python3 - <<'PY' && ok "archinstall config" || bad "archinstall config"
@@ -98,6 +98,21 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   && grep -q 'allow_session_lock_restore = true' $d/hyprland.conf \
   && for f in lock.json clock.png font.png entry.png bullet.png shade.png; do [[ -s $d/lock/$f ]] || exit 1; done ) \
   && ok "living lock screen wired, with hyprlock to fall back on" || bad "lock screen wiring"
+
+inst=profile/airootfs/usr/local/bin/reaper-install
+d=packages/reaper-os-desktop
+[[ -x install-rice.sh ]] && grep -q -- '--remove' install-rice.sh && grep -q 'rice-installed' install-rice.sh \
+  && ok "install-rice.sh: runnable, records what it did, can undo it" || bad "install-rice.sh"
+grep -q '^whole()' "$inst" && grep -q '^rice()' "$inst" && grep -q 'The whole OS' "$inst" && grep -q 'Just the rice' "$inst" \
+  && ok "live installer offers the whole OS or just the rice" || bad "live installer menu"
+[[ -s profile/airootfs/usr/local/share/reaper-os/install/banner.ans ]] && ok "installer banner drawn" || bad "installer banner missing"
+grep -q 'usr/share/wayland-sessions/reaper-os.desktop' "$d/PKGBUILD" && grep -q '^Exec=reaper-session' "$d/reaper-os.desktop" \
+  && ok "Reaper OS shows up as its own login session" || bad "wayland session entry"
+grep -q "optdepends=.*deathreaper\|^ *'deathreaper:" "$d/PKGBUILD" && ! grep -qE "^depends=\([^)]*\bdeathreaper\b" "$d/PKGBUILD" \
+  && ok "companion is optional for the rice" || bad "deathreaper still a hard dependency"
+grep -q 'config/reaper-os/hyprland.conf' "$d/reaper-session" && ! grep -q 'config/hypr/hyprland.conf' "$d/reaper-session" \
+  && ok "rice leaves your own Hyprland config alone" || bad "reaper-session reads ~/.config/hypr"
+if bash tests/test-installers.sh >/dev/null 2>&1; then ok "installers walk through every path (stubbed)"; else bad "installer walk-through"; fi
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
          Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \

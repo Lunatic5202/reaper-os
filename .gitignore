@@ -6,3 +6,4 @@ packages/*/pkg/
 packages/*/deathreaper/
 packages/*/*.pkg.tar.zst
 __pycache__/
+.test-install-rice.sh
