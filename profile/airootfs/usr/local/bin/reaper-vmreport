@@ -6,7 +6,11 @@ until awk '{exit !($1 >= 130)}' /proc/uptime; do sleep 5; done
 user=reaper
 uid=$(id -u "$user" 2>/dev/null) || exit 0
 home=$(getent passwd "$user" | cut -d: -f6)
-say() { sed 's/^/VMREPORT: /'; }
+# The UEFI boot has no console=ttyS0, so write to the serial line itself too.
+say() {
+    if [[ -w /dev/ttyS0 ]]; then sed 's/^/VMREPORT: /' | tee /dev/ttyS0
+    else sed 's/^/VMREPORT: /'; fi
+}
 {
   echo "processes:"; pgrep -a -u "$user" 'qs|quickshell|Hyprland|swaybg|foot' || echo "(none)"
   for f in shell.log session.log; do

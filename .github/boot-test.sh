@@ -38,13 +38,21 @@ for _ in $(seq 1 160); do
   kill -0 "$vm" 2>/dev/null || { result="stopped"; break; }
 done
 # Give the session a few seconds to start before the VM goes.
-[[ $result == "reached the login" ]] && sleep 10
+# Give the session time to start, and the live medium's desktop report
+# (reaper-vmreport, about 130 s in) time to arrive.
+if [[ $result == "reached the login" ]]; then
+  for _ in $(seq 1 50); do grep -qa 'VMREPORT: ipc targets' "$work/serial.log" && { sleep 5; break; }; sleep 3; done
+fi
 kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
 echo "serial boot: $result"
 grep -aE 'FAILED|Failed to start' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | while read -r line; do
   echo "::warning::$line"
 done
-tail -n 40 "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g'
+grep -av 'VMREPORT' "$work/serial.log" | tail -n 40 | sed 's/\x1b\[[0-9;]*m//g'
+if grep -qa 'VMREPORT:' "$work/serial.log"; then
+  echo "desktop report (serial run):"
+  grep -a 'VMREPORT:' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: //' | awk '!seen[$0]++'
+fi
 echo "$result" > "$work/result"
 
 # -- 2. pictures: what a person sees --
