@@ -175,6 +175,17 @@ grep -q "'foot'" packages/reaper-os-desktop/PKGBUILD && ! grep -q "'kitty' 'grim
     && grep -q '^\[colors-dark\]' packages/reaper-os-desktop/foot/reaper-os.ini \
     && ok "foot is the terminal" || bad "terminal still needs kitty"
 
+# GitHub's unattended install test: only with reaper.selftest=1, and plan.py takes its disk layout.
+a=profile/airootfs
+grep -q '^ConditionKernelCommandLine=reaper.selftest=1$' $a/etc/systemd/system/reaper-selftest.service \
+    && [[ -L $a/etc/systemd/system/multi-user.target.wants/reaper-selftest.service ]] \
+    && grep -q 'reaper-selftest' profile/profiledef.sh && bash -n $a/usr/local/bin/reaper-selftest \
+    && echo '{"disk_config":{"config_type":"default_layout"}}' > /tmp/rs-extra.json \
+    && REAPER_INSTALL_EXTRA=/tmp/rs-extra.json python3 $a/usr/local/share/reaper-os/install/plan.py \
+        $a/usr/local/share/reaper-os/install/user_configuration.json /tmp/rs-plan.json \
+    && grep -q default_layout /tmp/rs-plan.json \
+    && ok "install test only runs when GitHub asks" || bad "install test wiring"
+
 # The welcome and the key sheet.
 grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'Keys { id: keys' "$d/quickshell/shell.qml" \
   && grep -qF 'hl.bind(key("slash"), hl.dsp.global("reaper:keys"))' "$d/hyprland.lua" \

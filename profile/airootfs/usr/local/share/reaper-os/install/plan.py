@@ -103,6 +103,10 @@ def main():
         gpu = ""
     plan(c, gpu, os.environ.get("AMD") == "1", os.environ.get("INTEL") == "1", uses, loc,
          os.environ.get("UI") == "1")
+    # GitHub's unattended install test adds the disk layout this way.
+    extra = os.environ.get("REAPER_INSTALL_EXTRA")
+    if extra and os.path.isfile(extra):
+        c.update(json.load(open(extra)))
     with open(sys.argv[2], "w") as f:
         json.dump(c, f, indent=2)
 

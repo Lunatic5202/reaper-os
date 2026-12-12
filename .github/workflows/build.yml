@@ -38,7 +38,7 @@ jobs:
   iso:
     needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
       - name: Did anything but docs change?
@@ -103,5 +103,23 @@ jobs:
           [[ -f boot-test/boot-sheet.png ]] && gh release upload latest-build boot-test/boot-sheet.png --clobber || true
           if [[ "${{ steps.boot.outcome }}" == success ]]; then line="It booted to the login in a virtual machine on GitHub (pictures in boot-sheet.png)."
           else line="It did not reach the login in a virtual machine on GitHub; see boot-sheet.png and the build log."; fi
+          notes=$(gh release view latest-build --json body --jq .body)
+          gh release edit latest-build --notes "$notes $line"
+      - name: Install it in a virtual machine
+        id: install
+        if: steps.changed.outputs.build == 'true' && steps.boot.outcome == 'success'
+        timeout-minutes: 75
+        run: bash .github/install-test.sh
+      - name: Add the install result to the latest build
+        if: always() && steps.install.outcome != 'skipped' && steps.install.outcome != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -f install-test/report.txt ]]; then
+            cp install-test/report.txt install-report.txt
+            gh release upload latest-build install-report.txt --clobber || true
+          fi
+          if [[ "${{ steps.install.outcome }}" == success ]]; then line="An unattended install (coding, gaming, accessibility, Hindi) onto a virtual disk worked and the installed system reached its login (install-report.txt)."
+          else line="The unattended install test did not get to the installed system's login; see install-report.txt and the build log."; fi
           notes=$(gh release view latest-build --json body --jq .body)
           gh release edit latest-build --notes "$notes $line"

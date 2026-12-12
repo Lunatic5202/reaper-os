@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Test only. GitHub boots the ISO with reaper.selftest=1 and an empty virtual
+# disk; this installs Reaper OS onto it with nobody at the keyboard, through
+# reaper-install and the same three questions a person answers, then reports
+# what landed and powers off. reaper-selftest.service runs it only with that
+# kernel option, so on a real computer it never starts.
+set -uo pipefail
+disk=/dev/vda
+say() { echo "SELFTEST: $*"; }
+[[ -b $disk ]] || { say "no $disk, nothing done"; exit 0; }
+
+for _ in $(seq 1 90); do
+    curl -sfI --max-time 5 https://archlinux.org >/dev/null && break
+    sleep 2
+done
+
+hash=$(openssl passwd -6 reaper)
+printf '{"users":[{"username":"reaper","enc_password":"%s","sudo":true}],"root_enc_password":"%s"}\n' \
+    "$hash" "$hash" > /tmp/selftest-creds.json
+python3 - "$disk" > /tmp/selftest-disk.json <<'PY'
+import json, sys, uuid
+def size(unit, value):
+    return {"sector_size": {"unit": "B", "value": 512}, "unit": unit, "value": value}
+def part(flags, fs, mnt, start, length):
+    return {"btrfs": [], "dev_path": None, "flags": flags, "fs_type": fs, "mount_options": [],
+            "mountpoint": mnt, "obj_id": str(uuid.uuid4()), "start": start, "size": length,
+            "status": "create", "type": "primary"}
+print(json.dumps({"disk_config": {"config_type": "default_layout", "device_modifications": [{
+    "device": sys.argv[1], "wipe": True, "partitions": [
+        part(["boot"], "fat32", "/boot", size("MiB", 1), size("MiB", 1024)),
+        part([], "ext4", "/", size("MiB", 1025), size("GiB", 26))]}]}}))
+PY
+
+# Coding, gaming and accessibility; Hindi, with apps left in English; then
+# Enter to open the installer. The VM's graphics card asks nothing.
+say "installing"
+printf '2 3 5\n2\nn\n\n' | REAPER_INSTALL_EXTRA=/tmp/selftest-disk.json \
+    reaper-install whole --creds /tmp/selftest-creds.json --silent --skip-ntp --skip-wkd
+rc=$?
+say "reaper-install exited $rc"
+
+mnt=/mnt/selftest
+mkdir -p "$mnt"
+if mount "${disk}2" "$mnt"; then
+    say "choices: $(tr '\n' ' ' < "$mnt/etc/reaper-os/install-choices" 2>/dev/null)"
+    for p in reaper-os-desktop foot steam lib32-mesa code base-devel orca fcitx5-m17n noto-fonts-emoji; do
+        if pacman -Q --root "$mnt" --dbpath "$mnt/var/lib/pacman" "$p" >/dev/null 2>&1; then
+            say "has $p"
+        else
+            say "MISSING $p"
+        fi
+    done
+    grep -q '^hi_IN' "$mnt/etc/locale.gen" && say "hi_IN locale on" || say "MISSING hi_IN locale"
+    [[ -e $mnt/etc/reaper-os/screen-reader ]] && say "screen reader on" || say "MISSING screen reader flag"
+    grep -q '^NoExtract' "$mnt/etc/pacman.conf" && say "NoExtract LEAKED into the new system" || say "pacman.conf clean"
+    [[ -d $mnt/usr/include/linux ]] && say "headers present" || say "MISSING headers"
+    grep 'did not install' "$mnt/var/log/reaper-os-install.log" 2>/dev/null | sed 's/^/SELFTEST: /'
+    umount "$mnt"
+else
+    say "could not mount ${disk}2"
+fi
+# Let the second boot speak on the serial line too, so GitHub can see the login start.
+boot=/mnt/selftest-boot
+mkdir -p "$boot"
+if mount "${disk}1" "$boot"; then
+    sed -i '/^options/ s/$/ console=tty0 console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1/' \
+        "$boot"/loader/entries/*.conf && say "boot entries: $(ls "$boot"/loader/entries | tr '\n' ' ')"
+    umount "$boot"
+else
+    say "could not mount ${disk}1"
+fi
+say "done rc=$rc"
+sync
+systemctl poweroff
