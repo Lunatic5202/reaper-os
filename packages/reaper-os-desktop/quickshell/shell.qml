@@ -4,6 +4,7 @@
 // login (reaper-desktop decides).
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 ShellRoot {
     id: root
@@ -28,14 +29,22 @@ ShellRoot {
         }
     }
 
+    // hypridle tells the reaper when you've gone and come back.
+    IpcHandler {
+        target: "reaper"
+        function doze(): void { Reaper.doze() }
+        function wake(): void { Reaper.wake() }
+    }
+
     Launcher {
         id: launcher
         onSessionRequested: session.open = true
+        onOpenChanged: if (open) Reaper.glance()
     }
 
     SessionMenu { id: session }
 
-    QuickSettings { id: settings }
+    QuickSettings { id: settings; onOpenChanged: if (open) Reaper.glance() }
 
     Osd { suppressed: settings.open }
 

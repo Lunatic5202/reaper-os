@@ -74,17 +74,24 @@ done
 grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
     && ok "splash theme paths" || bad "splash theme paths"
 grep -q '^FRAMES = 64;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 64 frames" || bad "splash frame count"
-( grep -q 'QuickSettings { id: settings }' packages/reaper-os-desktop/quickshell/shell.qml \
+( grep -q 'QuickSettings { id: settings' packages/reaper-os-desktop/quickshell/shell.qml \
   && grep -q '^bind = \$mod, A, global, reaper:settings' packages/reaper-os-desktop/hyprland.conf \
   && grep -q 'global, reaper:playpause' packages/reaper-os-desktop/hyprland.conf \
   && grep -q 'Quiet.on' packages/reaper-os-desktop/quickshell/Notifications.qml \
   && grep -q "'bluez-utils'" packages/reaper-os-desktop/PKGBUILD \
   && grep -q "'networkmanager'" packages/reaper-os-desktop/PKGBUILD ) \
   && ok "quick settings wired: Super+A, media keys, quiet, radios" || bad "quick settings wiring"
+( grep -q 'mood: Reaper.mood' packages/reaper-os-desktop/quickshell/Wallpaper.qml \
+  && grep -q 'Reaper.notice(' packages/reaper-os-desktop/quickshell/Notifications.qml \
+  && grep -q 'Reaper.setPower(' packages/reaper-os-desktop/quickshell/Wallpaper.qml \
+  && grep -q 'target: "reaper"' packages/reaper-os-desktop/quickshell/shell.qml \
+  && grep -q 'ipc call reaper doze' packages/reaper-os-desktop/hypridle.conf \
+  && grep -q 'ipc call reaper wake' packages/reaper-os-desktop/hypridle.conf ) \
+  && ok "the reaper reacts: notifications, battery, idle" || bad "reaper reactions wiring"
 q=packages/reaper-os-desktop/quickshell
 for f in shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml Slash.qml SlashEffect.qml \
          Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
-         SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml QuickPanel.qml QuickSettings.qml slash.frag slash.frag.qsb cover.png noise.png; do
+         SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml slash.frag slash.frag.qsb cover.png noise.png; do
     [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
 done
 grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \

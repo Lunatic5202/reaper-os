@@ -28,7 +28,7 @@ source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 're
         'quickshell/Mode.qml' 'quickshell/Motion.qml' 'quickshell/DayNight.qml' 'quickshell/DitherEffect.qml' 'quickshell/dither.frag' 'quickshell/dither.frag.qsb'
         'quickshell/SessionMenu.qml' 'quickshell/SessionPanel.qml' 'quickshell/Osd.qml' 'quickshell/OsdPanel.qml'
         'day-scene.json::scene-day/scene.json' 'dusk-scene.json::scene-dusk/scene.json' 'dawn-scene.json::scene-dawn/scene.json'
-        'quickshell/Quiet.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
+        'quickshell/Quiet.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
         'quickshell/cover.png' 'quickshell/noise.png'
         'scene/scene.json' 'companion/reaper.json'
@@ -62,7 +62,7 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
     shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml \
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
-    SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml QuickPanel.qml QuickSettings.qml \
+    SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # The graveyard, cut into parallax layers.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/scene" scene.json "${_scene[@]/%/.png}"

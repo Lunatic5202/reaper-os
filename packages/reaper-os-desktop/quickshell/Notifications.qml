@@ -22,6 +22,7 @@ Scope {
         imageSupported: false
         persistenceSupported: true
         onNotification: n => {
+            Reaper.notice(root.urgencyOf(n))
             if (Quiet.on && root.urgencyOf(n) < 2) { Quiet.held += 1; return }
             n.tracked = true
         }
