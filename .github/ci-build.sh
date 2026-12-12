@@ -50,7 +50,7 @@ for c in packages/reaper-os-desktop/hyprland.lua profile/airootfs/usr/local/shar
 done
 rm -rf /usr/share/reaper-os
 sudo -u builder env DEATHREAPER_SRC=/home/builder/deathreaper REAPEROS_NO_COMPANION=$nc ./build.sh packages
-sudo -u builder env REAPEROS_WORK=/tmp/reaperos-work ./build.sh iso
+sudo -u builder env REAPEROS_WORK=/tmp/reaperos-work REAPEROS_KEEP_WORK=1 ./build.sh iso
 echo "companion=$companion" > out/build-info
 
 # What takes the room on the live medium, biggest first, so the ISO stays lean.
@@ -61,7 +61,9 @@ if [[ -d $root/var/lib/pacman/local ]]; then
               if (a[2]=="KiB") m/=1024; else if (a[2]=="GiB") m*=1024; else if (a[2]=="B") m/=1048576;
               t+=m; printf "%8.1f MiB  %s\n", m, n} END{printf "%8.1f MiB  total installed\n", t}' \
         | sort -rn > out/sizes.txt || true
+    { echo; echo "Biggest folders:"; du -xm --max-depth=4 "$root"/usr "$root"/opt 2>/dev/null | sort -rn | head -n 40 | sed "s#$root##"; } >> out/sizes.txt
     echo "== Biggest packages on the live medium"
     head -n 40 out/sizes.txt
 fi
+{ echo; echo "On the ISO:"; bsdtar -tvf out/*.iso 2>/dev/null | sort -k5 -rn | head -n 15; } >> out/sizes.txt || true
 ls -l out/*.iso

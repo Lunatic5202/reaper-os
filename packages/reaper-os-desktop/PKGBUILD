@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.14.0
+pkgver=0.14.1
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, volume popup, pixel companion sprites, notifications, login slash, lock screen, first-boot welcome, key sheet, sounds, updates, terminal theme and icons"
 arch=('any')

@@ -27,7 +27,7 @@ echo "medium: $iso ($uuid)"
 bsdtar -xf "$iso" -C "$work" arch/boot/x86_64/vmlinuz-linux arch/boot/x86_64/initramfs-linux.img
 qemu-system-x86_64 "${base[@]}" -cdrom "$iso" \
   -kernel "$work/arch/boot/x86_64/vmlinuz-linux" -initrd "$work/arch/boot/x86_64/initramfs-linux.img" \
-  -append "archisobasedir=arch archisosearchuuid=$uuid console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1" \
+  -append "archisobasedir=arch archisosearchuuid=$uuid console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1 systemd.journald.forward_to_console=1" \
   -display none -vga std -serial "file:$work/serial.log" &
 vm=$!
 result="timed out"
