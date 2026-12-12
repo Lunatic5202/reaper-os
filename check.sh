@@ -345,7 +345,7 @@ fi
 # The live medium names itself Reaper OS and shows the reaper splash.
 osr=profile/airootfs/usr/local/share/reaper-os/os-release
 grep -qx 'NAME="Reaper OS"' "$osr" && grep -qx 'ID_LIKE=arch' "$osr" \
-    && grep -q "L+ /etc/os-release .* /usr/local/share/reaper-os/os-release" profile/airootfs/etc/tmpfiles.d/00-reaper-os-release.conf \
+    && grep -q "L+ /etc/os-release .* \(\.\.\)\{0,1\}/usr/local/share/reaper-os/os-release" profile/airootfs/etc/tmpfiles.d/00-reaper-os-release.conf \
     && ! [[ -e profile/airootfs/etc/os-release ]] \
     && ok "live medium is named Reaper OS" || bad "live os-release"
 grep -qE '^HOOKS=\(base udev plymouth ' profile/airootfs/etc/mkinitcpio.conf.d/archiso.conf \

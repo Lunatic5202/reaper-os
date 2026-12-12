@@ -96,7 +96,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" .
           bash .github/boot-test.sh
       - name: Add the boot result to the latest build
-        if: always() && steps.changed.outputs.build == 'true'
+        if: always() && steps.changed.outputs.build == 'true' && steps.boot.outcome != 'skipped'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
