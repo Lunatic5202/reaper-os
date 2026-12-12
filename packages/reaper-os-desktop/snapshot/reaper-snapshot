@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# Undo for updates. Before pacman changes the system, a read-only Btrfs
+# snapshot of / is kept in /.snapshots with a copy of the kernel it boots
+# with, and the boot menu gets an entry for it. Booting that entry runs the
+# old system with a RAM layer on top (the reaper-snapshot initramfs hook), so
+# nothing on disk changes until you say "keep".
+#   reaper-snapshot take [why]   save one now (root)
+#   reaper-snapshot pacman       what the pacman hook runs: one per update
+#   reaper-snapshot list         number, date, why, bootable (tab-separated)
+#   reaper-snapshot status       "booted N" on a snapshot, else "current"
+#   reaper-snapshot keep N       make snapshot N the system from the next boot (root)
+# Needs the Reaper OS disk layout: / on the @ subvolume and /.snapshots on
+# @snapshots. Anywhere else it says so and does nothing.
+set -uo pipefail
+
+KEEP=3
+conf=${REAPER_SNAP_CONF:-/etc/reaper-os/snapshots.conf}
+# shellcheck disable=SC1090
+[[ -r $conf ]] && . "$conf"
+root=${REAPER_SNAP_ROOT:-/}
+snaps=${REAPER_SNAP_DIR:-/.snapshots}
+boot=${REAPER_SNAP_BOOT:-/boot}
+cmdline=${REAPER_SNAP_CMDLINE:-/proc/cmdline}
+initcpio=${REAPER_SNAP_INITCPIO:-/etc/mkinitcpio.conf}
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'reaper-snapshot: %s\n' "$*" >&2; exit 1; }
+need_root() { [[ $EUID -eq 0 || -n ${REAPER_SNAP_TEST:-} ]] || die "run it with sudo"; }
+
+booted() { tr ' ' '\n' <"$cmdline" 2>/dev/null | sed -n 's/^reaper_snapshot=\([0-9]\{1,\}\)$/\1/p' | head -n1; }
+
+# The subvolume a mount point sits on, from its mount options ("@", "@snapshots").
+subvol_of() { findmnt -no OPTIONS "$1" 2>/dev/null | tr ',' '\n' | sed -n 's|^subvol=/\{0,1\}||p' | head -n1; }
+
+layout_ok() {
+    [[ $(findmnt -no FSTYPE "$root" 2>/dev/null) == btrfs ]] || return 1
+    [[ $(findmnt -no FSTYPE "$snaps" 2>/dev/null) == btrfs ]] || return 1
+    [[ -n $(subvol_of "$root") && -n $(subvol_of "$snaps") ]]
+}
+
+numbers() { local d; for d in "$snaps"/*/; do d=${d%/}; d=${d##*/}; [[ $d =~ ^[0-9]+$ ]] && echo "$d"; done | sort -n; }
+info() { sed -n "s/^$2=//p" "$snaps/$1.info" 2>/dev/null | head -n1; }
+
+# The boot entry the computer starts by default: loader.conf's "default",
+# else the first entry that boots /vmlinuz-linux.
+main_entry() {
+    local d e
+    d=$(sed -n 's/^default[[:space:]]\{1,\}//p' "$boot/loader/loader.conf" 2>/dev/null | head -n1)
+    if [[ -n $d && $d != *'*'* && $d != @* && -f $boot/loader/entries/$d ]]; then
+        echo "$boot/loader/entries/$d"; return
+    fi
+    for e in "$boot"/loader/entries/*.conf; do
+        [[ -f $e && ${e##*/} != reaper-snapshot-* ]] || continue
+        grep -q '^linux[[:space:]]\{1,\}/vmlinuz-linux[[:space:]]*$' "$e" && { echo "$e"; return; }
+    done
+}
+field() { sed -n "s/^$2[[:space:]]\{1,\}//p" "$1"; }
+
+# The initramfs only knows how to boot a snapshot with the busybox hooks.
+hook_ready() {
+    local hooks
+    hooks=$( (cat "$initcpio"; cat "${initcpio}.d"/*.conf) 2>/dev/null | grep -E '^[[:space:]]*HOOKS' )
+    grep -qw reaper-snapshot <<<"$hooks" && ! grep -qw systemd <<<"$hooks"
+}
+
+forget() {   # N: the snapshot, its kernel copy and its boot entry
+    local n=$1
+    rm -f "$boot/loader/entries/reaper-snapshot-$n.conf"
+    rm -rf "${boot:?}/reaper-snapshots/$n"
+    if [[ -d $snaps/$n ]]; then btrfs -q subvolume delete "$snaps/$n" >/dev/null 2>&1 || return 1; fi
+    rm -f "$snaps/$n.info"
+}
+
+prune() {   # keep the newest $KEEP
+    local all n
+    mapfile -t all < <(numbers)
+    while (( ${#all[@]} > KEEP )); do
+        n=${all[0]}; all=("${all[@]:1}")
+        forget "$n" || say "Couldn't remove snapshot $n."
+    done
+}
+
+entry_for() {   # N main-entry: copy its kernel files, write the boot entry
+    local n=$1 main=$2 f name opts sub when
+    local -a files=()
+    f=$(field "$main" linux); [[ -n $f ]] && files+=("$f")
+    while read -r f; do [[ -n $f ]] && files+=("$f"); done < <(field "$main" initrd)
+    (( ${#files[@]} )) || return 1
+    # Enough room on the boot partition for one more copy, with a margin?
+    local need=0 avail
+    for f in "${files[@]}"; do [[ -f $boot/$f ]] || return 1; need=$(( need + $(stat -c %s "$boot/$f") )); done
+    avail=$(( $(df --output=avail "$boot" 2>/dev/null | tail -n1 | tr -d ' ') * 1024 ))
+    (( avail > need + need / 5 )) || return 2
+    install -d "$boot/reaper-snapshots/$n" || return 1
+    for f in "${files[@]}"; do cp "$boot/$f" "$boot/reaper-snapshots/$n/${f##*/}" || return 1; done
+    sub=$(subvol_of "$snaps")
+    opts=$(field "$main" options | sed -E "s#(^|[ ,=])subvol=/?[^ ,]*#\1subvol=/$sub/$n#; s#subvolid=[0-9]+,?##")
+    grep -q "subvol=/$sub/$n" <<<"$opts" || opts="$opts rootflags=subvol=/$sub/$n"
+    when=$(info "$n" date)
+    {
+        echo "# Written by reaper-snapshot. Boots the system as it was before an update."
+        printf 'title\tReaper OS before the update of %s\n' "$(date -d "$when" '+%b %-d, %H:%M' 2>/dev/null || echo "$when")"
+        printf 'linux\t/reaper-snapshots/%s/%s\n' "$n" "${files[0]##*/}"
+        for f in "${files[@]:1}"; do printf 'initrd\t/reaper-snapshots/%s/%s\n' "$n" "${f##*/}"; done
+        printf 'options\t%s reaper_snapshot=%s\n' "$opts" "$n"
+    } >"$boot/loader/entries/reaper-snapshot-$n.conf"
+}
+
+take() {
+    local why=$1 n last main rc
+    need_root
+    # From the pacman hook, stay quiet where snapshots can't be made.
+    if [[ -n $(booted) ]]; then [[ $why == update ]] || say "This is a snapshot; nothing to save."; return 0; fi
+    # Not while installing: pacman inside the installer's chroot.
+    if [[ -z ${REAPER_SNAP_TEST:-} ]] && systemd-detect-virt -q --chroot 2>/dev/null; then return 0; fi
+    if ! layout_ok; then [[ $why == update ]] || say "No snapshots here: / isn't on the Reaper OS Btrfs layout."; return 0; fi
+    if [[ $why == update ]]; then
+        # One per update: pacman runs the hook once per transaction, and an
+        # update can be several (the system, then the Reaper packages).
+        last=$(numbers | tail -n1)
+        if [[ -n $last ]] && (( $(date +%s) - $(date -d "$(info "$last" date)" +%s 2>/dev/null || echo 0) < 900 )); then
+            return 0
+        fi
+    fi
+    last=$(numbers | tail -n1); n=$(( ${last:-0} + 1 ))
+    btrfs -q subvolume snapshot -r "$root" "$snaps/$n" >/dev/null || die "Btrfs couldn't make the snapshot."
+    printf 'date=%s\nwhy=%s\nkernel=%s\nroot=%s\n' "$(date -Iseconds)" "$why" "$(uname -r)" "$(subvol_of "$root")" >"$snaps/$n.info"
+    main=$(main_entry)
+    if [[ -z $main ]]; then
+        say "Saved snapshot $n. No boot entry: couldn't find the boot menu's main entry."
+    elif ! hook_ready; then
+        say "Saved snapshot $n. No boot entry: the reaper-snapshot initramfs hook isn't on."
+    else
+        prune   # make room first; the new one is the newest, so it stays
+        entry_for "$n" "$main"; rc=$?
+        if (( rc == 0 )); then
+            say "Saved snapshot $n. If this update goes wrong, restart and pick \"Reaper OS before the update\" in the boot menu."
+        else
+            rm -rf "${boot:?}/reaper-snapshots/$n"
+            [[ $rc == 2 ]] && say "Saved snapshot $n, but the boot partition is too full for a boot entry." \
+                           || say "Saved snapshot $n, but couldn't copy its kernel for a boot entry."
+        fi
+    fi
+    prune
+}
+
+list() {
+    local n boot_ok
+    for n in $(numbers); do
+        boot_ok=no; [[ -f $boot/loader/entries/reaper-snapshot-$n.conf ]] && boot_ok=yes
+        printf '%s\t%s\t%s\t%s\n' "$n" "$(info "$n" date)" "$(info "$n" why)" "$boot_ok"
+    done
+}
+
+keep() {
+    local n=$1 dev top sub rootsub old f k
+    need_root
+    [[ $n =~ ^[0-9]+$ && -d $snaps/$n ]] || die "There's no snapshot $n."
+    [[ -d $boot/reaper-snapshots/$n ]] || die "Snapshot $n has no kernel copy, so it can't be the system."
+    rootsub=$(info "$n" root); rootsub=${rootsub:-@}
+    sub=$(subvol_of "$snaps")
+    dev=$(findmnt -no SOURCE "$snaps" | sed 's/\[.*//')
+    [[ -n $dev && -n $sub ]] || die "Couldn't find the Btrfs disk."
+    top=$(mktemp -d /run/reaper-snapshot.XXXXXX) || die "No room in /run."
+    mount -o subvolid=5 "$dev" "$top" || { rmdir "$top"; die "Couldn't open the Btrfs disk."; }
+    old="$rootsub-before-$n-$(date +%Y%m%d%H%M%S)"
+    # The newest system stays, renamed, until the next keep.
+    for f in "$top/$rootsub"-before-*; do
+        [[ -d $f ]] && btrfs -q subvolume delete "$f" >/dev/null 2>&1
+    done
+    if ! mv "$top/$rootsub" "$top/$old"; then umount "$top"; rmdir "$top"; die "Couldn't move the current system aside."; fi
+    if ! btrfs -q subvolume snapshot "$top/$sub/$n" "$top/$rootsub" >/dev/null; then
+        mv "$top/$old" "$top/$rootsub"; umount "$top"; rmdir "$top"; die "Couldn't copy snapshot $n."
+    fi
+    umount "$top"; rmdir "$top"
+    # The kernel that goes with it, as the main entry's files.
+    k=$(main_entry)
+    if [[ -n $k ]]; then
+        for f in $(field "$k" linux) $(field "$k" initrd); do
+            [[ -f $boot/reaper-snapshots/$n/${f##*/} ]] && cp "$boot/reaper-snapshots/$n/${f##*/}" "$boot/$f"
+        done
+    fi
+    for f in "$boot"/initramfs-*-fallback.img; do
+        [[ -f $f ]] || continue
+        k="$boot/reaper-snapshots/$n/$(basename "${f/-fallback/}")"
+        [[ -f $k ]] && cp "$k" "$f"
+    done
+    say "Snapshot $n is your system from the next restart. The newer one is kept as $old until the next time."
+}
+
+case ${1:-} in
+    take) take "${2:-by hand}" ;;
+    pacman) take update ;;
+    list) list ;;
+    status) n=$(booted); [[ -n $n ]] && echo "booted $n" || echo current ;;
+    keep) [[ -n ${2:-} ]] || die "keep which one? reaper-snapshot list shows them."; keep "$2" ;;
+    -h|--help|"") sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "unknown command: $1" ;;
+esac

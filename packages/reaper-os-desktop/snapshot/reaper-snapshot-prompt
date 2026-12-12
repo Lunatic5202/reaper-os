@@ -1,0 +1,22 @@
+#!/bin/sh
+# Started with the session. On a snapshot from the boot menu, ask once
+# whether to keep it as the system; otherwise do nothing.
+n=$(reaper-snapshot status 2>/dev/null | sed -n 's/^booted //p')
+[ -n "$n" ] || exit 0
+# Wait for the desktop's notifications to be up (at most half a minute).
+i=0
+while [ $i -lt 30 ] && ! busctl --user status org.freedesktop.Notifications >/dev/null 2>&1; do
+    sleep 1; i=$((i + 1))
+done
+when=$(reaper-snapshot list 2>/dev/null | awk -F '\t' -v n="$n" '$1 == n { print $2 }')
+when=$(date -d "$when" '+%b %-d at %H:%M' 2>/dev/null || echo "earlier")
+act=$(notify-send --app-name=Reaper --urgency=critical --wait \
+    --action=keep="Keep this one" --action=later="Not now" \
+    "This is the system from before an update" \
+    "Saved $when. Keep it to make it your system, or restart to go back to the newest one. Nothing you change here is saved until you keep it.")
+[ "$act" = keep ] || exit 0
+if out=$(pkexec /usr/bin/reaper-snapshot keep "$n" 2>&1); then
+    notify-send --app-name=Reaper "Kept" "Restart whenever you're ready, and this is your system."
+else
+    notify-send --app-name=Reaper --urgency=critical "That didn't work" "$(printf '%s' "$out" | tail -n1)"
+fi

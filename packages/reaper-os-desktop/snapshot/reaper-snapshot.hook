@@ -1,0 +1,10 @@
+# Before pacman upgrades anything, keep a snapshot to go back to.
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Saving a snapshot to go back to...
+When = PreTransaction
+Exec = /usr/bin/reaper-snapshot pacman

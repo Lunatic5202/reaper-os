@@ -9,7 +9,10 @@ bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
 
 for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
          packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install install-rice.sh tests/test-installers.sh \
-         packages/reaper-os-desktop/reaper-update tests/test-update.sh packages/reaper-os-desktop/reaper-settings tests/test-settings.sh; do
+         packages/reaper-os-desktop/reaper-update tests/test-update.sh packages/reaper-os-desktop/reaper-settings tests/test-settings.sh \
+         packages/reaper-os-desktop/snapshot/reaper-snapshot packages/reaper-os-desktop/snapshot/reaper-snapshot-prompt \
+         packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
+         profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -116,6 +119,18 @@ grep -q 'config/reaper-os/hyprland.lua' "$d/reaper-session" && ! grep -q 'config
   && grep -q 'exec start-hyprland -- --config "$config"' "$d/reaper-session" \
   && ok "rice leaves your own Hyprland config alone" || bad "reaper-session reads ~/.config/hypr"
 if bash tests/test-installers.sh >/dev/null 2>&1; then ok "installers walk through every path (stubbed)"; else bad "installer walk-through"; fi
+
+# Undo for updates: snapshots before pacman upgrades, a boot entry each, keep.
+if bash tests/test-snapshot.sh >/dev/null 2>&1; then ok "reaper-snapshot saves, prunes to three, writes boot entries and keeps one (stubbed)"; else bad "reaper-snapshot test"; fi
+grep -q 'install -Dm644 initcpio-hook "$pkgdir/usr/lib/initcpio/hooks/reaper-snapshot"' "$d/PKGBUILD" \
+  && grep -q 'usr/share/libalpm/hooks/05-reaper-snapshot.hook' "$d/PKGBUILD" \
+  && grep -q '^Exec = /usr/bin/reaper-snapshot pacman$' "$d/snapshot/reaper-snapshot.hook" \
+  && grep -q '^When = PreTransaction$' "$d/snapshot/reaper-snapshot.hook" \
+  && grep -q 'add_module overlay' "$d/snapshot/initcpio-install" \
+  && grep -qF 'hl.exec_cmd("reaper-snapshot-prompt")' "$d/hyprland.lua" \
+  && grep -q 'HOOKS+=(reaper-snapshot)' profile/airootfs/usr/local/share/reaper-os/install/plan.py \
+  && grep -q 'reaper-snaptest' profile/airootfs/usr/local/bin/reaper-selftest \
+  && ok "snapshots: pacman hook, initramfs hook, installer turns it on, the prompt starts, CI boots one" || bad "snapshot wiring"
 
 # Settings without a terminal: reaper-settings, the window's wiring, the keyboard from install.
 if bash tests/test-settings.sh >/dev/null 2>&1; then ok "reaper-settings reads Wi-Fi and Bluetooth, joins with a piped password, saves screens and keyboard (stubbed)"; else bad "reaper-settings test"; fi

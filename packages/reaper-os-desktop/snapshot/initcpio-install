@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# mkinitcpio install hook: /usr/lib/initcpio/install/reaper-snapshot
+
+build() {
+    add_module overlay
+    add_runscript
+}
+
+help() {
+    cat <<HELPEOF
+Boots a read-only Btrfs snapshot that reaper-snapshot saved before an update
+(kernel parameter reaper_snapshot=N), with a RAM layer on top so the snapshot
+itself never changes. Does nothing on a normal boot. Needs the busybox hooks
+(udev), not the systemd ones.
+HELPEOF
+}
