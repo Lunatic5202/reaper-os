@@ -52,3 +52,16 @@ rm -rf /usr/share/reaper-os
 sudo -u builder env DEATHREAPER_SRC=/home/builder/deathreaper REAPEROS_NO_COMPANION=$nc ./build.sh packages
 sudo -u builder env REAPEROS_WORK=/tmp/reaperos-work ./build.sh iso
 echo "companion=$companion" > out/build-info
+
+# What takes the room on the live medium, biggest first, so the ISO stays lean.
+root=/tmp/reaperos-work/x86_64/airootfs
+if [[ -d $root/var/lib/pacman/local ]]; then
+    pacman --root "$root" --dbpath "$root/var/lib/pacman" -Qi 2>/dev/null \
+        | awk -F': *' '/^Name/{n=$2} /^Installed Size/{split($2,a," "); m=a[1];
+              if (a[2]=="KiB") m/=1024; else if (a[2]=="GiB") m*=1024; else if (a[2]=="B") m/=1048576;
+              t+=m; printf "%8.1f MiB  %s\n", m, n} END{printf "%8.1f MiB  total installed\n", t}' \
+        | sort -rn > out/sizes.txt || true
+    echo "== Biggest packages on the live medium"
+    head -n 40 out/sizes.txt
+fi
+ls -l out/*.iso
