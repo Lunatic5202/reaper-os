@@ -1,8 +1,10 @@
 #version 440
-// Reaper OS login slash: a scythe cut crosses the cover, then the cover burns
-// away from the cut, revealing the desktop underneath. Compile with:
+// Reaper OS login slash, pixel edition: a scythe cut crosses the cover, then the
+// cover burns away from the cut in chunky pixels, revealing the desktop. Every
+// calculation runs on the art's own pixel grid, and the fire uses the art's
+// palette in hard bands with ordered dithering, so the burn looks hand drawn.
+// Compile with:
 //   qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o slash.frag.qsb slash.frag
-// art/slash.py renders the same maths in numpy for previews; keep them in step.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -14,15 +16,24 @@ layout(std140, binding = 0) uniform buf {
     float aspect;     // width / height
     vec2 slashA;      // cut start, 0..1 of the screen
     vec2 slashB;      // cut end
+    vec2 grid;        // art pixels across and down the screen
 };
 layout(binding = 1) uniform sampler2D cover;
 layout(binding = 2) uniform sampler2D noise;
 
 const float CUT_END = 0.16;   // the blade has crossed by here
-const float EDGE = 0.022;     // width of the glowing burn front
-const float CHAR = 0.09;      // how far the scorch runs ahead of the front
+const float EDGE = 0.03;      // width of the burning front
+const float CHAR = 0.07;      // how far the scorch runs ahead of the front
 
-// The noise image is seamless; wrap by hand so it never depends on sampler state.
+// Palette, from art/pixel_scene.py.
+const vec3 EM5 = vec3(1.000, 0.957, 0.863);
+const vec3 EM4 = vec3(1.000, 0.824, 0.561);
+const vec3 EM3 = vec3(1.000, 0.541, 0.165);
+const vec3 EM2 = vec3(0.831, 0.290, 0.090);
+const vec3 EM1 = vec3(0.561, 0.141, 0.063);
+const vec3 EM0 = vec3(0.290, 0.071, 0.039);
+const vec3 ASH = vec3(0.043, 0.035, 0.063);
+
 float tex(vec2 q) {
     return texture(noise, fract(q)).r;
 }
@@ -31,8 +42,22 @@ float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+// 4x4 ordered dither threshold for an integer cell, no arrays needed.
+float bayer2(vec2 a) {
+    a = floor(a);
+    return fract(a.x / 2.0 + a.y * a.y * 0.75);
+}
+float bayer4(vec2 a) {
+    return bayer2(0.5 * a) * 0.25 + bayer2(a);
+}
+
 void main() {
-    vec2 uv = qt_TexCoord0;
+    // Snap to the art's pixel grid: one decision per art pixel.
+    vec2 cell = floor(qt_TexCoord0 * grid);
+    vec2 uv = (cell + 0.5) / grid;
+    float px = 1.0 / grid.y;                 // one art pixel, in screen heights
+    float dith = bayer4(cell);
+
     vec2 p = vec2(uv.x * aspect, uv.y);
     vec2 a = vec2(slashA.x * aspect, slashA.y);
     vec2 b = vec2(slashB.x * aspect, slashB.y);
@@ -41,58 +66,58 @@ void main() {
     float h = clamp(along, 0.0, 1.0);
     float d = length(p - a - ab * h);
 
-    // Ragged, warped noise for the burn front.
     float w0 = tex(p * 0.8);
     float n = tex(p * 1.3 + vec2(w0 * 0.6, -w0 * 0.4)) * 0.65 + tex(p * 5.0 + w0) * 0.35;
 
-    // How far the blade has travelled, and how far the burn has eaten.
     float cut = clamp(progress / CUT_END, 0.0, 1.0);
     cut = 1.0 - (1.0 - cut) * (1.0 - cut);
     float burn = clamp((progress - CUT_END) / (1.0 - CUT_END), 0.0, 1.0);
     float radius = pow(burn, 1.7) * 1.6;
-    float front = d + (n - 0.5) * 0.32 * smoothstep(0.0, 0.06, burn) - radius;
-    // Before the burn starts, the cut itself is a hairline opening.
+    float front = d + (n - 0.5) * 0.32 * min(1.0, burn / 0.06) - radius;
     float drawn = step(along, cut) * step(0.0, along);
-    float open = burn > 0.0 ? front : (drawn > 0.5 ? d - 0.0015 : 1.0);
+    float open = burn > 0.0 ? front : (drawn > 0.5 ? d - 0.6 * px : 1.0);
 
     vec4 c = texture(cover, uv);
     vec3 col = c.rgb;
-    float alpha = c.a;
 
-    // Scorch ahead of the front.
-    float scorch = 1.0 - smoothstep(EDGE, EDGE + CHAR, open);
-    col *= 1.0 - 0.85 * scorch;
+    // Scorch ahead of the front, in two dithered steps toward black.
+    float sc = 1.0 - clamp((open - EDGE) / CHAR, 0.0, 1.0);
+    if (open > EDGE) {
+        if (sc > 0.66 || (sc > 0.4 && dith < 0.5))
+            col = mix(col, ASH, 0.8);
+        else if (sc > 0.15 && dith < (sc - 0.15) * 2.0)
+            col = mix(col, ASH, 0.5);
+    }
 
-    // The burning front: white-gold core, ember, deep red, then char.
-    vec3 coreC = vec3(1.0, 0.92, 0.78);
-    vec3 ember = vec3(1.0, 0.48, 0.18);
-    vec3 deep = vec3(0.76, 0.20, 0.06);
-    float t = clamp(open / EDGE, 0.0, 1.0);
-    vec3 fire = t < 0.33 ? mix(coreC, ember, t / 0.33)
-              : t < 0.66 ? mix(ember, deep, (t - 0.33) / 0.33)
-              : mix(deep, vec3(0.04, 0.02, 0.02), (t - 0.66) / 0.34);
-    float inEdge = 1.0 - smoothstep(EDGE - 0.002, EDGE, open);
-    float flicker = 0.8 + 0.4 * tex(p * 7.0 + vec2(0.0, progress * 3.0));
-    col = mix(col, fire * flicker * 1.6, inEdge);
+    // The burning front: hard palette bands, dithered where they meet.
+    float flick = tex(p * 7.0 + vec2(0.0, floor(progress * 24.0) * 0.37));
+    float t = clamp(open / EDGE + (flick - 0.5) * 0.35 + (dith - 0.5) * 0.25, 0.0, 1.0);
+    if (open <= EDGE) {
+        col = t < 0.12 ? EM5 : t < 0.28 ? EM4 : t < 0.48 ? EM3 : t < 0.68 ? EM2 : t < 0.86 ? EM1 : EM0;
+    }
 
-    // Sparks thrown off the front.
-    vec2 cell = floor(p * 140.0);
-    float s = hash(cell + floor(progress * 40.0));
-    float nearFront = 1.0 - smoothstep(0.0, 0.05, abs(open - 0.01));
-    col += vec3(1.0, 0.7, 0.35) * step(0.985, s) * nearFront * 2.0;
+    // Sparks: single art pixels thrown off the front.
+    float s = hash(cell + floor(progress * 24.0) * 13.0);
+    float nearFront = step(abs(open - EDGE * 0.5), 0.05);
+    if (s > 0.985 && nearFront > 0.5 && open > 0.0)
+        col = s > 0.995 ? EM5 : EM3;
 
-    // The blade's trail while it crosses: a hot hairline with a glow.
-    float trail = drawn * (1.0 - burn);
-    float head = exp(-pow((along - cut) * 9.0, 2.0)) * (1.0 - step(1.0, cut));
-    col += vec3(1.0, 0.92, 0.8) * trail * exp(-d / 0.0011) * 2.5;
-    col += vec3(1.0, 0.45, 0.15) * trail * exp(-d / 0.006) * (0.45 + 1.5 * head);
+    // The blade's trail while it crosses: a white-hot line of art pixels with a
+    // dithered ember glow, brightest at the blade's head.
+    float trail = drawn * (1.0 - step(0.001, burn));
+    float head = exp(-pow((along - cut) * 20.0, 2.0)) * (1.0 - step(1.0, cut));
+    if (trail > 0.5) {
+        float gl = 1.0 - d / ((1.2 + 4.0 * head) * px);
+        if (gl * (0.6 + 0.4 * head) > dith) col = gl > 0.6 ? EM3 : EM2;
+        if (d < 0.6 * px) col = EM5;
+        else if (d < 1.1 * px) col = EM4;
+    }
 
-    // One white flash the moment the cut lands.
-    float flash = exp(-pow((progress - CUT_END) / 0.01, 2.0));
-    col += vec3(1.0, 0.9, 0.8) * flash * 0.5;
+    // One flash the moment the cut lands, in two dithered frames of light.
+    float flash = exp(-pow((progress - CUT_END) / 0.01, 2.0)) * exp(-d / 0.08);
+    if (flash > 0.25 && dith < flash * 0.6) col = mix(col, EM5, 0.6);
 
-    // Burnt through: the desktop shows.
-    // (The cover is opaque and premultiplied, so col is already premultiplied.)
-    float keep = smoothstep(-0.0012, 0.0012, open);
-    fragColor = vec4(min(col, vec3(1.0)) * keep, alpha * keep) * qt_Opacity;
+    // Burnt through: the desktop shows. The cover is opaque, so this is premultiplied.
+    float keep = step(0.0, open);
+    fragColor = vec4(col * keep, c.a * keep) * qt_Opacity;
 }

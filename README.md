@@ -36,7 +36,8 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
                              drop-in that turns on the update check
         quickshell/          the wallpaper layer and the login slash (QML + GLSL shader)
       reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
-    art/reaper_scene.py      renders every picture and animation from code (numpy + Pillow + ffmpeg)
+    art/pixel_scene.py       draws every picture and animation as pixel art (numpy + Pillow + ffmpeg)
+    art/preview-slash.py     renders the login slash through real Qt, for previews
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
     check.sh                 offline sanity checks (no root, no network)
@@ -78,30 +79,39 @@ rebuilding the packages and running `sudo pacman -U` on them.
 
 ## Art
 
-Everything is drawn from code by `art/reaper_scene.py`: a hooded reaper with
-a scythe, ember eyes, a turning ring of runes, rising smoke and embers.
-`python3 art/reaper_scene.py all` redraws it all (about two minutes on four
-cores); `wallpaper`, `splash`, `bootmenu`, `logo` and `slash` redo one part.
+Everything is pixel art, drawn from code by `art/pixel_scene.py`: a hooded
+reaper with a scythe floating in front of a huge moon over a misty graveyard.
+The scene is drawn at 480x270 with a fixed palette of about 50 colours and
+ordered dithering, then scaled up by whole numbers so every pixel stays crisp.
+`python3 art/pixel_scene.py all` redraws it all in under a minute;
+`wallpaper`, `splash`, `bootmenu`, `logo` and `slash` redo one part, and
+`still N` writes frame N to /tmp for a look.
 
-- **Boot splash** (installed system): 32 frames of the reaper, looping, with
-  a line of fire under it that fills as the system starts. A disk password
-  box appears under it if you encrypt the disk. archinstall sets Plymouth up
-  with its spinner theme and the last install step switches it to `reaper`.
+- **Living wallpaper**: a 16 second seamless loop at 12 frames a second
+  (H.264, 1080p, about 0.6 MB) with a still underneath. The reaper bobs and
+  breathes, its cloak sways and its tattered hem dissolves into the fog, its
+  eyes flare, a glint runs along the blade, three lost souls circle it, embers
+  rise from glowing cracks in the ground, fog wisps drift and stars twinkle.
+  Over the eyes sits a pixel glow that follows the machine through reaperd's
+  feed: brighter with CPU load, red when a service has failed, ash grey
+  offline. The video pauses under 20% battery when unplugged, or always with
+  `REAPER_STILL_WALLPAPER=1`. If Quickshell can't run it, `reaper-desktop`
+  falls back to swaybg with the still.
 - **Login slash**: when Hyprland starts, a scythe cut crosses the screen, it
-  flashes and shakes, and the screen burns away from the cut to show the
-  desktop. It's a GPU shader (`quickshell/slash.frag`, compiled to
-  `slash.frag.qsb` with `qsb`; check.sh says if the two drift apart). It
-  never takes input, plays once per login, and is skipped with
-  `REAPER_NO_SLASH=1`.
-- **Living wallpaper**: an 8 second seamless loop (H.264, 1080p) with a still
-  underneath. Over the reaper's eyes sits a glow that follows the machine
-  through reaperd's feed: brighter with CPU load, red when a service has
-  failed, ash grey offline. The video pauses under 20% battery when
-  unplugged, or always with `REAPER_STILL_WALLPAPER=1`. If Quickshell can't
-  run it, `reaper-desktop` falls back to swaybg with the still.
-- **Icons**: `reaper-os` in hicolor, 16 to 512 px. A flat sigil up to 64 px
-  so it stays readable, the painted reaper from 128 px.
-- **Boot menu**: the reaper over the void above the BIOS menu.
+  flashes and the screen shakes in whole pixels, and the cover burns away from
+  the cut in chunky pixels with hard palette bands of fire, scorch and sparks,
+  showing the desktop. It's a GPU shader (`quickshell/slash.frag`, compiled to
+  `slash.frag.qsb` with `qsb`; check.sh says if the two drift apart) that
+  snaps every calculation to the art's pixel grid. It never takes input, plays
+  once per login, and is skipped with `REAPER_NO_SLASH=1`.
+- **Boot splash** (installed system): 64 frames of the reaper on black, about
+  6 a second, with a pixel line of fire under it that fills as the system
+  starts and a pixel password box if you encrypt the disk. archinstall sets
+  Plymouth up with its spinner theme and the last install step switches it
+  to `reaper`.
+- **Icons**: `reaper-os` in hicolor, hand-placed pixel sprites at 16 and 32
+  px, scaled by whole numbers up to 512.
+- **Boot menu**: the moon and the reaper above the BIOS menu, at 2x.
 
 ## Unchecked
 

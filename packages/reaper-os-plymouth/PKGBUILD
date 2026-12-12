@@ -1,14 +1,26 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-plymouth
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
-pkgdesc="Reaper OS boot splash: the reaper animated, with a burning progress line"
+pkgdesc="Reaper OS boot splash: the reaper in animated pixel art, with a burning progress line"
 arch=('any')
 license=('LicenseRef-Proprietary')
 depends=('plymouth')
 source=('reaper/reaper.plymouth' 'reaper/reaper.script' 'reaper/entry.png' 'reaper/bullet.png'
-        'reaper/bar.png' reaper/frame-{00..31}.png)
+        'reaper/bar.png' reaper/frame-{00..63}.png reaper/small-{00..63}.png)
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
@@ -16,5 +28,5 @@ sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
 
 package() {
   local dir="$pkgdir/usr/share/plymouth/themes/reaper"
-  install -Dm644 -t "$dir" reaper.plymouth reaper.script entry.png bullet.png bar.png frame-*.png
+  install -Dm644 -t "$dir" reaper.plymouth reaper.script entry.png bullet.png bar.png frame-*.png small-*.png
 }
