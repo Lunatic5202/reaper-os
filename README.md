@@ -34,18 +34,21 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
       reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
                              hyprlock, hypridle and kitty configs, the parallax wallpaper, icons, and a reaperd
                              drop-in that turns on the update check
-        quickshell/          the desktop shell: wallpaper, notifications, login slash (QML + GLSL shader)
+        quickshell/          the desktop shell: wallpaper, top bar, launcher, notifications, login slash
+                             (QML + GLSL shader)
+        bar/                 the top bar's candles, torn hem and status glyphs
         scene/               the graveyard, cut into parallax layers (PNG + scene.json)
         companion/           the reaper's sprite sheets, one per mood (PNG + reaper.json)
-        notify/              the reaper's portraits for notifications
+        notify/              the reaper's portraits for notifications and the launcher
       reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
     art/pixkit.py            the palette, ordered dither and drawing helpers every script shares
     art/reaper_sprite.py     the reaper, seven moods, as sprite sheets
     art/graveyard.py         the graveyard scene and its parallax layers; stills and frames for previews
     art/boot_art.py          the boot splash: an ember that burns up into the reaper
-    art/os_art.py            boot menu, login cover, lock screen, icons, notification portraits
+    art/os_art.py            boot menu, login cover, lock screen, icons, portraits, bar sprites
     art/preview-scene.py     renders Scene.qml through real Qt, for previews
     art/preview-slash.py     renders the login slash through real Qt, for previews
+    art/preview-desktop.py   renders wallpaper, bar, a notification and the launcher together
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
     check.sh                 offline sanity checks (no root, no network)
@@ -98,7 +101,7 @@ stays crisp. Regenerate with:
     python3 art/reaper_sprite.py      # companion sprite sheets
     python3 art/graveyard.py layers   # the scene's parallax layers and wallpaper.png
     python3 art/boot_art.py splash    # Plymouth frames
-    python3 art/os_art.py             # boot menu, cover, lock, icons, portraits
+    python3 art/os_art.py             # boot menu, cover, lock, icons, portraits, bar
 
 - **The reaper** has seven moods, told by his cape, eyes and scythe with no
   text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
@@ -107,8 +110,8 @@ stays crisp. Regenerate with:
   drooping, a small tremble) and alert (stands tall, cape snapping up, eyes
   wide).
 - **Wallpaper**: the scene drawn at 480x270 (with a 16 px margin each side),
-  cut into 15 depth layers. When you switch workspace the layers shift by
-  whole art pixels, near ones more than far ones, so the scene has depth.
+  cut into 15 depth layers. When you switch workspace (1 to 5 span the whole
+  range) the layers shift by whole art pixels, near ones more than far ones, so the scene has depth.
   Clouds and two banks of mist drift at different speeds, the grass sways,
   stars sparkle and leaves fall. The reaper in the scene sleeps between 1 and
   6 at night. It's cheap: about 270 KB of PNGs drawn by Qt Quick at 12 frames
@@ -124,6 +127,19 @@ stays crisp. Regenerate with:
   seconds when the charger or network comes back, working under load or while
   the assistant thinks, curious when updates or a reboot are waiting, asleep
   late at night. His lines appear on a small pixel plate.
+- **Top bar**: a strip of the night sky with a torn hem like the reaper's
+  cape. Left: the reaper's hood, which opens the launcher, then one candle per
+  workspace, lit and flickering for the one you're on, smouldering where
+  windows wait, cold where it's empty; click one to go there. Middle: the day
+  and the time. Right: waiting updates, sound (scroll to change it), network
+  and battery, all drawn as pixel glyphs that turn rust when something's
+  wrong. It reads reaperd's feed every 5 seconds and PipeWire's volume; the
+  flame stops under a fullscreen window.
+- **Launcher**: Super+Space or a tap on the hood. The reaper leans in, head
+  tilted, and glances each time you type. Names that start with what you
+  typed come first, then names that contain it, then generic names and
+  keywords. Up and Down or Tab move the ember, Enter opens, Esc or a click
+  outside closes.
 - **Notifications**: the desktop shell is the notification server. Cards slide
   in at the top right as pixel panels with the reaper's portrait (calm, sleepy
   for low priority, eyes flaring for critical) and a line of fire along the
@@ -182,6 +198,12 @@ Written without access to Arch's package repos, so check on first build:
 - The notification server (Quickshell.Services.Notifications) and the
   companion's pixel renderer inside Quickshell; both were previewed only as
   plain Qt Quick.
+- The bar's and launcher's Quickshell halves (Bar.qml, Launcher.qml):
+  `Hyprland.workspaces`, `Hyprland.dispatch`, `PwObjectTracker` and the
+  default sink's volume, `GlobalShortcut` with `bind = $mod, SPACE, global,
+  reaper:launcher`, `DesktopEntries` and `Quickshell.iconPath`, and the input
+  mask that lets clicks through the bar's hem. BarContent.qml and
+  LauncherPanel.qml themselves were rendered offscreen.
 - hyprlock and hypridle: `--config` on both, and the label and input-field
   options in hyprlock.conf, against the versions the ISO pulls in.
 - The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,
