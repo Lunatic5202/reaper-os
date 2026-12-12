@@ -1,0 +1,22 @@
+{
+ "clock": {
+  "chars": "0123456789:",
+  "cell": [
+   11,
+   15
+  ]
+ },
+ "font": {
+  "chars": " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/",
+  "cell": [
+   4,
+   6
+  ],
+  "tones": [
+   "bone",
+   "stone",
+   "rust",
+   "ochre"
+  ]
+ }
+}

@@ -1,0 +1,249 @@
+// The lock screen's face: the living graveyard with the reaper asleep in the
+// grass, a carved pixel clock in the sky and a notched password box in the
+// dark ground. He stirs as you type, works while your password is checked,
+// worries when it's wrong and wakes glad when it's right. Every word and
+// shape is drawn from pixel sheets (art/lock_art.py) at the scene's own pixel
+// size. Plain QtQuick, so it can be tried outside Quickshell; LockScreen.qml
+// puts one on every screen and does the checking.
+import QtQuick
+
+FocusScope {
+    id: lv
+
+    property string share: "/usr/share/reaper-os"
+    property var nightMeta: null
+    property var dayMeta: null
+    property var duskMeta: null
+    property var dawnMeta: null
+    property var sprites: null
+    property string phase: "night"
+    property string auth: "idle"        // idle | checking | failed | accepted
+    property string notice: ""          // a line from the system, like too many tries
+    property bool reduced: false
+    property date now: new Date()
+    signal submitted(string password)
+
+    // The same whole-number scale as the scene, so text and art share pixels.
+    readonly property int k: Math.max(1, Math.ceil(Math.max(width / 480, height / 270)))
+    readonly property string sheets: "file://" + share + "/lock/"
+    property string typed: ""
+    property bool stirring: false
+    readonly property int maxDots: 16
+
+    readonly property string mood: auth === "accepted" ? "excited"
+                                 : auth === "failed" ? "concerned"
+                                 : auth === "checking" ? "working"
+                                 : stirring ? "curious" : "sleeping"
+
+    focus: true
+    Component.onCompleted: forceActiveFocus()
+
+    function submit() {
+        if (auth !== "idle" || typed.length === 0) return
+        submitted(typed)
+    }
+
+    Keys.onPressed: event => {
+        event.accepted = true
+        if (auth === "checking" || auth === "accepted") return
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            submit()
+        } else if (event.key === Qt.Key_Escape
+                   || (event.key === Qt.Key_U && (event.modifiers & Qt.ControlModifier))) {
+            typed = ""
+        } else if (event.key === Qt.Key_Backspace) {
+            typed = (event.modifiers & Qt.ControlModifier) ? "" : typed.slice(0, -1)
+        } else if (event.text.length > 0 && event.text.charCodeAt(0) >= 32
+                   && !(event.modifiers & (Qt.ControlModifier | Qt.MetaModifier))) {
+            typed += event.text
+        } else {
+            return
+        }
+        stirring = true
+        stir.restart()
+        blink.restart()
+        caret.visible = true
+    }
+
+    onAuthChanged: {
+        if (auth === "failed") {
+            typed = ""
+            if (!reduced) shake.restart()
+        }
+    }
+
+    Timer { id: stir; interval: 3000; onTriggered: lv.stirring = false }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: lv.now = new Date()
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.BlankCursor
+        onPressed: lv.forceActiveFocus()
+    }
+
+    DayNight {
+        id: scenes
+        anchors.fill: parent
+        share: lv.share
+        nightMeta: lv.nightMeta
+        dayMeta: lv.dayMeta
+        duskMeta: lv.duskMeta
+        dawnMeta: lv.dawnMeta
+        sprites: lv.sprites
+        day: lv.phase === "day"
+        phase: lv.phase
+        duration: lv.reduced ? 0 : 3200
+        running: true
+        mood: lv.mood
+    }
+
+    // Night presses in from the top and the bottom, in ordered-dither steps.
+    Item {
+        width: Math.ceil(lv.width / lv.k)
+        height: 48
+        y: 48 * lv.k
+        transform: Scale { xScale: lv.k; yScale: -lv.k }
+        Image {
+            anchors.fill: parent
+            source: lv.sheets + "shade.png"
+            fillMode: Image.Tile
+            smooth: false
+            opacity: lv.phase === "day" ? 0.75 : 1
+        }
+    }
+    Item {
+        width: Math.ceil(lv.width / lv.k)
+        height: 48
+        y: lv.height - 48 * lv.k
+        scale: lv.k
+        transformOrigin: Item.TopLeft
+        Image {
+            anchors.fill: parent
+            source: lv.sheets + "shade.png"
+            fillMode: Image.Tile
+            smooth: false
+        }
+    }
+
+    // Everything drawn over the graveyard comes in a pixel at a time, and
+    // goes the same way when he wakes.
+    Item {
+        id: ui
+        anchors.fill: parent
+        property real shown: 0
+        Component.onCompleted: shown = 1
+        Behavior on shown { NumberAnimation { duration: lv.reduced ? 0 : 520; easing.type: Easing.OutCubic } }
+        states: State {
+            when: lv.auth === "accepted"
+            PropertyChanges { target: ui; shown: 0 }
+        }
+        layer.enabled: shown < 1
+        layer.effect: DitherEffect { progress: ui.shown; cell: lv.k; axis: Qt.point(0, 0.5) }
+
+        PixelText {
+            id: clock
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 14 * lv.k
+            text: Qt.formatDateTime(lv.now, "hh:mm")
+            sheet: lv.sheets + "clock.png"
+            chars: "0123456789:"
+            cellW: 11
+            cellH: 15
+            k: lv.k
+        }
+        PixelText {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: clock.y + 19 * lv.k
+            text: Qt.formatDateTime(lv.now, "dddd d MMMM")
+            sheet: lv.sheets + "font.png"
+            chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+            row: 1
+            k: lv.k
+        }
+
+        Item {
+            id: box
+            width: 104 * lv.k
+            height: 15 * lv.k
+            x: Math.round((lv.width - width) / 2 / lv.k) * lv.k + shakeX * lv.k
+            y: lv.height - 42 * lv.k
+            property int shakeX: 0
+
+            SequentialAnimation {
+                id: shake
+                PropertyAction { target: box; property: "shakeX"; value: 3 }
+                PauseAnimation { duration: 50 }
+                PropertyAction { target: box; property: "shakeX"; value: -3 }
+                PauseAnimation { duration: 50 }
+                PropertyAction { target: box; property: "shakeX"; value: 2 }
+                PauseAnimation { duration: 50 }
+                PropertyAction { target: box; property: "shakeX"; value: -1 }
+                PauseAnimation { duration: 50 }
+                PropertyAction { target: box; property: "shakeX"; value: 0 }
+            }
+
+            Image {
+                anchors.fill: parent
+                source: lv.sheets + "entry.png"
+                smooth: false
+            }
+            PixelText {
+                visible: lv.typed.length === 0 && lv.auth === "idle"
+                anchors.centerIn: parent
+                text: "he sleeps. wake him"
+                sheet: lv.sheets + "font.png"
+                chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+                row: 1
+                k: lv.k
+            }
+            Row {
+                x: 5 * lv.k
+                y: 5 * lv.k
+                spacing: lv.k
+                Repeater {
+                    model: Math.min(lv.typed.length, lv.maxDots)
+                    delegate: Image {
+                        width: 5 * lv.k
+                        height: 5 * lv.k
+                        source: lv.sheets + "bullet.png"
+                        smooth: false
+                    }
+                }
+                // An ember caret that blinks while you type.
+                Rectangle {
+                    id: caret
+                    width: lv.k
+                    height: 5 * lv.k
+                    color: "#e8803f"
+                    visible: lv.typed.length > 0
+                    Timer {
+                        id: blink
+                        interval: 530
+                        repeat: true
+                        running: lv.typed.length > 0 && lv.auth === "idle"
+                        onTriggered: caret.visible = !caret.visible
+                    }
+                }
+            }
+        }
+
+        PixelText {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: box.y + 19 * lv.k
+            visible: text.length > 0
+            text: lv.notice.length > 0 ? lv.notice
+                : lv.auth === "failed" ? "not you. try again"
+                : lv.auth === "checking" ? "he stirs..."
+                : ""
+            sheet: lv.sheets + "font.png"
+            chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+            row: lv.notice.length > 0 ? 3 : lv.auth === "failed" ? 2 : 1
+            k: lv.k
+        }
+    }
+}

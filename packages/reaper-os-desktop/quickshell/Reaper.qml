@@ -16,6 +16,7 @@ Singleton {
     property bool cheered: false       // just plugged in
     property bool lowPower: false
     property bool away: false          // no input for a while
+    property bool locked: false        // the lock screen is up (LockScreen.qml)
     property int hour: new Date().getHours()
 
     readonly property string mood: startled ? "alert"

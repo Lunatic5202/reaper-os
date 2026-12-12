@@ -20,11 +20,6 @@ PanelWindow {
     id: win
 
     readonly property string share: "/usr/share/reaper-os"
-    property var meta: null
-    property var dayMeta: null
-    property var duskMeta: null
-    property var dawnMeta: null
-    property var sprites: null
     property bool lowBattery: false
 
     // Hyprland: which workspace this screen shows, and how covered it is.
@@ -52,39 +47,6 @@ PanelWindow {
         bottom: true
         left: true
         right: true
-    }
-
-    FileView {
-        path: win.share + "/scene/scene.json"
-        onLoaded: {
-            try { win.meta = JSON.parse(text()) } catch (_) { win.meta = null }
-        }
-    }
-    FileView {
-        path: win.share + "/scene-day/scene.json"
-        onLoaded: {
-            try { win.dayMeta = JSON.parse(text()) } catch (_) { win.dayMeta = null }
-        }
-    }
-    FileView {
-        path: win.share + "/scene-dusk/scene.json"
-        printErrors: false
-        onLoaded: {
-            try { win.duskMeta = JSON.parse(text()) } catch (_) { win.duskMeta = null }
-        }
-    }
-    FileView {
-        path: win.share + "/scene-dawn/scene.json"
-        printErrors: false
-        onLoaded: {
-            try { win.dawnMeta = JSON.parse(text()) } catch (_) { win.dawnMeta = null }
-        }
-    }
-    FileView {
-        path: win.share + "/companion/reaper.json"
-        onLoaded: {
-            try { win.sprites = JSON.parse(text()) } catch (_) { win.sprites = null }
-        }
     }
 
     // reaperd's system feed, only for the battery: a draining laptop gets a still desktop.
@@ -124,16 +86,17 @@ PanelWindow {
         id: scenes
         anchors.fill: parent
         share: win.share
-        nightMeta: win.meta
-        dayMeta: win.dayMeta
-        duskMeta: win.duskMeta
-        dawnMeta: win.dawnMeta
-        sprites: win.sprites
+        nightMeta: SceneFiles.night
+        dayMeta: SceneFiles.day
+        duskMeta: SceneFiles.dusk
+        dawnMeta: SceneFiles.dawn
+        sprites: SceneFiles.sprites
         day: Mode.day
         phase: Mode.phase
         duration: Motion.ms(3200)
         parallax: win.parallax
-        running: !win.still
+        // Nothing moves behind the lock screen; it runs its own graveyard.
+        running: !win.still && !Reaper.locked
         // The reaper on the hill: Reaper.qml decides how he feels.
         mood: Reaper.mood
     }
