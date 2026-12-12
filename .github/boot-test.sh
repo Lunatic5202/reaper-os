@@ -62,7 +62,8 @@ else
   start_vm() {
     rm -f "$mon"
     qemu-system-x86_64 "${base[@]}" -bios "$ovmf" -cdrom "$iso" "$@" \
-      -monitor "unix:$mon,server,nowait" -serial null &
+      -serial "file:$work/desktop-serial.log" \
+      -monitor "unix:$mon,server,nowait" &
     vm=$!
     sleep 4
     kill -0 "$vm" 2>/dev/null
@@ -92,6 +93,13 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
   done
 
   kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
+  # What the desktop shell said (reaper-vmreport on the live medium).
+  if grep -qa 'VMREPORT:' "$work/desktop-serial.log" 2>/dev/null; then
+    echo "desktop report:"
+    grep -a 'VMREPORT:' "$work/desktop-serial.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: //'
+  else
+    echo "::warning::No desktop report on the serial line."
+  fi
   python3 .github/boot-shots.py "$work" || true
 fi
 

@@ -24,4 +24,5 @@ file_permissions=(
   ["/etc/sudoers.d/10-reaper-live"]="0:0:440"
   ["/usr/local/bin/reaper-install"]="0:0:755"
   ["/usr/local/bin/reaper-selftest"]="0:0:755"
+  ["/usr/local/bin/reaper-vmreport"]="0:0:755"
 )
