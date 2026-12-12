@@ -166,6 +166,15 @@ grep -q 'hl.exec_cmd("reaper-assist")' "$d/hyprland.lua" && grep -q "'reaper-ass
   && grep -q 'fcitx5' "$d/reaper-session" \
   && ok "session starts typing helpers and the screen reader when installed" || bad "reaper-assist wiring"
 
+# The USB leaves docs, headers and translations out; the installer puts them back.
+grep -q '^NoExtract *= usr/include/\*' profile/pacman.conf && grep -q '^NoExtract *= usr/share/locale/\*' profile/pacman.conf \
+    && grep -qF "sed -i '/^NoExtract/d' \"\$conf\"" profile/airootfs/usr/local/bin/reaper-install \
+    && ok "live medium trimmed, installed system not" || bad "NoExtract trim or its undo in reaper-install"
+grep -q "'foot'" packages/reaper-os-desktop/PKGBUILD && ! grep -q "'kitty' 'grim'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -qF "reaper-terminal --title" profile/airootfs/usr/local/share/reaper-os/live/hyprland.lua \
+    && grep -q '^\[colors-dark\]' packages/reaper-os-desktop/foot/reaper-os.ini \
+    && ok "foot is the terminal" || bad "terminal still needs kitty"
+
 # The welcome and the key sheet.
 grep -q 'Welcome { id: welcome; ready: root.slashDone }' "$d/quickshell/shell.qml" && grep -q 'Keys { id: keys' "$d/quickshell/shell.qml" \
   && grep -qF 'hl.bind(key("slash"), hl.dsp.global("reaper:keys"))' "$d/hyprland.lua" \
@@ -280,7 +289,7 @@ d=packages/reaper-os-desktop
 for f in reaper-terminal reaper-lock reaper-idle reaper-mode reaper-brightness; do
     [[ -x $d/$f ]] || bad "$f missing or not executable"
 done
-[[ -s $d/hyprlock.conf && -s $d/hypridle.conf && -s $d/kitty/reaper-os.conf && -s $d/lock.png ]] \
+[[ -s $d/hyprlock.conf && -s $d/hypridle.conf && -s $d/kitty/reaper-os.conf && -s $d/foot/reaper-os.ini && -s $d/lock.png ]] \
     && grep -qF 'hl.bind(key("Return"), hl.dsp.exec_cmd("reaper-terminal"))' $d/hyprland.lua \
     && grep -qF 'hl.bind(key("L"), hl.dsp.exec_cmd("reaper-lock"))' $d/hyprland.lua \
     && grep -qF 'hl.exec_cmd("reaper-idle")' $d/hyprland.lua \
