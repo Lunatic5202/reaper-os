@@ -68,19 +68,45 @@ for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config
     assert k not in c, k
 PY
 fi
-for f in reaper.plymouth reaper.script reaper.png reaper-dark.png entry.png bullet.png; do
+for f in reaper.plymouth reaper.script entry.png bullet.png bar.png frame-{00..31}.png; do
     [[ -s packages/reaper-os-plymouth/reaper/$f ]] || bad "splash theme file missing: $f"
 done
 grep -q '^ScriptFile=/usr/share/plymouth/themes/reaper/reaper.script$' packages/reaper-os-plymouth/reaper/reaper.plymouth \
     && ok "splash theme paths" || bad "splash theme paths"
-[[ -s packages/reaper-os-desktop/wallpaper.png ]] && grep -q 'swaybg .*wallpaper.png' packages/reaper-os-desktop/hyprland.conf \
-    && ok "wallpaper shipped and shown" || bad "wallpaper"
+grep -q '^FRAMES = 32;' packages/reaper-os-plymouth/reaper/reaper.script && ok "splash plays 32 frames" || bad "splash frame count"
+q=packages/reaper-os-desktop/quickshell
+for f in shell.qml Wallpaper.qml Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.jpg noise.png \
+         glow-ember.png glow-wound.png glow-ash.png; do
+    [[ -s $q/$f ]] || bad "desktop layer file missing: $f"
+done
+[[ -s packages/reaper-os-desktop/wallpaper.mp4 && -s packages/reaper-os-desktop/wallpaper.json ]] \
+    && grep -q '^exec-once = reaper-desktop$' packages/reaper-os-desktop/hyprland.conf \
+    && grep -q 'swaybg' packages/reaper-os-desktop/reaper-desktop \
+    && ok "living wallpaper shipped, started, with a still fallback" || bad "living wallpaper"
+grep -q 'mask: Region { width: 0; height: 0 }' $q/Slash.qml && ok "slash never takes input" || bad "slash input mask"
+# The compiled shader must match its source, when a shader compiler is here to check.
+qsb=$(command -v qsb || command -v pyside6-qsb || true)
+if [[ -n $qsb ]]; then
+    tmp=$(mktemp)
+    "$qsb" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$tmp" $q/slash.frag >/dev/null 2>&1 \
+        && cmp -s "$tmp" $q/slash.frag.qsb && ok "slash shader compiled from source" || bad "slash.frag.qsb is stale: recompile it"
+    rm -f "$tmp"
+else
+    echo "SKIP slash shader freshness (no qsb here)"
+fi
 if command -v python3 >/dev/null && python3 -c 'import PIL' 2>/dev/null; then
     python3 - <<'PY' && ok "art sizes" || bad "art sizes"
+import json
 from PIL import Image
 assert Image.open("profile/syslinux/splash.png").size == (640, 480)
 assert Image.open("packages/reaper-os-desktop/wallpaper.png").size == (1920, 1080)
-assert Image.open("packages/reaper-os-plymouth/reaper/reaper.png").mode == "RGBA"
+assert Image.open("packages/reaper-os-desktop/quickshell/cover.jpg").size == (1920, 1080)
+for i in range(32):
+    assert Image.open(f"packages/reaper-os-plymouth/reaper/frame-{i:02d}.png").mode == "RGBA"
+for px in (16, 22, 24, 32, 48, 64, 128, 256, 512):
+    assert Image.open(f"packages/reaper-os-desktop/icons/reaper-os-{px}.png").size == (px, px)
+w = json.load(open("packages/reaper-os-desktop/wallpaper.json"))
+assert len(w["eyes"]) == 2 and all(0 < e["x"] < 1 and 0 < e["y"] < 1 for e in w["eyes"])
 PY
 fi
 ! grep -rq "Arch Linux install medium" profile/syslinux profile/efiboot profile/grub \

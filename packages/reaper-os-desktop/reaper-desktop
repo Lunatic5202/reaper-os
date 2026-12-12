@@ -1,0 +1,11 @@
+#!/bin/sh
+# Reaper OS desktop layer: the living wallpaper, and the slash that opens each
+# login. If Quickshell can't run it, fall back to a still wallpaper.
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+mkdir -p "$runtime/reaper-os"
+# Only the first start in a login gets the slash; restarts go straight in.
+[ -e "$runtime/reaper-os/slashed" ] && export REAPER_NO_SLASH=1
+: > "$runtime/reaper-os/slashed"
+export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
+qs -p /usr/share/reaper-os/quickshell "$@" && exit 0
+exec swaybg --image /usr/share/reaper-os/wallpaper.png --mode fill

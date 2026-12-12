@@ -18,7 +18,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 1 | First live ISO: Hyprland, reaper in Ember, autologin | Drafted here; not yet built or booted |
 | 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
 | 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | Drafted here; not yet run |
-| 3 | Branding: boot menu art and colours, Plymouth splash, wallpaper, greeter text | Drafted here; not yet seen on a screen |
+| 3 | Branding: boot menu art, animated Plymouth splash, living wallpaper, login slash, icons, greeter text | Drafted here; slash shader tested in Qt, the rest not yet seen on a screen |
 | 3 | Branding still to do: lock screen, os-release, splash on the live ISO | Not started |
 | 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
 
@@ -31,10 +31,12 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
       airootfs/usr/local/    reaper-install and its archinstall config; the live Super+I key
     packages/
       deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
-      reaper-os-desktop/     PKGBUILD: reaper-session, reaper-overlay, Hyprland config and theme,
-                             wallpaper, and a reaperd drop-in that turns on the update check
-      reaper-os-plymouth/    PKGBUILD: the boot splash (installed system only)
-    art/make-art.py          draws the boot menu background, wallpaper and splash images (Pillow)
+      reaper-os-desktop/     PKGBUILD: reaper-session, reaper-overlay, reaper-desktop, Hyprland
+                             config and theme, the living wallpaper, icons, and a reaperd
+                             drop-in that turns on the update check
+        quickshell/          the wallpaper layer and the login slash (QML + GLSL shader)
+      reaper-os-plymouth/    PKGBUILD: the animated boot splash (installed system only)
+    art/reaper_scene.py      renders every picture and animation from code (numpy + Pillow + ffmpeg)
     build.sh                 packages | iso | all
     run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
     check.sh                 offline sanity checks (no root, no network)
@@ -76,14 +78,30 @@ rebuilding the packages and running `sudo pacman -U` on them.
 
 ## Art
 
-The hooded reaper with ember eyes is drawn from code: `python3 art/make-art.py`
-redraws `profile/syslinux/splash.png`, the wallpaper and the splash images.
-Colours are the Reaper palette at the top of the script.
+Everything is drawn from code by `art/reaper_scene.py`: a hooded reaper with
+a scythe, ember eyes, a turning ring of runes, rising smoke and embers.
+`python3 art/reaper_scene.py all` redraws it all (about two minutes on four
+cores); `wallpaper`, `splash`, `bootmenu`, `logo` and `slash` redo one part.
 
-The installed system boots with the Reaper splash: the reaper's eyes slowly
-brighten and dim, and a disk password box appears under it if you encrypt
-the disk. archinstall sets Plymouth up with its spinner theme and the last
-install step switches it to `reaper`.
+- **Boot splash** (installed system): 32 frames of the reaper, looping, with
+  a line of fire under it that fills as the system starts. A disk password
+  box appears under it if you encrypt the disk. archinstall sets Plymouth up
+  with its spinner theme and the last install step switches it to `reaper`.
+- **Login slash**: when Hyprland starts, a scythe cut crosses the screen, it
+  flashes and shakes, and the screen burns away from the cut to show the
+  desktop. It's a GPU shader (`quickshell/slash.frag`, compiled to
+  `slash.frag.qsb` with `qsb`; check.sh says if the two drift apart). It
+  never takes input, plays once per login, and is skipped with
+  `REAPER_NO_SLASH=1`.
+- **Living wallpaper**: an 8 second seamless loop (H.264, 1080p) with a still
+  underneath. Over the reaper's eyes sits a glow that follows the machine
+  through reaperd's feed: brighter with CPU load, red when a service has
+  failed, ash grey offline. The video pauses under 20% battery when
+  unplugged, or always with `REAPER_STILL_WALLPAPER=1`. If Quickshell can't
+  run it, `reaper-desktop` falls back to swaybg with the still.
+- **Icons**: `reaper-os` in hicolor, 16 to 512 px. A flat sigil up to 64 px
+  so it stays readable, the painted reaper from 128 px.
+- **Boot menu**: the reaper over the void above the BIOS menu.
 
 ## Unchecked
 
@@ -101,9 +119,15 @@ Written without access to Arch's package repos, so check on first build:
   run. `greetd-tuigreet` should be in [extra].
 - `checkupdates` (pacman-contrib) inside the reaperd user unit, with the
   drop-in's network and memory allowances.
-- The Plymouth script theme and the archinstall `plymouth` setting (newer
-  archinstall); the BIOS menu colours over the new splash; swaybg for the
-  wallpaper.
+- The Plymouth script theme (frame cycling, `%` and the boot progress
+  callback) and the archinstall `plymouth` setting (newer archinstall); the
+  BIOS menu colours over the new splash.
+- The living wallpaper: Quickshell with QtMultimedia's `Video` (the package
+  names `qt6-multimedia` and `qt6-multimedia-ffmpeg`), the eye glow lining up
+  on screens that aren't 16:9, and how it looks on a real GPU.
+- The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,
+  not inside Quickshell on Hyprland. Whether the desktop draws under it in
+  time on a real login.
 
 ## Licences
 

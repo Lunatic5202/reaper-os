@@ -1,0 +1,26 @@
+// Reaper OS desktop layer: the living wallpaper on every screen, and the
+// slash that opens the session once per login (reaper-desktop decides).
+import QtQuick
+import Quickshell
+
+ShellRoot {
+    id: root
+    property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1"
+
+    Variants {
+        model: Quickshell.screens
+        Wallpaper {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Variants {
+        model: root.slashDone ? [] : Quickshell.screens
+        Slash {
+            required property var modelData
+            screen: modelData
+            onFinished: root.slashDone = true
+        }
+    }
+}

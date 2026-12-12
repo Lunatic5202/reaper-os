@@ -1,21 +1,41 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session and theme with the reaper in the corner"
+pkgdesc="Reaper OS desktop: Hyprland session, living reaper wallpaper, login slash and icons"
 arch=('any')
 license=('LicenseRef-Proprietary')
 depends=('hyprland' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell' 'deathreaper'
          'kitty' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
-         'libnotify' 'noto-fonts' 'pacman-contrib' 'fakeroot' 'swaybg')
-source=('reaper-session' 'reaper-overlay' 'hyprland.conf' 'reaperd-reaper-os.conf' 'wallpaper.png')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+         'libnotify' 'noto-fonts' 'pacman-contrib' 'fakeroot' 'swaybg'
+         'qt6-multimedia' 'qt6-multimedia-ffmpeg')
+source=('reaper-session' 'reaper-overlay' 'reaper-desktop' 'hyprland.conf'
+        'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper.mp4' 'wallpaper.json'
+        'quickshell/shell.qml' 'quickshell/Wallpaper.qml' 'quickshell/Slash.qml'
+        'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
+        'quickshell/cover.jpg' 'quickshell/noise.png' 'quickshell/glow-ember.png'
+        'quickshell/glow-wound.png' 'quickshell/glow-ash.png' 'icons/reaper-os-16.png'
+        'icons/reaper-os-22.png' 'icons/reaper-os-24.png' 'icons/reaper-os-32.png'
+        'icons/reaper-os-48.png' 'icons/reaper-os-64.png' 'icons/reaper-os-128.png'
+        'icons/reaper-os-256.png' 'icons/reaper-os-512.png')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 reaper-session "$pkgdir/usr/bin/reaper-session"
   install -Dm755 reaper-overlay "$pkgdir/usr/bin/reaper-overlay"
+  install -Dm755 reaper-desktop "$pkgdir/usr/bin/reaper-desktop"
   install -Dm644 hyprland.conf "$pkgdir/usr/share/reaper-os/hypr/hyprland.conf"
-  install -Dm644 wallpaper.png "$pkgdir/usr/share/reaper-os/wallpaper.png"
+  install -Dm644 -t "$pkgdir/usr/share/reaper-os" wallpaper.png wallpaper.mp4 wallpaper.json
+  # The living wallpaper and the login slash (Quickshell config).
+  install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
+    shell.qml Wallpaper.qml Slash.qml SlashEffect.qml slash.frag slash.frag.qsb \
+    cover.jpg noise.png glow-ember.png glow-wound.png glow-ash.png
+  local px
+  for px in 16 22 24 32 48 64 128 256 512; do
+    install -Dm644 "reaper-os-$px.png" "$pkgdir/usr/share/icons/hicolor/${px}x${px}/apps/reaper-os.png"
+  done
   # Reaper OS turns on the update check that plain deathreaper leaves off.
   install -Dm644 reaperd-reaper-os.conf \
     "$pkgdir/usr/lib/systemd/user/deathreaper-reaperd.service.d/reaper-os.conf"
