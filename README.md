@@ -120,8 +120,11 @@ Every package the installer can download is looked up in the Arch repos
 first, so a renamed one fails the build instead of someone's install. Then the
 ISO installs itself onto an empty virtual disk with nobody at the keyboard:
 `reaper.selftest=1` on the kernel line starts `reaper-selftest`, which answers
-reaper-install's questions (coding, gaming, accessibility, Hindi), and the
-installed disk is booted to its login. What landed is in `install-report.txt`
+the installer window's questions the same way the window does (coding,
+gaming, accessibility, Hindi, the whole virtual disk as Btrfs), and the
+installed disk is booted to its login. The boot pictures end with Super+I
+pressed on the live desktop, so `live-installer.png` on the release shows the
+window as a person would see it. What landed is in `install-report.txt`
 on the release. Without that kernel option the test never runs.
 
 deathreaper is private, so that build can't see it by itself. To put the
@@ -176,7 +179,32 @@ lives in `~/.config/reaper-os/sound.json`, with a `volume` you can lower.
 ## Install to disk
 
 Boot the ISO, connect to the internet, then press Super+I in the desktop (or
-run `reaper-install` in a terminal). It asks which you want:
+pick "Install Reaper OS" from the launcher's `>` actions). The installer
+window asks everything with the mouse, in the desktop's pixel look, with the
+reaper beside it reacting:
+
+- the whole OS or just the rice;
+- the disk (the USB itself and disks in use aren't offered; under 20 GB is
+  greyed out), which is wiped and laid out as a 1 GiB `/boot` plus Btrfs with
+  zstd and the subvolumes `@`, `@home`, `@log`, `@pkg` and `@snapshots`, so a
+  snapshot of the system leaves your files out;
+- your user name, password and the computer's name (the password goes to
+  `reaper-install` over a pipe and only its hash reaches archinstall);
+- the NVIDIA driver, only when there's an NVIDIA card;
+- what it's for, the language, the keyboard and the time zone (guessed from
+  the language, or type a city);
+- then a summary and a button you hold for a second and a half, so nobody
+  erases a disk with one click.
+
+While it installs, the window shows the stages (disk, base system, boot menu,
+your account, the desktop, your picks one by one, finishing) read from
+archinstall's own output, and Esc hides it while it carries on. If it stops,
+it says where and offers the log. "keep other systems or split the disk
+myself" on the disk page opens the terminal installer below, for dual boot,
+encryption or your own partitions.
+
+The terminal installer is `reaper-install` (also what Super+I falls back to
+if the desktop shell isn't running). It asks which you want:
 
 1. **The whole OS**: a fresh Arch install with everything set up, below.
 2. **Just the rice**: Reaper OS's desktop added to an Arch you already have

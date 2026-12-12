@@ -27,6 +27,9 @@ for p in dumps:
         kept.append((int(p.stem), im))
         last = small
 print(f"{len(dumps)} pictures, {len(kept)} distinct")
+# The last picture at full size: by then Super+I has opened the installer window.
+if dumps and dumps[-1].with_suffix(".png").exists():
+    Image.open(dumps[-1].with_suffix(".png")).save(work / "last-frame.png", optimize=True)
 if not kept:
     sys.exit(0)
 # At most twelve on the sheet, spread over the whole boot.
