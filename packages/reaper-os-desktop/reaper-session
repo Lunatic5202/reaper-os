@@ -10,6 +10,9 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hyprland.lua"
 if command -v fcitx5 >/dev/null 2>&1; then
   export XMODIFIERS=@im=fcitx QT_IM_MODULE=fcitx SDL_IM_MODULE=fcitx
 fi
+# Reaper OS's own defaults, like the reaper in fastfetch, only inside this
+# session and only where you have no config of your own: nothing system-wide.
+export XDG_CONFIG_DIRS="/usr/share/reaper-os/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 # Its chatter goes to a log, not the screen the boot splash just left.
 log="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/session.log"
 mkdir -p "${log%/*}" && : >"$log" || log=/dev/null

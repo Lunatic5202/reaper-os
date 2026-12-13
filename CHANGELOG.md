@@ -27,6 +27,9 @@ who gets to know you.
   to the network until a town is named.
 - **Top bar:** what's playing beside the candles, dim while paused; a click
   plays or pauses, a right click skips.
+- **The rice on your own Arch:** the reaper in fastfetch now shows only
+  inside the Reaper session, so installing the rice changes nothing outside
+  it. It already left your own Hyprland, terminal and other configs alone.
 - **Tools:** an hourglass timer from the launcher ("timer 25", "timer 90s"),
   its sand running down in the bar, with a chime when time is up.
 

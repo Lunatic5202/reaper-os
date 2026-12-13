@@ -118,7 +118,9 @@ package() {
   install -Dm644 reaper-os.ini "$pkgdir/usr/share/reaper-os/foot/reaper-os.ini"
   # fastfetch: the reaper beside the machine's details (art/term_logo.py draws him).
   install -Dm644 fastfetch-logo.txt "$pkgdir/usr/share/reaper-os/fastfetch/logo.txt"
-  install -Dm644 fastfetch.jsonc "$pkgdir/etc/xdg/fastfetch/config.jsonc"
+  # Found through XDG_CONFIG_DIRS in the Reaper session (reaper-session), so a
+  # rice install doesn't change fastfetch anywhere else.
+  install -Dm644 fastfetch.jsonc "$pkgdir/usr/share/reaper-os/xdg/fastfetch/config.jsonc"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os" wallpaper.png wallpaper-day.png lock.png lock-day.png emoji.json
   # The desktop shell: parallax wallpaper, top bar, launcher, quick settings, notifications, lock screen, login slash.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
