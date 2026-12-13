@@ -705,4 +705,12 @@ grep -q 'onSoundsToggled: { Sound.set(!Sound.ui' packages/reaper-os-desktop/quic
     && grep -q 'onAmbienceToggled: Sound.set(Sound.ui, !Sound.ambience)' packages/reaper-os-desktop/quickshell/QuickSettings.qml \
     && grep -q 'sounds: Sound.ui' packages/reaper-os-desktop/quickshell/QuickSettings.qml \
     && ok "quick settings switch the sounds and the ambience" || bad "sound tiles wiring"
+grep -q "fastfetch-logo.txt::fastfetch/logo.txt" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q "usr/share/reaper-os/fastfetch/logo.txt" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q "etc/xdg/fastfetch/config.jsonc" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q "/usr/share/reaper-os/fastfetch/logo.txt" packages/reaper-os-desktop/fastfetch/config.jsonc \
+    && [ "$(wc -l < packages/reaper-os-desktop/fastfetch/logo.txt)" -le 16 ] \
+    && python3 -c "import json,re,sys; json.loads(re.sub(r'^\\s*//.*$','',open(sys.argv[1]).read(),flags=re.M))" packages/reaper-os-desktop/fastfetch/config.jsonc \
+    && python3 -c "import json,sys; c=json.load(open(sys.argv[1]))['custom_commands']; sys.exit(0 if any(r\"'Reaper OS \\r (\\l)'\" in x and '/etc/issue' in x for x in c) else 1)" profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json \
+    && ok "terminal: the reaper in fastfetch, Reaper OS on the console" || bad "terminal branding"
 exit $fail

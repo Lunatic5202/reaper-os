@@ -10,7 +10,7 @@ depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quick
          'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
          'libnotify' 'ttf-dejavu' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
          'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config' 'cliphist' 'xdg-user-dirs' 'hyprsunset'
-         'noto-fonts-emoji' 'power-profiles-daemon')
+         'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch')
 optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
             'git: reaper-update, which rebuilds Reaper OS from its source'
@@ -70,6 +70,7 @@ for _m in "${_moods[@]}"; do _files+=("companion/reaper-$_m.png"); done
 _cutin=(mid big huge band speed arrow portrait eyes cutline padlock padlock-big sparks vs platform streak)
 for _c in "${_cutin[@]}"; do _files+=("cutin-$_c.png::lock/cutin/$_c.png"); done
 _files+=('cutin.json::lock/cutin/cutin.json')
+_files+=('fastfetch-logo.txt::fastfetch/logo.txt' 'fastfetch.jsonc::fastfetch/config.jsonc')
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done
 for _b in "${_bar[@]}"; do _files+=("bar/$_b.png"); done
 for _s in "${_sounds[@]}"; do _files+=("sound/$_s.wav"); done
@@ -114,6 +115,9 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/hypr" hyprland.lua hyprlock.conf hyprlock-day.conf hypridle.conf
   install -Dm644 reaper-os.conf "$pkgdir/usr/share/reaper-os/kitty/reaper-os.conf"
   install -Dm644 reaper-os.ini "$pkgdir/usr/share/reaper-os/foot/reaper-os.ini"
+  # fastfetch: the reaper beside the machine's details (art/term_logo.py draws him).
+  install -Dm644 fastfetch-logo.txt "$pkgdir/usr/share/reaper-os/fastfetch/logo.txt"
+  install -Dm644 fastfetch.jsonc "$pkgdir/etc/xdg/fastfetch/config.jsonc"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os" wallpaper.png wallpaper-day.png lock.png lock-day.png emoji.json
   # The desktop shell: parallax wallpaper, top bar, launcher, quick settings, notifications, lock screen, login slash.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
