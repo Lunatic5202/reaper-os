@@ -5,6 +5,23 @@ made on GitHub, with its ISO, the first time a build of it boots and
 installs in the VM test. Between releases, the latest build is still put up
 as a pre-release.
 
+## 0.2 Embertide
+
+More of the everyday desktop, made in the same pixel style.
+
+- **Settings:** an About page with the release and a look for updates; a
+  Sound page to pick the speakers, headphones or mic and nudge or mute each
+  (a right click on the speaker in quick settings opens it); a Mouse page for
+  the pointer speed, natural scrolling and tap to click, kept for the next
+  login.
+- **Dashboard:** the weather beside the greeting once you name your town, in
+  pixel glyphs for sun, moon, cloud, fog, rain, snow and storm. Nothing goes
+  to the network until a town is named.
+- **Top bar:** what's playing beside the candles, dim while paused; a click
+  plays or pauses, a right click skips.
+- **Tools:** an hourglass timer from the launcher ("timer 25", "timer 90s"),
+  its sand running down in the bar, with a chime when time is up.
+
 ## 0.1 Ashfall
 
 The first release: a whole desktop, built around the reaper.
@@ -17,16 +34,11 @@ The first release: a whole desktop, built around the reaper.
   pixel clock and a game-style cut-in, with its own sound, each time it opens.
 - **Desktop:** a pixel top bar with a tray, an app launcher, quick settings
   (Wi-Fi, Bluetooth, volume, brightness, night light, keep awake, power mode,
-  microphone, sounds), a dashboard with the calendar, music, notifications,
-  the machine's vitals and the weather once you name your town, and a window
-  overview on Super+Tab.
-- **Tools:** an hourglass timer from the launcher ("timer 25") with the sand
-  running down in the bar, what's playing beside the candles (a click
-  plays or pauses, a right click skips), clipboard history on Super+V, an emoji picker on Super+.,
+  microphone, sounds), a dashboard with the calendar, music, notifications
+  and the machine's vitals, and a window overview on Super+Tab.
+- **Tools:** clipboard history on Super+V, an emoji picker on Super+.,
   screenshots and screen recording, a key sheet, and a settings window for
-  Wi-Fi, Bluetooth, screens, sound (pick the speakers, headphones or mic), the
-  mouse and touchpad (speed, natural scrolling, tap to click) and keyboard, with an About page that looks for
-  updates.
+  Wi-Fi, Bluetooth, screens and keyboard.
 - **Day and night:** living parallax wallpapers for day, dusk, dawn and night,
   with moving skies, grass and candle flames, and stepped pixel corners
   everywhere.
