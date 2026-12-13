@@ -25,7 +25,9 @@ Scope {
     onLockedChanged: {
         Reaper.locked = locked
         if (locked) { auth = "idle"; notice = "" }
-        Sound.play(locked ? "lock" : "unlock")
+        // With a cut-in, its own sound stands in for the unlock chime.
+        if (locked) Sound.play("lock")
+        else if (Motion.reduced) Sound.play("unlock")
     }
 
     onAuthChanged: if (auth === "failed") Sound.play("wrong")
@@ -53,6 +55,7 @@ Scope {
             root.pending = ""
             if (result === PamResult.Success) {
                 root.pickCutin()
+                if (!Motion.reduced) Sound.scene(root.cutin)
                 root.auth = "accepted"
                 release.restart()
             } else {
@@ -96,7 +99,7 @@ Scope {
                 reduced: Motion.reduced
                 cutin: root.cutin
                 onSubmitted: password => root.check(password)
-                onSkipped: if (root.auth === "accepted") root.letGo()
+                onSkipped: if (root.auth === "accepted") { Sound.stopScene(); root.letGo() }
                 onCutinDone: if (root.auth === "accepted") root.letGo()
             }
         }

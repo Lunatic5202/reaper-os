@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.22.0
+pkgver=0.23.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -26,7 +26,8 @@ _scene_day=(sky sparkle clouds sun streak scud ruins fog-far pines-far fog-mid p
 _stones=(lock logout restart poweroff)
 _moods=(idle sleeping curious working excited concerned alert)
 _icons=(16 22 24 32 48 64 128 256 512)
-_sounds=(open close notify critical lock unlock wrong ambience-night ambience-day)
+_sounds=(open close notify critical lock unlock wrong ambience-night ambience-day
+         cutin-slash cutin-stage cutin-banner cutin-fight cutin-battle)
 _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next)
 _files=('reaper-session' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-settings' 'reaper-assist' 'reaper-update' 'update.conf'
