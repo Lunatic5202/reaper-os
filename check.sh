@@ -713,4 +713,16 @@ grep -q "fastfetch-logo.txt::fastfetch/logo.txt" packages/reaper-os-desktop/PKGB
     && python3 -c "import json,re,sys; json.loads(re.sub(r'^\\s*//.*$','',open(sys.argv[1]).read(),flags=re.M))" packages/reaper-os-desktop/fastfetch/config.jsonc \
     && python3 -c "import json,sys; c=json.load(open(sys.argv[1]))['custom_commands']; sys.exit(0 if any(r\"'Reaper OS \\r (\\l)'\" in x and '/etc/issue' in x for x in c) else 1)" profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json \
     && ok "terminal: the reaper in fastfetch, Reaper OS on the console" || bad "terminal branding"
+( . ./release.conf
+  t=$(mktemp -d); w="profile/airootfs/usr/local/share/reaper-os"
+  mkdir -p "$t/$w/install"; cp release.conf bump-release.sh CHANGELOG.md "$t"/
+  cp profile/profiledef.sh "$t/profile/"; cp "$w/os-release" "$t/$w/"; cp "$w/install/user_configuration.json" "$t/$w/install/"
+  r=0; ( cd "$t" && ./bump-release.sh >/dev/null ) || r=1
+  for f in CHANGELOG.md profile/profiledef.sh "$w/os-release" "$w/install/user_configuration.json"; do cmp -s "$f" "$t/$f" || r=1; done
+  rm -rf "$t"; [ $r -eq 0 ] \
+    && grep -q "^## $VERSION_ID $VERSION_NAME$" CHANGELOG.md \
+    && grep -qx "PRETTY_NAME=\"Reaper OS $VERSION_ID $VERSION_NAME\"" profile/airootfs/usr/local/share/reaper-os/os-release \
+    && grep -q 'Make the named release the first time it boots and installs' .github/workflows/build.yml \
+    && grep -q 'tag="v$VERSION_ID"' .github/workflows/build.yml ) \
+    && ok "release name: os-release, ISO name and changelog agree with release.conf" || bad "release name out of step (run ./bump-release.sh)"
 exit $fail

@@ -4,8 +4,8 @@
 iso_name="reaperos"
 iso_label="REAPEROS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="Reaper OS"
-iso_application="Reaper OS live medium"
-iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
+iso_application="Reaper OS 0.1 Ashfall live medium"
+iso_version="0.1-ashfall-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="arch"
 bootmodes=('bios.syslinux'
            'uefi.systemd-boot')
