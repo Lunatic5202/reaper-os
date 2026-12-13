@@ -17,7 +17,7 @@ qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Rectangle {{
-    width: 700; height: 200; color: "#2a2a30"
+    width: p.width + 40; height: p.height + 40; color: "#2a2a30"
     property var log: []
     function note(s) {{ log = log.concat([s]) }}
     CapturePanel {{
@@ -39,7 +39,7 @@ if v.errors():
     for e in v.errors():
         print(e.toString())
     sys.exit(1)
-v.resize(QSize(700, 200))
+v.setResizeMode(QQuickView.SizeViewToRootObject)
 v.show()
 v.requestActivate()
 QTest.qWaitForWindowExposed(v)
