@@ -49,6 +49,31 @@ PanelWindow {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
+    // The keyboard layout, when there's more than one to switch between.
+    property string layout: ""
+    Process {
+        id: kbRead
+        running: true
+        command: ["hyprctl", "-j", "devices"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const kbs = JSON.parse(text).keyboards || []
+                    const k = kbs.find(x => x.main) || kbs[0]
+                    const list = k ? String(k.layout || "").split(",").filter(x => x.length) : []
+                    const i = k && k.active_layout_index !== undefined ? k.active_layout_index : 0
+                    win.layout = list.length > 1 ? String(list[Math.max(0, Math.min(list.length - 1, i))]).toUpperCase() : ""
+                } catch (e) { win.layout = "" }
+            }
+        }
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "activelayout" || event.name === "configreloaded") kbRead.running = true
+        }
+    }
+
     // Sound, from PipeWire's default output.
     readonly property var sink: Pipewire.defaultAudioSink
     PwObjectTracker { objects: win.sink ? [win.sink] : [] }
@@ -128,6 +153,8 @@ PanelWindow {
         phoneBattery: Phone.battery
         phoneCharging: Phone.charging
         onPhoneClicked: Phone.open()
+        layout: win.layout
+        onLayoutClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
         music: {
             const p = win.player
             if (!p || !p.trackTitle) return ""

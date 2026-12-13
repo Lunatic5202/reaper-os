@@ -1,7 +1,30 @@
 #!/bin/sh
-# Lock after 10 minutes idle and before sleep, screen off after 15. Not on the
+# Lock after 10 minutes idle and before sleep, screen off after 15. On
+# battery it also dims after 5 minutes and sleeps after 20, so a laptop left
+# open doesn't run flat; plugged in, it never sleeps by itself. Not on the
 # live ISO, whose user has no password to unlock with. Your own
 # ~/.config/reaper-os/hypridle.conf wins.
+#   reaper-idle             start hypridle with the right rules
+#   reaper-idle dim|undim   dim the panel on battery, and put it back
+#   reaper-idle sleep       suspend, on battery only
+on_battery() {
+    # On mains if any charger says it's online; a desktop with no battery counts as mains.
+    for s in /sys/class/power_supply/*; do
+        [ -r "$s/type" ] || continue
+        case "$(cat "$s/type")" in
+            Mains|USB) [ "$(cat "$s/online" 2>/dev/null)" = 1 ] && return 1 ;;
+        esac
+    done
+    for s in /sys/class/power_supply/*; do
+        [ "$(cat "$s/type" 2>/dev/null)" = Battery ] && return 0
+    done
+    return 1
+}
+case "$1" in
+    dim) on_battery && brightnessctl -q -s -c backlight set 20% && : > "${XDG_RUNTIME_DIR:-/tmp}/reaper-dimmed"; exit 0 ;;
+    undim) m="${XDG_RUNTIME_DIR:-/tmp}/reaper-dimmed"; [ -e "$m" ] && rm -f "$m" && brightnessctl -q -r; exit 0 ;;
+    sleep) on_battery && systemctl suspend ; exit 0 ;;
+esac
 [ -d /run/archiso ] && exit 0
 own="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hypridle.conf"
 if [ -f "$own" ]; then

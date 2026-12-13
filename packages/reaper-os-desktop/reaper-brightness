@@ -1,12 +1,26 @@
 #!/bin/sh
 # Change the screen brightness and show it on the Reaper OS popup.
 #   reaper-brightness up|down [STEP]   (STEP defaults to 5%)
+# A laptop panel goes through brightnessctl. A desktop monitor has no
+# backlight device, so with ddcutil installed it is asked over DDC/CI instead
+# (the first monitor that answers; turn DDC/CI on in its own menu if it doesn't).
 step="${2:-5%}"
 case "$1" in
-    up) brightnessctl -q -c backlight set "$step+" ;;
-    down) brightnessctl -q -c backlight set "$step-" ;;
+    up) sign=+ ;;
+    down) sign=- ;;
     *) echo "usage: reaper-brightness up|down [STEP]" >&2; exit 2 ;;
 esac
-cur=$(brightnessctl -c backlight get 2>/dev/null) max=$(brightnessctl -c backlight max 2>/dev/null)
-[ -n "$cur" ] && [ -n "$max" ] && [ "$max" -gt 0 ] || exit 0
-qs -p /usr/share/reaper-os/quickshell ipc call osd brightness $((cur * 100 / max)) >/dev/null 2>&1 || true
+show() { qs -p /usr/share/reaper-os/quickshell ipc call osd brightness "$1" >/dev/null 2>&1 || true; }
+
+if brightnessctl -q -c backlight info >/dev/null 2>&1; then
+    brightnessctl -q -c backlight set "$step$sign"
+    cur=$(brightnessctl -c backlight get 2>/dev/null) max=$(brightnessctl -c backlight max 2>/dev/null)
+    [ -n "$cur" ] && [ -n "$max" ] && [ "$max" -gt 0 ] || exit 0
+    show $((cur * 100 / max))
+elif command -v ddcutil >/dev/null 2>&1; then
+    n=${step%\%}
+    ddcutil --noverify --sleep-multiplier 0.4 setvcp 10 "$sign" "$n" >/dev/null 2>&1 || exit 0
+    # "VCP 10 C 55 100": the value now and the most it goes to.
+    set -- $(ddcutil --brief --sleep-multiplier 0.4 getvcp 10 2>/dev/null)
+    [ "$#" -ge 5 ] && [ "$5" -gt 0 ] 2>/dev/null && show $(($4 * 100 / $5))
+fi

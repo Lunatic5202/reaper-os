@@ -1,10 +1,10 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.50.0
+pkgver=0.51.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens, keyboard, fonts, text size and accessibility, pixel and blackletter fonts, bone pixel pointers, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
-backup=('etc/pam.d/reaper-lock' 'etc/reaper-os/update.conf')
+backup=('etc/pam.d/reaper-lock' 'etc/pam.d/reaper-lock-finger' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
 depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
          'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
@@ -19,6 +19,8 @@ optdepends=('deathreaper: the reaper companion in the corner and the system feed
             'fd: faster file search with / in the launcher on a big home folder'
             'kdeconnect: your phone on the desktop, its notifications, clipboard and battery'
             'orca: the screen reader, on Super+Alt+S'
+            'fprintd: unlock the lock screen with a fingerprint (enroll with fprintd-enroll)'
+            'ddcutil: brightness keys for an external monitor that has no backlight control'
             'wf-recorder: screen recording, on Super+Shift+R'
             'kitty: used instead of foot when you have a kitty.conf of your own'
             'btrfs-progs: a snapshot before each update, bootable from the boot menu (Reaper OS disk layout)')
@@ -61,7 +63,7 @@ _files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find
         'quickshell/Bond.qml' 'quickshell/bond.js'
         'snapshot/reaper-snapshot' 'snapshot/reaper-snapshot-prompt' 'snapshot/initcpio-install' 'snapshot/initcpio-hook'
         'snapshot/reaper-snapshot.hook'
-        'pam-reaper-lock' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
+        'pam-reaper-lock' 'pam-reaper-lock-finger' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
         'quickshell/Slash.qml' 'quickshell/SlashEffect.qml' 'quickshell/slash.frag' 'quickshell/slash.frag.qsb'
         'quickshell/cover.png' 'quickshell/noise.png'
         'scene/scene.json' 'companion/reaper.json'
@@ -163,6 +165,7 @@ package() {
   install -Dm644 cutin.json "$pkgdir/usr/share/reaper-os/lock/cutin/cutin.json"
   for _c in "${_cutin[@]}"; do install -Dm644 "cutin-$_c.png" "$pkgdir/usr/share/reaper-os/lock/cutin/$_c.png"; done
   install -Dm644 pam-reaper-lock "$pkgdir/etc/pam.d/reaper-lock"
+  install -Dm644 pam-reaper-lock-finger "$pkgdir/etc/pam.d/reaper-lock-finger"
   # The graveyard, cut into parallax layers.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/scene" scene.json "${_scene[@]/%/.png}"
   # The same scene by day.

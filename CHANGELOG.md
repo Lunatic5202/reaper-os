@@ -34,6 +34,17 @@ The graveyard gets its light.
   outline so it shows on the dark desktop and on white pages, an ember-cuffed
   hand, a falling-sand hourglass while things load, and resize, move and
   no-entry pointers, all sharp at 24, 48, 64 and 96 pixels.
+- **What people asked for:** from Hyprland forum threads and the most
+  wanted requests on other desktop setups:
+  - **Fingerprint unlock:** with a reader set up (`fprintd-enroll`), a touch
+    unlocks the lock screen, alongside the password box.
+  - **Laptop-aware idle:** on battery the screen dims after 5 minutes and the
+    laptop sleeps after 20; plugged in, it never sleeps by itself.
+  - **Brightness on a desktop monitor:** the brightness keys work over DDC/CI
+    when there's no laptop panel (with ddcutil installed).
+  - **Keyboard layout in the bar:** with more than one layout, the bar shows
+    which is on; a click switches.
+  - **Network speed:** the dashboard shows what's coming in and going out.
 - **Carved panels:** the big panels have a bevelled stone rim, a rivet in each
   corner and iron straps top and bottom, and the bar ends in a stone ledge
   pinned with iron plates.

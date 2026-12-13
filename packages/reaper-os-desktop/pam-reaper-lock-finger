@@ -1,0 +1,5 @@
+#%PAM-1.0
+# The Reaper OS lock screen listens for a fingerprint alongside the password
+# box, when fprintd is installed and a finger is enrolled (fprintd-enroll).
+auth required pam_fprintd.so max-tries=3 timeout=30
+account required pam_permit.so

@@ -44,6 +44,7 @@ Item {
     property string phoneName: ""           // the paired phone in reach (KDE Connect), "" for none
     property int phoneBattery: -1           // its charge in percent, -1 unknown
     property bool phoneCharging: false
+    property string layout: ""              // the keyboard layout in use, "US", only when there is more than one
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -56,6 +57,7 @@ Item {
     signal recordClicked()
     signal hourglassClicked()
     signal phoneClicked()
+    signal layoutClicked()
     signal musicClicked(int button)         // left: play or pause; right: the next one
     signal trayClicked(int index, int button, real x, real y)   // x, y: where to open its menu, in the bar
 
@@ -272,6 +274,18 @@ Item {
                 }
             }
             Rectangle { width: bar.k; height: 8 * bar.k; color: "#3a3a44"; anchors.verticalCenter: parent.verticalCenter }
+        }
+
+        Text {  // the keyboard layout, with more than one set up; a click switches (Alt+Shift does too)
+            objectName: "layout"
+            visible: bar.layout.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: bar.layout
+            color: lyHover.hovered ? "#ebcfb1" : "#ab9a8c"
+            font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
+            renderType: Text.NativeRendering
+            HoverHandler { id: lyHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.layoutClicked() }
         }
 
         Row {  // recording: a blinking ember dot and how long; a click stops it

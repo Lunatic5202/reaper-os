@@ -50,6 +50,7 @@ Item {
     property real disk: -1
     property string diskText: ""
     property real temp: -1
+    property string netText: ""            // "1.2M in, 40K out" a second
 
     // The weather, once a town is named: state is "" (no town), finding,
     // looking, ok, failed or unknown (no such town); kind is the picture.
@@ -320,6 +321,14 @@ Item {
         x: d.pad * d.k; y: (d.bodyY + 96) * d.k
         width: d.colW * d.k
         text: d.moon + (d.uptime >= 0 ? "  .  up " + d.span(d.uptime) : "")
+        color: "#5d534f"
+    }
+    Small {
+        objectName: "net"
+        visible: d.netText.length > 0
+        x: d.pad * d.k; y: (d.bodyY + 104) * d.k
+        width: d.colW * d.k
+        text: "network  " + d.netText
         color: "#5d534f"
     }
 

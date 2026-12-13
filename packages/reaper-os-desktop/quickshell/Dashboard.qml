@@ -7,7 +7,7 @@
 // Nothing is read while it's closed. While it's open the clock ticks each
 // second, the music's position is read once a second while it plays,
 // /proc/uptime and the disk are read once as it opens, and the processor,
-// memory and heat every two seconds while it's open. The weather is asked
+// memory, heat and network every two seconds while it's open. The weather is asked
 // for as it opens, at most every 30 minutes, and only once you name a town.
 import QtQuick
 import Quickshell
@@ -63,6 +63,34 @@ Scope {
     property string diskText: ""
     property real temp: -1
     property var lastCpu: null
+    // The network: bytes in and out a second, over every interface but loopback.
+    property string netText: ""
+    property var lastNet: null
+    function rate(b) {
+        return b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : b >= 1024 ? Math.round(b / 1024) + "K" : Math.round(b) + "B"
+    }
+    FileView {
+        id: netdev
+        path: "/proc/net/dev"
+        printErrors: false
+        blockLoading: false
+        onLoaded: {
+            let rx = 0, tx = 0
+            for (const l of text().split("\n").slice(2)) {
+                const m = /^\s*([^:]+):\s*(.*)$/.exec(l)
+                if (!m || m[1] === "lo") continue
+                const f = m[2].trim().split(/\s+/).map(Number)
+                rx += f[0] || 0; tx += f[8] || 0
+            }
+            const t = Date.now()
+            if (root.lastNet && t > root.lastNet.t) {
+                const dt = (t - root.lastNet.t) / 1000
+                root.netText = root.rate(Math.max(0, rx - root.lastNet.rx) / dt) + " in, "
+                    + root.rate(Math.max(0, tx - root.lastNet.tx) / dt) + " out"
+            }
+            root.lastNet = { rx: rx, tx: tx, t: t }
+        }
+    }
     function gib(kb) { return (kb / 1048576).toFixed(kb >= 10485760 ? 0 : 1) }
     FileView {
         id: stat
@@ -114,7 +142,7 @@ Scope {
         repeat: true
         running: root.open
         triggeredOnStart: true
-        onTriggered: { stat.reload(); meminfo.reload(); if (!heat.running) heat.running = true }
+        onTriggered: { stat.reload(); meminfo.reload(); netdev.reload(); if (!heat.running) heat.running = true }
     }
 
     // -- music: the one playing, else the first one there --
@@ -168,6 +196,7 @@ Scope {
                 memText: root.memText
                 disk: root.disk
                 diskText: root.diskText
+                netText: root.netText
                 temp: root.temp
                 hasPlayer: root.player !== null
                 title: root.player ? root.player.trackTitle : ""

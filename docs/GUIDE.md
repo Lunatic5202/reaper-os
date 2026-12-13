@@ -511,6 +511,14 @@ stays crisp. Regenerate with:
   keyboard are kept in `~/.config/reaper-os/settings.lua`, which the Hyprland
   config reads at login. Until you pick a layout, the desktop uses the one
   chosen at install.
+- **Lock and idle**: with fprintd and an enrolled finger (`fprintd-enroll`), the
+  lock screen also listens for a fingerprint through its own PAM service,
+  `/etc/pam.d/reaper-lock-finger`, beside the password box. Idle rules
+  (`hypridle.conf`, through `reaper-idle`): the reaper dozes at 2 minutes, on
+  battery the panel dims at 5, the screen locks at 10 and goes dark at 15,
+  and on battery the laptop sleeps at 20. Plugged in, it never sleeps by
+  itself. Brightness keys use the laptop panel, or a monitor over DDC/CI
+  with ddcutil.
 - **Look and Access** (two pages of Settings): pick the font every panel
   uses (Pixel, Jersey 10, set on the same grid as the art; Blackletter,
   Jacquarda Bastarda 9; Clear, Atkinson Hyperlegible, made for low vision;
