@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Update Reaper OS from its source repository: rebuilds the Reaper packages you
-# have installed and installs them after a full `pacman -Syu`.
+# Update Reaper OS: a full `pacman -Syu` with the Reaper packages you have
+# installed brought up to date. They come ready-built from the Reaper OS
+# package repo when it can be reached, or are rebuilt from the source.
 #   reaper-update            show what's new, ask, then update
 #   reaper-update --yes      don't ask
 #   reaper-update --check    exit 0 and print the new version if there is one,
 #                            1 if you're up to date, 2 if it couldn't look
 #   reaper-update --notify   the daily check: tell the desktop once per new version
+# Packages: PKG_URL in /etc/reaper-os/update.conf (REAPER_FROM_SOURCE=1 skips it).
 # Source: the checkout install-rice.sh noted, else $REAPER_SRC, else a clone in
 # ~/.local/share/reaper-os/src of the URL in /etc/reaper-os/update.conf.
 # The companion is rebuilt too when a deathreaper checkout is at $DEATHREAPER_SRC.
@@ -14,6 +16,7 @@ set -euo pipefail
 conf=/etc/reaper-os/update.conf
 REPO_URL=https://github.com/Lunatic5202/reaper-os.git
 BRANCH=main
+PKG_URL=https://github.com/Lunatic5202/reaper-os/releases/download/repo
 # shellcheck disable=SC1090
 [[ -r $conf ]] && . "$conf"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
@@ -39,7 +42,23 @@ for a in "$@"; do
     esac
 done
 [[ $EUID -ne 0 ]] || { warn "Run reaper-update as your own user; it asks for sudo when it needs it."; exit 2; }
-command -v git >/dev/null || { [[ $mode == update ]] && warn "reaper-update needs git: sudo pacman -S git"; exit 2; }
+work="$(mktemp -d)"
+trap 'rm -rf "${work:-}"' EXIT
+reaper_pkgs=(reaper-os-desktop reaper-os-plymouth deathreaper)
+
+# -- the package repo: ready-built packages, if it can be reached --
+binary=0
+declare -A repo_ver=()
+if [[ -n ${PKG_URL:-} && ${REAPER_FROM_SOURCE:-0} != 1 ]] && command -v curl >/dev/null \
+    && curl -fsSL --max-time 20 -o "$work/reaperos.db" "$PKG_URL/reaperos.db" 2>/dev/null; then
+    while read -r n v; do [[ -n $n && -n $v ]] && repo_ver[$n]=$v; done < <(
+        bsdtar -xOf "$work/reaperos.db" '*/desc' 2>/dev/null \
+            | awk '/^%NAME%$/ {getline; n = $0} /^%VERSION%$/ {getline; print n, $0}')
+    [[ ${#repo_ver[@]} -gt 0 ]] && binary=1
+fi
+if (( ! binary )); then
+    command -v git >/dev/null || { [[ $mode == update ]] && warn "reaper-update needs git: sudo pacman -S git"; exit 2; }
+fi
 
 # Where the source lives.
 src=""
@@ -68,6 +87,14 @@ installed_of() { pacman -Q "$1" 2>/dev/null | awk '{print $2}' | sed 's/-[0-9]*$
 # Which Reaper packages are newer upstream than what's installed.
 newer() {
     local p have want
+    if (( binary )); then
+        for p in "${reaper_pkgs[@]}"; do
+            have="$(pacman -Q "$p" 2>/dev/null | awk '{print $2}')"; [[ -n $have ]] || continue
+            want="${repo_ver[$p]:-}"; [[ -n $want ]] || continue
+            if [[ $(vercmp "$want" "$have") -gt 0 ]]; then printf '%s %s %s\n' "$p" "${have%-*}" "${want%-*}"; fi
+        done
+        return
+    fi
     for p in reaper-os-desktop reaper-os-plymouth; do
         have="$(installed_of "$p")"; [[ -n $have ]] || continue
         want="$(pkgver_of "$p")"; [[ -n $want ]] || continue
@@ -75,7 +102,7 @@ newer() {
     done
 }
 
-if ! fetch; then
+if (( ! binary )) && ! fetch; then
     [[ $mode == update ]] && warn "Couldn't reach $REPO_URL. Check the network, or that git can sign in to it."
     exit 2
 fi
@@ -102,6 +129,7 @@ printf '\n  %sReaper OS update%s\n\n' "$bone" "$off"
 if [[ ${#ups[@]} -eq 0 ]]; then
     say "You're up to date."
     [[ $yes == 1 ]] && exit 0
+    (( binary )) && exit 0
     read -r -p "  Rebuild and reinstall anyway? [y/N] " a || a=n
     [[ ${a:-n} =~ ^[Yy] ]] || exit 0
 else
@@ -110,13 +138,32 @@ else
         say "$p  $have -> $want"
     done
     printf '\n'
-    note "What changed:"
-    git -C "$src" log --no-merges --format='    %s' "HEAD..origin/$BRANCH" 2>/dev/null | head -n 12 || true
-    printf '\n'
+    if (( ! binary )); then
+        note "What changed:"
+        git -C "$src" log --no-merges --format='    %s' "HEAD..origin/$BRANCH" 2>/dev/null | head -n 12 || true
+        printf '\n'
+    else
+        note "Ready-built, from the Reaper OS package repo."
+        printf '\n'
+    fi
     if [[ $yes == 0 ]]; then
         read -r -p "  Update now? It runs a full pacman -Syu first. [Y/n] " a || a=n
         [[ ${a:-y} =~ ^[Yy] ]] || { note "Nothing changed."; exit 0; }
     fi
+fi
+
+if (( binary )); then
+    # The repo rides along with this one update, unless pacman.conf has it already.
+    if grep -q '^\[reaperos\]' /etc/pacman.conf 2>/dev/null; then
+        sudo pacman -Syu
+    else
+        { cat /etc/pacman.conf 2>/dev/null || true; printf '\n[reaperos]\nSigLevel = Optional TrustAll\nServer = %s\n' "$PKG_URL"; } > "$work/pacman.conf"
+        sudo pacman --config "$work/pacman.conf" -Syu
+    fi
+    rm -f "$state/update-notified"
+    printf '\n'
+    say "Done. Log out and back in (Super+Escape) to see the new desktop."
+    exit 0
 fi
 
 if ! git -C "$src" merge --ff-only --quiet "origin/$BRANCH"; then
@@ -125,8 +172,8 @@ if ! git -C "$src" merge --ff-only --quiet "origin/$BRANCH"; then
 fi
 
 sudo pacman -Syu
-dest="$(mktemp -d)"
-trap 'rm -rf "${dest:-}"' EXIT
+dest="$work/pkgs"
+mkdir -p "$dest"
 build=()
 for p in reaper-os-desktop reaper-os-plymouth; do
     [[ -n $(installed_of "$p") ]] && build+=("$p")

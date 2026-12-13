@@ -196,6 +196,16 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   grep -q 'Pipewire.defaultAudioSource' $q/QuickSettings.qml
   for i in flame mic; do test -f $d/bar/$i.png; grep -q " $i" <<<"$(grep -x '_bar=(.*)' $d/PKGBUILD)"; done ) \
   && ok "quick settings: power mode and microphone tiles, the daemon on live and installed" || bad "power and microphone wiring"
+# The Reaper OS package repo: tested builds put their packages up, reaper-update
+# uses them when it can, and installs add the repo once it answers.
+( set -e
+  grep -q 'cp -L repo/\*.pkg.tar.zst repo/reaperos.db repo/reaperos.files out/repo/' .github/ci-build.sh
+  grep -q "if: steps.install.outcome == 'success'" .github/workflows/build.yml
+  grep -q 'gh release upload repo out/repo/\* --clobber' .github/workflows/build.yml
+  grep -q '^PKG_URL=https://github.com/Lunatic5202/reaper-os/releases/download/repo$' packages/reaper-os-desktop/update.conf
+  grep -q 'sudo pacman --config "$work/pacman.conf" -Syu' packages/reaper-os-desktop/reaper-update
+  grep -q 'releases/download/repo/reaperos.db' profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json ) \
+  && ok "package repo: tested packages put up, used by updates, added on install when it answers" || bad "package repo wiring"
 # The tray: apps that sit in it show on the bar and answer all three buttons.
 ( set -e
   q=packages/reaper-os-desktop/quickshell
