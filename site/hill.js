@@ -106,16 +106,46 @@ function drawReaper(g, mood, seconds, x, y, look) {
 // The pixel font from the lock screen: 4x6 cells, a row for each tone.
 const FONT = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/";
 let fontImg = null;
+// Pixel text at the largest whole scale that fits its box, so a phone gets
+// smaller letters instead of squashed ones.
+function fitPixels() {
+  document.querySelectorAll("canvas[data-pixel]").forEach((c) => {
+    const text = c.dataset.pixel, k0 = Number(c.dataset.k || 6), row = Number(c.dataset.row || 0);
+    // How wide the box lets it be: measured on one line, at full size.
+    if (c.dataset.lines !== "1") pixelText(c, [text], row, k0), (c.dataset.lines = "1");
+    c.style.width = "";
+    const room = c.getBoundingClientRect().width;
+    if (!room) return;
+    const fit = (cols) => Math.min(k0, Math.max(1, Math.floor(room / (cols * 4) + 0.001)));
+    let lines = [text];
+    // A long heading on a narrow screen breaks onto two lines rather than shrink to a whisper.
+    if (fit(text.length) < Math.min(k0, 4) && text.includes(" ")) {
+      const words = text.split(" ");
+      let best = null;
+      for (let i = 1; i < words.length; i++) {
+        const two = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+        const w = Math.max(two[0].length, two[1].length);
+        if (!best || w < best.w) best = { two, w };
+      }
+      if (fit(best.w) > fit(text.length)) lines = best.two;
+    }
+    if (lines.length > 1) pixelText(c, lines, row, k0), (c.dataset.lines = "2");
+    const cols = Math.max(...lines.map((l) => l.length));
+    c.style.width = `${fit(cols) * cols * 4}px`;
+  });
+}
+
 function pixelText(canvas, text, row, k) {
-  const s = text.toUpperCase();
-  canvas.width = s.length * 4 * k;
-  canvas.height = 6 * k;
+  const lines = (Array.isArray(text) ? text : [text]).map((l) => l.toUpperCase());
+  const cols = Math.max(...lines.map((l) => l.length));
+  canvas.width = cols * 4 * k;
+  canvas.height = (lines.length * 6 + (lines.length - 1) * 2) * k;
   const g = canvas.getContext("2d");
   g.imageSmoothingEnabled = false;
-  [...s].forEach((ch, i) => {
+  lines.forEach((s, y) => [...s].forEach((ch, i) => {
     const at = Math.max(0, FONT.indexOf(ch));
-    g.drawImage(fontImg, at * 4, row * 6, 4, 6, i * 4 * k, 0, 4 * k, 6 * k);
-  });
+    g.drawImage(fontImg, at * 4, row * 6, 4, 6, i * 4 * k, y * 8 * k, 4 * k, 6 * k);
+  }));
 }
 
 // ---- the hill ----
@@ -135,8 +165,12 @@ const gifts = { flowers: 4, candles: 2 };
 function layout() {
   const m = scene ? scene.meta : { width: 512, height: 270, visible: 480 };
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  view.width = Math.round(innerWidth * dpr);
-  view.height = Math.round(innerHeight * dpr);
+  // The canvas's own box, not the window: on a phone the window grows and
+  // shrinks with the address bar, and the hill shouldn't jump when it does.
+  const w = Math.round((view.clientWidth || innerWidth) * dpr), h = Math.round((view.clientHeight || innerHeight) * dpr);
+  if (scene && w === view.width && h === view.height && art.width === m.width) return;
+  view.width = w;
+  view.height = h;
   k = Math.max(1, Math.ceil(Math.max(view.width / m.visible, view.height / m.height)));
   ox = Math.round((view.width - m.width * k) / 2);
   oy = Math.round((view.height - m.height * k) / 2);
@@ -250,7 +284,8 @@ const hero = { mood: "idle", look: [0, 0], x: 0, y: 0, s: 1, vx: 0, vy: 0, poked
 function sectionMood() {
   const mid = innerHeight * 0.5;
   let best = null, bestD = Infinity;
-  for (const el of document.querySelectorAll("[data-mood]")) {
+  // The graves only lend the walk their mood; he follows the walk itself.
+  for (const el of document.querySelectorAll("[data-mood]:not(.grave)")) {
     const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) continue;
     const d = Math.abs((r.top + r.bottom) / 2 - mid);
@@ -271,7 +306,8 @@ function stepReaper() {
   const ease = p * p * (3 - 2 * p);
   // Where he floats once you've scrolled: beside the part you're reading.
   const sec = sectionMood();
-  const s = Math.max(2, Math.min(4, Math.round(innerWidth / 360)));
+  const narrow = innerWidth < 720;
+  const s = narrow ? 1 : Math.max(2, Math.min(4, Math.round(innerWidth / 360)));
   let tx = innerWidth - cw * s - 12, ty = innerHeight * 0.5 - ch * s / 2;
   let mood = "idle";
   if (sec) {
@@ -286,7 +322,23 @@ function stepReaper() {
       const st = g && g.querySelector(".stone");
       if (st) { const gr = st.getBoundingClientRect(); tx = gr.right + 6; ty = gr.bottom - ch * s; }
     } else tx = side === "left" ? 12 : innerWidth - cw * s - 12;
-    if (innerWidth < 720) { tx = innerWidth - cw * s - 4; ty = innerHeight - ch * s - 4; }
+    if (narrow) {
+      // On a phone the text runs edge to edge, so he keeps to the gaps:
+      // standing on top of the part you're reading, or just under it, and
+      // otherwise only his hood peeks up from the bottom corner.
+      if (sec.dataset.follow === "x") {
+        // Beside the stone in the middle, on its ground line.
+        const st = sec.querySelector(".grave.near .stone");
+        const gr = st && st.getBoundingClientRect();
+        tx = Math.min(innerWidth - cw * s - 4, gr ? gr.right - 8 : tx);
+        ty = gr ? gr.bottom - ch * s : innerHeight * 0.86 - ch * s;
+      } else {
+        tx = innerWidth - cw * s - 12;
+        if (r.top - ch * s > 8) ty = r.top - ch * s + 6;
+        else if (r.bottom + 8 + ch * s < innerHeight) ty = r.bottom + 8;
+        else ty = innerHeight - Math.round(ch * s * 0.42);
+      }
+    }
   }
   if (Date.now() < hero.poked) mood = "excited";
   hero.mood = ease < 0.02 ? (Date.now() < hero.poked ? "excited" : "idle") : mood;
@@ -379,7 +431,9 @@ async function start() {
   });
   await Promise.all([loadReaper(), setPhase(phase)]);
   hero.x = -9999;
-  addEventListener("resize", layout);
+  fitPixels();
+  let settle = 0;
+  addEventListener("resize", () => { layout(); clearTimeout(settle); settle = setTimeout(fitPixels, 120); });
   addEventListener("pointermove", (e) => { pointer = [e.clientX, e.clientY]; }, { passive: true });
   fly.addEventListener("click", () => { hero.poked = Date.now() + 1500; });
   view.addEventListener("click", (e) => {
