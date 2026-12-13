@@ -32,6 +32,7 @@ Item {
     property bool musicPlaying: false
     property int hourglassLeft: -1          // seconds left on the hourglass, -1 when it isn't running
     property real hourglassProgress: 0      // 0 just turned .. 1 run out
+    property bool hourglassFocus: false     // turned for focus: a lantern burning down instead
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -281,7 +282,7 @@ Item {
             TapHandler { onTapped: bar.hourglassClicked() }
             Image {
                 anchors.verticalCenter: parent.verticalCenter
-                source: "file://" + bar.dir + "/hourglass-" + Math.min(3, Math.floor(bar.hourglassProgress * 4)) + ".png"
+                source: "file://" + bar.dir + (bar.hourglassFocus ? "/focus-" : "/hourglass-") + Math.min(3, Math.floor(bar.hourglassProgress * 4)) + ".png"
                 smooth: false
                 width: 7 * bar.k; height: 9 * bar.k
             }

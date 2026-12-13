@@ -29,7 +29,7 @@ Rectangle {{
                {{ name: "Foot", generic: "Terminal", keywords: ["shell"], icon: "" }}]
         actions: [{{ id: "lock", name: "Lock", hint: "", keywords: ["screen"] }},
                   {{ id: "hourglass", name: "Hourglass", hint: "type timer 25", keywords: ["timer"] }}]
-        onTimer: s => log = log.concat(["timer " + s])
+        onTimer: (s, f) => log = log.concat([(f ? "focus " : "timer ") + s])
         onCopy: t => log = log.concat(["copy " + t])
         onAct: id => log = log.concat(["act " + id])
         Component.onCompleted: reset()
@@ -84,6 +84,15 @@ if len(sys.argv) > 1:
 QTest.keyClick(v, Qt.Key_Return)
 QTest.qWait(20)
 want(root.property("log").toVariant()[-1:] == ["timer 1500"], f"Enter turns the hourglass: {root.property('log').toVariant()}")
+for q, secs in [("focus", 1500), ("Focus 50", 3000), ("focus 1h", 3600)]:
+    r = rows(q)
+    want(len(r) == 1 and r[0]["kind"] == "timer" and r[0]["value"] == secs and r[0]["focus"] and r[0]["name"] == "Focus", f"{q}: {r}")
+want(rows("focus 25")[0]["hint"] == "25 minutes, notifications wait", f"focus hint: {rows('focus 25')}")
+want(not rows("timer 25")[0]["focus"], "a plain timer isn't for focus")
+rows("focus 50")
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(20)
+want(root.property("log").toVariant()[-1:] == ["focus 3000"], f"Enter turns it for focus: {root.property('log').toVariant()}")
 r = rows("> hour")
 want(r and r[0]["id"] == "hourglass", f"the hourglass action: {r}")
 QTest.keyClick(v, Qt.Key_Return)
@@ -92,4 +101,4 @@ want(p.property("query") == "timer ", f"picking it starts a timer for you to fin
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("launcher: apps, a sum, the hourglass in minutes, seconds and hours, actions")
+print("launcher: apps, a sum, the hourglass in minutes, seconds and hours, focus, actions")

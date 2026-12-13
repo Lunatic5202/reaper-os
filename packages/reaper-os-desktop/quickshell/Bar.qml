@@ -120,6 +120,7 @@ PanelWindow {
         onRecordClicked: win.stopRecordingRequested()
         hourglassLeft: Hourglass.running ? Hourglass.left : -1
         hourglassProgress: Hourglass.progress
+        hourglassFocus: Hourglass.focus
         onHourglassClicked: Hourglass.stop()
         music: {
             const p = win.player

@@ -11,8 +11,9 @@ Singleton {
     id: quiet
     property bool on: false
     property int held: 0
-    // Holding back now: quiet hours, or a game filling the screen (GameMode.qml).
-    readonly property bool active: on || GameMode.on
+    // Holding back now: quiet hours, a game filling the screen (GameMode.qml) or
+    // the hourglass turned for focus.
+    readonly property bool active: on || GameMode.on || Hourglass.focus
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/reaper-os"
 
     function set(value) {

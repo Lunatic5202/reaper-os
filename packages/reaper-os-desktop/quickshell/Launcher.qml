@@ -64,8 +64,11 @@ Scope {
         { id: "awake", name: "Keep awake", hint: "no dimming, lock or sleep", keywords: ["caffeine", "inhibit", "idle", "sleep"] },
         Hourglass.running
             ? { id: "hourglass-stop", name: "Stop the hourglass", hint: Hourglass.label + " timer", keywords: ["timer", "cancel", "stop"] }
-            : { id: "hourglass", name: "Hourglass", hint: "type timer 25, timer 90s or timer 1h", keywords: ["timer", "pomodoro", "countdown", "alarm"] }
-    ])
+            : { id: "hourglass", name: "Hourglass", hint: "type timer 25, timer 90s or timer 1h", keywords: ["timer", "countdown", "alarm"] },
+        Hourglass.running
+            ? null
+            : { id: "focus", name: "Focus", hint: "25 minutes, notifications wait; or type focus 50", keywords: ["pomodoro", "concentrate", "study", "work", "deep"] }
+    ]).filter(a => a !== null)
     signal sessionRequested()
     signal keysRequested()
     signal welcomeRequested()
@@ -90,6 +93,7 @@ Scope {
         else if (id === "nightlight") NightLight.cycle()
         else if (id === "awake") Awake.toggle()
         else if (id === "hourglass-stop") Hourglass.stop()
+        else if (id === "focus") Hourglass.start(25 * 60, true)
         else {
             const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"],
                            emoji: ["emoji", "toggle"], "shot-region": ["capture", "region"], "shot-screen": ["capture", "screen"],
@@ -132,7 +136,7 @@ Scope {
                 focus: true
                 onAct: id => root.run(id)
                 onCopy: text => { Quickshell.clipboardText = text; root.open = false }
-                onTimer: seconds => { Hourglass.start(seconds); root.open = false }
+                onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }
                 Component.onCompleted: reset()
                 onClosed: root.open = false
                 onLaunch: index => {

@@ -47,7 +47,7 @@ Singleton {
     }
     function set(value, name) {
         gm.title = value ? name : ""
-        if (!value && !Quiet.on) Quiet.held = 0   // what came in stays in the list
+        if (!value && !Quiet.on && !Hourglass.focus) Quiet.held = 0   // what came in stays in the list
         if (value === on) return
         on = value
         Quickshell.execDetached(["reaper-game", value ? "on" : "off"])

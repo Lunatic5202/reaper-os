@@ -27,6 +27,9 @@ only when something needs you.
   It holds still behind a tiled window or a game.
 - **A reaper who remembers:** the day you met, the hours you keep, a candle on
   the hill for every hourglass you finish.
+- **Out of your way:** type `focus` in the launcher and notifications wait
+  while a lantern burns down in the bar; start a game and the effects switch
+  off, GameMode switches on and the reaper wishes you good hunting.
 - **Light:** a 1.04 GB ISO, the zen kernel with the scx_lavd scheduler, and
   compressed swap so a full memory slows down instead of freezing.
 - **Updates that don't break:** a Btrfs snapshot before every upgrade, and
@@ -354,6 +357,15 @@ the scheduler on the run's summary page, and warns when one gets heavier than
 the first zen build (1169 MiB used at the desktop, the shell 483 MiB and Hyprland 226 MiB in a VM
 without a GPU). The rice on your own Arch changes none of this: the
 scheduler's unit is shipped but left off.
+
+### Focus
+
+`focus` in the launcher (Super+Space) turns the hourglass for 25 minutes of
+focus, `focus 50` or `focus 1h` for longer, and `> focus` does the same.
+While it runs, the bar shows a lantern burning down instead of sand,
+notifications and desktop sounds wait (critical ones still come), and the
+reaper works beside you. When it runs out, a notification says how many came
+in meanwhile; they are all in the dashboard. A click on the lantern stops it.
 
 ### Game mode
 

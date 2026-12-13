@@ -22,7 +22,7 @@ FocusScope {
     signal launch(int index)           // index into apps
     signal act(string id)              // an action's id
     signal copy(string text)           // a worked-out sum, for the clipboard
-    signal timer(int seconds)          // "timer 25": turn the hourglass
+    signal timer(int seconds, bool focus)   // "timer 25": turn the hourglass; "focus 50": for focus
     property string barDir: "/usr/share/reaper-os/bar"
     signal closed()
 
@@ -44,7 +44,8 @@ FocusScope {
     // A timer, if the query is one: "timer 25" (minutes), "timer 90s",
     // "timer 1.5h", "hourglass 10 min". Seconds, or -1.
     function timerOf(q) {
-        const m = /^(?:timer|hourglass)\s+(\d+(?:\.\d+)?)\s*(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)?$/i.exec(q.trim())
+        if (/^focus$/i.test(q.trim())) return 25 * 60
+        const m = /^(?:timer|hourglass|focus)\s+(\d+(?:\.\d+)?)\s*(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)?$/i.exec(q.trim())
         if (!m) return -1
         const n = parseFloat(m[1]), u = (m[2] || "m").charAt(0).toLowerCase()
         const s = Math.round(n * (u === "s" ? 1 : u === "h" ? 3600 : 60))
@@ -65,7 +66,11 @@ FocusScope {
         const total = sum(raw)
         if (total !== null) return [{ kind: "sum", name: "= " + total, value: total }]
         const secs = timerOf(raw)
-        if (secs > 0) return [{ kind: "timer", name: "Turn the hourglass", hint: spell(secs), value: secs }]
+        if (secs > 0) {
+            const focus = /^focus\b/i.test(raw.trim())
+            return [{ kind: "timer", name: focus ? "Focus" : "Turn the hourglass",
+                      hint: spell(secs) + (focus ? ", notifications wait" : ""), value: secs, focus: focus }]
+        }
         if (raw.trim().startsWith(">")) {
             const q = raw.trim().slice(1).trim().toLowerCase()
             return actions.filter(a => q.length === 0 || a.name.toLowerCase().indexOf(q) >= 0
@@ -100,7 +105,7 @@ FocusScope {
         else if (r.kind === "action" && r.id === "hourglass") { input.text = "timer "; input.cursorPosition = input.text.length }
         else if (r.kind === "action") act(r.id)
         else if (r.kind === "sum") copy(r.value)
-        else if (r.kind === "timer") timer(r.value)
+        else if (r.kind === "timer") timer(r.value, r.focus === true)
     }
     function openSelected() {
         if (rows.length > 0) choose(rows[Math.min(selected, rows.length - 1)])
@@ -294,7 +299,7 @@ FocusScope {
                     x: 8 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
                     visible: row.app.kind === "timer"
-                    source: visible ? "file://" + panel.barDir + "/hourglass-0.png" : ""
+                    source: visible ? "file://" + panel.barDir + (row.app.focus ? "/focus-0.png" : "/hourglass-0.png") : ""
                     width: 7 * panel.k; height: 9 * panel.k
                     sourceSize: Qt.size(7, 9); smooth: false
                 }

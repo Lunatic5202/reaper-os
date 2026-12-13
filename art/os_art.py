@@ -272,6 +272,15 @@ def bar_sprites():
     for i, fill in enumerate(sand):
         rows = [fill.get(y, r) for y, r in enumerate(glass)]
         to_rgb(grid(rows), alpha=True).save(dest / f"hourglass-{i}.png")
+    # Focus: the hourglass's lantern, its flame burning down in four stages.
+    lamp = ["...L...", "..LLL..", ".L...L.", ".L...L.", ".L...L.", ".L...L.", ".L...L.", "..LLL..", "...L..."]
+    burn = [{2: ".L.2.L.", 3: ".L.3.L.", 4: ".L343L.", 5: ".L353L.", 6: ".L232L."},
+            {3: ".L.2.L.", 4: ".L.3.L.", 5: ".L343L.", 6: ".L232L."},
+            {5: ".L.3.L.", 6: ".L242L."},
+            {6: ".L.2.L."}]
+    for i, fill in enumerate(burn):
+        rows = [fill.get(y, r) for y, r in enumerate(lamp)]
+        to_rgb(grid(rows), alpha=True).save(dest / f"focus-{i}.png")
     print("bar sprites")
 
 

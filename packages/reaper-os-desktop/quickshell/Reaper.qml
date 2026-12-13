@@ -39,7 +39,7 @@ Singleton {
     readonly property string mood: (startled || flinched) ? "alert"
                                  : lowPower ? "concerned"
                                  : cheered ? "excited"
-                                 : busy ? "working"
+                                 : (busy || Hourglass.focus) ? "working"
                                  : noticing ? "curious"
                                  : (away || GameMode.on || (hour >= 1 && hour < 6 && !keepingWatch)) ? "sleeping"
                                  : "idle"

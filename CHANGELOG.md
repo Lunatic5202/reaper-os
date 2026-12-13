@@ -35,6 +35,9 @@ The reaper keeps more of your days, and winter comes to the hill.
   and all but critical notifications wait, and the reaper goes to sleep.
   A small plate in the corner shows him snuffing out his lantern and wishing
   you good hunting. Leaving the game puts it all back.
+- **Focus:** type `focus` in the launcher for 25 minutes, or `focus 50`.
+  A lantern burns down in the bar, notifications and sounds wait, the
+  reaper works beside you, and at the end he says how many came in.
 - **A faster live USB:** it no longer waits two minutes for a network
   service it doesn't use before running its checks.
 - **His eyes follow you on the website:** the new site opens on the living

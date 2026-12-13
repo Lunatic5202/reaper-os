@@ -770,12 +770,22 @@ grep -q 'Weather.refresh(false)' $q/Dashboard.qml && grep -q 'onTownSet: name =>
     && ok "dashboard weather: asks only once a town is named, packaged with its pictures" || bad "weather wiring"
 # The hourglass timer: started from the launcher, shown and stopped in the bar, packaged.
 q=packages/reaper-os-desktop/quickshell
-grep -q 'onTimer: seconds => { Hourglass.start(seconds); root.open = false }' $q/Launcher.qml \
+grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
     && grep -q 'Hourglass.qml Bond.qml bond.js \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
+# Focus: the hourglass turned for focus holds notifications and sounds, sets the
+# reaper to work, burns a lantern down in the bar and counts what came in.
+grep -q 'readonly property bool active: on || GameMode.on || Hourglass.focus' $q/Quiet.qml \
+    && grep -q '(busy || Hourglass.focus) ? "working"' $q/Reaper.qml \
+    && grep -q '(bar.hourglassFocus ? "/focus-" : "/hourglass-")' $q/BarContent.qml && grep -q 'hourglassFocus: Hourglass.focus' $q/Bar.qml \
+    && grep -q 'wasFocus ? "Focus done"' $q/Hourglass.qml && grep -q 'id: "focus", name: "Focus"' $q/Launcher.qml \
+    && grep -q 'else if (id === "focus") Hourglass.start(25 \* 60, true)' $q/Launcher.qml \
+    && grep -q 'focus-0 focus-1 focus-2 focus-3' packages/reaper-os-desktop/PKGBUILD \
+    && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/focus-$i.png ]] || exit 1; done ) \
+    && ok "focus: notifications and sounds wait, the reaper works, a lantern burns down, the count at the end" || bad "focus wiring"
 # What's playing in the bar: shown from the media players, plays/pauses and skips.
 q=packages/reaper-os-desktop/quickshell
 grep -q 'import Quickshell.Services.Mpris' $q/Bar.qml && grep -q 'readonly property var player' $q/Bar.qml \
