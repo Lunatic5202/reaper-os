@@ -1,0 +1,46 @@
+// The hourglass: a timer you start from the launcher ("timer 25", "timer
+// 90s", "timer 1h"). The bar shows the sand running down and the time left;
+// a click on it, or "> stop the hourglass", stops it. When it runs out you
+// get a notification, with its chime. Nothing ticks while it isn't running.
+pragma Singleton
+import QtQuick
+import Quickshell
+
+Singleton {
+    id: hg
+    property real endsAt: 0            // ms since the epoch, 0 when stopped
+    property int total: 0              // seconds it was turned for
+    property string label: ""          // "25 minutes"
+    property int left: 0               // seconds still to run
+    readonly property bool running: endsAt > 0
+    readonly property real progress: total > 0 ? 1 - left / total : 0
+
+    function words(s) {
+        if (s % 3600 === 0) return (s / 3600) + (s === 3600 ? " hour" : " hours")
+        if (s % 60 === 0) return (s / 60) + (s === 60 ? " minute" : " minutes")
+        if (s < 60) return s + (s === 1 ? " second" : " seconds")
+        return Math.floor(s / 60) + " min " + (s % 60) + " s"
+    }
+    function start(seconds) {
+        seconds = Math.max(1, Math.min(24 * 3600, Math.round(seconds)))
+        total = seconds
+        label = words(seconds)
+        endsAt = Date.now() + seconds * 1000
+        left = seconds
+    }
+    function stop() { endsAt = 0; left = 0; total = 0 }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: hg.running
+        onTriggered: {
+            hg.left = Math.max(0, Math.ceil((hg.endsAt - Date.now()) / 1000))
+            if (hg.left > 0) return
+            const l = hg.label
+            hg.stop()
+            Quickshell.execDetached(["notify-send", "--app-name", "Reaper OS", "--icon", "reaper-os",
+                                     "--category", "reaper.timer", "Time's up", "Your " + l + " timer has run out."])
+        }
+    }
+}

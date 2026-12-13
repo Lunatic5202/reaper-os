@@ -111,6 +111,9 @@ PanelWindow {
         recording: win.recording
         recordSecs: win.recordSecs
         onRecordClicked: win.stopRecordingRequested()
+        hourglassLeft: Hourglass.running ? Hourglass.left : -1
+        hourglassProgress: Hourglass.progress
+        onHourglassClicked: Hourglass.stop()
         // The tray: a left click does the app's main thing (or opens its menu
         // if that's all it has), middle its second thing, right its menu.
         tray: SystemTray.items.values.map(i => ({ icon: i.icon, title: i.tooltipTitle || i.title || i.id }))

@@ -263,6 +263,15 @@ def bar_sprites():
     }
     for name, rows in glyphs.items():
         to_rgb(grid(rows), alpha=True).save(dest / f"{name}.png")
+    # The hourglass timer, 7x9, in four stages as the sand runs down.
+    glass = ["HHHHHHH", ".L...L.", ".L...L.", "..L.L..", ".......", "..L.L..", ".L...L.", ".L...L.", "HHHHHHH"]
+    sand = [{1: ".L333L.", 2: ".L333L.", 3: "..L3L..", 4: "...3..."},
+            {2: ".L333L.", 3: "..L3L..", 4: "...3...", 7: ".L333L."},
+            {3: "..L3L..", 4: "...3...", 6: ".L333L.", 7: ".L333L."},
+            {5: "..L3L..", 6: ".L333L.", 7: ".L333L.", 4: "...L..."}]
+    for i, fill in enumerate(sand):
+        rows = [fill.get(y, r) for y, r in enumerate(glass)]
+        to_rgb(grid(rows), alpha=True).save(dest / f"hourglass-{i}.png")
     print("bar sprites")
 
 
