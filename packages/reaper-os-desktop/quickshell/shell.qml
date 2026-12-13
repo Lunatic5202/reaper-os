@@ -51,6 +51,7 @@ ShellRoot {
         onWelcomeRequested: welcome.show()
         onInstallRequested: installer.show()
         onSettingsRequested: prefs.show("")
+        onAboutRequested: prefs.show("about")
         live: installer.live
         onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
     }
