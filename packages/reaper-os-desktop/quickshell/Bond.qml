@@ -48,11 +48,12 @@ Singleton {
         save.running = true
     }
 
-    // An hourglass ran out: a candle on the hill.
+    // An hourglass ran out. Returns how many have today (0 before the bond is read).
     function candle() {
-        if (!data) return
-        data = Object.assign({}, data, { candles: data.candles + 1 })
+        if (!data) return 0
+        data = B.lit(data, new Date())
         keep()
+        return data.candlesToday
     }
     // True once a day for an old friend; the reaper then waves.
     function greet() {
