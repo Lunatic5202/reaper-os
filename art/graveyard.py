@@ -124,6 +124,77 @@ def twilight(arr, tod):
     return lut[arr]
 
 
+# -- light ---------------------------------------------------------------------------
+# Baked into the layers, so it costs nothing to draw: the moon catches the top
+# edge of everything that faces it, and each candle warms the ground around it
+# by one or two dithered steps along the palette. No blur, no new colours.
+
+WARM = {"ink0": "ck0", "ink1": "ck1", "ink2": "ck2", "ink3": "ck3", "sl0": "tp0", "sl1": "tp1",
+        "sl2": "tp1", "sl3": "tp2", "sl4": "cr0", "sl5": "cr1",
+        "ck0": "ck1", "ck1": "ck2", "ck2": "ck3", "ck3": "tp0", "tp0": "tp1", "tp1": "tp2",
+        "oc0": "oc1", "oc1": "oc2", "oc2": "oc3", "oc3": "oc4",
+        "ru0": "ru1", "ru1": "ru2", "ru2": "ru3"}
+# Candlelight is firelight, not daylight: it stops at the warm mid-tones and never
+# whitens anything (the lightest grass and the cream stay as they are).
+
+
+def warm(arr):
+    lut = np.arange(256, dtype=np.uint8)
+    for a, b in WARM.items():
+        lut[C(a)] = C(b)
+    return lut[arr]
+
+
+def light_pools(flames, strength=1.0):
+    """Where candlelight falls: an ellipse under each flame, wider than tall."""
+    pools = []
+    for f in flames:
+        if f["kind"] == "candles":
+            pools.append((f["x"] + 6.5, f["y"] + 11.0, 30.0 * strength, 13.0 * strength))
+        elif f["kind"] == "candle":
+            pools.append((f["x"] + 2.5, f["y"] + 8.0, 15.0 * strength, 7.0 * strength))
+    return pools
+
+
+def candlelight(arr, pools):
+    """Warm the pixels of `arr` inside the pools: one step at the edge, two near the flame."""
+    if not pools:
+        return arr
+    yy, xx = np.mgrid[0:arr.shape[0], 0:arr.shape[1]].astype(np.float32)
+    f = np.zeros(arr.shape, np.float32)
+    for cx, cy, rx, ry in pools:
+        d = np.hypot((xx - cx) / rx, (yy - cy) / ry)
+        f = np.maximum(f, np.clip(1 - d, 0, 1))
+    B = bayer(*arr.shape)
+    solid = arr != CLEAR
+    one = warm(arr)
+    out = arr.copy()
+    hit1 = solid & (f * 1.6 > B)
+    out[hit1] = one[hit1]
+    dark = np.isin(arr, [C(n) for n in ("ink0", "ink1", "ink2", "ink3", "sl0", "sl1", "ck0", "ck1", "ck2", "oc0", "oc1")])
+    hit2 = solid & dark & ((f - 0.5) * 2.4 > B)
+    out[hit2] = warm(one)[hit2]
+    return out
+
+
+def moonlit(arr, moon=None, reach=1.0):
+    """One step lighter on every top edge that faces the moon (up and to the right),
+    strongest nearest it, fading off with a dither toward the far side."""
+    solid = arr != CLEAR
+    above = np.zeros_like(solid)
+    above[1:] = solid[:-1]
+    up_right = np.zeros_like(solid)
+    up_right[1:, :-1] = solid[:-1, 1:]
+    edge = solid & ~above & ~up_right
+    mx = (moon or MOON)[0]
+    xx = np.arange(arr.shape[1], dtype=np.float32)[None, :]
+    lit = np.clip(0.45 + (xx - 0) / mx * 0.55, 0, 1) * reach
+    hit = edge & (np.broadcast_to(lit, arr.shape) > bayer(*arr.shape))
+    out = arr.copy()
+    out[hit] = lift(arr)[hit]
+    return out
+
+
 class World:
     def __init__(self, seed=7, day=False):
         self.day = day
@@ -307,6 +378,20 @@ class World:
         frac = np.clip((x - base - 0.5) * 3.0 + 0.5, 0, 1)
         base = base + (frac > Bw).astype(int)
         c = np.array(cols, np.uint8)[np.clip(base, 0, len(cols) - 1)]
+        if self.day and kind in ("high", "scud"):
+            # By day a cloud is lit from above: bright where it rises out of the
+            # sky, shaded slate along its belly, whatever its thickness.
+            above = np.roll(v, 3, axis=0)
+            below = np.roll(v, -3, axis=0)
+            tone = np.clip(0.55 + (v - above) * 2.2 - (v - below) * 1.6 + (v - 0.5) * 0.3, 0, 1)
+            shade = [C("sl3"), C("sl4"), C("sl5"), C("cr0"), C("cr1"), C("cr2")] if kind == "high" \
+                else [C("sl2"), C("sl3"), C("sl4"), C("sl5"), C("cr0")]
+            t = tone * (len(shade) - 1)
+            tb = np.floor(t).astype(int)
+            tb = tb + (np.clip((t - tb - 0.5) * 3.0 + 0.5, 0, 1) > Bw).astype(int)
+            lit = np.array(shade, np.uint8)[np.clip(tb, 0, len(shade) - 1)]
+            inside = c != CLEAR
+            c[inside] = lit[inside]
         return c
 
     # -- ruins on the far hill -------------------------------------------------------------
@@ -369,8 +454,49 @@ class World:
         # The lit side of each wall is one step lighter.
         c[walls & shift(~walls, -1, 0) & (self.xx < 400)] = edge
         c[walls & ~shift(walls, 0, 1)] = edge
+        if self.day:
+            self.ruins_by_day(c, walls, hill, ridge)
         self.ruins_ridge = ridge
         return c
+
+    def ruins_by_day(self, c, walls, hill, ridge):
+        """In daylight the ruins are stone, not a cut-out: courses of masonry, the
+        side toward the sun lit and the other in shade, the deep reveal of every
+        window, moss at the foot, and the hill under them dappled with scrub."""
+        yy, xx = self.yy.astype(int), self.xx.astype(int)
+        sx = SUN[0]
+        # Masonry: a course every 4 rows, joints staggered every 6 pixels.
+        course = (yy % 4 == 3)
+        joint = ((xx + (yy // 4 % 2) * 3) % 6 == 0) & ~course
+        inner = walls & shift(walls, 0, 1) & shift(walls, 0, -1) & shift(walls, 1, 0) & shift(walls, -1, 0)
+        c[inner & course & (self.B < 0.7)] = C("sl1")
+        c[inner & joint & (self.B < 0.5)] = C("sl1")
+        # Light from the sun's side, shade on the far side of each pier.
+        open_left = walls & ~shift(walls, 1, 0)
+        open_right = walls & ~shift(walls, -1, 0)
+        sunward = np.where(xx < sx, open_right, open_left)
+        shadow = np.where(xx < sx, open_left, open_right)
+        c[sunward] = C("cr0")
+        c[shadow] = C("sl1")
+        # Window reveals: the inner jamb away from the sun is a deep shade.
+        holes = ~walls & shift(walls, 1, 0) & shift(walls, -1, 0)
+        jamb = walls & (shift(holes, 1, 0) | shift(holes, -1, 0))
+        c[jamb & (xx < sx)] = C("sl1")
+        # Moss and ivy at the foot of the walls, broken by the dither.
+        foot = walls & (self.yy > ridge[None, :] - 7)
+        n = periodic_noise(SH, SW, 40, 20, 3, 77)
+        c[foot & (n > 0.5) & (self.B < 0.5)] = C("tp0")
+        c[foot & (n > 0.6) & (self.B < 0.8)] = C("tp0")
+        # The hill: shade gathering toward its foot, and scrub in dithered clumps.
+        ground = hill & ~walls
+        depth = np.clip((self.yy - ridge[None, :]) / 26, 0, 1)
+        c[ground & (depth * 0.9 > self.B)] = C("sl2")
+        scrub = periodic_noise(SH, SW, 64, 22, 3, 78)
+        c[ground & (scrub > 0.56) & (self.B < 0.45) & (depth > 0.1)] = C("tp1")
+        c[ground & (scrub > 0.64) & (self.B < 0.7) & (depth > 0.1)] = C("tp0")
+        # Keep the lit ridge line.
+        top = hill & ~shift(hill, 0, 1) & ~walls
+        c[top] = C("sl5")
 
     def fog(self, y0, y1, seed, cols, density):
         """A repeating strip of layered, dithered fog between rows y0 and y1."""
@@ -660,6 +786,10 @@ def build_layers(day=False, tod=None):
         # The candles burn through both; at dusk the ruins' windows light up too.
         w.ruins()
         lay["flames"], lay["embers"] = lights(w, lay["stones"], tod == "dawn")
+        # Candlelight shows once the sun is low: full at dusk, faint at dawn.
+        pools = light_pools(lay["flames"], 1.0 if tod == "dusk" else 0.6)
+        lay["ground"] = [candlelight(g, pools) for g in lay["ground"]]
+        lay["front"] = [candlelight(g, pools) for g in lay["front"]]
         return lay
     day = tod == "day"
     w = World(day=day)
@@ -710,6 +840,11 @@ def build_layers(day=False, tod=None):
         ground = [lift(g) for g in ground]
         front = [lift(g) for g in front]
     flames, embers = lights(w, stones, day)
+    if not day:
+        pools = light_pools(flames)
+        ground = [candlelight(moonlit(g), pools) for g in ground]
+        front = [candlelight(moonlit(g), pools) for g in front]
+        L["tree"] = candlelight(moonlit(L["tree"]), pools)
     layers = dict(L=L, ground=ground, front=front, sparkles=sparkles, feet=feet, stones=stones,
                   leaf_spots=w.leaf_spots, birds=birds() if day else [], flames=flames, embers=embers)
     return layers
