@@ -721,7 +721,9 @@ grep -q 'onSoundsToggled: { Sound.set(!Sound.ui' packages/reaper-os-desktop/quic
     && ok "quick settings switch the sounds and the ambience" || bad "sound tiles wiring"
 grep -q "fastfetch-logo.txt::fastfetch/logo.txt" packages/reaper-os-desktop/PKGBUILD \
     && grep -q "usr/share/reaper-os/fastfetch/logo.txt" packages/reaper-os-desktop/PKGBUILD \
-    && grep -q "etc/xdg/fastfetch/config.jsonc" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q "usr/share/reaper-os/xdg/fastfetch/config.jsonc" packages/reaper-os-desktop/PKGBUILD \
+    && ! grep -q 'pkgdir/etc/xdg' packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'export XDG_CONFIG_DIRS="/usr/share/reaper-os/xdg:' packages/reaper-os-desktop/reaper-session \
     && grep -q "/usr/share/reaper-os/fastfetch/logo.txt" packages/reaper-os-desktop/fastfetch/config.jsonc \
     && [ "$(wc -l < packages/reaper-os-desktop/fastfetch/logo.txt)" -le 16 ] \
     && python3 -c "import json,re,sys; json.loads(re.sub(r'^\\s*//.*$','',open(sys.argv[1]).read(),flags=re.M))" packages/reaper-os-desktop/fastfetch/config.jsonc \
