@@ -1172,6 +1172,82 @@ VEIL_INK = {"night": "ink1", "day": "sl2", "dusk": "ink3", "dawn": "sl1"}
 FLASH_INK = {"night": "sl4", "day": "cr2", "dusk": "cr1", "dawn": "cr2"}
 
 
+# Lightning itself: three forked bolts, one pixel wide, stepping down the sky
+# in jags the way a real strike does (long leaders, sudden kinks, short
+# branches that give out), bright at the core with a darker edge on one side
+# so they read on a pale sky too. They strike behind the ruins, so the hills
+# stand against them.
+BOLT_W, BOLT_N = 48, 3
+BOLT_EDGE = {"night": "sl3", "day": "sl2", "dusk": "tp0", "dawn": "sl2"}
+
+
+def bolt_sheet(height, tod):
+    rng = np.random.default_rng(141)
+    sheet = np.full((height, BOLT_W * BOLT_N), CLEAR, np.uint8)
+    core, edge = C("cr2"), C(BOLT_EDGE[tod])
+
+    def seg(x0, y0, x1, y1):
+        """The pixels of a straight run, one per row, no doubled corners."""
+        n = max(1, abs(y1 - y0))
+        return [(round(x0 + (x1 - x0) * i / n), y0 + i) for i in range(n + 1)]
+
+    def path(x, y, rows, spread, runs):
+        pts = []
+        while rows > 0 and y < height:
+            n = min(rows, int(rng.integers(*runs)))
+            dx = int(rng.integers(-spread, spread + 1))
+            if dx == 0:
+                dx = int(rng.choice([-1, 1]))
+            run = seg(x, y, x + dx, y + n)
+            pts += run if not pts else run[1:]
+            x, y, rows = x + dx, y + n, rows - n
+        return pts
+
+    def put(b, pts, ink, keep=lambda i: True):
+        for i, (px, py) in enumerate(pts):
+            if 1 <= px < BOLT_W - 1 and 0 <= py < height and keep(i):
+                sheet[py, b * BOLT_W + px] = ink
+
+    for b in range(BOLT_N):
+        main = path(BOLT_W // 2 + int(rng.integers(-4, 5)), 0, height, 5, (5, 16))
+        put(b, main, core)
+        # The leader is two pixels thick high up, where the strike is
+        # brightest, and thins to one as it nears the hills.
+        put(b, [(x + 1, y) for x, y in main], core, keep=lambda i, L=len(main): i < L * 0.7)
+        # A darker pixel beside each step the core takes sideways, so the
+        # jags read as weight and the bolt holds on a pale sky.
+        for (ax, ay), (bx, by) in zip(main, main[1:]):
+            if bx != ax:
+                q = b * BOLT_W + min(ax, bx) - 1 if bx > ax else b * BOLT_W + max(ax, bx) + 2
+                if by < height and 0 <= q - b * BOLT_W < BOLT_W and sheet[by, q] == CLEAR:
+                    sheet[by, q] = edge
+        # Branches: off the upper two thirds, leaning out, giving out in gaps.
+        for _ in range(int(rng.integers(2, 4))):
+            i = int(rng.integers(len(main) // 8, len(main) * 2 // 3))
+            px, py = main[i]
+            side = int(rng.choice([-1, 1]))
+            rows = int(rng.integers(14, 34))
+            br = []
+            x, y = px, py
+            while rows > 0:
+                n = min(rows, int(rng.integers(3, 8)))
+                dx = side * int(rng.integers(1, 5))
+                run = seg(x, y, x + dx, y + n)
+                br += run[1:]
+                x, y, rows = x + dx, y + n, rows - n
+            put(b, br, edge, keep=lambda i, L=len(br): i < L * 0.6 or (i % 2 == 0 and i < L * 0.85))
+            put(b, br[:2], core)
+    return sheet
+
+
+def bolt_spots(moon):
+    """Where in the sky each bolt falls: clear of the moon or sun."""
+    ys, xs = np.nonzero(moon != CLEAR)
+    mx = int(xs.mean()) if len(xs) else -999
+    spots = [x for x in (40, 120, 200, 280, 360, 420) if abs(x + BOLT_W // 2 - mx) > 60]
+    return [spots[i] for i in (0, len(spots) // 2, len(spots) - 1)]
+
+
 def veil_tile(cover, tod, ink=None):
     t = np.full((4, 4), CLEAR, np.uint8)
     t[BAYER4_RAW < cover * 16] = C((ink or VEIL_INK)[tod])
@@ -1492,6 +1568,10 @@ def write_layers(day=False, tod=None):
         to_png(veil_tile(cover, tod)).save(dest / f"veil-{name}.png")
     to_png(veil_tile(0.5, tod, FLASH_INK)).save(dest / "flash.png")
     meta["veil"] = {"light": "veil-light", "heavy": "veil-heavy", "flash": "flash", "under": "ruins"}
+    # Down to the far pines, which hide where it lands.
+    bh = next(l["y"] for l in meta["layers"] if l["name"] == "pines-far") + 10
+    to_png(bolt_sheet(bh, tod)).save(dest / "bolts.png")
+    meta["bolts"] = {"w": BOLT_W, "h": bh, "n": BOLT_N, "x": bolt_spots(L["moon"]), "under": "ruins"}
     meta["rain_colors"] = [PAL_HEX[n] for n in (("sl2", "sl3", "sl5") if tod == "night" else ("sl1", "sl1", "cr0"))]
     lx = REAPER_X - 24
     meta["lantern"] = {"x": lx, "y": int(slope(lx + 2)) - 6, "w": 5, "h": 8, "frames": len(LANTERN_FLAMES),

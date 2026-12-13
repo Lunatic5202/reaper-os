@@ -397,11 +397,22 @@ next to a small phone (rust when it runs low). A click on it opens KDE Connect
 for files and settings; `ring` in the launcher makes the phone ring when it is
 lost in the sofa. From a terminal: `reaper-phone send FILE`.
 
+### Screenshots and marking them up
+
+Print takes a region, Shift+Print the whole screen, and Super+Shift+S opens
+the capture panel (region, window, screen, or record). Each screenshot is
+copied and kept in Pictures/Screenshots. Its notice has a Mark up button, and
+Super+Shift+M marks up the last one: a quill, boxes, arrows, words, a crop,
+and the veil, which turns what's under it into coarse blocks so a password or
+an address can't be read back. Enter copies it and saves it beside the
+original as `-marked.png`; the original is never changed. Ctrl+Z takes a mark
+back, 1 to 6 pick the tools and C the colour.
+
 ### The weather in the graveyard
 
 Name your town on the dashboard and the graveyard takes the weather from
 outside: rain in three depths that splashes on the ridge, storms with
-lightning lighting the sky behind the ruins, fog rolling low over the graves,
+forked pixel bolts striking the hills behind the ruins, fog rolling low over the graves,
 snow in any season it actually snows, and an overcast that hides the moon and
 the sun. The crows keep to the trees in the rain. Lightning is off when motion
 is turned down in Settings > Access, and it never flashes more than twice in

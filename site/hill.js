@@ -49,7 +49,7 @@ async function loadScene(phase) {
   }
   meta.layers.forEach((l) => { file[l.name] = l.file || l.name; });
   const names = new Set(meta.layers.map((l) => l.name));
-  ["sparkle", "bird", "leaf", "lantern", "keepsake-flower", "fire-candle", "fire-candles", "fire-window"].forEach((n) => names.add(n));
+  ["sparkle", "bird", "leaf", "lantern", "keepsake-flower", "fire-candle", "fire-candles", "fire-window", "bolts"].forEach((n) => names.add(n));
   if (meta.veil) ["light", "heavy", "flash"].forEach((v) => { names.add("veil-" + v); file["veil-" + v] = meta.veil[v]; });
   const img = {};
   await Promise.all([...names].map(async (n) => { try { img[n] = await load(dir + (file[n] || n) + ".png"); } catch (e) {} }));
@@ -203,7 +203,7 @@ function drawHill(inScene) {
   const put = (after, fn) => { const z = zOf(after); (above[z] = above[z] || []).push(fn); };
 
   // Weather: an overcast in dither behind the ruins (pale for a frame when
-  // lightning strikes), the moon and stars hidden, crows in the trees.
+  // lightning strikes, with a forked bolt), the moon and stars hidden, crows in the trees.
   const flash = weather === "storm" && !reduced && (tick % 137 === 0 || tick % 137 === 3);
   const cover = !weather ? "" : flash ? "flash" : "heavy";
   const clouded = !!cover;
@@ -212,6 +212,13 @@ function drawHill(inScene) {
     ag.fillStyle = ag.createPattern(im["veil-" + cover], "repeat");
     ag.fillRect(0, 0, m.width, m.height);
   });
+  // And the bolt itself, behind the ruins, one of three in turn.
+  const strike = tick % 137, which = Math.floor(tick / 137) % ((m.bolts && m.bolts.n) || 1);
+  if (weather === "storm" && !reduced && m.bolts && im.bolts && strike <= 3 && strike !== 2)
+    put(m.layers[zOf(m.bolts.under) - 1].name, () => {
+      const B = m.bolts, d = m.layers[zOf(B.under)].depth;
+      ag.drawImage(im.bolts, which * B.w, 0, B.w, B.h, B.x[which] + shift(d), 0, B.w, B.h);
+    });
   if (weather === "fog" && im["fog-mid"]) put("ground", () => {
     const L = m.layers[zOf("fog-mid")], d = ((Math.floor(sec * 5) % L.w) + L.w) % L.w;
     ag.drawImage(im["fog-mid"], -d + shift(26), L.y + 36);

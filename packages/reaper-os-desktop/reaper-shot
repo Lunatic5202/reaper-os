@@ -3,6 +3,8 @@
 #   reaper-shot region|window|screen   take a screenshot
 #   reaper-shot record region|screen   record the screen until stopped
 #   reaper-shot stop                   stop a recording
+#   reaper-shot edit [file]            mark up a screenshot (the newest by default)
+#   reaper-shot last                   print the newest screenshot's path
 # Screenshots go to Screenshots in your Pictures folder and are copied, ready
 # for Ctrl+V; recordings go to Recordings in your Videos folder. The saved
 # file's path is printed. Esc while picking a region cancels, saving nothing.
@@ -32,8 +34,13 @@ region | window | screen)
     screen) out=$(focused); grim ${out:+-o "$out"} "$file" ;;
     esac || exit 1
     wl-copy --type image/png <"$file"
-    notify-send -a Screenshots -i "$file" -h "string:image-path:$file" \
-        "Screenshot saved" "Copied, and kept in ${file%/*}" >/dev/null 2>&1 || true
+    # The notice waits (at most 5 minutes) in case "Mark up" is pressed; on
+    # its own, so the path below is printed straight away.
+    (
+        act=$(timeout 300 notify-send -a Screenshots -i "$file" -h "string:image-path:$file" \
+            -A edit="Mark up" "Screenshot saved" "Copied, and kept in ${file%/*}") || exit 0
+        [ "$act" = edit ] && exec qs -p /usr/share/reaper-os/quickshell ipc call capture edit "$file"
+    ) </dev/null >/dev/null 2>&1 &
     printf '%s\n' "$file"
     ;;
 record)
@@ -48,5 +55,15 @@ record)
     exec wf-recorder -y -c libx264 -p preset=veryfast -p crf=23 "$@" -f "$file" >/dev/null 2>&1
     ;;
 stop) pkill -INT -x wf-recorder ;;
-*) echo "usage: reaper-shot region|window|screen | record [region|screen] | stop" >&2; exit 2 ;;
+last)
+    d=$(folder PICTURES Pictures Screenshots) || exit 1
+    f=$(ls -t "$d"/*.png 2>/dev/null | head -n 1)
+    [ -n "$f" ] || exit 1
+    printf '%s\n' "$f"
+    ;;
+edit)
+    f=${2:-$("$0" last)} || { echo "no screenshot to mark up" >&2; exit 1; }
+    exec qs -p /usr/share/reaper-os/quickshell ipc call capture edit "$f"
+    ;;
+*) echo "usage: reaper-shot region|window|screen | record [region|screen] | stop | edit [file] | last" >&2; exit 2 ;;
 esac

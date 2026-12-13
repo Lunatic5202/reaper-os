@@ -244,6 +244,14 @@ def bar_sprites():
         "window": ["LLLLLLLLL", "LLLLLLWLW", "L.......L", "L.......L", "L.......L", "LLLLLLLLL"],
         "screen": ["LLLLLLLLL", "L.......L", "L.......L", "L.......L", "LLLLLLLLL", "....L....", "..LLLLL.."],
         "rec": ["..222..", ".23332.", "2334332", "2345432", "2334332", ".23332.", "..222.."],
+        # Mark up: a quill, a box, an arrow, the veil that hides (blocks),
+        # a letter, and the crop corners.
+        "mk-pen": ["......L", ".....LW", "....LW.", "...LW..", "..LW...", ".2L....", "2......"],
+        "mk-box": ["LLLLLLL", "L.....L", "L.....L", "L.....L", "L.....L", "L.....L", "LLLLLLL"],
+        "mk-arrow": ["...LLLL", ".....LL", "....L.L", "...L..L", "..L....", ".L.....", "L......"],
+        "mk-veil": ["LL..LL.", "LL..LL.", "..LL..L", "..LL..L", "LL..LL.", "LL..LL.", "..LL..L"],
+        "mk-text": ["LLLLLLL", "L..L..L", "...L...", "...L...", "...L...", "...L...", "..LLL.."],
+        "mk-crop": [".L.....", "LLLLLL.", ".L...L.", ".L...L.", ".L...L.", ".LLLLLL", ".....L."],
         # Night light: a hanging lantern. Keep awake: an open eye.
         "lantern": ["...L...", "..LLL..", ".L...L.", ".L.W.L.", ".L.W.L.", ".L...L.", "..LLL..", "...L..."],
         # The phone in reach (KDE Connect): a handset, its screen dark.

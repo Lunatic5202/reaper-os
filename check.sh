@@ -160,7 +160,7 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
 ( set -e
   d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
   sh -n $d/reaper-shot
-  for g in screenshot screenshot-screen capture record; do grep -q "hl.dsp.global(\"reaper:$g\")" $d/hyprland.lua; grep -q "name: \"$g\"" $q/Capture.qml; done
+  for g in screenshot screenshot-screen capture record markup; do grep -q "hl.dsp.global(\"reaper:$g\")" $d/hyprland.lua; grep -q "name: \"$g\"" $q/Capture.qml; done
   ! grep -q 'grim -g' $d/hyprland.lua
   grep -q 'Capture { id: capture' $q/shell.qml
   grep -q 'recording: capture.recording' $q/shell.qml; grep -q 'onStopRecordingRequested: capture.stop()' $q/shell.qml
@@ -170,11 +170,14 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   grep -q "'reaper-shot'" $d/PKGBUILD; grep -q 'install -Dm755 reaper-shot' $d/PKGBUILD
   grep -q "'wf-recorder: " $d/PKGBUILD
   grep -q '"wf-recorder"' profile/airootfs/usr/local/share/reaper-os/install/plan.py
-  for f in Capture CapturePanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
-  for i in region window screen rec; do test -f $d/bar/$i.png; grep -q " $i" <<<"$(grep -x '_bar=(.*)' $d/PKGBUILD)"; done
+  for f in Capture CapturePanel Markup; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
+  for i in region window screen rec mk-pen mk-box mk-arrow mk-veil mk-text mk-crop; do test -f $d/bar/$i.png; grep -q " $i" <<<"$(grep -x '_bar=(.*)' $d/PKGBUILD)"; done
   for w in shutter record; do test -f $d/sound/$w.wav; grep -q " $w" <<<"$(grep -A1 '^_sounds=(' $d/PKGBUILD)"; done
-  grep -q '"Super Shift R", "record or stop"' $q/KeysPanel.qml ) \
-  && ok "screenshots and recording: Print, Shift+Print, Super+Shift+S panel, Super+Shift+R, bar dot, packaged" || bad "capture wiring"
+  grep -q '"Super Shift R", "record or stop"' $q/KeysPanel.qml
+  grep -q '"Super Shift M", "mark up a screenshot"' $q/KeysPanel.qml
+  grep -q 'function edit(file: string)' $q/Capture.qml; grep -q 'Markup {' $q/Capture.qml
+  grep -q -- '-A edit="Mark up"' $d/reaper-shot; grep -q 'ipc call capture edit' $d/reaper-shot ) \
+  && ok "screenshots and recording: Print, Shift+Print, Super+Shift+S panel, Super+Shift+R, bar dot, mark up, packaged" || bad "capture wiring"
 # The window overview on Super+Tab: still pictures only while it's open.
 ( set -e
   d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
@@ -616,6 +619,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "clipboard and emoji pickers: search, arrows, pick, forget, forget all, grid" || bad "picker test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \
+        && ok "mark up: quill, box, arrow, veil that can't be read back, words, crop, undo, saved beside the original" || bad "markup test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-overview.py >/dev/null 2>&1 \
         && ok "window overview: arrows, workspaces, enter, delete, numbers, clicks" || bad "overview test"
 else
@@ -714,6 +719,12 @@ for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk")
         assert im.size == (4, 4) and im.mode == "P", (d, key)
         names.add(v[key])
     assert v["under"] in {l["name"] for l in s["layers"]}
+    # The bolts: n forked strikes side by side, each landing in the sky's width.
+    b = s["bolts"]
+    im = Image.open(f"packages/reaper-os-desktop/{d}/bolts.png")
+    assert im.size == (b["w"] * b["n"], b["h"]) and len(b["x"]) == b["n"], d
+    assert all(0 <= x and x + b["w"] <= s["width"] for x in b["x"]) and b["under"] in {l["name"] for l in s["layers"]}
+    names.add("bolts")
     assert len(s["rain_colors"]) == 3 and 0 < s["rain_wind"] < 1
     assert s["rain"] and all(r["after"] in {l["name"] for l in s["layers"]} and r["cycles"] >= 1 and 1 <= r["len"] <= 10
                              and (not r["lands"] or 140 <= r["land"] <= 260) for r in s["rain"]), d
@@ -887,7 +898,7 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && grep -q 'Hourglass.qml Bond.qml bond.js' packages/reaper-os-desktop/PKGBUILD \
     && ( for d in scene scene-day scene-dusk scene-dawn; do [[ -f packages/reaper-os-desktop/$d/keepsake-flower.png ]] \
          && grep -q '"keepsakes"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
-    && [[ "$(grep -c 'fire-window keepsake-flower lantern veil-light veil-heavy flash)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
+    && [[ "$(grep -c 'fire-window keepsake-flower lantern veil-light veil-heavy flash bolts)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
     && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
     && grep -q 'occasion: Bond.ready ? B.occasion(Bond.data, root.now)' $q/Dashboard.qml \
     && grep -q 'text: d.occasion.length > 0 ? d.occasion' $q/DashboardPanel.qml \

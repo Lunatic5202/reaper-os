@@ -11,9 +11,13 @@ The graveyard gets its light.
 
 - **The weather outside:** with your town on the dashboard, the graveyard
   rains when it rains, in three depths with splashes on the ridge, storms with
-  lightning behind the ruins, fogs low over the graves and snows when it
+  forked pixel bolts striking behind the ruins, fogs low over the graves and snows when it
   snows, under a dithered overcast that hides the moon. Settings > Look can
   turn it off, and lightning stays off with motion turned down.
+- **Mark up a screenshot:** Super+Shift+M, or Mark up on a screenshot's
+  notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
+  that turns a password into blocks nobody can read back. Enter copies it and
+  saves it beside the original.
 - **The website glides:** the page scrolls smoothly, and the reaper drifts
   after you every frame on a spring, lifting a little as he crosses from one
   side to the other instead of jumping. The rice install types itself out in

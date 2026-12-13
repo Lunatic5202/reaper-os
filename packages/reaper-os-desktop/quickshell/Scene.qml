@@ -42,7 +42,7 @@ Item {
     property bool flashes: true
     readonly property bool wet: weather === "rain" || weather === "storm"
     // Lightning in a storm: the sky behind the ruins lit for a frame, twice,
-    // every eleven seconds or so. Never more than two flashes a second, and
+    // every eleven seconds or so, with a forked bolt striking behind the hills. Never more than two flashes a second, and
     // none at all with motion turned down.
     readonly property bool lightning: weather === "storm" && flashes && (tick % 137 === 0 || tick % 137 === 3)
     readonly property string overcast: weather === "" ? "" : lightning ? "flash"
@@ -359,7 +359,7 @@ Item {
         // when lightning lights it.
         Item {
             visible: scene.overcast !== "" && scene.m !== null && scene.m.veil !== undefined
-            z: visible ? scene.layerZ(scene.m.veil.under) - 1 : 0
+            z: visible ? scene.layerZ(scene.m.veil.under) - 2 : 0
             width: scene.artW
             height: scene.artH
             scale: scene.k
@@ -369,6 +369,28 @@ Item {
                 fillMode: Image.Tile
                 smooth: false
                 source: parent.visible ? scene.url(scene.m.veil[scene.overcast]) : ""
+            }
+        }
+        // The strike itself: a forked pixel bolt behind the ruins for the
+        // frames of the flash and the one between, one of three in turn, each
+        // in its own patch of sky. Gone a third of a second later.
+        Item {
+            id: bolt
+            readonly property var spec: scene.m ? scene.m.bolts : undefined
+            readonly property int phase: scene.tick % 137
+            readonly property int which: Math.floor(scene.tick / 137) % (spec ? spec.n : 1)
+            visible: spec !== undefined && scene.weather === "storm" && scene.flashes && phase <= 3 && phase !== 2
+            z: visible ? scene.layerZ(spec.under) - 1 : 0
+            x: visible ? spec.x[which] * scene.k + scene.shiftFor(scene.m.layers.find(l => l.name === spec.under).depth) : 0
+            width: visible ? spec.w * scene.k : 0
+            height: visible ? spec.h * scene.k : 0
+            clip: true
+            Image {
+                source: bolt.visible ? scene.url("bolts") : ""
+                smooth: false
+                width: sourceSize.width * scene.k
+                height: sourceSize.height * scene.k
+                x: -bolt.which * bolt.spec.w * scene.k
             }
         }
         // Fog rolling in low over the graves: a second bank of the mid fog,

@@ -3,7 +3,9 @@
 //   Shift+Print    the whole screen
 //   Super+Shift+S  the capture panel: region, window, screen, or record
 //   Super+Shift+R  record the screen, or stop the recording
-// Also `qs ipc call capture region|window|screen|record|stop|toggle`.
+//   Super+Shift+M  mark up the last screenshot (Markup.qml); a screenshot's
+//                  notice has a "Mark up" button too
+// Also `qs ipc call capture region|window|screen|record|stop|toggle|edit [file]`.
 // The work is done by reaper-shot (grim, slurp and wf-recorder). Screenshots
 // are saved and copied; a recording shows a blinking dot and its time on the
 // bar until it's stopped.
@@ -31,6 +33,7 @@ Scope {
     GlobalShortcut { appid: "reaper"; name: "capture"; description: "Open the capture panel"; onPressed: root.toggle() }
     GlobalShortcut { appid: "reaper"; name: "screenshot"; description: "Take a screenshot of a region"; onPressed: root.take("region") }
     GlobalShortcut { appid: "reaper"; name: "screenshot-screen"; description: "Take a screenshot of the screen"; onPressed: root.take("screen") }
+    GlobalShortcut { appid: "reaper"; name: "markup"; description: "Mark up the last screenshot"; onPressed: root.edit("") }
     GlobalShortcut { appid: "reaper"; name: "record"; description: "Record the screen, or stop recording"; onPressed: root.recording ? root.stop() : root.take("record-screen") }
     IpcHandler {
         target: "capture"
@@ -40,6 +43,63 @@ Scope {
         function screen(): void { root.take("screen") }
         function record(): void { root.recording ? root.stop() : root.take("record-screen") }
         function stop(): void { root.stop() }
+        function edit(file: string): void { root.edit(file) }
+    }
+
+    // -- Mark up --
+    property string marking: ""
+    function edit(file) {
+        if (file && /\.png$/i.test(file)) { open = false; marking = file; return }
+        if (lastFile && /\.png$/i.test(lastFile)) { open = false; marking = lastFile; return }
+        if (!newest.running) newest.running = true    // after a restart: the newest one in Screenshots
+    }
+    Process {
+        id: newest
+        command: ["reaper-shot", "last"]
+        stdout: StdioCollector { id: newestOut }
+        onExited: code => {
+            const f = newestOut.text.trim()
+            if (code === 0 && f) root.marking = f
+            else Quickshell.execDetached(["notify-send", "-a", "Screenshots", "No screenshot to mark up yet", "Print takes one."])
+        }
+    }
+    LazyLoader {
+        active: root.marking !== ""
+        PanelWindow {
+            id: mwin
+            screen: {
+                const mon = Hyprland.focusedMonitor
+                for (const s of Quickshell.screens) if (mon && s.name === mon.name) return s
+                return Quickshell.screens[0]
+            }
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "reaper-markup"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            Markup {
+                id: markup
+                anchors.fill: parent
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
+                file: root.marking
+                animate: !Motion.reduced
+                reveal: 0
+                Component.onCompleted: { reveal = 1; forceActiveFocus(); Sound.play("open") }
+                Behavior on reveal { NumberAnimation { duration: Motion.ms(170); easing.type: Easing.OutCubic } }
+                onFinished: (path, copy) => {
+                    if (copy) Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < \"$1\"", "sh", path])
+                    Sound.play("shutter")
+                    Reaper.cheer()
+                    Quickshell.execDetached(["notify-send", "-a", "Screenshots", "-i", path, "-h", "string:image-path:" + path,
+                                             copy ? "Marked up and copied" : "Marked up", "Kept as " + path.replace(/^.*\//, "")])
+                    root.lastFile = path
+                    root.marking = ""
+                }
+                onClosed: { Sound.play("close"); root.marking = "" }
+            }
+        }
     }
 
     // Whatever was picked waits for the panel to fade, so it isn't in the shot.

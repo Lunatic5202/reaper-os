@@ -51,6 +51,7 @@ FocusScope {
             ["Shift Print", "screenshot the screen"],
             ["Super Shift S", "capture panel"],
             ["Super Shift R", "record or stop"],
+            ["Super Shift M", "mark up a screenshot"],
             ["Super Alt S", "screen reader on or off"],
             ["Super Shift E", "leave Hyprland"] ] }
     ]

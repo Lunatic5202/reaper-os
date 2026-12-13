@@ -4010,6 +4010,17 @@
   "flash": "flash",
   "under": "ruins"
  },
+ "bolts": {
+  "w": 48,
+  "h": 160,
+  "n": 3,
+  "x": [
+   40,
+   360,
+   420
+  ],
+  "under": "ruins"
+ },
  "rain_colors": [
   "#3d4450",
   "#3d4450",
