@@ -1,0 +1,398 @@
+// The dashboard's face: the time in big gold pixel letters, a month
+// calendar, the music that's playing with its cover drawn in big pixels, and
+// the notifications that came in this session. Pure QtQuick, fed by
+// Dashboard.qml, so it can be previewed and tested without Quickshell. Two
+// screen pixels to the art pixel.
+//
+// The calendar: the arrows or a scroll move a month, a click on the month's
+// name comes back to today, and so does Home. A click on a notification
+// clears it; "clear" clears them all. Esc closes.
+import QtQuick
+
+Item {
+    id: d
+    property string share: "/usr/share/reaper-os"
+    property real reveal: 1
+    property bool animate: true
+    property date now: new Date()
+    property string who: ""
+
+    // The music: hasPlayer, title, artist, art (a URL), playing, position and
+    // length in seconds (length 0 when unknown).
+    property bool hasPlayer: false
+    property string title: ""
+    property string artist: ""
+    property string art: ""
+    property bool playing: false
+    property real position: 0
+    property real length: 0
+    property bool canPrev: true
+    property bool canNext: true
+    property bool canSeek: true
+
+    // How long the machine has been up, in seconds (-1 unknown).
+    property real uptime: -1
+
+    // The notifications: [{ app, summary, body, urgency, at }], newest first.
+    property var notes: []
+
+    signal previous()
+    signal playPause()
+    signal next()
+    signal seek(real seconds)
+    signal noteCleared(int index)
+    signal allCleared()
+    signal closeRequested()
+
+    readonly property int k: 2
+    readonly property int pad: 6
+    readonly property int artW: 300
+    readonly property int colW: 140
+    readonly property int headH: 17
+    readonly property int bodyY: pad + headH + 6
+    readonly property int bodyH: 112
+    readonly property int artH: bodyY + bodyH + pad
+    width: artW * k
+    height: artH * k
+
+    readonly property color ink: "#131217"
+    readonly property color edge: "#5d534f"
+    readonly property color text1: "#ebcfb1"
+    readonly property color text2: "#87776d"
+    readonly property color ember: "#c7582e"
+    readonly property color gold: "#dcb57e"
+    readonly property string dir: share + "/lock/cutin/"
+    readonly property string chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,:'-+"
+
+    transform: Translate { y: -Math.round((1 - d.reveal) * 6) * d.k }
+    layer.enabled: reveal < 1
+    layer.effect: DitherEffect { progress: d.reveal; cell: d.k; axis: Qt.point(0.5, 0.2) }
+
+    PixelFrame { k: d.k; fill: d.ink; edge: d.edge }
+    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
+
+    focus: true
+    Keys.onEscapePressed: d.closeRequested()
+    Keys.onLeftPressed: d.month -= 1
+    Keys.onRightPressed: d.month += 1
+    Keys.onPressed: e => { if (e.key === Qt.Key_Home) { d.month = 0; e.accepted = true } }
+
+    component Small: Text {
+        color: d.text2
+        font.family: "monospace"; font.pixelSize: 11
+        renderType: Text.NativeRendering
+    }
+
+    // -- the time and the day --
+    PixelText {
+        x: d.pad * d.k; y: d.pad * d.k
+        sheet: d.dir + "big.png"; chars: d.chars; cellW: 13; cellH: 17; k: d.k; row: 2
+        text: Qt.formatDateTime(d.now, "hh:mm")
+    }
+    Column {
+        x: (d.pad + 13 * 5 + 6) * d.k
+        y: (d.pad + 1) * d.k
+        spacing: d.k
+        Text {
+            text: Qt.formatDateTime(d.now, "dddd").toLowerCase()
+            color: d.text1
+            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            renderType: Text.NativeRendering
+        }
+        Small {
+            text: Qt.formatDateTime(d.now, "d MMMM yyyy").toLowerCase()
+        }
+    }
+    Small {
+        anchors.right: parent.right; anchors.rightMargin: d.pad * d.k
+        y: (d.pad + 1) * d.k
+        readonly property int hour: d.now.getHours()
+        text: (hour < 5 ? "still up" : hour < 12 ? "good morning" : hour < 17 ? "good afternoon" : hour < 22 ? "good evening" : "late again")
+              + (d.who.length > 0 ? ", " + d.who : "")
+    }
+    Rectangle { x: d.pad * d.k; y: (d.bodyY - 3) * d.k; width: (d.artW - 2 * d.pad) * d.k; height: d.k; color: "#1b1b21" }
+
+    // -- the calendar --
+    // month: how many months away from today's the calendar shows.
+    property int month: 0
+    readonly property date shown: new Date(now.getFullYear(), now.getMonth() + month, 1)
+    // Monday first: the grid starts on the Monday on or before the 1st.
+    readonly property int lead: (shown.getDay() + 6) % 7
+    readonly property int days: new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate()
+    function dayAt(i) { return new Date(shown.getFullYear(), shown.getMonth(), i - lead + 1) }
+
+    Item {
+        id: cal
+        objectName: "calendar"
+        x: d.pad * d.k; y: d.bodyY * d.k
+        width: d.colW * d.k; height: (10 + 8 + 12 * 6) * d.k
+
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property real acc: 0
+            onWheel: e => {
+                acc += e.angleDelta.y
+                while (acc >= 120) { acc -= 120; d.month -= 1 }
+                while (acc <= -120) { acc += 120; d.month += 1 }
+            }
+        }
+
+        component Arrow: Item {
+            property string glyph: "<"
+            signal hit()
+            width: 10 * d.k; height: 10 * d.k
+            Text {
+                anchors.centerIn: parent
+                text: parent.glyph
+                color: a.hovered ? d.gold : d.text2
+                font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                renderType: Text.NativeRendering
+            }
+            HoverHandler { id: a }
+            TapHandler { onTapped: parent.hit() }
+        }
+        Arrow { objectName: "prevMonth"; x: 0; glyph: "<"; onHit: d.month -= 1 }
+        Arrow { objectName: "nextMonth"; x: cal.width - width; glyph: ">"; onHit: d.month += 1 }
+        Text {
+            objectName: "monthName"
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: 10 * d.k
+            verticalAlignment: Text.AlignVCenter
+            text: Qt.formatDateTime(d.shown, "MMMM yyyy").toLowerCase()
+            color: d.month === 0 ? d.text1 : d.gold
+            font.family: "monospace"; font.pixelSize: 12; font.bold: true
+            renderType: Text.NativeRendering
+            TapHandler { onTapped: d.month = 0 }
+        }
+        Repeater {
+            model: ["m", "t", "w", "t", "f", "s", "s"]
+            Small {
+                required property string modelData
+                required property int index
+                x: index * 20 * d.k; y: 10 * d.k
+                width: 20 * d.k; height: 8 * d.k
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                text: modelData
+                color: index >= 5 ? "#8f3c29" : d.text2
+            }
+        }
+        Repeater {
+            model: 42
+            Item {
+                required property int index
+                readonly property date day: d.dayAt(index)
+                readonly property bool inMonth: day.getMonth() === d.shown.getMonth()
+                readonly property bool today: day.toDateString() === d.now.toDateString()
+                x: (index % 7) * 20 * d.k
+                y: (18 + Math.floor(index / 7) * 12) * d.k
+                width: 20 * d.k; height: 12 * d.k
+                visible: index < 35 || d.lead + d.days > 35
+                PixelFrame {
+                    visible: parent.today
+                    anchors.margins: d.k
+                    k: d.k; steps: [1]
+                    fill: d.ember; edge: "#8f3c29"; lip: "#e8803f"
+                }
+                Small {
+                    anchors.centerIn: parent
+                    text: parent.day.getDate()
+                    color: parent.today ? "#f7e6cc" : parent.inMonth ? (index % 7 >= 5 ? "#bd8e59" : d.text1) : "#3a3a44"
+                    font.bold: parent.today
+                }
+            }
+        }
+    }
+
+    // Under the calendar: tonight's moon and how long the machine has been up.
+    readonly property string moon: {
+        const age = (((now.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % 29.530589 + 29.530589) % 29.530589
+        return ["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon",
+                "waning gibbous", "last quarter", "waning crescent"][Math.floor(age / 29.530589 * 8 + 0.5) % 8]
+    }
+    function span(s) {
+        const m = Math.floor(s / 60), h = Math.floor(m / 60), dd = Math.floor(h / 24)
+        return dd > 0 ? dd + "d " + (h % 24) + "h" : h > 0 ? h + "h " + (m % 60) + "m" : m + "m"
+    }
+    Small {
+        objectName: "moon"
+        x: d.pad * d.k; y: (d.bodyY + 96) * d.k
+        width: d.colW * d.k
+        text: d.moon + (d.uptime >= 0 ? "  .  up " + d.span(d.uptime) : "")
+        color: "#5d534f"
+    }
+
+    // -- the music --
+    readonly property int rx: pad + colW + 8
+    readonly property int rw: artW - rx - pad
+    function clock(s) {
+        s = Math.max(0, Math.floor(s))
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+    }
+    Item {
+        id: music
+        objectName: "music"
+        x: d.rx * d.k; y: d.bodyY * d.k
+        width: d.rw * d.k; height: 48 * d.k
+
+        // The cover, read at 40x40 and drawn at 2x without smoothing: it
+        // becomes pixel art like everything around it.
+        Item {
+            width: 42 * d.k; height: 42 * d.k
+            PixelFrame { k: d.k; steps: [1]; fill: "#0b0a0d"; edge: d.edge; lip: "transparent" }
+        }
+        Image {
+            x: d.k; y: d.k
+            width: 40 * d.k; height: 40 * d.k
+            visible: d.hasPlayer && d.art.length > 0 && status === Image.Ready
+            source: d.hasPlayer ? d.art : ""
+            sourceSize: Qt.size(40, 40)
+            fillMode: Image.PreserveAspectCrop
+            smooth: false; mipmap: false
+            asynchronous: true
+        }
+        Image {  // no cover: a note
+            x: 12 * d.k; y: 12 * d.k
+            visible: !d.hasPlayer || d.art.length === 0
+            width: 9 * d.k * 2; height: 9 * d.k * 2
+            source: "file://" + d.share + "/bar/note.png"
+            smooth: false
+            opacity: 0.6
+        }
+        Column {
+            x: 46 * d.k; y: 0
+            width: (d.rw - 46) * d.k
+            spacing: d.k
+            Text {
+                width: parent.width
+                text: d.hasPlayer ? (d.title || "untitled") : "nothing playing"
+                elide: Text.ElideRight
+                color: d.hasPlayer ? d.text1 : d.text2
+                font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                renderType: Text.NativeRendering
+            }
+            Small {
+                width: parent.width
+                text: d.hasPlayer ? d.artist : "the graveyard is quiet"
+                elide: Text.ElideRight
+            }
+        }
+        // prev, play or pause, next: the bar's own little icons, twice as big.
+        Row {
+            x: 46 * d.k; y: 24 * d.k
+            spacing: 4 * d.k
+            visible: d.hasPlayer
+            Repeater {
+                model: [["prev", "previous"], [d.playing ? "pause" : "play", "playPause"], ["next", "next"]]
+                Item {
+                    required property var modelData
+                    objectName: "music-" + modelData[1]
+                    width: 16 * d.k; height: 16 * d.k
+                    readonly property bool can: modelData[1] === "previous" ? d.canPrev : modelData[1] === "next" ? d.canNext : true
+                    PixelFrame { k: d.k; steps: [1]; fill: b.hovered && parent.can ? "#24262d" : "#1b1b21"; edge: d.edge; lip: "transparent" }
+                    Image {
+                        anchors.centerIn: parent
+                        width: 9 * d.k; height: 9 * d.k
+                        source: "file://" + d.share + "/bar/" + parent.modelData[0] + ".png"
+                        smooth: false
+                        opacity: parent.can ? 1 : 0.35
+                    }
+                    HoverHandler { id: b }
+                    TapHandler { onTapped: if (parent.can) d[parent.modelData[1]]() }
+                }
+            }
+        }
+        // Where it is in the track: an ember line, click or drag to move.
+        Item {
+            id: seekBar
+            objectName: "seek"
+            x: 0; y: 44 * d.k
+            width: d.rw * d.k; height: 4 * d.k
+            visible: d.hasPlayer && d.length > 0
+            readonly property real frac: d.length > 0 ? Math.max(0, Math.min(1, d.position / d.length)) : 0
+            Rectangle { y: d.k; width: parent.width; height: 2 * d.k; color: "#24262d" }
+            Rectangle { y: d.k; width: Math.round(parent.width * parent.frac / d.k) * d.k; height: 2 * d.k; color: d.ember }
+            Rectangle { x: Math.round(parent.width * parent.frac / d.k) * d.k - d.k; width: 2 * d.k; height: 4 * d.k; color: d.text1 }
+            TapHandler {
+                enabled: d.canSeek
+                onTapped: (pt) => d.seek(d.length * Math.max(0, Math.min(1, pt.position.x / seekBar.width)))
+            }
+        }
+        Small {
+            anchors.right: parent.right
+            y: 30 * d.k
+            visible: d.hasPlayer && d.length > 0
+            text: d.clock(d.position) + " / " + d.clock(d.length)
+            font.pixelSize: 10
+        }
+    }
+
+    // -- the notifications --
+    Item {
+        id: past
+        objectName: "notes"
+        x: d.rx * d.k; y: (d.bodyY + 54) * d.k
+        width: d.rw * d.k; height: (d.bodyH - 54) * d.k
+        Rectangle { y: -3 * d.k; width: parent.width; height: d.k; color: "#1b1b21" }
+        Small {
+            height: 10 * d.k
+            verticalAlignment: Text.AlignVCenter
+            text: "notices" + (d.notes.length > 0 ? "  " + d.notes.length : "")
+            font.bold: true; font.letterSpacing: 1
+        }
+        Small {
+            objectName: "clearAll"
+            anchors.right: parent.right
+            height: 10 * d.k
+            verticalAlignment: Text.AlignVCenter
+            visible: d.notes.length > 0
+            text: "clear"
+            color: c.hovered ? d.gold : d.text2
+            HoverHandler { id: c }
+            TapHandler { onTapped: d.allCleared() }
+        }
+        Small {
+            y: 14 * d.k
+            visible: d.notes.length === 0
+            text: "nothing new. he's been watching."
+            color: "#5d534f"
+        }
+        ListView {
+            id: list
+            y: 11 * d.k
+            width: parent.width; height: parent.height - 11 * d.k
+            clip: true
+            model: d.notes
+            boundsBehavior: Flickable.StopAtBounds
+            delegate: Item {
+                required property var modelData
+                required property int index
+                width: list.width; height: 12 * d.k
+                Rectangle { anchors.fill: parent; color: r.hovered ? "#1b1b21" : "transparent" }
+                Rectangle {
+                    x: 0; y: 4 * d.k; width: 2 * d.k; height: 4 * d.k
+                    color: modelData.urgency >= 2 ? d.ember : modelData.urgency === 0 ? "#3a3a44" : "#bd8e59"
+                }
+                Text {
+                    x: 5 * d.k
+                    width: parent.width - 5 * d.k - 30 * d.k
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: (modelData.app ? modelData.app.toLowerCase() + "  " : "") + modelData.summary
+                    elide: Text.ElideRight
+                    color: d.text1
+                    font.family: "monospace"; font.pixelSize: 11
+                    renderType: Text.NativeRendering
+                }
+                Small {
+                    anchors.right: parent.right; anchors.rightMargin: d.k
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: Qt.formatDateTime(modelData.at, "hh:mm")
+                    font.pixelSize: 10
+                }
+                HoverHandler { id: r }
+                TapHandler { onTapped: d.noteCleared(index) }
+            }
+        }
+    }
+}

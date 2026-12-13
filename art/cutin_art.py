@@ -127,6 +127,8 @@ def big_glyph(ch):
             if not g[y, x]:
                 continue
             p = pad[y:y + 3, x:x + 3]          # p[1,1] is this pixel
+            if not (p[0, 1] or p[2, 1] or p[1, 0] or p[1, 2]):
+                continue                        # a lone dot stays a square
             for dy, dx, sy, sx in ((-1, -1, 0, 0), (-1, 1, 0, 1), (1, -1, 1, 0), (1, 1, 1, 1)):
                 if not p[1 + dy, 1] and not p[1, 1 + dx] and not p[1 + dy, 1 + dx]:
                     m[2 * y + sy, 2 * x + sx] = False

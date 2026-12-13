@@ -24,6 +24,7 @@ Item {
     property bool animate: true
     property bool day: false
     property string modeSetting: "auto"  // auto | day | night
+    property int unseen: 0                  // notifications since the dashboard was opened
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -32,6 +33,7 @@ Item {
     signal workspaceScrolled(int delta)
     signal muteClicked()
     signal settingsClicked()
+    signal clockClicked()
 
     // Wheels and touchpads send many small steps; act once per notch.
     function notches(acc, delta) {
@@ -126,11 +128,15 @@ Item {
         }
     }
 
-    // -- middle: day and time --
+    // -- middle: day and time; a click opens the dashboard. An ember dot
+    // after the time: notifications came in since it was last opened.
     Row {
+        id: clockRow
+        objectName: "clock"
         anchors.horizontalCenter: parent.horizontalCenter
         height: bar.bodyH
         spacing: 4 * bar.k
+        TapHandler { onTapped: bar.clockClicked() }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(bar.now, "ddd d MMM").toUpperCase()
@@ -144,6 +150,12 @@ Item {
             color: "#ebcfb1"
             font.family: "monospace"; font.pixelSize: 14; font.bold: true
             renderType: Text.NativeRendering
+        }
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: bar.unseen > 0
+            width: 2 * bar.k; height: 2 * bar.k
+            color: "#c7582e"
         }
     }
 

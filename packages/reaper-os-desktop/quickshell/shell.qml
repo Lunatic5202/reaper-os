@@ -1,6 +1,6 @@
 // Reaper OS desktop layer: the living wallpaper and the pixel top bar on every
 // screen, the app launcher, quick settings, the power menu, the volume and brightness popup,
-// the pixel notifications, the lock screen, the key sheet, the first-boot welcome, the sounds,
+// the pixel notifications, the dashboard, the lock screen, the key sheet, the first-boot welcome, the sounds,
 // the settings window, the installer window on the live USB,
 // and the slash that opens the session once per
 // login (reaper-desktop decides).
@@ -28,6 +28,7 @@ ShellRoot {
             onLauncherRequested: launcher.toggle()
             onSessionRequested: session.toggle()
             onSettingsRequested: settings.toggle()
+            onDashboardRequested: dashboard.toggle()
         }
     }
 
@@ -58,6 +59,9 @@ ShellRoot {
         onMoreRequested: page => prefs.show(page)
         onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
     }
+
+    // The time, a calendar, the music and this session's notifications (Super+D).
+    Dashboard { id: dashboard; onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") } }
 
     KeySheet { id: keys; onOpenChanged: Sound.play(open ? "open" : "close") }
 

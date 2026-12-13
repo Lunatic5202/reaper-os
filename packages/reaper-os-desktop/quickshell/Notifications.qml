@@ -25,6 +25,7 @@ Scope {
             if (root.isUpdate(n)) Reaper.cheer()
             else Reaper.notice(root.urgencyOf(n))
             Sound.play(root.urgencyOf(n) >= 2 ? "critical" : "notify", root.urgencyOf(n) >= 2)
+            History.add(n.appName, n.summary, n.body, root.urgencyOf(n))
             if (Quiet.on && root.urgencyOf(n) < 2) { Quiet.held += 1; return }
             n.tracked = true
         }
