@@ -7,7 +7,8 @@
 //
 // Kept light on purpose. Everything runs off one 12 fps clock that only
 // moves small sprites and strips, and it stops entirely when the desktop
-// can't be seen: a fullscreen window, two or more windows on the workspace,
+// can't be seen: a fullscreen window, a tiled window or two or more windows
+// on the workspace,
 // a low battery, or REAPER_STILL_WALLPAPER=1. A still picture sits underneath
 // in case the layers can't load.
 import QtQuick
@@ -27,7 +28,16 @@ PanelWindow {
     readonly property var workspace: monitor ? monitor.activeWorkspace : null
     readonly property int workspaceId: workspace && workspace.id > 0 ? workspace.id : 1
     readonly property int windowCount: workspace && workspace.toplevels ? workspace.toplevels.values.length : 0
-    readonly property bool covered: (workspace !== null && workspace.hasFullscreen === true) || windowCount >= 2
+    // One tiled window fills the screen too; one floating window leaves it showing.
+    readonly property bool tiledWindow: {
+        if (!workspace || !workspace.toplevels) return false
+        for (const t of workspace.toplevels.values) {
+            const o = t.lastIpcObject
+            if (o && o.floating === false) return true
+        }
+        return false
+    }
+    readonly property bool covered: (workspace !== null && workspace.hasFullscreen === true) || windowCount >= 2 || tiledWindow
     readonly property string motionMode: Quickshell.env("REAPER_WALLPAPER_MOTION") || "auto"   // auto | always | never
     readonly property bool still: Quickshell.env("REAPER_STILL_WALLPAPER") === "1" || motionMode === "never"
                                   || lowBattery || (motionMode === "auto" && covered)

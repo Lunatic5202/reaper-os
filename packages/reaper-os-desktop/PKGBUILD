@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.42.0
+pkgver=0.43.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -33,7 +33,7 @@ _sounds=(open close notify critical lock unlock wrong ambience-night ambience-da
 _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3)
 _files=('reaper-session' 'reaper-shot' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-settings' 'reaper-assist' 'reaper-update' 'update.conf'
-        'reaper-update-check.service' 'reaper-update-check.timer'
+        'reaper-update-check.service' 'reaper-update-check.timer' 'reaper-scx.service'
         'hyprland.lua' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf' 'foot/reaper-os.ini'
         'lock.png' 'lock-day.png' 'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper-day.png'
         'quickshell/shell.qml' 'quickshell/Wallpaper.qml' 'quickshell/Scene.qml'
@@ -111,6 +111,8 @@ package() {
   install -Dm644 reaper-snapshot.hook "$pkgdir/usr/share/libalpm/hooks/05-reaper-snapshot.hook"
   install -Dm644 update.conf "$pkgdir/etc/reaper-os/update.conf"
   install -Dm644 -t "$pkgdir/usr/lib/systemd/user" reaper-update-check.service reaper-update-check.timer
+  # The CPU scheduler: shipped, but only Reaper OS turns it on (see the unit).
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system" reaper-scx.service
   # The sounds, all made by art/sound_art.py; off until you turn them on.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/sound" "${_sounds[@]/%/.wav}"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/hypr" hyprland.lua hyprlock.conf hyprlock-day.conf hypridle.conf

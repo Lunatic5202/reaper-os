@@ -20,9 +20,9 @@ qemu-img create -f qcow2 "$work/disk.qcow2" 30G >/dev/null
 
 # -- 1. the unattended install from the live medium --
 uuid=$(blkid -p -s UUID -o value "$iso")
-bsdtar -xf "$iso" -C "$work" arch/boot/x86_64/vmlinuz-linux arch/boot/x86_64/initramfs-linux.img
+bsdtar -xf "$iso" -C "$work" arch/boot/x86_64/vmlinuz-linux-zen arch/boot/x86_64/initramfs-linux-zen.img
 qemu-system-x86_64 "${base[@]}" -cdrom "$iso" \
-  -kernel "$work/arch/boot/x86_64/vmlinuz-linux" -initrd "$work/arch/boot/x86_64/initramfs-linux.img" \
+  -kernel "$work/arch/boot/x86_64/vmlinuz-linux-zen" -initrd "$work/arch/boot/x86_64/initramfs-linux-zen.img" \
   -append "archisobasedir=arch archisosearchuuid=$uuid console=ttyS0,115200 plymouth.enable=0 reaper.selftest=1" \
   -serial "file:$work/install.log" &
 vm=$!

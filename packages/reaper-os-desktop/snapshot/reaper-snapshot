@@ -42,7 +42,7 @@ numbers() { local d; for d in "$snaps"/*/; do d=${d%/}; d=${d##*/}; [[ $d =~ ^[0
 info() { sed -n "s/^$2=//p" "$snaps/$1.info" 2>/dev/null | head -n1; }
 
 # The boot entry the computer starts by default: loader.conf's "default",
-# else the first entry that boots /vmlinuz-linux.
+# else the first entry that boots /vmlinuz-linux-zen (or the stock /vmlinuz-linux).
 main_entry() {
     local d e
     d=$(sed -n 's/^default[[:space:]]\{1,\}//p' "$boot/loader/loader.conf" 2>/dev/null | head -n1)
@@ -51,7 +51,7 @@ main_entry() {
     fi
     for e in "$boot"/loader/entries/*.conf; do
         [[ -f $e && ${e##*/} != reaper-snapshot-* ]] || continue
-        grep -q '^linux[[:space:]]\{1,\}/vmlinuz-linux[[:space:]]*$' "$e" && { echo "$e"; return; }
+        grep -q '^linux[[:space:]]\{1,\}/vmlinuz-linux\(-zen\)\?[[:space:]]*$' "$e" && { echo "$e"; return; }
     done
 }
 field() { sed -n "s/^$2[[:space:]]\{1,\}//p" "$1"; }

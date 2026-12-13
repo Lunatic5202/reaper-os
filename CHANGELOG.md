@@ -9,6 +9,15 @@ as a pre-release.
 
 The reaper keeps more of your days, and winter comes to the hill.
 
+- **Faster under load:** the zen kernel, live and installed, with the
+  scx_lavd scheduler keeping the desktop and games smooth while every core
+  is busy. NVIDIA's driver is built for it during the install.
+- **No more freezes when memory fills:** compressed swap in RAM on the live
+  medium too, and memory settings tuned for it.
+- **A still wallpaper behind a tiled window:** one tiled window now stops
+  the animation, as two windows or a fullscreen one already did.
+- **Speed on every build:** the GitHub boot test reports the boot time,
+  memory used and how much the shell uses while idle.
 - **A good run of work:** at the third hourglass that runs out in a day, and
   every third after, he cheers, and the notification counts them for you.
 - **The day you met:** a year after you first logged in, and every year
