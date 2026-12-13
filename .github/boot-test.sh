@@ -88,25 +88,30 @@ s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.recv(4096)
 s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
   }
   t=4
-  while (( t <= 150 )) && kill -0 "$vm" 2>/dev/null; do
+  while (( t <= 174 )) && kill -0 "$vm" 2>/dev/null; do
     monitor "$(printf 'screendump %s/shots/%03d.ppm' "$work" "$t")"
     # Late on, press keys the way a person would. Esc closes the welcome, then
     # a tour, each pictured two seconds after it opens and closed with Esc:
-    # the launcher (72 s), the key sheet (78), quick settings (84) and the
-    # power menu (90) and the dashboard (96). Then Super+comma and Tab twice for the Settings
-    # window's screens page (112 s), Esc, and Super+I, so the last pictures
-    # show the installer window.
+    # the launcher (72 s), the key sheet (78), quick settings (84), the power
+    # menu (90), the dashboard (96), the window overview (102), clipboard
+    # history (108), the emoji picker (114) and the capture panel (120). Then
+    # Super+comma and Tab twice for the Settings window's screens page (136 s),
+    # Esc, and Super+I, so the last pictures show the installer window.
     (( t == 66 )) && monitor "sendkey esc"
     (( t == 70 )) && monitor "sendkey meta_l-spc"
     (( t == 76 )) && monitor "sendkey meta_l-slash"
     (( t == 82 )) && monitor "sendkey meta_l-a"
     (( t == 88 )) && monitor "sendkey meta_l-esc"
     (( t == 94 )) && monitor "sendkey meta_l-d"
-    (( t == 74 || t == 80 || t == 86 || t == 92 || t == 98 )) && monitor "sendkey esc"
-    (( t == 100 )) && monitor "sendkey meta_l-comma"
-    (( t == 104 || t == 106 )) && monitor "sendkey tab"
-    (( t == 114 )) && monitor "sendkey esc"
-    (( t == 120 )) && monitor "sendkey meta_l-i"
+    (( t == 100 )) && monitor "sendkey meta_l-tab"
+    (( t == 106 )) && monitor "sendkey meta_l-v"
+    (( t == 112 )) && monitor "sendkey meta_l-dot"
+    (( t == 118 )) && monitor "sendkey meta_l-shift-s"
+    (( t == 74 || t == 80 || t == 86 || t == 92 || t == 98 || t == 104 || t == 110 || t == 116 || t == 122 )) && monitor "sendkey esc"
+    (( t == 124 )) && monitor "sendkey meta_l-comma"
+    (( t == 128 || t == 130 )) && monitor "sendkey tab"
+    (( t == 138 )) && monitor "sendkey esc"
+    (( t == 144 )) && monitor "sendkey meta_l-i"
     sleep 2; t=$((t + 2))
   done
 
