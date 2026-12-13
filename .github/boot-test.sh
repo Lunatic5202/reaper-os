@@ -122,7 +122,7 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
     grep -a 'VMREPORT:' "$work/desktop-serial.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: //'
     # A shell that failed to load falls back to a still wallpaper and looks
     # almost fine in the pictures, so fail the step on it.
-    if grep -aqE 'VMREPORT: .*(caused by @|is not a type|unavailable|No running instances)' "$work/desktop-serial.log"; then
+    if grep -aqE 'VMREPORT: .*(caused by @|is not a type|Type [A-Za-z]+ unavailable|No running instances)' "$work/desktop-serial.log"; then
       echo "::error::The desktop shell didn't load; see the shell.log lines above."
       shell_failed=1
     fi

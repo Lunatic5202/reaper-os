@@ -186,11 +186,20 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   for f in Overview OverviewPanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
   grep -q '"Super Tab", "every open window"' $q/KeysPanel.qml ) \
   && ok "window overview: Super+Tab, still pictures only while open, packaged, on the key sheet" || bad "overview wiring"
+# The tray: apps that sit in it show on the bar and answer all three buttons.
+( set -e
+  q=packages/reaper-os-desktop/quickshell
+  grep -q 'objectName: "tray"' $q/BarContent.qml
+  grep -q 'SystemTray.items.values' $q/Bar.qml
+  grep -q 'item.display(win, x, y)' $q/Bar.qml
+  grep -q 'item.secondaryActivate()' $q/Bar.qml ) \
+  && ok "tray: apps on the bar, left activates, middle second action, right menu" || bad "tray wiring"
 # Every shell file imports the module each Quickshell type it uses comes from;
 # one missing import keeps the whole desktop shell from starting.
 missing=$(cd packages/reaper-os-desktop/quickshell && for f in *.qml; do
   for pair in IpcHandler:Quickshell.Io Process:Quickshell.Io FileView:Quickshell.Io \
       StdioCollector:Quickshell.Io SplitParser:Quickshell.Io GlobalShortcut:Quickshell.Hyprland \
+      SystemTray:Quickshell.Services.SystemTray Pipewire:Quickshell.Services.Pipewire \
       'Hyprland\.:Quickshell.Hyprland' WlrLayershell:Quickshell.Wayland ScreencopyView:Quickshell.Wayland \
       PanelWindow:Quickshell LazyLoader:Quickshell Singleton:Quickshell Scope:Quickshell; do
     t=${pair%%:*} m=${pair#*:}
@@ -549,6 +558,8 @@ qtpy=${REAPER_QT_PYTHON:-python3}
 if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/null; then
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
+        && ok "bar tray: left, middle and right clicks reach the app; empty takes no room" || bad "bar tray test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
         && ok "lock screen answers typing, Enter, a wrong and a right password" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-welcome.py >/dev/null 2>&1 \

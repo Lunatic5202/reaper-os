@@ -1,7 +1,7 @@
 // The top bar's face, in pixel art two screen pixels to the art pixel. Left:
 // the reaper's head (opens the launcher; a right click opens the power menu) and one candle per workspace, lit for
 // the one you're on, smouldering where windows wait, out where it's empty.
-// Middle: the day and the time. Right: the sun or the moon (tap to switch
+// Middle: the day and the time. Right: the tray's apps, the sun or the moon (tap to switch
 // between following the clock, day and night), waiting updates, sound,
 // network and battery; tap network or battery for quick settings. Its lower edge hangs torn, like the reaper's cloak.
 // Pure QtQuick, fed by Bar.qml, so it can be previewed without Quickshell.
@@ -27,6 +27,7 @@ Item {
     property int unseen: 0                  // notifications since the dashboard was opened
     property bool recording: false          // the screen is being recorded
     property int recordSecs: 0
+    property var tray: []                   // [{ icon, title }]: apps that sit in the tray
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -37,6 +38,7 @@ Item {
     signal settingsClicked()
     signal clockClicked()
     signal recordClicked()
+    signal trayClicked(int index, int button, real x, real y)   // x, y: where to open its menu, in the bar
 
     // Wheels and touchpads send many small steps; act once per notch.
     function notches(acc, delta) {
@@ -168,6 +170,44 @@ Item {
         anchors.rightMargin: 5 * bar.k
         height: bar.bodyH
         spacing: 6 * bar.k
+
+        Row {  // the tray: apps that live there (chat, game launchers, sync), drawn
+               // small and crisp, then a thin seam before the reaper's own signs
+            id: trayRow
+            objectName: "tray"
+            visible: bar.tray.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4 * bar.k
+            Repeater {
+                model: bar.tray
+                Item {
+                    id: slot
+                    required property var modelData
+                    required property int index
+                    objectName: "tray-" + index
+                    width: 8 * bar.k; height: 8 * bar.k
+                    Image {
+                        // An art pixel up while the pointer is on it, like the candles.
+                        y: hover.hovered ? -bar.k : 0
+                        width: parent.width; height: parent.height
+                        source: slot.modelData.icon || ""
+                        sourceSize: Qt.size(16, 16)
+                        smooth: false
+                        opacity: hover.hovered ? 1 : 0.85
+                    }
+                    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                        onClicked: mouse => {
+                            const at = slot.mapToItem(bar, 0, bar.bodyH)
+                            bar.trayClicked(slot.index, mouse.button, at.x, bar.bodyH)
+                        }
+                    }
+                }
+            }
+            Rectangle { width: bar.k; height: 8 * bar.k; color: "#3a3a44"; anchors.verticalCenter: parent.verticalCenter }
+        }
 
         Row {  // recording: a blinking ember dot and how long; a click stops it
             id: recRow
