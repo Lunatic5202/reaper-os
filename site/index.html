@@ -25,7 +25,9 @@
 <meta property="og:image" content="shots/desktop-gothic-night.png">
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="style.css">
+<script src="vendor/lenis.min.js" defer></script>
 <script src="hill.js" defer></script>
+<script src="bits.js" defer></script>
 <!-- Vercel Web Analytics: visits, and (on plans with custom events) clicks on the buttons marked data-count. -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -85,10 +87,10 @@
     <h2 class="ph"><span class="sr">Light as a lantern</span><canvas class="h" data-pixel="LIGHT AS A LANTERN" data-row="3" data-k="5"></canvas></h2>
     <p>Built so the art never costs you speed.</p>
     <div class="stats">
-      <div><strong>1.04 GB</strong><span>the live ISO, cut down from 1.6</span></div>
-      <div><strong>zen</strong><span>kernel, tuned for a desktop that responds</span></div>
-      <div><strong>scx_lavd</strong><span>a scheduler that keeps games and input smooth under load</span></div>
-      <div><strong>zram</strong><span>compressed swap, so a full memory slows down instead of freezing</span></div>
+      <div><strong data-hyper>1.04 GB</strong><span>the live ISO, cut down from 1.6</span></div>
+      <div><strong data-hyper>zen</strong><span>kernel, tuned for a desktop that responds</span></div>
+      <div><strong data-hyper>scx_lavd</strong><span>a scheduler that keeps games and input smooth under load</span></div>
+      <div><strong data-hyper>zram</strong><span>compressed swap, so a full memory slows down instead of freezing</span></div>
     </div>
     <p class="small">Every build on GitHub boots in a VM and reports its boot time and memory.</p>
   </section>
@@ -146,6 +148,16 @@
     <div class="two">
       <div><b>Whole OS</b><span>Boot the ISO, run the installer, pick NVIDIA, AMD or Intel, coding, gaming or everyday, and one of 20 languages.</span></div>
       <div><b>Just the rice</b><span>On an Arch you already have: <code>git clone https://github.com/Lunatic5202/reaper-os</code>, then <code>./install-rice.sh</code> inside it, and <code>--remove</code> to undo it.</span></div>
+    </div>
+    <div class="term" id="rice-term">
+      <div class="bar"><span>just the rice</span><button type="button" class="copy" data-copy="#rice-term">Copy</button></div>
+      <pre><span data-line="cmd">git clone https://github.com/Lunatic5202/reaper-os</span>
+<span data-line="out">Cloning into 'reaper-os'...</span>
+<span data-line="cmd">cd reaper-os &amp;&amp; ./install-rice.sh</span>
+<span data-line="out">Just the rice. This adds a Reaper OS session beside your own.</span>
+<span data-line="out">Log out and pick Reaper OS at your login screen.</span>
+<span data-line="cmd">./install-rice.sh --remove</span>
+<span data-line="out">Removing: reaper-os-desktop</span></pre>
     </div>
     <figure><img src="shots/installer-menu.png" alt="The installer menu" loading="lazy"></figure>
   </section>

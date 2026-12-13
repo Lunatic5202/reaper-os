@@ -290,22 +290,27 @@ function drawHill(inScene) {
 // across it. Each part of the page has his mood for it (data-mood).
 const fly = $("#reaper");
 const fg = fly.getContext("2d");
-const hero = { mood: "idle", look: [0, 0], x: 0, y: 0, s: 1, vx: 0, vy: 0, poked: 0 };
+const hero = { mood: "idle", look: [0, 0], x: 0, y: 0, s: 1, vx: 0, vy: 0, vs: 0, poked: 0, sec: null };
 
 function sectionMood() {
   const mid = innerHeight * 0.5;
-  let best = null, bestD = Infinity;
+  let best = null, bestD = Infinity, curD = Infinity;
   // The graves only lend the walk their mood; he follows the walk itself.
   for (const el of document.querySelectorAll("[data-mood]:not(.grave)")) {
     const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) continue;
     const d = Math.abs((r.top + r.bottom) / 2 - mid);
+    if (el === hero.sec) curD = d;
     if (d < bestD) { bestD = d; best = el; }
   }
+  // He stays with the part he's beside until another is clearly nearer,
+  // so he doesn't flit back and forth between two halfway through.
+  if (curD < Infinity && best !== hero.sec && curD - bestD < innerHeight * 0.12) best = hero.sec;
+  hero.sec = best;
   return best;
 }
 
-function stepReaper() {
+function stepReaper(dt) {
   const m = scene.meta;
   const [cw, ch] = reaper.cell;
   const dpr = view.width / innerWidth;
@@ -353,13 +358,25 @@ function stepReaper() {
   }
   if (Date.now() < hero.poked) mood = "excited";
   hero.mood = ease < 0.02 ? (Date.now() < hero.poked ? "excited" : "idle") : mood;
-  // A soft follow, so he glides after the page instead of sticking to it.
-  const bob = reduced ? 0 : Math.sin(tick / FPS * 2) * 3 * ease;
-  const goalX = hillX + (tx - hillX) * ease, goalY = hillY + (ty - hillY) * ease + bob;
+  // He glides: a spring with no bounce, so he eases off, travels and settles
+  // instead of jumping, and crossing the page he lifts into a low arc.
+  // It runs every screen frame; only his drawing keeps the art's 12 a second.
+  const bob = reduced ? 0 : Math.sin(clock * 2) * 3 * ease;
+  const goalX = hillX + (tx - hillX) * ease;
+  const arc = reduced ? 0 : Math.min(innerHeight * 0.12, Math.abs(goalX - hero.x) * 0.18) * ease;
+  const goalY = hillY + (ty - hillY) * ease + bob - arc;
   const goalS = hillS + (s - hillS) * ease;
-  const f = reduced ? 1 : 0.18;
-  hero.x += (goalX - hero.x) * f; hero.y += (goalY - hero.y) * f; hero.s += (goalS - hero.s) * f;
-  if (Math.abs(goalX - hero.x) > innerWidth) { hero.x = goalX; hero.y = goalY; hero.s = goalS; }
+  if (reduced || hero.x < -9000 || ease < 0.02) {
+    // Standing on the hill (or no motion wanted): he is exactly where he stands.
+    hero.x = goalX; hero.y = goalY; hero.s = goalS; hero.vx = hero.vy = hero.vs = 0;
+  } else {
+    const w = 9, n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      hero.vx += (w * w * (goalX - hero.x) - 2 * w * hero.vx) * h; hero.x += hero.vx * h;
+      hero.vy += (w * w * (goalY - hero.y) - 2 * w * hero.vy) * h; hero.y += hero.vy * h;
+      hero.vs += (w * w * (goalS - hero.s) - 2 * w * hero.vs) * h; hero.s += hero.vs * h;
+    }
+  }
   // His eyes find your pointer: a pixel left, right, up or down.
   const ex = hero.x + 35 * hero.s, ey = hero.y + 19 * hero.s;
   const dx = pointer[0] - ex, dy = pointer[1] - ey;
@@ -367,22 +384,23 @@ function stepReaper() {
   return ease;
 }
 
-function drawFlying(ease) {
-  const [cw, ch] = reaper.cell;
+// Where he is moves every screen frame (a transform, nothing redrawn); his
+// picture is drawn at its own size 12 times a second and scaled up whole by
+// the browser, pixelated.
+function placeFlying(ease) {
   const on = ease >= 0.02;
   fly.style.display = on ? "block" : "none";
-  if (!on) return;
-  const s = Math.max(1, Math.round(hero.s));
-  fly.width = cw * s; fly.height = ch * s;
-  fly.style.transform = `translate(${Math.round(hero.x)}px, ${Math.round(hero.y)}px)`;
-  const tmp = drawFlying.c || (drawFlying.c = document.createElement("canvas"));
-  tmp.width = cw; tmp.height = ch;
-  const tg = tmp.getContext("2d");
-  tg.clearRect(0, 0, cw, ch);
-  drawReaper(tg, hero.mood, tick / FPS, 0, 0, hero.look);
+  if (!on) return false;
+  fly.style.transform = `translate3d(${hero.x.toFixed(1)}px, ${hero.y.toFixed(1)}px, 0) scale(${hero.s.toFixed(3)})`;
+  return true;
+}
+
+function drawFlying() {
+  const [cw, ch] = reaper.cell;
+  if (fly.width !== cw || fly.height !== ch) { fly.width = cw; fly.height = ch; }
   fg.imageSmoothingEnabled = false;
-  fg.clearRect(0, 0, fly.width, fly.height);
-  fg.drawImage(tmp, 0, 0, cw * s, ch * s);
+  fg.clearRect(0, 0, cw, ch);
+  drawReaper(fg, hero.mood, tick / FPS, 0, 0, hero.look);
 }
 
 // ---- the graveyard walk: scrolling down carries you sideways ----
@@ -407,21 +425,29 @@ function stepWalk() {
 }
 
 // ---- the clock ----
-let last = 0;
+// Smooth scrolling (Lenis) and everything that follows the scroll run every
+// screen frame; the art itself still ticks 12 times a second.
+let last = 0, prev = 0, clock = 0;
+let lenis = null;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (lenis) lenis.raf(now);
+  const dt = prev ? Math.min(0.05, (now - prev) / 1000) : 0;
+  prev = now;
   if (!scene || document.hidden) return;
+  if (!reduced) clock += dt;
+  stepWalk();
+  const ease = stepReaper(dt);
+  const flying = placeFlying(ease);
+  $("#shade").style.opacity = (Math.min(1, scrollY / innerHeight) * 0.72).toFixed(3);
   if (now - last < 1000 / FPS - 2) return;
   last = now;
   if (!reduced) tick = (tick + 1) % (FPS * 3600);
   const scrollPull = Math.max(-1, Math.min(1, (scrollY / innerHeight) * 0.6));
   aim = Math.max(-1, Math.min(1, (pointer[0] / innerWidth) * 2 - 1)) * 0.6 + scrollPull * 0.4;
   parallax += (aim - parallax) * (reduced ? 1 : 0.15);
-  stepWalk();
-  const ease = stepReaper();
-  drawHill(ease < 0.02);
-  drawFlying(ease);
-  $("#shade").style.opacity = (Math.min(1, scrollY / innerHeight) * 0.72).toFixed(3);
+  drawHill(!flying);
+  if (flying) drawFlying();
 }
 
 async function setPhase(p) {
@@ -458,6 +484,11 @@ async function start() {
     }
   });
   document.querySelectorAll("[data-phase-pick]").forEach((b) => b.addEventListener("click", () => setPhase(b.dataset.phasePick)));
+  // Smooth scrolling with the wheel; phones keep their own touch scrolling,
+  // and nothing is smoothed for people who asked for less motion.
+  if (!reduced && window.Lenis) {
+    lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.09, wheelMultiplier: 0.9 });
+  }
   document.body.classList.add("ready");
   requestAnimationFrame(frame);
   // The other hills, quietly, so switching is instant.
