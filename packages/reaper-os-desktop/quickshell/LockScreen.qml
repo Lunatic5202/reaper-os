@@ -25,7 +25,28 @@ Scope {
         cutin = rest[Math.floor(Math.random() * rest.length)]
     }
 
+    // Notifications that come in while it's locked, counted by app for the
+    // lock screen (LockView). Names only, in the lock font's letters.
+    property real lockedAt: 0
+    function plain(app) {
+        const s = String(app || "").toUpperCase().replace(/[^A-Z0-9 .,:'?!/-]/g, " ").replace(/\s+/g, " ").trim()
+        return s.length ? (s.length > 18 ? s.slice(0, 17).trim() + "." : s) : "AN APP"
+    }
+    readonly property var waiting: {
+        if (!locked) return []
+        const by = {}, order = []
+        for (const n of History.items) {
+            if (!n.at || n.at.getTime() < lockedAt) continue
+            const a = plain(n.app)
+            if (!(a in by)) { by[a] = { app: a, count: 0, urgent: false }; order.push(a) }
+            by[a].count += 1
+            if (n.urgency >= 2) by[a].urgent = true
+        }
+        return order.map(a => by[a])
+    }
+
     onLockedChanged: {
+        if (locked) lockedAt = Date.now()
         Reaper.locked = locked
         if (locked) { auth = "idle"; notice = ""; fingerCheck.running = true }
         else if (finger.active) finger.abort()
@@ -140,6 +161,7 @@ Scope {
                 notice: root.notice
                 reduced: Motion.reduced
                 cutin: root.cutin
+                waiting: root.waiting
                 onSubmitted: password => root.check(password)
                 onSkipped: if (root.auth === "accepted") { Sound.stopScene(); root.letGo() }
                 onCutinDone: if (root.auth === "accepted") root.letGo()

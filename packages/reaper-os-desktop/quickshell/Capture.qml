@@ -5,7 +5,9 @@
 //   Super+Shift+R  record the screen, or stop the recording
 //   Super+Shift+M  mark up the last screenshot (Markup.qml); a screenshot's
 //                  notice has a "Mark up" button too
-// Also `qs ipc call capture region|window|screen|record|stop|toggle|edit [file]`.
+//   Super+Shift+C  pick a colour off the screen: its hex is copied
+//   Super+Shift+T  copy the words in a region (tesseract, if installed)
+// Also `qs ipc call capture region|window|screen|record|stop|toggle|colour|text|edit [file]`.
 // The work is done by reaper-shot (grim, slurp and wf-recorder). Screenshots
 // are saved and copied; a recording shows a blinking dot and its time on the
 // bar until it's stopped.
@@ -33,6 +35,8 @@ Scope {
     GlobalShortcut { appid: "reaper"; name: "capture"; description: "Open the capture panel"; onPressed: root.toggle() }
     GlobalShortcut { appid: "reaper"; name: "screenshot"; description: "Take a screenshot of a region"; onPressed: root.take("region") }
     GlobalShortcut { appid: "reaper"; name: "screenshot-screen"; description: "Take a screenshot of the screen"; onPressed: root.take("screen") }
+    GlobalShortcut { appid: "reaper"; name: "text"; description: "Copy the words in a region"; onPressed: root.take("text") }
+    GlobalShortcut { appid: "reaper"; name: "colour"; description: "Pick a colour off the screen"; onPressed: root.take("colour") }
     GlobalShortcut { appid: "reaper"; name: "markup"; description: "Mark up the last screenshot"; onPressed: root.edit("") }
     GlobalShortcut { appid: "reaper"; name: "record"; description: "Record the screen, or stop recording"; onPressed: root.recording ? root.stop() : root.take("record-screen") }
     IpcHandler {
@@ -43,6 +47,8 @@ Scope {
         function screen(): void { root.take("screen") }
         function record(): void { root.recording ? root.stop() : root.take("record-screen") }
         function stop(): void { root.stop() }
+        function colour(): void { root.take("colour") }
+        function text(): void { root.take("text") }
         function edit(file: string): void { root.edit(file) }
     }
 
@@ -116,13 +122,35 @@ Scope {
         interval: root.reveal > 0 ? 220 : 10
         onTriggered: {
             const id = root.pending
-            if (id.startsWith("record-")) {
+            if (id === "colour") {
+                if (!picker.running) picker.running = true
+            } else if (id === "text") {
+                if (!reader.running) reader.running = true
+            } else if (id.startsWith("record-")) {
                 rec.command = ["reaper-shot", "record", id.slice(7)]
                 rec.running = true
             } else if (!shot.running) {
                 shot.command = ["reaper-shot", id]
                 shot.running = true
             }
+        }
+    }
+    // The colour under a click: reaper-shot copies it and shows a swatch.
+    property string lastColour: ""
+    Process {
+        id: picker
+        command: ["reaper-shot", "colour"]
+        stdout: StdioCollector { id: pickerOut }
+        onExited: code => { if (code === 0) { root.lastColour = pickerOut.text.trim(); Sound.play("shutter"); Reaper.glance() } }
+    }
+    // The words in a region: reaper-shot reads them (tesseract) and copies them.
+    Process {
+        id: reader
+        command: ["reaper-shot", "text"]
+        onExited: code => {
+            if (code === 0) { Sound.play("shutter"); Reaper.glance() }
+            else if (code === 3) Quickshell.execDetached(["notify-send", "-a", "Copy text", "Copying text needs tesseract",
+                                                          "Install it with: sudo pacman -S tesseract tesseract-data-eng"])
         }
     }
     function stop() { if (recording) Quickshell.execDetached(["reaper-shot", "stop"]) }

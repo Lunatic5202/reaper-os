@@ -18,11 +18,25 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Notices on the lock screen:** what came in while it was locked, counted
+  by app under the date. Never what they say.
+- **Quick notes:** Super+N opens one page that's always there, kept in
+  Documents. Lists carry their dash, Ctrl+Enter makes and ticks tasks, Ctrl+D
+  dates a line.
+- **Copy text from the screen:** Super+Shift+T, drag over words in a picture
+  or a video and they're copied. Read on your computer, nothing sent.
+- **Pick a colour off the screen:** Super+Shift+C, or the dropper on the
+  capture panel. Click a pixel and its hex is copied, with a swatch in the
+  notice. Nothing new to install: it's grim and slurp, already there.
 - **The reaper feels the weather:** two new moods. In the rain he hunches,
   his cloak soaked dark and dripping from the hood, hem and blade; in the
   snow it settles on his hood and scythe, his breath shows, and now and then
   he shakes it off. The first strike of a storm makes him jump. On the
   website too.
+- **Sturdier:** on a screen turned upright the graveyard slides to keep the
+  reaper in view; the weather gives up on a network that never answers
+  instead of waiting forever; an unreadable bond file is kept aside as
+  bond.json.broken instead of being lost.
 - **The website glides:** the page scrolls smoothly, and the reaper drifts
   after you every frame on a spring, lifting a little as he crosses from one
   side to the other instead of jumping. The rice install types itself out in

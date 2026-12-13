@@ -29,6 +29,7 @@ FocusScope {
             ["Super D", "dashboard"],
             ["Super V", "clipboard history"],
             ["Super .", "emoji"],
+            ["Super N", "quick notes"],
             ["Super ,", "settings"],
             ["Super L", "lock"],
             ["Super Esc", "power menu"],
@@ -51,7 +52,7 @@ FocusScope {
             ["Shift Print", "screenshot the screen"],
             ["Super Shift S", "capture panel"],
             ["Super Shift R", "record or stop"],
-            ["Super Shift M", "mark up a screenshot"],
+            ["Super Shift M", "mark up a screenshot"], ["Super Shift C", "pick a colour off the screen"], ["Super Shift T", "copy text from the screen"],
             ["Super Alt S", "screen reader on or off"],
             ["Super Shift E", "leave Hyprland"] ] }
     ]

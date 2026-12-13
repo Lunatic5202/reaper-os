@@ -171,13 +171,62 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   grep -q "'wf-recorder: " $d/PKGBUILD
   grep -q '"wf-recorder"' profile/airootfs/usr/local/share/reaper-os/install/plan.py
   for f in Capture CapturePanel Markup; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
-  for i in region window screen rec mk-pen mk-box mk-arrow mk-veil mk-text mk-crop; do test -f $d/bar/$i.png; grep -q " $i" <<<"$(grep -x '_bar=(.*)' $d/PKGBUILD)"; done
+  for i in region window screen rec mk-pen mk-box mk-arrow mk-veil mk-text mk-crop dropper; do test -f $d/bar/$i.png; grep -q " $i" <<<"$(grep -x '_bar=(.*)' $d/PKGBUILD)"; done
   for w in shutter record; do test -f $d/sound/$w.wav; grep -q " $w" <<<"$(grep -A1 '^_sounds=(' $d/PKGBUILD)"; done
   grep -q '"Super Shift R", "record or stop"' $q/KeysPanel.qml
   grep -q '"Super Shift M", "mark up a screenshot"' $q/KeysPanel.qml
   grep -q 'function edit(file: string)' $q/Capture.qml; grep -q 'Markup {' $q/Capture.qml
-  grep -q -- '-A edit="Mark up"' $d/reaper-shot; grep -q 'ipc call capture edit' $d/reaper-shot ) \
-  && ok "screenshots and recording: Print, Shift+Print, Super+Shift+S panel, Super+Shift+R, bar dot, mark up, packaged" || bad "capture wiring"
+  grep -q -- '-A edit="Mark up"' $d/reaper-shot; grep -q 'ipc call capture edit' $d/reaper-shot
+  grep -q 'hl.bind(key("SHIFT + C"), hl.dsp.global("reaper:colour"))' $d/hyprland.lua
+  grep -q 'name: "colour"' $q/Capture.qml; grep -q 'command: \["reaper-shot", "colour"\]' $q/Capture.qml
+  grep -q '"Super Shift C", "pick a colour off the screen"' $q/KeysPanel.qml
+  grep -q 'grim -s 1 -g "$geo" -t ppm -' $d/reaper-shot ) \
+  && ok "screenshots and recording: Print, Shift+Print, Super+Shift+S panel, Super+Shift+R, bar dot, mark up, colour picker, packaged" || bad "capture wiring"
+# The colour picker reads the pixel, copies its hex and makes a swatch, with
+# stand-ins for slurp, grim, wl-copy and notify-send.
+( set -e; d=packages/reaper-os-desktop; t=$(mktemp -d); mkdir "$t/bin"
+  printf '#!/bin/sh\necho "10,20 1x1"\n' >"$t/bin/slurp"
+  printf '#!/bin/sh\nprintf "P6\\n1 1\\n255\\n\\307\\130\\056"\n' >"$t/bin/grim"
+  printf '#!/bin/sh\ncat >"%s/copied"\n' "$t" >"$t/bin/wl-copy"
+  printf '#!/bin/sh\nexit 0\n' >"$t/bin/notify-send"
+  chmod +x "$t"/bin/*
+  [[ $(XDG_RUNTIME_DIR=$t PATH=$t/bin:$PATH sh $d/reaper-shot colour) == "#c7582e" ]]
+  [[ $(cat "$t/copied") == "#c7582e" ]]
+  [[ $(head -c 13 "$t/reaper-colour.ppm" | tr '\n' ' ') == "P6 24 24 255 " ]]
+  [[ $(stat -c %s "$t/reaper-colour.ppm") == $((13 + 24 * 24 * 3)) ]]
+  printf '#!/bin/sh\nexit 1\n' >"$t/bin/slurp"
+  ! XDG_RUNTIME_DIR=$t PATH=$t/bin:$PATH sh $d/reaper-shot colour >/dev/null 2>&1
+  rm -rf "$t" ) && ok "colour picker: the pixel's hex copied, a swatch made, Esc picks nothing" || bad "colour picker"
+# Copy text: the words in a region, read by tesseract, copied; a missing
+# tesseract and an empty region each say so. Stand-ins again.
+( set -e; d=packages/reaper-os-desktop; q=$d/quickshell; t=$(mktemp -d); mkdir "$t/bin"
+  grep -q 'hl.bind(key("SHIFT + T"), hl.dsp.global("reaper:text"))' $d/hyprland.lua
+  [[ $(grep -c 'key("SHIFT + T")' $d/hyprland.lua) == 1 ]]
+  grep -q 'name: "text"' $q/Capture.qml; grep -q 'command: \["reaper-shot", "text"\]' $q/Capture.qml
+  grep -q '"Super Shift T", "copy text from the screen"' $q/KeysPanel.qml
+  grep -q "'tesseract: " $d/PKGBUILD
+  grep -q '"tesseract", "tesseract-data-eng"' profile/airootfs/usr/local/share/reaper-os/install/plan.py
+  grep -q 'text: \["capture", "text"\]' $q/Launcher.qml; grep -q 'colour: \["capture", "colour"\]' $q/Launcher.qml
+  grep -q 'notes: \["notes", "toggle"\]' $q/Launcher.qml
+  printf '#!/bin/sh\necho "10,20 300x40"\n' >"$t/bin/slurp"
+  printf '#!/bin/sh\nprintf png\n' >"$t/bin/grim"
+  printf '#!/bin/sh\ncat >"%s/copied"\n' "$t" >"$t/bin/wl-copy"
+  printf '#!/bin/sh\nexit 0\n' >"$t/bin/notify-send"
+  chmod +x "$t"/bin/*
+  set +e; PATH=$t/bin:/usr/bin:/bin sh $d/reaper-shot text >/dev/null 2>&1; c=$?; set -e; [[ $c == 3 ]]
+  cat >"$t/bin/tesseract" <<EOF
+#!/bin/sh
+if [ "\$1" = --list-langs ]; then printf 'List of available languages (3):\ndeu\neng\nosd\n'; exit 0; fi
+echo "\$*" >"$t/args"; cat >/dev/null
+printf '  \nThe reaper waits   \n\n\n\nby the old gate\n\n'
+EOF
+  chmod +x "$t/bin/tesseract"
+  [[ $(PATH=$t/bin:$PATH sh $d/reaper-shot text) == $'The reaper waits\n\nby the old gate' ]]
+  [[ $(cat "$t/copied") == $'The reaper waits\n\nby the old gate' ]]
+  grep -q -- '-l eng+deu' "$t/args"
+  printf '#!/bin/sh\n[ "$1" = --list-langs ] && exit 0; cat >/dev/null; printf "\\n  \\n"\n' >"$t/bin/tesseract"
+  set +e; PATH=$t/bin:$PATH sh $d/reaper-shot text >/dev/null 2>&1; c=$?; set -e; [[ $c == 4 ]]
+  rm -rf "$t" ) && ok "copy text: Super+Shift+T reads a region's words and copies them; no tesseract or no words says so" || bad "copy text"
 # The window overview on Super+Tab: still pictures only while it's open.
 ( set -e
   d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
@@ -621,6 +670,23 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \
         && ok "mark up: quill, box, arrow, veil that can't be read back, words, crop, undo, saved beside the original" || bad "markup test"
+# The lock screen says what came in while it was locked: who and how many,
+# never what they said.
+grep -q 'waiting: root.waiting' packages/reaper-os-desktop/quickshell/LockScreen.qml \
+    && grep -q 'if (!n.at || n.at.getTime() < lockedAt) continue' packages/reaper-os-desktop/quickshell/LockScreen.qml \
+    && ! grep -q 'summary\|body' <<<"$(sed -n '/readonly property var waiting/,/^    }/p' packages/reaper-os-desktop/quickshell/LockScreen.qml)" \
+    && grep -q 'text: modelData.count + " from " + modelData.app' packages/reaper-os-desktop/quickshell/LockView.qml \
+    && ok "lock screen notices: who and how many while locked, never what they say" || bad "lock screen notices"
+# Quick notes on Super+N: one page in Documents, written whole each time.
+( set -e; d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  grep -q 'hl.bind(key("N"), hl.dsp.global("reaper:notes"))' $d/hyprland.lua
+  grep -q 'name: "notes"' $q/Notes.qml; grep -q 'function add(line: string)' $q/Notes.qml
+  grep -q 'printf "%s" "$2" > "$1.new" && mv "$1.new" "$1"' $q/Notes.qml
+  grep -q '/reaper-notes.md' $q/Notes.qml; grep -q 'Notes { onOpenChanged' $q/shell.qml
+  grep -q '"Super N", "quick notes"' $q/KeysPanel.qml
+  for f in Notes NotesPanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done ) \
+    && QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-notes.py >/dev/null 2>&1 \
+    && ok "quick notes: Super+N, dashes carry on, tasks tick, the date, kept whole in Documents" || bad "quick notes"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-overview.py >/dev/null 2>&1 \
         && ok "window overview: arrows, workspaces, enter, delete, numbers, clicks" || bad "overview test"
 else

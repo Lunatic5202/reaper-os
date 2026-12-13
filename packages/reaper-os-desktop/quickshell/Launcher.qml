@@ -106,6 +106,10 @@ Scope {
         { id: "shot-region", name: "Screenshot a region", hint: "saved and copied; Print", keywords: ["screenshot", "capture", "grab", "snip"] },
         { id: "shot-screen", name: "Screenshot the screen", hint: "saved and copied; Shift+Print", keywords: ["screenshot", "capture", "grab"] },
         { id: "record", name: "Record the screen", hint: "or stop recording; Super+Shift+R", keywords: ["video", "screencast", "capture", "recording"] },
+        { id: "markup", name: "Mark up a screenshot", hint: "the last one; Super+Shift+M", keywords: ["annotate", "draw", "arrow", "blur", "hide", "edit", "crop"] },
+        { id: "text", name: "Copy text from the screen", hint: "drag over words; Super+Shift+T", keywords: ["ocr", "read", "scan", "extract", "words"] },
+        { id: "colour", name: "Pick a colour", hint: "click a pixel, its hex is copied; Super+Shift+C", keywords: ["color", "picker", "eyedropper", "hex", "rgb"] },
+        { id: "notes", name: "Quick notes", hint: "one page, always there; Super+N", keywords: ["note", "todo", "tasks", "jot", "scratch", "list"] },
         { id: "nightlight", name: "Night light", hint: "off, at night, or always", keywords: ["warm", "blue", "sunset", "eyes"] },
         { id: "awake", name: "Keep awake", hint: "no dimming, lock or sleep", keywords: ["caffeine", "inhibit", "idle", "sleep"] },
         Hourglass.running
@@ -147,7 +151,8 @@ Scope {
         else {
             const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"],
                            emoji: ["emoji", "toggle"], "shot-region": ["capture", "region"], "shot-screen": ["capture", "screen"],
-                           record: ["capture", "record"] }[id]
+                           record: ["capture", "record"], markup: ["capture", "edit", ""], text: ["capture", "text"],
+                           colour: ["capture", "colour"], notes: ["notes", "toggle"] }[id]
             // After a moment, so the launcher has faded before a screenshot.
             if (call) Quickshell.execDetached(["sh", "-c", 'sleep 0.2; exec qs -p /usr/share/reaper-os/quickshell ipc call "$@"', "sh"].concat(call))
         }

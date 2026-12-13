@@ -27,7 +27,7 @@ MULTILIB = ("grep -q '^\\[multilib\\]' /etc/pacman.conf || printf '\\n[multilib]
             "/etc/pacman.d/mirrorlist\\n' >> /etc/pacman.conf; pacman -Sy --noconfirm")
 
 PACKS = {
-    "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs", "wf-recorder"],
+    "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs", "wf-recorder", "tesseract", "tesseract-data-eng"],
     "coding": ["base-devel", "git", "github-cli", "code", "neovim", "nodejs", "npm", "python-pipx"],
     "gaming": ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud"],
     "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity", "wf-recorder"],

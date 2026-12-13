@@ -114,6 +114,27 @@ lv.setProperty("auth", "accepted")
 expect("wakes glad", lv.property("mood"), "excited")
 
 
+# What came in while locked: a line per app, three at most, then the rest.
+lv.setProperty("auth", "idle")
+w = v.rootObject().findChild(QObject, "waiting")
+expect("nothing waiting, nothing shown", w.property("visible"), False)
+lv.setProperty("waiting", [{"app": "DISCORD", "count": 3, "urgent": False},
+                           {"app": "BATTERY", "count": 1, "urgent": True}])
+QTest.qWait(30)
+expect("two apps waiting, shown", w.property("visible"), True)
+lines = [c.property("text") for c in w.childItems() if c.property("visible") and c.property("text")]
+expect("their lines", lines, ["3 from DISCORD", "1 from BATTERY"])
+lv.setProperty("waiting", [{"app": a, "count": 2, "urgent": False} for a in ("MAIL", "CHAT", "CALENDAR", "STEAM")])
+QTest.qWait(30)
+lines = [c.property("text") for c in w.childItems() if c.property("visible") and c.property("text")]
+expect("two, then how many more", lines, ["2 from MAIL", "2 from CHAT", "and 4 more"])
+slab = v.rootObject().findChild(QObject, "waiting-slab")
+expect("a slab behind them", slab.property("width") > w.property("width") and slab.property("visible"), True)
+if shot:
+    QTest.qWait(300)
+    v.grabWindow().save(shot.replace(".png", "-waiting.png"))
+lv.setProperty("waiting", [])
+
 # The cut-ins: each plays when it opens, unless motion is reduced, and a key skips.
 ci = v.rootObject().findChild(QObject, "cutin")
 expect("no cut-in with reduced motion", ci.property("playing"), False)
@@ -136,4 +157,4 @@ expect("cut-in gone once it's open", ci.property("playing"), False)
 if problems:
     print("\n".join(problems))
     sys.exit(1)
-print("lock answers: typing, rubbing out, Enter, wrong, right, and five cut-ins")
+print("lock answers: typing, rubbing out, Enter, wrong, right, what came in while locked, and five cut-ins")

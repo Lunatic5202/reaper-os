@@ -252,6 +252,8 @@ def bar_sprites():
         "mk-veil": ["LL..LL.", "LL..LL.", "..LL..L", "..LL..L", "LL..LL.", "LL..LL.", "..LL..L"],
         "mk-text": ["LLLLLLL", "L..L..L", "...L...", "...L...", "...L...", "...L...", "..LLL.."],
         "mk-crop": [".L.....", "LLLLLL.", ".L...L.", ".L...L.", ".L...L.", ".LLLLLL", ".....L."],
+        # Pick a colour off the screen: a dropper with an ember bead.
+        "dropper": [".....LL", "....LLL", "...LWLL", "..LWL..", ".LWL...", ".2L....", "2......"],
         # Night light: a hanging lantern. Keep awake: an open eye.
         "lantern": ["...L...", "..LLL..", ".L...L.", ".L.W.L.", ".L.W.L.", ".L...L.", "..LLL..", "...L..."],
         # The phone in reach (KDE Connect): a handset, its screen dark.

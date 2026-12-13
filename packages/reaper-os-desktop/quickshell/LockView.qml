@@ -31,6 +31,9 @@ FocusScope {
     property bool reduced: false
     property date now: new Date()
     property string cutin: ""           // the scene to play when it opens (LockCutIn)
+    // What came in while it was locked, by app: [{ app, count, urgent }].
+    // Only who it's from and how many: what they say waits for the desktop.
+    property var waiting: []
     signal submitted(string password)
     signal skipped()                    // a key or a click during the cut-in
     signal cutinDone()                  // the cut-in played to its end
@@ -185,6 +188,48 @@ FocusScope {
             chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
             row: 1
             k: lv.k
+        }
+
+        // What's waiting: a line for each app, the most recent first, three
+        // at most, then how many more, on a dark slab so the branches behind
+        // don't break the letters up.
+        Rectangle {
+            objectName: "waiting-slab"
+            visible: waitingList.visible
+            x: waitingList.x - 4 * lv.k; y: waitingList.y - 3 * lv.k
+            width: waitingList.width + 8 * lv.k; height: waitingList.height + 6 * lv.k
+            color: "#131217"; opacity: 0.85
+            Rectangle { y: parent.height - lv.k; width: parent.width; height: lv.k; color: "#3b3533" }
+        }
+        Column {
+            id: waitingList
+            objectName: "waiting"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: clock.y + 31 * lv.k
+            spacing: 3 * lv.k
+            visible: lv.waiting.length > 0
+            Repeater {
+                model: lv.waiting.slice(0, lv.waiting.length > 3 ? 2 : 3)
+                PixelText {
+                    required property var modelData
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: modelData.count + " from " + modelData.app
+                    sheet: lv.sheets + "font.png"
+                    chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+                    row: modelData.urgent ? 2 : 0
+                    k: lv.k
+                }
+            }
+            PixelText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: lv.waiting.length > 3
+                readonly property int rest: lv.waiting.slice(2).reduce((n, w) => n + w.count, 0)
+                text: "and " + rest + " more"
+                sheet: lv.sheets + "font.png"
+                chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+                row: 1
+                k: lv.k
+            }
         }
 
         Item {

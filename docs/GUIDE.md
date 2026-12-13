@@ -408,6 +408,35 @@ an address can't be read back. Enter copies it and saves it beside the
 original as `-marked.png`; the original is never changed. Ctrl+Z takes a mark
 back, 1 to 6 pick the tools and C the colour.
 
+Super+Shift+C picks a colour off the screen (also the last tile on the
+capture panel): click any pixel and its hex, like `#c7582e`, is copied, with
+a notice that shows the colour and its rgb. Esc picks nothing.
+
+Super+Shift+T copies the words in a region: drag over text in a picture, a
+video or a window that won't let you select, and it's read and copied, with
+a notice showing the first line. It needs tesseract and a language for it
+(`sudo pacman -S tesseract tesseract-data-eng`; the Everyday pack has them),
+and reads up to three installed languages, English first. All of it happens
+on your computer.
+
+The launcher's `>` actions reach these too: `> text`, `> colour`,
+`> mark up` and `> notes`.
+
+### While the screen is locked
+
+Notifications that come in while it's locked are counted on the lock screen
+under the date, a line for each app ("3 from Discord"), urgent ones in rust.
+Only who they're from and how many: what they say waits for the desktop.
+
+### Quick notes
+
+Super+N opens one page of notes that's always there, kept in Documents as
+`reaper-notes.md` so any editor can open it. It's written as you type. Start
+a line with `- ` and Enter carries the dash on (Enter on an empty dash ends
+the list); Ctrl+Enter turns a line into a task, `- [ ]`, and ticks or
+unticks it, and the top of the page counts how many are done. Ctrl+D puts in
+the date. `qs ipc call notes add "buy candles"` adds a line from a script.
+
 ### The weather in the graveyard
 
 Name your town on the dashboard and the graveyard takes the weather from

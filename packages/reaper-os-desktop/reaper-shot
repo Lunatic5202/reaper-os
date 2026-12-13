@@ -5,6 +5,9 @@
 #   reaper-shot stop                   stop a recording
 #   reaper-shot edit [file]            mark up a screenshot (the newest by default)
 #   reaper-shot last                   print the newest screenshot's path
+#   reaper-shot colour                 pick a colour off the screen: click a
+#                                      pixel; its hex is copied and printed
+#   reaper-shot text                   copy the words in a region (tesseract)
 # Screenshots go to Screenshots in your Pictures folder and are copied, ready
 # for Ctrl+V; recordings go to Recordings in your Videos folder. The saved
 # file's path is printed. Esc while picking a region cancels, saving nothing.
@@ -61,9 +64,42 @@ last)
     [ -n "$f" ] || exit 1
     printf '%s\n' "$f"
     ;;
+text)
+    command -v tesseract >/dev/null || { echo "reaper-shot: copying text needs tesseract (sudo pacman -S tesseract tesseract-data-eng)" >&2; exit 3; }
+    geo=$(pick) || exit 1
+    # Twice the screen's pixels reads small text better. The languages are
+    # whichever tesseract-data packages are installed, English first.
+    langs=$(tesseract --list-langs 2>/dev/null | awk 'NR > 1 && $0 != "osd"' | sort | awk '$0 == "eng" { e = 1; next } { o = o "+" $0 } END { s = (e ? "eng" : "") o; sub(/^\+/, "", s); print s }' | cut -d+ -f1-3)
+    words=$(grim -s 2 -g "$geo" -t png - | tesseract stdin stdout ${langs:+-l "$langs"} 2>/dev/null | sed -e 's/[[:space:]]*$//' | cat -s | sed -e '1{/^$/d}' -e '${/^$/d}')
+    if [ -z "$(printf %s "$words" | tr -d '[:space:]')" ]; then
+        notify-send -a "Copy text" "No words found there" "Try a bigger region, or text with more contrast" </dev/null >/dev/null 2>&1 &
+        exit 4
+    fi
+    printf '%s' "$words" | wl-copy
+    n=$(printf '%s\n' "$words" | grep -c .)
+    first=$(printf '%s\n' "$words" | grep -m1 . | cut -c1-60)
+    notify-send -a "Copy text" "Copied $n line$([ "$n" = 1 ] || echo s)" "$first" </dev/null >/dev/null 2>&1 &
+    printf '%s\n' "$words"
+    ;;
+colour | color)
+    # One pixel under the click, at the screen's own pixels (-s 1 keeps a
+    # scaled screen from blending it), read straight out of a PPM.
+    geo=$(slurp -p -b '#00000000' -c '#dcb57eff' -w 1) || exit 1
+    hex=$(grim -s 1 -g "$geo" -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' \n')
+    case "$hex" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;; *) echo "reaper-shot: couldn't read that pixel" >&2; exit 1 ;; esac
+    printf '#%s' "$hex" | wl-copy
+    r=$((0x$(printf %s "$hex" | cut -c1-2))); g=$((0x$(printf %s "$hex" | cut -c3-4))); b=$((0x$(printf %s "$hex" | cut -c5-6)))
+    # A swatch for the notice: a 24x24 picture of the colour, made by hand.
+    sw="${XDG_RUNTIME_DIR:-/tmp}/reaper-colour.ppm"
+    px=$(printf '\\%03o\\%03o\\%03o' "$r" "$g" "$b")
+    row=$(printf '%s' "$px$px$px$px$px$px$px$px")
+    { printf 'P6\n24 24\n255\n'; n=0; while [ $n -lt 72 ]; do printf "$row"; n=$((n + 1)); done; } >"$sw" 2>/dev/null
+    notify-send -a Colour -i "$sw" -h "string:image-path:$sw" "#$hex copied" "rgb($r, $g, $b)" </dev/null >/dev/null 2>&1 &
+    printf '#%s\n' "$hex"
+    ;;
 edit)
     f=${2:-$("$0" last)} || { echo "no screenshot to mark up" >&2; exit 1; }
     exec qs -p /usr/share/reaper-os/quickshell ipc call capture edit "$f"
     ;;
-*) echo "usage: reaper-shot region|window|screen | record [region|screen] | stop | edit [file] | last" >&2; exit 2 ;;
+*) echo "usage: reaper-shot region|window|screen | record [region|screen] | stop | edit [file] | last | colour | text" >&2; exit 2 ;;
 esac

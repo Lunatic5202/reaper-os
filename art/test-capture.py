@@ -1,5 +1,5 @@
 """Use the capture panel offscreen the way a person would: arrows, a number
-key, Enter, a click on a tile, the record tiles when wf-recorder is missing,
+key, Enter, a click on a tile, the colour picker, the record tiles when wf-recorder is missing,
 the stop tile while recording, and Esc. With a path, also save a picture.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-capture.py [shot.png]
@@ -17,7 +17,7 @@ qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Rectangle {{
-    width: 600; height: 200; color: "#2a2a30"
+    width: 700; height: 200; color: "#2a2a30"
     property var log: []
     function note(s) {{ log = log.concat([s]) }}
     CapturePanel {{
@@ -39,7 +39,7 @@ if v.errors():
     for e in v.errors():
         print(e.toString())
     sys.exit(1)
-v.resize(QSize(600, 200))
+v.resize(QSize(700, 200))
 v.show()
 v.requestActivate()
 QTest.qWaitForWindowExposed(v)
@@ -75,8 +75,9 @@ def key(k):
 
 key(Qt.Key_Return)                     # region
 key(Qt.Key_Right); key(Qt.Key_Return)  # window
-key(Qt.Key_Left); key(Qt.Key_Left)     # wraps round to record screen
+key(Qt.Key_Left); key(Qt.Key_Left)     # wraps round to the colour picker
 key(Qt.Key_Return)
+key(Qt.Key_5)                          # record screen
 key(Qt.Key_3)                          # screen
 click("capture-record-region")
 if len(sys.argv) > 1:
@@ -97,9 +98,10 @@ assert find("capture-record-region") is None
 stop = find("capture-stop")
 assert stop is not None
 click("capture-stop")
+key(Qt.Key_5)                          # the picker is last while recording too
 key(Qt.Key_Escape)
 got = root.property("log").toVariant()
-want = ["region", "window", "record-screen", "screen", "record-region", "stop", "close"]
+want = ["region", "window", "colour", "record-screen", "screen", "record-region", "stop", "colour", "close"]
 if got != want:
     print("got ", got)
     print("want", want)

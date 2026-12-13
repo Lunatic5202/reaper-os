@@ -1,6 +1,6 @@
 // The capture panel (Super+Shift+S): take a region, a window or the whole
-// screen, or record a region or the screen. Left and Right (or Tab) move,
-// 1 to 5 pick straight away, Enter or a click picks, Esc closes. While a
+// screen, record a region or the screen, or pick a colour off the screen.
+// Left and Right (or Tab) move, 1 to 6 pick straight away, Enter or a click picks, Esc closes. While a
 // recording runs, the two record tiles become one "stop" tile.
 // Pure QtQuick: Capture.qml wires it up, so it can be tested alone.
 import QtQuick
@@ -22,7 +22,7 @@ FocusScope {
     property real reveal: 1
     property bool animate: true
     property int selected: 0
-    signal chosen(string id)           // region | window | screen | record-region | record-screen | stop
+    signal chosen(string id)           // region | window | screen | record-region | record-screen | stop | colour
     signal closed()
 
     readonly property int k: 2
@@ -32,12 +32,14 @@ FocusScope {
     readonly property int gap: 4
     readonly property var items: recording
         ? [{ id: "region", name: "region", icon: "region" }, { id: "window", name: "window", icon: "window" },
-           { id: "screen", name: "screen", icon: "screen" }, { id: "stop", name: "stop " + clock(recordSecs), icon: "rec" }]
+           { id: "screen", name: "screen", icon: "screen" }, { id: "stop", name: "stop " + clock(recordSecs), icon: "rec" },
+           { id: "colour", name: "colour", icon: "dropper" }]
         : [{ id: "region", name: "region", icon: "region" }, { id: "window", name: "window", icon: "window" },
            { id: "screen", name: "screen", icon: "screen" },
            { id: "record-region", name: "rec region", icon: "rec", off: !canRecord },
-           { id: "record-screen", name: "rec screen", icon: "rec", off: !canRecord }]
-    readonly property int artW: 2 * pad + 5 * tileW + 4 * gap
+           { id: "record-screen", name: "rec screen", icon: "rec", off: !canRecord },
+           { id: "colour", name: "colour", icon: "dropper" }]
+    readonly property int artW: 2 * pad + 6 * tileW + 5 * gap
     readonly property int artH: pad + 12 + tileH + 14 + pad
     width: artW * k
     height: artH * k
@@ -58,6 +60,7 @@ FocusScope {
         if (it.id === "window") return "the window you were in"
         if (it.id === "stop") return "saved to Videos, Recordings"
         if (it.id === "record-screen") return "the whole screen until you stop it"
+        if (it.id === "colour") return "click a pixel; its hex is copied"
         return "print takes a region, shift print the screen"
     }
 
@@ -65,7 +68,7 @@ FocusScope {
         if (e.key === Qt.Key_Right || e.key === Qt.Key_Tab || e.key === Qt.Key_L) { move(1); e.accepted = true }
         else if (e.key === Qt.Key_Left || e.key === Qt.Key_Backtab || e.key === Qt.Key_H) { move(-1); e.accepted = true }
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { choose(selected); e.accepted = true }
-        else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_5) { const i = e.key - Qt.Key_1; if (i < items.length) { selected = i; choose(i) } e.accepted = true }
+        else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_6) { const i = e.key - Qt.Key_1; if (i < items.length) { selected = i; choose(i) } e.accepted = true }
         else if (e.key === Qt.Key_Escape) { closed(); e.accepted = true }
     }
 
