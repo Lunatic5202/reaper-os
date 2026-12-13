@@ -45,8 +45,9 @@ Scope {
         { id: "auto", name: "Follow the clock", hint: "day and night by the hour", keywords: ["auto", "mode"] },
         { id: "companion", name: "Show or hide the reaper", hint: "the companion in the corner", keywords: ["deathreaper", "companion"] },
         { id: "lock", name: "Lock", hint: "he sleeps while you're away", keywords: ["screen"] },
-        { id: "update", name: "Update Reaper OS", hint: "rebuild from the newest source", keywords: ["upgrade", "new", "version"] },
+        { id: "update", name: "Update Reaper OS", hint: "the newest packages, with a snapshot first", keywords: ["upgrade", "new", "version"] },
         { id: "settings", name: "Settings", hint: "Wi-Fi, Bluetooth, screens, keyboard; Super+,", keywords: ["wifi", "bluetooth", "display", "monitor", "keyboard", "layout", "network", "resolution"] },
+        { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
         { id: "keys", name: "Keys", hint: "every shortcut, on Super+/", keywords: ["shortcuts", "help", "cheat", "bindings"] },
         { id: "welcome", name: "Welcome again", hint: "the first-boot tour", keywords: ["tour", "intro", "help", "start"] },
         { id: "sound", name: "Sound on or off", hint: "clicks for panels, notifications, the lock", keywords: ["audio", "clicks", "mute"] },
@@ -67,6 +68,7 @@ Scope {
     signal welcomeRequested()
     signal installRequested()
     signal settingsRequested()
+    signal aboutRequested()
 
     function run(id) {
         open = false
@@ -78,6 +80,7 @@ Scope {
         else if (id === "welcome") welcomeRequested()
         else if (id === "install") installRequested()
         else if (id === "settings") settingsRequested()
+        else if (id === "about") aboutRequested()
         else if (id === "sound") Sound.set(!Sound.ui, Sound.ambience)
         else if (id === "ambience") Sound.set(Sound.ui, !Sound.ambience)
         else if (id === "power") sessionRequested()

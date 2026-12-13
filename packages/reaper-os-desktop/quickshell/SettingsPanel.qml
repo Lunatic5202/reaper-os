@@ -28,6 +28,9 @@ FocusScope {
     property string busy: ""                   // what's happening now, said plainly
     property string message: ""                // how the last thing went
     property bool messageBad: false
+    property var about: ({})                   // reaper-settings about: name, version, kind, kernel, desktop, shell, up
+    property string updState: ""               // "" | looking | none | some | failed
+    property var updList: []                   // "package have want" lines from reaper-update --check
 
     signal wifiRadioSet(bool on)
     signal wifiScan()
@@ -45,6 +48,8 @@ FocusScope {
     signal screenKeep()
     signal screenUndo()
     signal keyboardSet(var layouts)
+    signal updateCheck()
+    signal updateRun()
     signal pageShown(string page)
     signal closeRequested()
 
@@ -64,7 +69,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3a3236"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["keyboard", "Keyboard"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["keyboard", "Keyboard"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -259,6 +264,7 @@ FocusScope {
         if (page === "wifi") wifiGo()
         else if (page === "bluetooth") btGo()
         else if (page === "screens") { if (screenState === "confirm") screenKeep(); else screenApply() }
+        else if (page === "about") { if (updState === "some") updateRun(); else if (updState !== "looking") updateCheck() }
     }
     focus: true
     Keys.onPressed: event => {
@@ -320,6 +326,8 @@ FocusScope {
         playing: w.animate
         mood: w.screenState === "confirm" ? "alert"
             : w.busy.length ? "working"
+            : w.page === "about" && w.updState === "looking" ? "working"
+            : w.page === "about" && w.updState === "some" ? "excited"
             : (w.wifiLooking || w.btLooking) ? "curious"
             : w.message.length ? (w.messageBad ? "concerned" : "excited")
             : "idle"
@@ -897,6 +905,81 @@ FocusScope {
                 width: w.tw * w.k
                 visible: w.layoutFilter.trim().length > 0 && !w.layoutMatches.length
                 text: "No layout called that."
+            }
+        }
+    }
+
+    // -- About page ----------------------------------------------------------
+    // What this is: Reaper OS and its release name, or the rice on another
+    // system; then the parts underneath, and whether a newer one is out.
+    readonly property string cutin: "file://" + share + "/lock/cutin/"
+    readonly property string cutChars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,:'-+"
+    readonly property bool isOs: about.kind === "os"
+    Item {
+        objectName: "about-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "about"
+        PixelText {
+            objectName: "about-name"
+            sheet: w.cutin + "big.png"; chars: w.cutChars; cellW: 13; cellH: 17; k: w.k; row: 0
+            text: w.isOs ? "REAPER OS" : "THE RICE"
+        }
+        PixelText {
+            objectName: "about-version"
+            y: 21 * w.k
+            visible: text.length > 0
+            sheet: w.cutin + "mid.png"; chars: w.cutChars; cellW: 6; cellH: 8; k: w.k; row: 3
+            text: w.isOs ? (w.about.version || "") : ("ON " + (w.about.name || "LINUX"))
+        }
+        Column {
+            y: 36 * w.k
+            spacing: 2 * w.k
+            Repeater {
+                model: [["kernel", w.about.kernel], ["desktop", w.about.desktop],
+                        ["the rice", w.about.shell], ["awake", w.about.up]].filter(r => r[1])
+                delegate: Row {
+                    required property var modelData
+                    spacing: 6 * w.k
+                    Label { width: 40 * w.k; text: modelData[0]; wrapMode: Text.NoWrap }
+                    Text {
+                        width: (w.tw - 46) * w.k; elide: Text.ElideRight
+                        text: modelData[1]
+                        color: w.text1
+                        font.family: "monospace"; font.pixelSize: 13
+                        renderType: Text.NativeRendering
+                    }
+                }
+            }
+            Item { width: 1; height: 4 * w.k }
+            Rectangle { width: (w.tw - 4) * w.k; height: w.k; color: w.seam }
+            Item { width: 1; height: 2 * w.k }
+            Label {
+                objectName: "about-updates"
+                width: (w.tw - 4) * w.k
+                color: w.updState === "some" ? w.text1 : w.updState === "failed" ? w.ember : w.text2
+                text: w.updState === "looking" ? "Looking for a newer " + (w.isOs ? "Reaper OS" : "rice") + "..."
+                    : w.updState === "none" ? "You have the newest " + (w.isOs ? "Reaper OS." : "rice.")
+                    : w.updState === "some" ? (w.updList.length === 1 ? "An update is out: " : w.updList.length + " updates are out: ")
+                        + w.updList.map(l => l.split(" ")[0].replace(/^reaper-os-/, "") + " " + (l.split(" ")[2] || "")).join(", ") + "."
+                    : w.updState === "failed" ? "Couldn't look for updates. Is the network up?"
+                    : w.isOs ? "Each update takes a snapshot first, so you can go back." : "Updates bring the rice up to date."
+            }
+            Row {
+                spacing: 10 * w.k
+                LinkText {
+                    objectName: "about-check"
+                    visible: w.updState !== "some"
+                    usable: w.updState !== "looking"
+                    text: w.updState === "none" || w.updState === "failed" ? "look again" : "look for updates"
+                    onClicked: w.updateCheck()
+                }
+                LinkText {
+                    objectName: "about-update"
+                    visible: w.updState === "some"
+                    text: "update now"
+                    onClicked: w.updateRun()
+                }
             }
         }
     }

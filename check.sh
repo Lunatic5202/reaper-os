@@ -725,4 +725,11 @@ grep -q "fastfetch-logo.txt::fastfetch/logo.txt" packages/reaper-os-desktop/PKGB
     && grep -q 'Make the named release the first time it boots and installs' .github/workflows/build.yml \
     && grep -q 'tag="v$VERSION_ID"' .github/workflows/build.yml ) \
     && ok "release name: os-release, ISO name and changelog agree with release.conf" || bad "release name out of step (run ./bump-release.sh)"
+# About in settings: the release and its name, the parts, and updates.
+q=packages/reaper-os-desktop/quickshell
+grep -q '\["about", "About"\]' $q/SettingsPanel.qml && grep -q 'command: \["reaper-settings", "about"\]' $q/SettingsWindow.qml \
+    && grep -q 'command: \["reaper-update", "--check"\]' $q/SettingsWindow.qml && grep -q 'onUpdateRun: root.updateRun()' $q/SettingsWindow.qml \
+    && grep -q 'onAboutRequested: prefs.show("about")' $q/shell.qml && grep -q 'id: "about", name: "About Reaper OS"' $q/Launcher.qml \
+    && grep -q '    about) about ;;' packages/reaper-os-desktop/reaper-settings \
+    && ok "settings: About shows the release, the parts, and looks for updates" || bad "about page wiring"
 exit $fail

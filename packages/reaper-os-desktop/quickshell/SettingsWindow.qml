@@ -34,6 +34,9 @@ Scope {
     property string message: ""
     property bool messageBad: false
     property bool editing: false
+    property var about: ({})
+    property string updState: ""
+    property var updList: []
 
     function show(p) {
         loaded = true
@@ -55,7 +58,7 @@ Scope {
     GlobalShortcut {
         appid: "reaper"
         name: "preferences"
-        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, keyboard"
+        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, keyboard, about"
         onPressed: root.toggle()
     }
     IpcHandler {
@@ -70,6 +73,7 @@ Scope {
         else if (page === "bluetooth" && !btRead.running) { btRead.command = ["reaper-settings", "bt"]; btRead.running = true }
         else if (page === "screens") monRead.running = true
         else if (page === "keyboard") kbRead.running = true
+        else if (page === "about") aboutRead.running = true
     }
     Timer {
         interval: 4000; repeat: true
@@ -151,6 +155,42 @@ Scope {
                 root.allLayouts = all
             }
         }
+    }
+
+    Process {
+        id: aboutRead
+        command: ["reaper-settings", "about"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const a = {}
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f.length >= 2 && f[1].length) a[f[0]] = f.slice(1).join("\t")
+                }
+                root.about = a
+            }
+        }
+    }
+    // reaper-update --check: 0 and one "package have want" line each when
+    // something is newer, 1 when up to date, 2 when it couldn't look.
+    Process {
+        id: updCheck
+        command: ["reaper-update", "--check"]
+        stdout: StdioCollector { id: updOut }
+        onExited: code => {
+            root.updList = updOut.text.split("\n").filter(l => l.trim().length)
+            root.updState = code === 0 && root.updList.length ? "some" : code === 1 ? "none" : "failed"
+        }
+    }
+    function updateCheck() {
+        if (updCheck.running) return
+        updState = "looking"
+        updCheck.running = true
+    }
+    function updateRun() {
+        Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Reaper OS update", "reaper-update"])
+        updState = ""
+        hide()
     }
 
     // -- Doing -------------------------------------------------------------
@@ -247,6 +287,11 @@ Scope {
                 busy: root.busy
                 message: root.message
                 messageBad: root.messageBad
+                about: root.about
+                updState: root.updState
+                updList: root.updList
+                onUpdateCheck: root.updateCheck()
+                onUpdateRun: root.updateRun()
                 focus: true
                 onEditingChanged: root.editing = editing
                 Connections {

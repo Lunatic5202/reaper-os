@@ -78,4 +78,15 @@ done
 if [ -r /usr/share/X11/xkb/rules/base.lst ]; then
     bash "$S" keyboard-layouts | grep -qx "layout${tab}de${tab}German" || fail "layout names from xkeyboard-config"
 fi
-echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, refusals"
+# About: Reaper OS's own name on the whole OS, the host's under just the rice.
+r="$t/root"; mkdir -p "$r/etc/reaper-os"
+printf 'NAME="Reaper OS"\nVERSION="0.1 (Ashfall)"\n' > "$r/etc/reaper-os/os-release"; cp "$r/etc/reaper-os/os-release" "$r/etc/os-release"
+printf '#!/bin/bash\necho "Hyprland 0.57.1 built from branch main"\n' >"$t/bin/hyprctl"
+printf '#!/bin/bash\necho "reaper-os-desktop 0.32.0-1"\n' >"$t/bin/pacman"; chmod +x "$t/bin/pacman"
+a=$(REAPER_ROOT="$r" bash "$S" about)
+grep -qx "name${tab}Reaper OS" <<<"$a" && grep -qx "version${tab}0.1 Ashfall" <<<"$a" && grep -qx "kind${tab}os" <<<"$a" \
+  && grep -qx "desktop${tab}Hyprland 0.57.1" <<<"$a" && grep -qx "shell${tab}0.32.0-1" <<<"$a" || fail "about on Reaper OS: $a"
+rm -r "$r/etc/reaper-os"; printf 'NAME="Fedora Linux"\nVERSION="42 (Workstation Edition)"\n' > "$r/etc/os-release"
+a=$(REAPER_ROOT="$r" bash "$S" about)
+grep -qx "name${tab}Fedora Linux" <<<"$a" && grep -qx "kind${tab}rice" <<<"$a" || fail "about under just the rice: $a"
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, about, refusals"

@@ -1,7 +1,8 @@
 """Walk the Settings window the way a person would, offscreen: Wi-Fi (join a
 locked network, forget a saved one, the switch), Bluetooth (pair, connect,
 forget), screens (change the size and zoom, apply, keep or let it go back by
-itself) and the keyboard (add a layout by searching, make it first, remove).
+itself) the keyboard (add a layout by searching, make it first, remove) and
+About (the release, looking for updates, just the rice).
 With --shots DIR it saves a picture of every page.
 
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-settings.py [--shots DIR]
@@ -70,6 +71,10 @@ Item {{
         onScreenKeep: note("keep")
         onScreenUndo: note("undo")
         onKeyboardSet: l => {{ note("kb " + l.join(",")); layouts = l }}
+        onUpdateCheck: note("check")
+        onUpdateRun: note("update")
+        about: ({{ name: "Reaper OS", version: "0.1 Ashfall", kind: "os", kernel: "6.18.2-arch1-1",
+                   desktop: "Hyprland 0.57.1", shell: "0.32.0-1", up: "2 hours, 14 minutes" }})
         onCloseRequested: note("close")
         Component.onCompleted: forceActiveFocus()
     }}
@@ -275,9 +280,39 @@ shot("keyboard-three")
 want(click_text("remove"), "remove")
 want(last() == "kb us,in", "the first one removed: " + last())
 key(Qt.Key_Tab)
+want(w.property("page") == "about", "Tab goes to About")
+shot("about")
+key(Qt.Key_Return)
+want(last() == "check", "Enter looks for updates: " + last())
+w.setProperty("updState", "looking")
+key(Qt.Key_Return)
+want(last() == "check", "no second look while one runs")
+w.setProperty("updList", ["reaper-os-desktop 0.31.0-1 0.32.0-1", "deathreaper 1.2-1 1.3-1"])
+w.setProperty("updState", "some")
+QTest.qWait(30)
+shot("about-updates")
+want(click_text("update now"), "update now")
+want(last() == "update", "update now runs the update: " + last())
+w.setProperty("updState", "none")
+QTest.qWait(30)
+want(click_text("look again"), "look again")
+want(last() == "check", "look again looks: " + last())
+w.setProperty("about", {"name": "Fedora Linux", "version": "42 Workstation Edition", "kind": "rice",
+                        "kernel": "6.17.1", "desktop": "Hyprland 0.57.1", "shell": "0.32.0-1", "up": "5 minutes"})
+QTest.qWait(30)
+shot("about-rice")
+names = {}
+def walk(o):
+    for c in o.childItems():
+        if c.objectName(): names[c.objectName()] = c
+        walk(c)
+walk(w)
+want(names["about-name"].property("text") == "THE RICE" and names["about-version"].property("text") == "ON Fedora Linux",
+     "just the rice says so, and on what")
+key(Qt.Key_Tab)
 want(w.property("page") == "wifi", "Tab wraps round to Wi-Fi")
 key(Qt.Key_Backtab)
-want(w.property("page") == "keyboard", "Shift+Tab goes back")
+want(w.property("page") == "about", "Shift+Tab goes back")
 
 # No Wi-Fi, no Bluetooth.
 w.setProperty("wifiRadio", "none")
@@ -291,4 +326,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; keyboard add, first, remove")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; keyboard add, first, remove; about and updates")

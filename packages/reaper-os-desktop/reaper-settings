@@ -18,6 +18,8 @@
 #                                      ROTATION 0-3 (quarter turns), ON 1 or 0
 #   reaper-settings keyboard-layouts   layout<TAB>code<TAB>name, from xkeyboard-config
 #   reaper-settings keyboard LAYOUTS [save]   e.g. us,de; Alt+Shift switches
+#   reaper-settings about              name, version, kind (os or rice), kernel,
+#                                      desktop, shell (the rice's version), up
 #
 # Screens and the keyboard change at once through Hyprland; with "save" they
 # are also written to ~/.config/reaper-os/settings.lua, which the Reaper
@@ -194,6 +196,24 @@ keyboard() {
     echo ok
 }
 
+about() {
+    local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
+    if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
+    # shellcheck disable=SC1091
+    [ -r "$root/etc/os-release" ] && . "$root/etc/os-release" 2>/dev/null
+    local name="${NAME:-Linux}" version
+    version=$(printf '%s' "${VERSION:-}" | tr -d '()')
+    printf 'name\t%s\n' "$name"
+    printf 'version\t%s\n' "$version"
+    printf 'kind\t%s\n' "$kind"
+    printf 'kernel\t%s\n' "$(uname -r)"
+    local hypr
+    hypr=$(hyprctl version 2>/dev/null | grep -o 'Hyprland [0-9][0-9.]*' | head -n1)
+    printf 'desktop\t%s\n' "${hypr:-Hyprland}"
+    printf 'shell\t%s\n' "$(pacman -Q reaper-os-desktop 2>/dev/null | awk '{print $2}')"
+    printf 'up\t%s\n' "$(uptime -p 2>/dev/null | sed 's/^up //')"
+}
+
 case "${1:-}" in
     wifi) wifi "${2:-}" ;;
     wifi-radio) [[ "${2:-}" =~ ^(on|off)$ ]] || fail "on or off"; nmcli radio wifi "$2" >/dev/null 2>&1 || fail "the Wi-Fi didn't switch"; echo ok ;;
@@ -209,5 +229,6 @@ case "${1:-}" in
     screen) shift; screen "$@" ;;
     keyboard-layouts) keyboard_layouts ;;
     keyboard) keyboard "${2:-}" "${3:-}" ;;
-    *) sed -n '2,24s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    about) about ;;
+    *) sed -n '2,26s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
