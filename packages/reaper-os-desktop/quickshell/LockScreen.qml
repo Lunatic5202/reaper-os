@@ -96,6 +96,7 @@ Scope {
                 candles: Bond.candles
                 flowers: Bond.flowers
                 keepsakeSeed: Bond.seed
+                snow: Reaper.winter
                 phase: Mode.phase
                 auth: root.auth
                 notice: root.notice

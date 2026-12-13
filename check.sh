@@ -670,6 +670,12 @@ for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk")
         names.add("lantern")
         assert Image.open(f"packages/reaper-os-desktop/{d}/lantern.png").size == (ln["w"] * ln["frames"], ln["h"])
         assert all(0 <= v < ln["frames"] for v in ln["seq"])
+    # Snow: flakes in layers the scene has, three colours, small and slow.
+    if "snow" in s:
+        assert len(s["snow_colors"]) == 3 and 60 <= len(s["snow"]) <= 140
+        layer_names = {L["name"] for L in s["layers"]}
+        assert all(f["after"] in layer_names and f["size"] in (1, 2) and 0 <= f["col"] < 3
+                   and -32 <= f["x0"] < s["width"] + 32 for f in s["snow"])
     assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
     # ...and the package lists exactly the files the scene uses.
     import subprocess
@@ -808,6 +814,10 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
          && grep -q '"keepsakes"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
     && [[ "$(grep -c 'fire-window keepsake-flower lantern)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
     && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
+    && grep -q 'snow: Reaper.winter' $q/Wallpaper.qml && grep -q 'snow: Reaper.winter' $q/LockScreen.qml \
+    && grep -q 'snow: dn.snow' $q/DayNight.qml && grep -q 'snow: lv.snow' $q/LockView.qml \
+    && grep -q 'model: scene.snow && scene.meta && scene.meta.snow' $q/Scene.qml \
+    && ( for d in scene scene-day scene-dusk scene-dawn; do grep -q '"snow_colors"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
 # Hyprland and Quickshell wait on Reaper OS until a build passes with them.
 grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland . out/repo/tested.txt' .github/ci-build.sh \

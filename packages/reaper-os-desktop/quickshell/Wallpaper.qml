@@ -105,5 +105,6 @@ PanelWindow {
         keepsakeSeed: Bond.seed
         // Up past your usual hour, he keeps watch by lantern light.
         lantern: Reaper.keepingWatch
+        snow: Reaper.winter
     }
 }

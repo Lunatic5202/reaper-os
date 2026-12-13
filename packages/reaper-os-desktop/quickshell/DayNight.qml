@@ -20,6 +20,7 @@ Item {
     property int flowers: 0
     property int keepsakeSeed: 0
     property bool lantern: false
+    property bool snow: false
     property bool day: false
     property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
@@ -101,6 +102,7 @@ Item {
                 flowers: dn.flowers
                 keepsakeSeed: dn.keepsakeSeed
                 lantern: dn.lantern
+                snow: dn.snow
                 ownClock: false
                 tick: dn.tick
                 layer.enabled: slot.isOver

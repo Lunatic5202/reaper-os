@@ -27,6 +27,11 @@ Singleton {
     property bool locked: false        // the lock screen is up (LockScreen.qml)
     property bool busy: false          // the screen is being recorded (Capture.qml)
     property int hour: new Date().getHours()
+    // Snow on the hill from December to Twelfth Night.
+    property bool winter: false
+    function season() { const d = new Date(); winter = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6) }
+    Component.onCompleted: season()
+    onHourChanged: season()
     readonly property bool keepingWatch: Bond.ready && !away && !locked && B.late(Bond.data, hour)
 
     readonly property string mood: (startled || flinched) ? "alert"

@@ -20,6 +20,7 @@ FocusScope {
     property int candles: 0             // the hill's keepsakes, as on the desktop
     property int flowers: 0
     property int keepsakeSeed: 0
+    property bool snow: false
     property string phase: "night"
     property string auth: "idle"        // idle | checking | failed | accepted
     property string notice: ""          // a line from the system, like too many tries
@@ -111,6 +112,7 @@ FocusScope {
         candles: lv.candles
         flowers: lv.flowers
         keepsakeSeed: lv.keepsakeSeed
+        snow: lv.snow
     }
 
     // Night presses in from the top and the bottom, in ordered-dither steps.
