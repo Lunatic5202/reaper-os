@@ -19,6 +19,8 @@ FocusScope {
             ["Super Enter", "terminal"],
             ["Super A", "quick settings"],
             ["Super D", "dashboard"],
+            ["Super V", "clipboard history"],
+            ["Super .", "emoji"],
             ["Super ,", "settings"],
             ["Super L", "lock"],
             ["Super Esc", "power menu"],
@@ -26,7 +28,7 @@ FocusScope {
         { name: "windows", keys: [
             ["Super Q", "close"],
             ["Super F", "fullscreen"],
-            ["Super V", "float or tile"],
+            ["Super T", "float or tile"],
             ["Super arrows", "move focus"],
             ["Super drag", "move a window"],
             ["Super right-drag", "resize it"] ] },

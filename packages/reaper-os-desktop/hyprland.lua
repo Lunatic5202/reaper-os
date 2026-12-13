@@ -129,7 +129,9 @@ hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("SHIFT + E"), hl.dsp.exit())
 hl.bind(key("ALT + S"), hl.dsp.exec_cmd("reaper-assist screen-reader"))
 hl.bind(key("F"), hl.dsp.window.fullscreen())
-hl.bind(key("V"), hl.dsp.window.float({ action = "toggle" }))
+hl.bind(key("T"), hl.dsp.window.float({ action = "toggle" }))
+hl.bind(key("V"), hl.dsp.global("reaper:clipboard"))
+hl.bind(key("period"), hl.dsp.global("reaper:emoji"))
 
 -- The reaper: summon the Wraith, back to Ember, quiet.
 hl.bind(key("SHIFT + D"), hl.dsp.exec_cmd("qs -p /usr/share/deathreaper/quickshell ipc call deathreaper toggle"))

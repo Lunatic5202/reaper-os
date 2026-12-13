@@ -134,6 +134,25 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   for f in Dashboard DashboardPanel History; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
   grep -q '"Super D", "dashboard"' $q/KeysPanel.qml ) \
   && ok "dashboard: Super+D or the clock, notices kept in memory only, packaged, on the key sheet" || bad "dashboard wiring"
+# Clipboard history (cliphist) on Super+V and the emoji picker on Super+period;
+# window float moved to Super+T so V is free.
+( set -e
+  d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  grep -q 'hl.dsp.global("reaper:clipboard")' $d/hyprland.lua
+  grep -q 'key("period"), hl.dsp.global("reaper:emoji")' $d/hyprland.lua
+  grep -q 'key("T"), hl.dsp.window.float' $d/hyprland.lua
+  ! grep -q 'key("V"), hl.dsp.window.float' $d/hyprland.lua
+  grep -q 'name: "clipboard"' $q/Clipboard.qml
+  grep -q '"--watch", "cliphist"' $q/Clipboard.qml
+  grep -q 'name: "emoji"' $q/Emoji.qml
+  grep -q 'Clipboard {' $q/shell.qml; grep -q 'Emoji {' $q/shell.qml
+  grep -q "'cliphist'" $d/PKGBUILD
+  for f in PickerPanel Clipboard Emoji; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
+  grep -q "'emoji.json'" $d/PKGBUILD; grep -q 'lock-day.png emoji.json' $d/PKGBUILD
+  python3 -c "import json,sys; e=json.load(open('$d/emoji.json')); sys.exit(0 if len(e) > 1000 and all(len(x) == 2 for x in e) else 1)"
+  grep -q '"Super V", "clipboard history"' $q/KeysPanel.qml
+  grep -q '"Super T", "float or tile"' $q/KeysPanel.qml ) \
+  && ok "clipboard history on Super+V and emoji on Super+., packaged, on the key sheet" || bad "clipboard and emoji wiring"
 
 inst=profile/airootfs/usr/local/bin/reaper-install
 d=packages/reaper-os-desktop
@@ -354,7 +373,7 @@ if 'for _, d in ipairs({ "left", "right", "up", "down" })' in src:
 if "for i = 1, 5 do" in src:
     for i in range(1, 6): add(f"SUPER + {i}"); add(f"SUPER + SHIFT + {i}")
 names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
-         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA"}
+         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA", ".": "PERIOD"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
 assert caps
 for cap in caps:
@@ -478,6 +497,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "settings window: Wi-Fi, Bluetooth, screens with keep or go back, keyboard layouts" || bad "settings window test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-dashboard.py >/dev/null 2>&1 \
         && ok "dashboard: calendar months, music buttons and seek, notices cleared one or all, keys" || bad "dashboard test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-picker.py >/dev/null 2>&1 \
+        && ok "clipboard and emoji pickers: search, arrows, pick, forget, forget all, grid" || bad "picker test"
 else
     echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi
