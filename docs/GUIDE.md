@@ -1,0 +1,706 @@
+# Reaper OS: the full guide
+
+The short version is the [README](../README.md). Everything else is here.
+
+Arch Linux, built with archiso, running Hyprland, where deathreaper's reaper is
+the desktop's own character. He lives on a living pixel-art hill, reacts to the
+machine (brighter under load, flickering when hot, dimmer as the battery
+drains), gets to know you over the weeks, and speaks from a fixed phrasebook
+only when something needs you.
+
+<p align="center">
+  <img src="moods.gif" width="756" alt="The reaper's seven moods: idle, curious, working, excited, concerned, alert and asleep">
+</p>
+
+- **A living wallpaper:** fourteen parallax layers at 12 fps on one fixed
+  palette. Dawn, day, dusk and night follow your clock; snow falls in December.
+  It holds still behind a tiled window or a game.
+- **A reaper who remembers:** the day you met, the hours you keep, a candle on
+  the hill for every hourglass you finish.
+- **Out of your way:** type `focus` in the launcher and notifications wait
+  while a lantern burns down in the bar; start a game and the effects switch
+  off, GameMode switches on and the reaper wishes you good hunting.
+- **Light:** a 1.04 GB ISO, the zen kernel with the scx_lavd scheduler, and
+  compressed swap so a full memory slows down instead of freezing.
+- **Updates that don't break:** a Btrfs snapshot before every upgrade, and
+  Hyprland held back until the desktop has been tested against it.
+- **Your way in:** the whole OS from the ISO, or [just the rice](#just-the-rice)
+  on an Arch you already have, with a way back out.
+
+| | |
+| --- | --- |
+| ![The desktop at night](../site/shots/desktop-gothic-night.png) | ![The desktop by day](../site/shots/desktop-day.png) |
+| ![The launcher](../site/shots/desktop-launcher.png) | ![The lock screen](../site/shots/lock-night.png) |
+| ![The dashboard](../site/shots/dashboard-dec13.png) | ![Quick settings](../site/shots/quick-settings-dec13.png) |
+
+There's a website too, in [`site/`](../site): the hill itself, with the reaper
+following you down the page. See [Website](#website).
+
+This repo holds everything OS-specific. Deathreaper stays the companion; its
+`reaperd` system feed and the Quickshell overlay live in the deathreaper repo
+(branch `reaper/system-feed`) and are packaged from there.
+
+
+## Status
+
+| Phase | What | State |
+| --- | --- | --- |
+| 0 | reaperd system feed, overlay reactions | In deathreaper `reaper/system-feed`; try it on your laptop |
+| 1 | First live ISO: Hyprland, reaper in Ember, autologin | Drafted here; not yet built or booted |
+| 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
+| 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | Drafted here; not yet run |
+| 2 | Two ways in: the whole OS, or just the rice on an Arch you already have (`install-rice.sh`, with an undo) | Drafted here; both paths walked through with stubbed commands |
+| 3 | Branding: boot menu art, animated Plymouth splash, living wallpaper, login slash, icons, greeter text | Drafted here; slash shader tested in Qt, the rest not yet seen on a screen |
+| 3 | Day and night: a daylight graveyard, switching by the clock or by hand, day lock screen | Drafted here; rendered through Qt offscreen |
+| 3 | From other Hyprland setups: launcher actions and sums, power menu, volume and brightness popup | Drafted here; panels rendered offscreen |
+| 3 | Motion pass: panels dither in and out, gliding selection, storm cloud, grave candles, embers | Drafted here; reel rendered through Qt offscreen |
+| 3 | Quick settings, dusk and dawn, a reaper who reacts, a living lock screen, a gothic boot splash | Drafted here; panels, scenes and the lock tested through Qt offscreen |
+| 3 | First-boot welcome, Super+/ key sheet, sound (off until chosen) | Drafted here; welcome and key sheet clicked through offscreen, sounds made |
+| 3 | The name and the splash everywhere: Reaper OS in os-release (live and installed, not the rice), the reaper splash on the live medium too | Drafted here; wiring checked, not yet booted |
+| 2 | Build check on GitHub: checks and the ISO on every push, posted as "Latest build" | Working; ISOs build on GitHub (without the companion until the token is added) |
+| 2 | Updates: `reaper-update`, a daily look, the reaper glad at the news | Drafted here; walked through against a throwaway repo |
+| 2 | A light live USB: rescue tools, servers and VM agents out, xz, NetworkManager live | Built and booted in a VM on GitHub |
+| 2 | Installer questions: graphics driver (NVIDIA, AMD, Intel), what it's for (everyday, coding, gaming, creative, accessibility), language (20, ten of them Indian) | Drafted here; the plan it writes is checked, the packs not yet installed on hardware |
+| 2 | Accessibility: the speech boot entry with a console screen reader; Orca on Super+Alt+S in the desktop | Drafted here; not yet heard |
+| 2 | Undo for updates: a Btrfs snapshot before each `pacman` upgrade, bootable from the boot menu, kept with one click | Drafted here; walked through with stubs, and GitHub's install test saves, boots and keeps one |
+| 4 | GLB models in the renderer, spoken lines, Calamares | Not started |
+
+## Layout
+
+    profile/                 archiso profile, copied from archiso v92 releng (see profile/UPSTREAM)
+      packages.x86_64        releng's list plus the Reaper OS block at the end
+      pacman.conf            adds the local [reaperos] repo (path filled in by build.sh)
+      airootfs/etc/          live user (sysusers), greetd autologin, sudo for the live user
+      airootfs/usr/local/    reaper-install (whole OS or just the rice), its archinstall config, its banner;
+                             the live Super+I key
+    packages/
+      deathreaper/           PKGBUILD: Python core + reaperd + Quickshell overlay + user unit
+      reaper-os-desktop/     PKGBUILD: reaper-session, -overlay, -desktop, -terminal, -lock, -idle, Hyprland
+                             hyprlock, hypridle, foot and kitty configs, the parallax wallpaper, icons, and a reaperd
+                             drop-in that turns on the update check
+        quickshell/          the desktop shell: wallpaper, day and night (Mode, DayNight + dither shader,
+                             DitherEffect), Motion (timings, reduced motion),
+                             top bar, launcher, power menu, volume popup, notifications, login slash
+                             (QML + GLSL shaders)
+        reaper-mode          day, night, auto or toggle; the shell and lock screen follow it
+        reaper-brightness    brightness keys: brightnessctl plus the popup
+        bar/                 the top bar's candles, torn hem and status glyphs
+        scene/               the night graveyard, cut into parallax layers (PNG + scene.json)
+        scene-day/           the same graveyard by day, with a sun and crows
+        session/             the power menu's gravestones
+        companion/           the reaper's sprite sheets, one per mood (PNG + reaper.json)
+        notify/              the reaper's portraits for notifications and the launcher
+        sound/               the clicks and the two ambience loops (WAV, made by art/sound_art.py)
+        reaper-update        updates from the source repo; reaper-update-check.timer looks daily
+      reaper-os-plymouth/    PKGBUILD: the animated boot splash (live medium and installed system)
+    art/pixkit.py            the palette, ordered dither and drawing helpers every script shares
+    art/reaper_sprite.py     the reaper, seven moods, as sprite sheets
+    art/graveyard.py         the graveyard scene and its parallax layers; stills and frames for previews
+    art/boot_art.py          the boot splash: an ember that burns up into the reaper
+    art/os_art.py            boot menu, login cover, lock screen, icons, portraits, bar sprites
+    art/lock_art.py          the living lock's pixel clock, font, password box and shade
+    art/installer_art.py     the installer's terminal banner
+    install-rice.sh          just the rice, onto an Arch you already have (--remove to undo)
+    tests/                   installers and reaper-update walked through with stubbed commands
+    .github/                 the GitHub build: checks, then the ISO in an Arch container (ci-build.sh)
+    art/sound_art.py         every sound, synthesised from scratch
+    art/preview-scene.py     renders Scene.qml through real Qt, for previews
+    art/preview-slash.py     renders the login slash through real Qt, for previews
+    art/preview-desktop.py   renders the desktop by day or night, with the launcher, power menu or popup
+    art/preview-motion.py    renders the desktop in motion, frame by frame, for a reel
+    build.sh                 packages | iso | all
+    run-vm.sh                QEMU with virtio-vga-gl (UEFI by default, 'bios' for BIOS)
+    check.sh                 offline sanity checks (no root, no network)
+
+Changes from releng: ISO name and label, zstd squashfs, boot menu titles,
+the [reaperos] repo, greetd on tty1 instead of root autologin, a `reaper`
+live user with passwordless sudo, and the extra packages.
+
+## Build
+
+On an Arch machine with about 15 GB free:
+
+    sudo pacman -S --needed base-devel archiso git qemu-desktop edk2-ovmf
+    git clone <this repo> ~/reaper-os && cd ~/reaper-os
+    # deathreaper checkout with the reaper/system-feed branch fetched:
+    export DEATHREAPER_SRC=~/deathreaper
+    ./check.sh
+    ./build.sh all          # packages as you, then mkarchiso with sudo
+    ./run-vm.sh             # or: ./run-vm.sh bios
+
+`./build.sh packages` installs deathreaper's build tools (python-build,
+python-installer, python-setuptools, python-wheel) with pacman.
+Without a deathreaper checkout, `REAPEROS_NO_COMPANION=1 ./build.sh all`
+builds the rest; the ISO and its installer leave the companion out.
+
+### On GitHub
+
+Every push to main runs `check.sh` (offscreen panel, lock and welcome tests
+included), then builds the packages and the ISO in an Arch container and
+puts the ISO and its checksum up as the **Latest build** pre-release,
+replacing the last one. Pushes that only change docs skip the ISO. Run it by
+hand from the Actions tab (build, Run workflow).
+
+Before the ISO is made, the real Hyprland checks the session config and the
+live medium's (`Hyprland --verify-config`). After it's made, the ISO is
+booted in a virtual machine on the runner: once with a serial console, which
+must reach the login, and once over UEFI with a picture every two seconds,
+made into `boot-sheet.png` on the release (boot menu, splash, desktop). A
+virtual machine has no real GPU, so the desktop there is drawn in software.
+
+Every package the installer can download is looked up in the Arch repos
+first, so a renamed one fails the build instead of someone's install. Then the
+ISO installs itself onto an empty virtual disk with nobody at the keyboard:
+`reaper.selftest=1` on the kernel line starts `reaper-selftest`, which answers
+the installer window's questions the same way the window does (coding,
+gaming, accessibility, Hindi, the whole virtual disk as Btrfs), and the
+installed disk is booted to its login. The boot pictures end with Super+I
+pressed on the live desktop, so `live-installer.png` on the release shows the
+window as a person would see it. What landed is in `install-report.txt`
+on the release. Without that kernel option the test never runs.
+
+deathreaper is private, so that build can't see it by itself. To put the
+companion in the ISO, make a fine-grained GitHub token with read-only
+Contents access to just the deathreaper repo, and add it to this repo's
+secrets as `DEATHREAPER_TOKEN` (Settings, Secrets and variables, Actions).
+Without it the build still runs and says so in the release notes.
+
+Actions minutes are free on a public repo. A private one gets 2,000 a month,
+and one ISO build takes roughly 20 to 35 of them with the boot test.
+
+## Releases
+
+Each release has a number and a name from the reaper's graveyard; the first
+is **0.1 Ashfall**. `release.conf` holds the next one, and `CHANGELOG.md`
+says what is in it. The first build of a release that boots and installs in
+the VM test on GitHub becomes that release, tagged `v0.1` with its ISO and
+its changelog section; later builds of it stay as the latest-build
+pre-release. To start the next one, run `./bump-release.sh 0.2 Gravebloom`
+and fill in its changelog section. It renames the live medium, the installed
+system's os-release and the ISO file together, and `check.sh` fails if they
+ever disagree.
+
+## Updates
+
+    reaper-update            # what's new, then update (asks first)
+    reaper-update --check    # just say whether there's a new version
+
+or type `> update` in the launcher. It brings its copy of this repo up to
+date (the checkout install-rice.sh was run from, otherwise
+`~/.local/share/reaper-os/src`, cloned from the URL in
+`/etc/reaper-os/update.conf`), runs a full `pacman -Syu`, rebuilds the Reaper
+packages you have installed and installs them. With a deathreaper checkout at
+`$DEATHREAPER_SRC` it updates the companion too. A new version means a higher
+`pkgver` in a package's PKGBUILD.
+
+Once a day (`reaper-update-check.timer`, started by the session) it looks,
+and the first time it sees a new version it sends a notification. The reaper
+perks up at that one instead of looking worried. If you build from a private
+fork, git on your machine has to be able to sign in to it (an SSH key or `gh
+auth setup-git`), or the daily look quietly finds nothing.
+
+**Hyprland waits until it's tested.** A new Hyprland can break configs, so
+on Reaper OS `reaper-update` holds back Hyprland, its own libraries,
+Quickshell, hyprlock and hypridle when Arch has a version newer than the
+last Reaper OS build that booted and installed in the VM test (the package
+repo lists those versions in `tested.txt`); everything else updates. It only
+holds them when pacman says the rest of the update doesn't need them, so it
+never leaves a broken partial update, and it says what it's waiting on. Set
+`HOLD_HYPRLAND=0` in `/etc/reaper-os/update.conf` to take every update at
+once. The rice on your own Arch is never held back. A plain `sudo pacman
+-Syu` still takes everything.
+
+### Going back after an update
+
+On the whole OS, before `pacman` upgrades anything, `reaper-snapshot` saves a
+read-only Btrfs snapshot of `/` in `/.snapshots`, copies the kernel it boots
+with to `/boot/reaper-snapshots/N`, and adds a boot menu entry, "Reaper OS
+before the update of ...". One per update; the newest three are kept
+(`KEEP=` in `/etc/reaper-os/snapshots.conf`). `/home` isn't in it, so your
+files stay as they are either way.
+
+If an update breaks something, restart and pick that entry. The old system
+starts with a RAM layer on top (the `reaper-snapshot` initramfs hook), so
+nothing on disk changes, and the reaper asks whether to keep it. Keeping it
+makes it `@` from the next boot, puts its kernel back as the main one, and
+sets the newer system aside as `@-before-N-...` until the next time.
+
+    reaper-snapshot list          # number, date, why, bootable
+    sudo reaper-snapshot take     # save one now
+    sudo reaper-snapshot keep 2   # make snapshot 2 the system
+
+It needs the installer's layout (`@` and `@snapshots`) and the busybox
+initramfs hooks; anywhere else, such as the rice on ext4, it does nothing.
+
+## Welcome, keys and sound
+
+The first time you log in, after the slash, the reaper greets you: who he is,
+day or night (applied as you pick), the five keys that matter, and whether you
+want sound. Esc skips it; `> welcome` brings it back. It leaves
+`~/.local/state/reaper-os/welcomed` behind. `REAPER_NO_WELCOME=1` turns it off.
+
+**Super+/** (or `> keys`) shows every shortcut on one sheet. check.sh fails if
+the sheet lists a key hyprland.lua doesn't bind.
+
+**Sound** is off until you choose it in the welcome, on the Sounds and
+Ambience tiles in quick settings, or with `> sound` and
+`> ambience`. The clicks are soft and low: a small bell as a panel opens, two
+notes for a notification, a bell tolled twice for a critical one (even in
+quiet hours), a gravestone settling when you lock and a rising note when you
+come back. The ambience is wind with candle crackle at night and a breeze with
+the odd bird by day, very quiet, and it stops while you're locked, away or in
+quiet hours. Every sound is synthesised by art/sound_art.py, nothing sampled,
+and played with `pw-play`, so the shell decodes and holds nothing. The choice
+lives in `~/.config/reaper-os/sound.json`, with a `volume` you can lower.
+
+## Install to disk
+
+Boot the ISO, connect to the internet, then press Super+I in the desktop (or
+pick "Install Reaper OS" from the launcher's `>` actions). The installer
+window asks everything with the mouse, in the desktop's pixel look, with the
+reaper beside it reacting:
+
+- the whole OS or just the rice;
+- the disk (the USB itself and disks in use aren't offered; under 20 GB is
+  greyed out), which is wiped and laid out as a 1 GiB `/boot` plus Btrfs with
+  zstd and the subvolumes `@`, `@home`, `@log`, `@pkg` and `@snapshots`, so a
+  snapshot of the system leaves your files out;
+- your user name, password and the computer's name (the password goes to
+  `reaper-install` over a pipe and only its hash reaches archinstall);
+- the NVIDIA driver, only when there's an NVIDIA card;
+- what it's for, the language, the keyboard and the time zone (guessed from
+  the language, or type a city);
+- then a summary and a button you hold for a second and a half, so nobody
+  erases a disk with one click.
+
+While it installs, the window shows the stages (disk, base system, boot menu,
+your account, the desktop, your picks one by one, finishing) read from
+archinstall's own output, and Esc hides it while it carries on. If it stops,
+it says where and offers the log. "keep other systems or split the disk
+myself" on the disk page opens the terminal installer below, for dual boot,
+encryption or your own partitions.
+
+The terminal installer is `reaper-install` (also what Super+I falls back to
+if the desktop shell isn't running). It asks which you want:
+
+1. **The whole OS**: a fresh Arch install with everything set up, below.
+2. **Just the rice**: Reaper OS's desktop added to an Arch you already have
+   on this machine. It looks for Arch installs on the disks (read-only, btrfs
+   `@` subvolumes included), you pick one, and it installs the packages into
+   it from the ISO after a full `pacman -Syu` there. Your files, users and
+   bootloader stay as they are. Encrypted disks need `cryptsetup open` first.
+
+`reaper-install whole` or `reaper-install rice` skips the question.
+
+The boot menu's "with speech" entry starts a screen reader (speakup with
+espeakup, braille through brltty) on the text console instead of the desktop:
+log in as `root`, no password, and run `reaper-install` there.
+
+The whole OS first asks three things, then opens archinstall:
+
+1. **Graphics**: it lists the cards it finds. AMD and Intel get their
+   open-source drivers (Intel with video decoding); for NVIDIA you pick
+   NVIDIA's own driver (`nvidia-open-dkms`, RTX and GTX 16 series or newer,
+   built for the zen kernel during the install) or the open-source one for
+   older cards.
+2. **What it's for**, any of: Everyday (Firefox, LibreOffice, mpv, Thunar),
+   Coding (Code - OSS, Neovim, base-devel, git, GitHub CLI, Node, pipx),
+   Gaming (multilib, Steam, the 32-bit drivers for your card, GameMode,
+   MangoHud), Creative (GIMP, Krita, Inkscape, Blender, OBS, Audacity) and
+   Accessibility (Orca, on from the first login). Accessibility is picked for
+   you when the USB was started with speech.
+3. **Language**: English, Hindi, Bengali, Marathi, Tamil, Telugu, Gujarati,
+   Kannada, Malayalam, Punjabi, Urdu, Spanish, French, German, Portuguese,
+   Russian, Arabic, Japanese, Chinese or Korean. You get its fonts, fcitx5
+   to type it (Ctrl+Space switches), its locale, and if you say so, apps
+   like Firefox in it. Reaper's own screens stay in English.
+
+None of that is on the USB: `plan.py` turns the answers into pacman runs
+inside the new system, one per pack, so one that fails leaves the rest and
+says how to retry it (also in /var/log/reaper-os-install.log). The answers
+are kept in /etc/reaper-os/install-choices.
+
+archinstall then has Reaper OS settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
+Asia/Kolkata, the Reaper packages from the repo on the ISO, and greetd with
+tuigreet starting `reaper-session`. You still pick the disk, create your user
+(give it sudo) and set passwords. Nothing touches the disk until you choose
+Install.
+
+The base system comes from the Arch mirrors; deathreaper and
+reaper-os-desktop come from the copy of the [reaperos] repo on the ISO. The
+installed system doesn't keep that repo in its pacman.conf (the path only
+exists on the ISO), so until there's a hosted repo, update those two by
+rebuilding the packages and running `sudo pacman -U` on them.
+
+## Speed
+
+Reaper OS boots Arch's `linux-zen` kernel, live and installed, and runs the
+`scx_lavd` CPU scheduler from `scx-scheds` through sched_ext
+(`reaper-scx.service`), so the desktop and games stay smooth while every core
+is busy; if the scheduler stops, the kernel goes back to its own. Memory has
+compressed swap in RAM (zram, zstd) with `vm.swappiness = 180` and
+`vm.page-cluster = 0` (`/etc/sysctl.d/99-reaper-os.conf`), so a full memory
+slows down instead of freezing. The wallpaper stops moving under a
+fullscreen window, a tiled one or two windows. Each GitHub build's boot test
+writes the boot time, memory used, the shell's and Hyprland's idle use and
+the scheduler on the run's summary page, and warns when one gets heavier than
+the first zen build (1169 MiB used at the desktop, the shell 483 MiB and Hyprland 226 MiB in a VM
+without a GPU). The rice on your own Arch changes none of this: the
+scheduler's unit is shipped but left off.
+
+### Battery
+
+On a laptop running on battery, power saver comes on by itself at 20% and
+says so, and a warning comes at 10% that gets through Focus and Quiet.
+Plugging in puts the power mode back to what it was, unless you changed it
+in the meantime. `REAPER_BATTERY_SAVER=0` in your environment turns this off.
+
+### Finding files
+
+Start with `/` in the launcher (Super+Space) to find files in your home
+folder by name: `/thesis` lists up to eight, the most recently changed
+first, with the folder each one is in; Enter opens it in its app. Hidden
+folders and `node_modules` are skipped. It uses `fd` when installed, which
+is quicker on a big home folder, and plain `find` otherwise.
+
+### Focus
+
+`focus` in the launcher (Super+Space) turns the hourglass for 25 minutes of
+focus, `focus 50` or `focus 1h` for longer, and `> focus` does the same.
+While it runs, the bar shows a lantern burning down instead of sand,
+notifications and desktop sounds wait (critical ones still come), and the
+reaper works beside you. When it runs out, a notification says how many came
+in meanwhile; they are all in the dashboard. A click on the lantern stops it.
+
+### Game mode
+
+When the focused window goes fullscreen and is a game (a Steam game, gamescope,
+a Windows `.exe` under Wine, Proton, Lutris, Heroic or Bottles, or a window
+class you list in `~/.config/reaper-os/games`, one per line), `reaper-game`
+turns Hyprland's blur and window animations off and asks GameMode to work for
+the game when it's installed (the Gaming choice). The shell holds desktop
+sounds and all but critical notifications, which stay in the dashboard's list,
+and the reaper sleeps. Once, as it starts, a plate in the top right corner
+plays the reaper snuffing out his lantern (`art/gamemode_art.py`); it takes no
+clicks or keys and is gone in under three seconds. Leaving the game, or
+leaving fullscreen, puts blur and animations back as they were.
+`REAPER_GAME_MODE=0` turns it off, `REAPER_GAME_MODE=all` counts every
+fullscreen window, and `REAPER_GAME_CUTIN=0` keeps the plate away.
+
+### Phone
+
+Pick Phone in the installer (or `sudo pacman -S kdeconnect`), install the KDE
+Connect app on your phone, be on the same network, and pair once from `phone`
+in the launcher. After that the phone's notifications arrive as desktop
+notifications, the clipboard is shared both ways, and the bar shows its battery
+next to a small phone (rust when it runs low). A click on it opens KDE Connect
+for files and settings; `ring` in the launcher makes the phone ring when it is
+lost in the sofa. From a terminal: `reaper-phone send FILE`.
+
+## Just the rice
+
+Already on Arch with your own setup? Clone this repo and run
+
+    ./install-rice.sh
+
+as your normal user (it uses sudo when it needs to). It builds
+reaper-os-desktop from this checkout and installs it, after a full system
+upgrade so nothing is left half updated. It asks two things, both off unless
+you say yes: the boot splash (it only switches Plymouth to the reaper theme if
+`plymouth` is already in your mkinitcpio HOOKS, and tells you how otherwise)
+and turning on Bluetooth. If a deathreaper checkout is at `$DEATHREAPER_SRC`
+it offers the companion too; without it you get the whole desktop, minus the
+reaper in the corner.
+
+Nothing of yours is touched. Reaper OS is its own session: pick **Reaper OS**
+at your login screen and your usual Hyprland session is still there beside
+it. Your `~/.config/hypr` is never read or written. To change the Reaper
+session itself, put your own files in `~/.config/reaper-os/`:
+`hyprland.lua`, `hyprlock.conf` or `hypridle.conf` replaces the shipped one.
+Hyprland 0.57 reads Lua only, so the session config is `hyprland.lua`; yours
+can start with `require("/usr/share/reaper-os/hypr/hyprland")` and add to it.
+An old `~/.config/reaper-os/hyprland.conf` is no longer read.
+
+    ./install-rice.sh --remove
+
+takes off every package it installed (it keeps a note in
+`~/.local/state/reaper-os/rice-installed`) and puts your old Plymouth theme
+back. `--yes` skips the questions, `--splash` / `--no-splash` answer that one
+up front.
+
+## Art
+
+Everything is pixel art drawn from code, after the moodboard: a small hooded
+reaper with a tattered cape and a wooden scythe on a grassy graveyard slope,
+a huge moon and a ruined cathedral behind him, mist and pines below, an old
+tree dropping rust-red leaves. One 32-colour palette taken from the moodboard
+(ink, slate, taupe, cream, ochre, rust; no purple), Bayer ordered dithering,
+rim light on the moon side, and whole-number scaling only so every pixel
+stays crisp. Regenerate with:
+
+    python3 art/reaper_sprite.py      # companion sprite sheets
+    python3 art/graveyard.py layers   # both scenes' parallax layers, wallpaper.png and wallpaper-day.png
+    python3 art/boot_art.py splash    # Plymouth frames
+    python3 art/os_art.py             # boot menu, cover, locks, icons, portraits, bar, gravestones
+    python3 art/lock_art.py           # the living lock's clock, font, password box
+    python3 art/installer_art.py      # the installer's terminal banner
+    python3 art/sound_art.py          # the sounds
+
+- **The reaper** has seven moods, told by his cape, eyes and scythe with no
+  text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
+  the grass), curious (tilts his hood one way then the other), working (sweeps
+  the scythe), excited (hops, cape flaring), concerned (wrapped tight, eyes
+  drooping, a small tremble) and alert (stands tall, cape snapping up, eyes
+  wide).
+- **Wallpaper**: the scene drawn at 480x270 (with a 16 px margin each side),
+  cut into 15 depth layers. When you switch workspace (1 to 5 span the whole
+  range) the layers shift by whole art pixels, near ones more than far ones, so the scene has depth.
+  Clouds and two banks of mist drift at different speeds, and a low, torn
+  storm cloud races across the moon faster than anything else in the sky.
+  The grass sways, stars sparkle and leaves fall. Candles burn on two graves
+  (one cluster on the near slab), each flame flickering on its own, embers
+  lift off them and cool from gold to rust, and firelight moves deep in the
+  ruins behind three of the arches at night. The reaper in the scene sleeps between 1 and
+  6 at night. It's cheap: about 270 KB of PNGs drawn by Qt Quick at 12 frames
+  a second, no video decoding, and all of it stops while two or more windows
+  or a fullscreen window cover the desktop, and under 20% battery when
+  unplugged. `REAPER_WALLPAPER_MOTION=always|never|auto` (default auto) or
+  `REAPER_STILL_WALLPAPER=1` override that. If Quickshell can't run it,
+  `reaper-desktop` falls back to swaybg with the still.
+- **Day and night**: the graveyard has a daytime too. The same palette, one
+  step lighter along each colour ramp, a pale sky, a flat sun low over the
+  ruins, warm mist, and a few crows flapping across now and then (no moon,
+  no stars, nothing glowing). By default it follows the clock (day from 06:00,
+  night from 18:00; set `REAPER_DAY_START` and `REAPER_NIGHT_START` to move
+  them). The sun or moon glyph in the bar cycles auto, day and night, with an
+  ochre underline when you've pinned one; `reaper-mode day|night|auto|toggle`
+  and the launcher do the same. The change sweeps across the screen as an
+  ordered-dither dissolve over about three seconds, and both scenes share one
+  12 fps clock, so it costs no more than one. The lock screen and the still
+  fallback follow the mode too.
+- **Dusk and dawn**: following the clock, the graveyard also passes through a
+  rust dusk with the sun sinking behind the old bridge, the first stars and
+  lit windows in the ruins, and a grey, misty dawn with a pale sun. Each lasts
+  45 minutes either side of the change (`REAPER_TWILIGHT_MINUTES`, 0 to 180),
+  and each dithers into the next. `reaper-mode phase` says which one it is.
+- **The reaper on the hill** reacts to you: he looks up when a notification
+  arrives (unless quiet mode is on), startles at a critical one, worries when
+  the battery is under 20% and unplugged, perks up when you plug in, glances
+  over when you open the launcher or quick settings, dozes after two minutes
+  without input (hypridle tells him) and sleeps through the small hours.
+- **Quick settings** (`Super+A`, or click the network or battery in the bar):
+  a pixel panel with Wi-Fi, Bluetooth, day and night, quiet mode, sounds and
+  ambience tiles
+  (right-click Wi-Fi or Bluetooth for the Settings window), volume and
+  brightness sliders of ember cells (drag, click or scroll), and whatever is
+  playing, with previous, play and next. Quiet mode holds back everything but
+  critical notifications and counts what it held. The media keys work through
+  the same player.
+- **Settings** (`Super+,`, "> settings" in the launcher, or a right click on
+  Wi-Fi or Bluetooth in quick settings): one pixel window, no terminal.
+  Wi-Fi lists what's in reach with its strength; Enter joins, a locked one
+  asks for its password in place (it goes to NetworkManager over a pipe, never
+  on a command line), saved ones can be left or forgotten. Bluetooth lists your
+  devices and finds new ones, then pairs, trusts and connects in one go.
+  Screens are drawn as they sit; change the size, zoom, turn and place of
+  each, or switch one off, and it asks "keep these?" and goes back by itself
+  after 15 seconds, so a black screen fixes itself. The keyboard takes up to
+  four layouts (search to add one; Alt+Shift switches). The reaper works while
+  it waits and looks pleased or worried at the result. Everything goes
+  through `reaper-settings`, which you can run yourself; screens and the
+  keyboard are kept in `~/.config/reaper-os/settings.lua`, which the Hyprland
+  config reads at login. Until you pick a layout, the desktop uses the one
+  chosen at install.
+- **Companion**: deathreaper's corner overlay runs its pixel renderer, so the
+  reaper on your desktop is the same sprite, and his mood follows the system
+  through reaperd's feed: alert when a service has failed, concerned on heat,
+  low battery, memory or disk pressure or lost network, excited for a few
+  seconds when the charger or network comes back, working under load or while
+  the assistant thinks, curious when updates or a reboot are waiting, asleep
+  late at night. His lines appear on a small pixel plate.
+- **Top bar**: a strip of the night sky with a torn hem like the reaper's
+  cape. Left: the reaper's hood, which opens the launcher, then one candle per
+  workspace, lit and flickering for the one you're on, smouldering where
+  windows wait, cold where it's empty; click one to go there. Middle: the day
+  and the time. Right: waiting updates, sound (scroll to change it), network
+  and battery, all drawn as pixel glyphs that turn rust when something's
+  wrong. It reads reaperd's feed every 5 seconds and PipeWire's volume; the
+  flame stops under a fullscreen window.
+- **Launcher**: Super+Space or a tap on the hood. The reaper leans in, head
+  tilted, and glances each time you type. Names that start with what you
+  typed come first, then names that contain it, then generic names and
+  keywords. Up and Down or Tab move the ember, Enter opens, Esc or a click
+  outside closes. Start with `>` for actions (day, night, follow the clock,
+  show or hide the reaper, lock, power). Type a sum like `12*7+3` and it
+  answers; Enter copies the answer.
+- **Motion**: every panel the shell draws (launcher, power menu, volume
+  popup) dithers in and out in the art's own Bayer pattern rather than
+  fading see-through, and stays on screen until it has gone; keys and clicks
+  go back to your windows the moment it starts closing. The launcher drops
+  into place and its ember glides between rows; the power menu's stones rise
+  out of the grass one after another and sink before acting; notifications
+  slide out before they go and the rest glide up. The parallax uses the same
+  length and curve as Hyprland's workspace slide, and Hyprland leaves the
+  shell's layers to animate themselves. `REAPER_REDUCED_MOTION=1` makes all
+  of it (and the login slash) happen at once.
+- **Mouse**: scroll over the candles to walk workspaces, click the speaker to
+  mute, scroll it for volume (once per notch, so touchpads don't race). In
+  the launcher the wheel walks the list, the mouse only picks a row when it
+  actually moves, and Ctrl+N/P, Ctrl+J/K, Page Up and Page Down work too.
+- **Power menu**: `Super+Escape`, right-click the hood, or `>power` in the
+  launcher. Four gravestones rise out of the dark: lock, log out, restart,
+  shut down. A candle sits on the chosen one; Left and Right move it, Enter
+  picks, Esc closes.
+- **Volume and brightness**: a small pixel plate of 16 embers at the bottom
+  when the volume, mute or brightness changes, gone after a moment. The
+  brightness keys run `reaper-brightness`, which needs `brightnessctl`.
+- **Notifications**: the desktop shell is the notification server. Cards slide
+  in at the top right as pixel panels with the reaper's portrait (calm, sleepy
+  for low priority, eyes flaring for critical) and a line of fire along the
+  bottom that burns down until the card goes. Hover to keep one, click to
+  dismiss it. Critical ones stay until dismissed. Run no other notification
+  daemon (mako, dunst, swaync) alongside it.
+- **Login slash**: when Hyprland starts, a scythe cut crosses the screen and
+  the cover burns away from the cut in chunky pixels, in hard rust bands with
+  scorch and sparks, showing the desktop. It's a GPU shader
+  (`quickshell/slash.frag`, compiled to `slash.frag.qsb` with `qsb`; check.sh
+  says if the two drift apart) that snaps every calculation to the art's pixel
+  grid. It never takes input, plays once per login, and is skipped with
+  `REAPER_NO_SLASH=1`.
+- **Its own name**: the live medium and a whole-OS install call themselves
+  Reaper OS (`NAME`, `ID=reaperos`, `ID_LIKE=arch`), so fastfetch, the boot
+  banner and anything that reads os-release say so. The filesystem package
+  owns `/etc/os-release`, so a tmpfiles rule points it at Reaper's copy each
+  boot; an update that restores the Arch name lasts only until the next boot.
+  Just the rice never touches it.
+- **Boot splash** (live medium and installed system): the moodboard's evolution row, set in
+  the graveyard. Between a leaning headstone and grave candles, under a moon
+  with storm scud tearing across it, an ember flickers on the grass, burns up
+  into a small hooded wisp holding the flame, and the wisp burns up into the
+  reaper, his cape snapping open as he arrives. That plays once; then he
+  idles in an eight-second loop with no seam while a line of fire fills a
+  pixel track under him. A pixel password box appears if you encrypt the disk.
+- **Boot menu**: the reaper and the moon above the BIOS menu, at 2x.
+- **Lock screen** (`Super+L`, after 10 minutes idle or before sleep; the
+  screen turns off at 15): the living graveyard keeps moving (candles, embers,
+  storm scud, grass) at whatever time of day it is, with the reaper asleep in
+  the grass, a carved pixel clock and the date in the sky, and a notched
+  password box low in the dark ground, all at the scene's own pixel size. He
+  stirs as you type, works while your password is checked, worries and the
+  box shakes when it's wrong, and wakes glad when it's right, as the clock
+  and box dither away. It's the shell's own lock (Wayland session lock, PAM
+  service `/etc/pam.d/reaper-lock`, which includes `login`); the wallpaper
+  stops behind it. If the shell can't take the screens within four seconds,
+  `reaper-lock` uses hyprlock with a still of the same scene instead, and
+  `REAPER_LOCK=hyprlock` or a `~/.config/reaper-os/hyprlock.conf` always
+  means hyprlock. If the shell ever dies while locked, Hyprland allows a new
+  lock to take over: from a TTY, `hyprctl --instance 0 dispatch exec
+  reaper-lock`. No idle lock on the live ISO. A `~/.config/reaper-os/hypridle.conf` wins.
+- **Icons**: `reaper-os` in hicolor, the hooded head with ember eyes under a
+  bone blade, at 16 and 32 px, scaled by whole numbers up to 512.
+- **Terminal** (`Super+Enter`): foot in the moodboard palette. It is a small fraction of
+  kitty's size and starts fast. If you have a foot.ini of your
+  own, `include=/usr/share/reaper-os/foot/reaper-os.ini` at its top keeps the
+  theme. If you have a kitty.conf and kitty installed, kitty opens instead
+  (`include /usr/share/reaper-os/kitty/reaper-os.conf` keeps the theme there).
+- **Windows**: square corners, rust and ochre borders on the focused window,
+  slate on the rest, one light blur pass.
+
+## Unchecked
+
+Written without access to Arch's package repos, so check on first build:
+
+- Every name in the Reaper OS block of packages.x86_64 and in the PKGBUILD
+  depends exists (quickshell, hyprpolkitagent, xdg-desktop-portal-hyprland in
+  particular). makepkg or mkarchiso will name any that don't.
+- `reaper-install`: the archinstall config was written against archinstall's
+  current source (field names and values checked there), but it hasn't been
+  run. `greetd-tuigreet` should be in [extra].
+- `checkupdates` (pacman-contrib) inside the reaperd user unit, with the
+  drop-in's network and memory allowances.
+- The Plymouth script theme (frame cycling, `%` and the boot progress
+  callback) and the archinstall `plymouth` setting (newer archinstall); the
+  BIOS menu colours over the new splash.
+- The wallpaper's Hyprland hooks: `Hyprland.monitorFor`, a workspace's
+  `toplevels` and `hasFullscreen` (used to pause when the desktop is covered).
+  Scene.qml itself renders identically to the Python composer offscreen.
+- The notification server (Quickshell.Services.Notifications) and the
+  companion's pixel renderer inside Quickshell; both were previewed only as
+  plain Qt Quick.
+- The bar's and launcher's Quickshell halves (Bar.qml, Launcher.qml):
+  `Hyprland.workspaces`, `Hyprland.dispatch`, `PwObjectTracker` and the
+  default sink's volume, `GlobalShortcut` with `bind = $mod, SPACE, global,
+  reaper:launcher`, `DesktopEntries` and `Quickshell.iconPath`, and the input
+  mask that lets clicks through the bar's hem. BarContent.qml and
+  LauncherPanel.qml themselves were rendered offscreen.
+- Day and night: `Mode.qml` is a `pragma Singleton` found by its file name
+  with no qmldir; `FileView` with `watchChanges` on the mode file;
+  `layer.effect` with a `ShaderEffect` (dither.frag.qsb) inside Quickshell.
+  The scenes and the sweep were rendered through Qt offscreen.
+- The power menu's and popup's Quickshell halves: `GlobalShortcut` for
+  `reaper:session`, `Hyprland.dispatch("hl.dsp.exit()")` (Lua dispatch since 0.57), `IpcHandler` for the
+  brightness popup (`qs -p ... ipc call osd brightness N`), the default
+  sink's `audio.volume` and `muted`, and `Quickshell.clipboardText` for the
+  launcher's sums. SessionPanel.qml and OsdPanel.qml were rendered offscreen.
+- Region masks that shrink to nothing while a panel closes.
+- makepkg's `name::path` renames in the desktop PKGBUILD's sources, used so
+  the day scene's files don't collide with the night ones.
+- hyprlock and hypridle: `--config` on both, and the label and input-field
+  options in hyprlock.conf, against the versions the ISO pulls in.
+- Quick settings' Quickshell half: the parsing of `nmcli -t`, `bluetoothctl
+  show` and `devices Connected`, and `brightnessctl -m`; `Quickshell.Services.Mpris`
+  for the music section and the media keys; NetworkManager and bluez enabled
+  by the installer. QuickPanel.qml was clicked through offscreen.
+- The Settings window's system half: `nmcli --ask` taking a new network's
+  password on stdin, `bluetoothctl pair` with devices that want a PIN typed,
+  `hyprctl eval` with `hl.monitor` and `hl.config({ input = ... })` changing
+  screens and the layout live (read from Hyprland 0.57's source), and
+  `hyprctl -j devices` giving the layout. reaper-settings was run against
+  stand-ins for nmcli, bluetoothctl and hyprctl, and SettingsPanel.qml was
+  clicked through offscreen.
+- The living lock: `WlSessionLock` and `WlSessionLockSurface`, `PamContext`
+  with `config: "reaper-lock"`, what `qs ipc call lock secure` prints (the
+  script expects `true`), and `misc:allow_session_lock_restore`. LockView.qml
+  was typed into offscreen. Try `Super+L` once with a second TTY at hand.
+- hypridle's two-minute `ipc call reaper doze` and `wake` listener.
+- The welcome, key sheet and sound inside Quickshell: `Process` exit codes
+  for the welcome mark, `GlobalShortcut` `reaper:keys` with `bind = $mod,
+  slash`, `pw-play --volume` and its loop restarts, `n.hints` for the
+  update notification's category. WelcomePanel.qml and KeysPanel.qml were
+  clicked through offscreen; the sounds were never heard on speakers.
+- Snapshots on real hardware: a big update's snapshot and the boot
+  partition's room for three kernel copies (1 GiB is plenty for the zen
+  kernel, tighter with NVIDIA's initramfs), and the keep prompt's `pkexec`
+  through hyprpolkitagent.
+- reaper-update against the real GitHub repo (sign-in for a private repo),
+  and the user timer starting from `exec-once`.
+- The GitHub build's first full run: mkarchiso inside a privileged Docker
+  container on GitHub's runner, and the ISO fitting under the 2 GB release
+  asset limit.
+- The two installers were walked through with every command stubbed, never
+  for real. Check: `pacman -U` on the live ISO's packages pulling their
+  depends from the target's mirrors; `arch-chroot ... mount -a` putting
+  `/boot` in place before `pacman -Syu` inside the chroot; the btrfs `@`
+  probe; display managers listing `/usr/share/wayland-sessions/reaper-os.desktop`.
+- The slash: tested only offscreen in Qt 6.12 with Mesa's software OpenGL,
+  not inside Quickshell on Hyprland. Whether the desktop draws under it in
+  time on a real login.
+
+## Website
+
+`site/` is the Reaper OS website: one static page, no build step. The opening is
+the living hill itself, drawn from the same scene files as the desktop at 12
+frames a second, picked by the visitor's clock (with snow in December). The
+reaper's eyes follow the pointer; scroll and he leaves the hill to float beside
+what you're reading, then walks sideways through the graveyard walk.
+
+    cd site && python3 -m http.server 8000     # then open http://localhost:8000
+
+To host it on Vercel, import the repo and set the root directory to `site`
+(`site/vercel.json` sets the caching). Refresh its art after changing the scene
+with `art/site-assets.sh`.
+
+## Licences
+
+`profile/` is derived from archiso's releng profile, which is GPL-3.0-or-later.
+Pick a licence for the rest before publishing this repo.
