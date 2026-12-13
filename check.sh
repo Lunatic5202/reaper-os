@@ -847,6 +847,11 @@ grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland
     && grep -q '^HOLD_HYPRLAND=1' packages/reaper-os-desktop/update.conf \
     && ! grep -qE '^\s*sudo pacman( --config "\$work/pacman.conf")? -Syu$' packages/reaper-os-desktop/reaper-update \
     && ok "updates: Hyprland and Quickshell wait for a passing build on Reaper OS, never a broken partial update" || bad "hyprland hold"
+# NetworkManager runs the network on the live USB; systemd-networkd's wait would
+# hold the boot for two minutes and fail.
+[[ $(readlink profile/airootfs/etc/systemd/system/systemd-networkd-wait-online.service) == /dev/null ]] \
+    && [[ -L profile/airootfs/etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service ]] \
+    && ok "live network wait: NetworkManager's only" || bad "live network wait"
 # Game mode: a fullscreen game turns the effects off and GameMode on, holds
 # sounds and notifications, puts the reaper to sleep, and plays its cut-in once.
 gm=$(mktemp -d); d=packages/reaper-os-desktop; q=$d/quickshell
