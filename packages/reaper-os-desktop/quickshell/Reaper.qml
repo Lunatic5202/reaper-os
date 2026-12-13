@@ -8,10 +8,13 @@
 // Quiet hours keep him calm too: only critical notifications reach him.
 // He gets to know you (Bond.qml): in the first week any notification makes
 // him flinch for a moment; after a month he's glad to see you once a day,
-// when you log in or unlock.
+// when you log in or unlock. After a week he knows your hours: up past your
+// usual time at night, he lights a lantern and keeps you company instead of
+// sleeping; in at an hour you hardly ever are, he's surprised to see you.
 pragma Singleton
 import QtQuick
 import Quickshell
+import "bond.js" as B
 
 Singleton {
     id: reaper
@@ -24,13 +27,14 @@ Singleton {
     property bool locked: false        // the lock screen is up (LockScreen.qml)
     property bool busy: false          // the screen is being recorded (Capture.qml)
     property int hour: new Date().getHours()
+    readonly property bool keepingWatch: Bond.ready && !away && !locked && B.late(Bond.data, hour)
 
     readonly property string mood: (startled || flinched) ? "alert"
                                  : lowPower ? "concerned"
                                  : cheered ? "excited"
                                  : busy ? "working"
                                  : noticing ? "curious"
-                                 : (away || (hour >= 1 && hour < 6)) ? "sleeping"
+                                 : (away || (hour >= 1 && hour < 6 && !keepingWatch)) ? "sleeping"
                                  : "idle"
 
     function notice(urgency) {
@@ -51,7 +55,16 @@ Singleton {
     // Good news for him too, like a new Reaper OS being out.
     function cheer() { cheered = true; cheeredFor.restart() }
     // An old friend waves when you're back: once a day, at login or unlock.
-    function welcome() { if (!locked && Bond.greet()) cheer() }
+    property string surprisedOn: ""
+    function welcome() {
+        if (locked) return
+        const now = new Date()
+        if (Bond.greet()) cheer()
+        else if (Bond.ready && surprisedOn !== B.dayOf(now) && B.early(Bond.data, now.getHours())) {
+            surprisedOn = B.dayOf(now)
+            glance()
+        }
+    }
     onLockedChanged: welcome()
     Connections {
         target: Bond

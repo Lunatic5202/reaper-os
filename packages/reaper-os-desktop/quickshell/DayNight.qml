@@ -19,6 +19,7 @@ Item {
     property int candles: 0          // keepsakes on the hill (Bond.qml)
     property int flowers: 0
     property int keepsakeSeed: 0
+    property bool lantern: false
     property bool day: false
     property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
@@ -99,6 +100,7 @@ Item {
                 candles: dn.candles
                 flowers: dn.flowers
                 keepsakeSeed: dn.keepsakeSeed
+                lantern: dn.lantern
                 ownClock: false
                 tick: dn.tick
                 layer.enabled: slot.isOver

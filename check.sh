@@ -665,6 +665,11 @@ for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk")
         assert Image.open(f"packages/reaper-os-desktop/{d}/keepsake-flower.png").size == (fw["w"] * fw["kinds"], fw["h"])
         assert all(0 <= p["x"] < s["width"] and 0 <= p["y"] < s["height"] for p in ks["candles"] + ks["flowers"])
         assert any(L["name"] == ks["after"] for L in s["layers"])
+    if "lantern" in s:
+        ln = s["lantern"]
+        names.add("lantern")
+        assert Image.open(f"packages/reaper-os-desktop/{d}/lantern.png").size == (ln["w"] * ln["frames"], ln["h"])
+        assert all(0 <= v < ln["frames"] for v in ln["seq"])
     assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
     # ...and the package lists exactly the files the scene uses.
     import subprocess
@@ -790,8 +795,10 @@ grep -q '\["mouse", "Mouse"\]' $q/SettingsPanel.qml && grep -q 'id: pointerRead'
 q=packages/reaper-os-desktop/quickshell
 grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js" as B' $q/Bond.qml \
     && grep -q 'if (Bond.ready && Bond.stage === 0) { flinched = true' $q/Reaper.qml \
-    && grep -q 'function welcome() { if (!locked && Bond.greet()) cheer() }' $q/Reaper.qml \
+    && grep -q 'if (Bond.greet()) cheer()' $q/Reaper.qml && grep -q 'onLockedChanged: welcome()' $q/Reaper.qml \
     && grep -q '            Bond.candle()' $q/Hourglass.qml \
+    && grep -q 'B.late(Bond.data, hour)' $q/Reaper.qml && grep -q 'lantern: Reaper.keepingWatch' $q/Wallpaper.qml \
+    && grep -q 'lantern: dn.lantern' $q/DayNight.qml \
     && grep -q 'candles: Bond.candles' $q/Wallpaper.qml && grep -q 'candles: Bond.candles' $q/LockScreen.qml \
     && grep -q 'candles: dn.candles' $q/DayNight.qml && grep -q 'model: scene.litCandles' $q/Scene.qml \
     && grep -q 'onForgetMe: Bond.forget()' $q/SettingsWindow.qml && grep -q 'objectName: "about-forget"' $q/SettingsPanel.qml \
@@ -799,7 +806,7 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && grep -q 'Hourglass.qml Bond.qml bond.js' packages/reaper-os-desktop/PKGBUILD \
     && ( for d in scene scene-day scene-dusk scene-dawn; do [[ -f packages/reaper-os-desktop/$d/keepsake-flower.png ]] \
          && grep -q '"keepsakes"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
-    && [[ "$(grep -c 'fire-window keepsake-flower)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
+    && [[ "$(grep -c 'fire-window keepsake-flower lantern)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
     && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
 exit $fail

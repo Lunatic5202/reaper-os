@@ -27,6 +27,7 @@ Item {
     property int candles: 0
     property int flowers: 0
     property int keepsakeSeed: 0
+    property bool lantern: false     // up past your usual hour: he keeps watch with you
     readonly property var keeps: meta && meta.keepsakes ? meta.keepsakes : null
     function pick(slots, n) {
         const out = []
@@ -212,6 +213,26 @@ Item {
                     height: sourceSize.height * scene.k
                     x: -flame.look * flame.kind.w * scene.k
                 }
+            }
+        }
+        // His lantern, set down by his feet.
+        Item {
+            id: lamp
+            readonly property var spec: scene.meta && scene.meta.lantern ? scene.meta.lantern : null
+            readonly property int look: spec ? spec.seq[scene.tick % spec.seq.length] : 0
+            visible: spec !== null && scene.lantern
+            x: (spec ? spec.x : 0) * scene.k + scene.shiftFor(spec ? spec.depth : 0)
+            y: (spec ? spec.y : 0) * scene.k
+            z: spec ? scene.meta.layers.findIndex(l => l.name === spec.after) * 10 + 6 : 0
+            width: (spec ? spec.w : 0) * scene.k
+            height: (spec ? spec.h : 0) * scene.k
+            clip: true
+            Image {
+                source: lamp.visible ? scene.url("lantern") : ""
+                smooth: false
+                width: sourceSize.width * scene.k
+                height: sourceSize.height * scene.k
+                x: -lamp.look * (lamp.spec ? lamp.spec.w : 0) * scene.k
             }
         }
         // Keepsakes: flowers on the graves, and candles that each burn to their
