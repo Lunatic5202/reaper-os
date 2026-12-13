@@ -9,7 +9,8 @@ license=('LicenseRef-Proprietary')
 depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
          'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
          'libnotify' 'ttf-dejavu' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
-         'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config' 'cliphist' 'xdg-user-dirs' 'hyprsunset')
+         'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config' 'cliphist' 'xdg-user-dirs' 'hyprsunset'
+         'noto-fonts-emoji')
 optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
             'git: reaper-update, which rebuilds Reaper OS from its source'

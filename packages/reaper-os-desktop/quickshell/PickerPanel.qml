@@ -32,7 +32,8 @@ Item {
     readonly property int rowH: 13
     readonly property int cell: 18
     readonly property int cols: Math.floor((artW - 2 * pad) / cell)
-    readonly property int shownRows: grid ? 6 : 9
+    // Nothing kept yet: a short panel that says so, not a tall empty one.
+    readonly property int shownRows: items.length === 0 ? 2 : grid ? 6 : 9
     readonly property int listH: grid ? shownRows * cell : shownRows * rowH
     readonly property int artH: pad + 24 + 4 + listH + 12 + pad
     width: artW * k
@@ -213,6 +214,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: (p.items[modelData] || {}).text || ""
+                    color: "#ebcfb1"   // only a font without colour emoji uses it
                     font.pixelSize: 20
                 }
                 TapHandler { onTapped: { p.selected = index; p.pick() } }
