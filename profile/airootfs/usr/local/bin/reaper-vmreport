@@ -25,8 +25,10 @@ say() {
   # How light it is: boot time, memory, the shell's idle use, the scheduler.
   echo "speed: $(systemd-analyze time 2>/dev/null | head -n1)"
   echo "speed: memory used $(free -m | awk '/^Mem:/ {print $3}') MiB of $(free -m | awk '/^Mem:/ {print $2}') MiB; swap $(swapon --noheadings --show=NAME,SIZE 2>/dev/null | tr '\n' ' ')"
+  # The shell runs as qs (quickshell's own short name).
   for p in quickshell Hyprland; do
-    pid=$(pgrep -o -u "$user" -x "$p" 2>/dev/null || pgrep -o -u "$user" "^$p" 2>/dev/null) || { echo "speed: $p not running"; continue; }
+    pid=$(pgrep -o -u "$user" -x "$p" 2>/dev/null || { [[ $p == quickshell ]] && pgrep -o -u "$user" -x qs 2>/dev/null; } \
+      || pgrep -o -u "$user" "^$p" 2>/dev/null) || { echo "speed: $p not running"; continue; }
     t0=$(awk '{print $14 + $15}' "/proc/$pid/stat"); sleep 10; t1=$(awk '{print $14 + $15}' "/proc/$pid/stat")
     echo "speed: $p rss $(( $(awk '/^VmRSS/ {print $2}' "/proc/$pid/status") / 1024 )) MiB, cpu $(awk -v a="$t0" -v b="$t1" -v hz="$(getconf CLK_TCK)" 'BEGIN {printf "%.1f", (b - a) / hz / 10 * 100}')% over 10 s"
   done

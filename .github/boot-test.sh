@@ -49,6 +49,20 @@ echo "serial boot: $result"
 # How light it is, with nothing open: shown on the run's summary page too.
 grep -a 'VMREPORT: speed:' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: speed: //' | awk '!seen[$0]++' \
   | while read -r line; do echo "::notice title=Speed::$line"; done
+# Limits from the first zen build (Dec 13: 1169 MiB used, Hyprland 226 MiB in a
+# VM without a GPU). Going past one is a warning on the build, not a failure:
+# a VM's numbers move from run to run.
+speed=$(grep -a 'VMREPORT: speed:' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g')
+over() { echo "::warning title=Heavier than before::$1"; }
+mem=$(sed -n 's/.*memory used \([0-9]*\) MiB.*/\1/p' <<<"$speed" | head -n1)
+[[ -n $mem && $mem -gt 1400 ]] && over "memory used at the desktop is ${mem} MiB, over the 1400 MiB limit"
+for p in quickshell:250 Hyprland:300; do
+    rss=$(sed -n "s/.*speed: ${p%%:*} rss \([0-9]*\) MiB.*/\1/p" <<<"$speed" | head -n1)
+    [[ -n $rss && $rss -gt ${p##*:} ]] && over "${p%%:*} uses ${rss} MiB, over the ${p##*:} MiB limit"
+done
+if grep -q 'speed: kernel' <<<"$speed" && ! grep -q 'scheduler enabled lavd' <<<"$speed"; then
+    over "the scx_lavd scheduler isn't running"
+fi
 grep -aE 'FAILED|Failed to start' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | while read -r line; do
   echo "::warning::$line"
 done
