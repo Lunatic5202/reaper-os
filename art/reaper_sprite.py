@@ -250,7 +250,7 @@ def build(mood, i):
     c = np.full((h, w), CLEAR, np.uint8)
     B = bayer(h, w)
 
-    def shade_cloth(mask, base, dark, light, rim, rim2, inside, side_rim=True):
+    def shade_cloth(mask, base, dark, light, rim, rim2, inside, side_rim=True, moon=None):
         """Flat base, a shadow edge on the left and bottom, rim light where the
         moon catches the top (and, for the near cloth, the right) edges."""
         mask = despeckle(mask)
@@ -263,32 +263,47 @@ def build(mood, i):
         dim = mask & (shift(outside, 0, -1) | shift(outside, 1, 0)) & ~lit
         c[dim] = dark
         c[lit] = rim
+        # The moon is high and to the right: the edges that face straight up
+        # take its cold light, the edges that face sideways keep the ember rim.
+        if moon is not None:
+            c[lit & up_open & ~right_open] = moon
         # A one-pixel lighter band under the rim, solid, no checkerboard.
         inner = mask & ~lit & ~dim & shift(lit & up_open, 0, 1)
         c[inner] = light
         if rim2 is not None:
             crest = lit & up_open & (shift(outside, -1, 0) | shift(outside, 1, 0) | shift(outside, 0, 2))
-            c[crest] = rim2
+            c[crest] = rim2 if moon is None else C("sl5")
         return mask
 
     silhouette = cape | body | hood | feet | sleeve | hand | shaft | blade
-    cape_m = shade_cloth(cape & ~body, C("ck1"), C("ck0"), C("ck2"), C("ru1"), None, cape | body, side_rim=False)
+    cape_m = shade_cloth(cape & ~body, C("ck1"), C("ck0"), C("ck2"), C("ru1"), None, cape | body, side_rim=False, moon=C("sl2"))
     if p["sit"]:
         c[feet & ~body] = C("ck1")
     else:
         c[feet] = C("ck0")
-    body_m = shade_cloth(body, C("ck2"), C("ck1"), C("ck3"), C("ru1"), C("ru2"), body | hood | cape_m)
-    # Two folds hanging from the shoulders, a shadow line with a lit lip beside it.
-    for fx, k in ((bx - 3, 0), (bx + 4, 1)):
-        fold = line([(fx, top + 7), (fx + (k * 2 - 1) * 1.5, hem - 2)], w, h) & body_m & (c == C("ck2"))
-        c[fold] = C("ck1")
-        c[shift(fold, 1, 0) & body_m & (c == C("ck2")) & (np.arange(h)[:, None] < hem - 6)] = C("ck3")
+    body_m = shade_cloth(body, C("ck2"), C("ck1"), C("ck3"), C("ru1"), C("ru2"), body | hood | cape_m, moon=C("sl3"))
+    # Form: the side of the robe away from the moon is one solid step darker,
+    # its edge a soft curve, and the hood throws shade over the shoulders.
+    yy_, xx_ = np.mgrid[0:h, 0:w]
+    split = bx - 4 + 1.5 * np.sin((yy_ - top) * 0.35 + 2 * math.pi * p["cape_wave"] * 0.5)
+    c[body_m & (c == C("ck2")) & (xx_ < split)] = C("ck1")
+    c[body_m & (yy_ >= hy + 6) & (yy_ <= hy + 7) & (c == C("ck2"))] = C("ck1")
+    # Folds hang from the shoulders and swing a little with the wind: a deep
+    # crease, and the lit lip of cloth beside it on the moon side.
+    sway = p["cape_amp"] * 0.35 * math.sin(2 * math.pi * p["cape_wave"])
+    for fx, k in ((bx - 7, -1.0), (bx + 1, 0.3), (bx + 6, 1.1)):
+        pts = [(fx, top + 6), (fx + k * 1.2 + sway * 0.5, (top + hem) / 2), (fx + k * 2.6 + sway, hem - 2)]
+        fold = line(smooth_pts(pts, 3), w, h) & body_m & ((c == C("ck2")) | (c == C("ck1")))
+        c[fold] = C("ck0") if c[fold].size and k < 0 else C("ck1")
+        if k > 0:
+            lip = shift(fold, 1, 0) & body_m & (c == C("ck2")) & (yy_ < hem - 5)
+            c[lip] = C("ck3")
     # The hem sits in shadow.
     low = body_m & (np.arange(h)[:, None] >= hem - 2) & (c == C("ck2"))
     c[low] = C("ck1")
 
     shade_cloth(sleeve & ~hood, C("ck2"), C("ck1"), C("ck3"), C("ru1"), None, sleeve | hood | body)
-    hood_m = shade_cloth(hood, C("ck2"), C("ck1"), C("ck3"), C("ru1"), C("ru2"), hood)
+    hood_m = shade_cloth(hood, C("ck2"), C("ck1"), C("ck3"), C("ru1"), C("ru2"), hood, moon=C("sl4"))
     c[face] = C("ink0")
     face_rim = hood_m & ~face & neighbours4(face) & (shift(face, -1, 0) | shift(face, 0, 1))
     c[face_rim & (c == C("ck2"))] = C("ck1")
@@ -320,6 +335,22 @@ def build(mood, i):
     c[blade_edge] = C("cr0")
     c[blade & ~shift(blade, 0, -1) & ~blade_edge] = C("tp1")
     c[blade & shift(blade_edge, 0, -1) & (B < 0.35)] = C("cr2")
+    # Moonlight runs along the edge: a short bright glint that travels from the
+    # heel of the blade to its point over the loop, and rests off the blade
+    # for part of it so it reads as a catch of light, not a lamp.
+    if blade_edge.any():
+        ys, xs = np.nonzero(blade_edge)
+        order = np.argsort(xs + ys * 0.01) if p["scythe"] == "ground" else np.argsort(-ys * 0.6 + xs)
+        g = (i / n) * 1.6 - 0.3
+        if 0 <= g <= 1:
+            k0 = int(g * (len(order) - 1))
+            for d in (-1, 0, 1):
+                k = order[max(0, min(len(order) - 1, k0 + d))]
+                c[ys[k], xs[k]] = C("cr2")
+            ky, kx = ys[order[k0]], xs[order[k0]]
+            for dy, dx in ((-1, 0), (0, 1)):
+                if 0 <= ky + dy < h and 0 <= kx + dx < w and blade[ky + dy, kx + dx]:
+                    c[ky + dy, kx + dx] = C("cr2")
     # Rust stain on the blade, like the moodboard.
     stain = blade & ellipse(np.mean(np.nonzero(blade)[1]) if blade.any() else 0,
                             np.mean(np.nonzero(blade)[0]) if blade.any() else 0, 2.2, 1.6, w, h)
