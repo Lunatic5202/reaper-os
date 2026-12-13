@@ -184,6 +184,24 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   for f in Overview OverviewPanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
   grep -q '"Super Tab", "every open window"' $q/KeysPanel.qml ) \
   && ok "window overview: Super+Tab, still pictures only while open, packaged, on the key sheet" || bad "overview wiring"
+# Night light (hyprsunset, off / at night / on, kept across restarts) and
+# keep awake (an idle inhibitor, off again each login), both quick settings tiles.
+( set -e
+  d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  grep -q 'command: \["hyprsunset", "-t"' $q/NightLight.qml
+  grep -q 'running: nl.active' $q/NightLight.qml
+  grep -q 'setting === "night" && !Mode.day' $q/NightLight.qml
+  grep -q '"/nightlight"' $q/NightLight.qml
+  grep -q 'systemd-inhibit' $q/Awake.qml
+  ! grep -q 'FileView' $q/Awake.qml
+  grep -q 'onNightLightClicked: NightLight.cycle()' $q/QuickSettings.qml
+  grep -q 'onAwakeToggled: Awake.toggle()' $q/QuickSettings.qml
+  grep -q 'NightLight.active' $q/shell.qml
+  ! grep -q 'ignore_systemd_inhibit *= *true' $d/hypridle.conf
+  grep -q "'hyprsunset'" $d/PKGBUILD
+  for f in NightLight Awake; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
+  for i in lantern eye; do test -f $d/bar/$i.png; done ) \
+  && ok "night light and keep awake: quick settings tiles, hyprsunset only while on, packaged" || bad "night light or keep awake"
 
 inst=profile/airootfs/usr/local/bin/reaper-install
 d=packages/reaper-os-desktop

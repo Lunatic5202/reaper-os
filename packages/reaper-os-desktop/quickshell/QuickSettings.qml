@@ -195,6 +195,9 @@ Scope {
                 held: Quiet.held
                 sounds: Sound.ui
                 ambience: Sound.ambience
+                nightLight: NightLight.setting
+                nightLightActive: NightLight.active
+                awake: Awake.on
                 volume: root.sink && root.sink.audio ? root.sink.audio.volume : 0
                 muted: root.sink && root.sink.audio ? root.sink.audio.muted : false
                 brightness: root.brightness
@@ -216,6 +219,8 @@ Scope {
                 onQuietToggled: Quiet.toggle()
                 onSoundsToggled: { Sound.set(!Sound.ui, Sound.ambience); if (Sound.ui) Sound.play("open") }
                 onAmbienceToggled: Sound.set(Sound.ui, !Sound.ambience)
+                onNightLightClicked: NightLight.cycle()
+                onAwakeToggled: Awake.toggle()
                 onVolumeSet: v => { if (root.sink && root.sink.audio) { root.sink.audio.muted = false; root.sink.audio.volume = v } }
                 onMuteToggled: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
                 onBrightnessSet: v => root.setBrightness(v)
