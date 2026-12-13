@@ -17,6 +17,8 @@ Item {
     property bool animate: true
     property date now: new Date()
     property string who: ""
+    // On the day the reaper met you, years on: said in place of the greeting.
+    property string occasion: ""
 
     // The music: hasPlayer, title, artist, art (a URL), playing, position and
     // length in seconds (length 0 when unknown).
@@ -124,10 +126,12 @@ Item {
         }
     }
     Small {
+        objectName: "greeting"
         anchors.right: parent.right; anchors.rightMargin: d.pad * d.k
         y: (d.pad + 1) * d.k
         readonly property int hour: d.now.getHours()
-        text: (hour < 5 ? "still up" : hour < 12 ? "good morning" : hour < 17 ? "good afternoon" : hour < 22 ? "good evening" : "late again")
+        color: d.occasion.length > 0 ? d.gold : d.text2
+        text: d.occasion.length > 0 ? d.occasion : (hour < 5 ? "still up" : hour < 12 ? "good morning" : hour < 17 ? "good afternoon" : hour < 22 ? "good evening" : "late again")
               + (d.who.length > 0 ? ", " + d.who : "")
     }
     // -- the weather --

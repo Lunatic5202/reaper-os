@@ -144,6 +144,14 @@ panel.setProperty("weatherState", "unknown")
 QTest.qWait(10)
 assert wt.property("text").startswith("no town called that"), wt.property("text")
 
+# The greeting: by the hour, and on the day the reaper met you, years on.
+gr = panel.findChild(QQuickItem, "greeting")
+assert gr.property("text") == "good afternoon, lunatic", gr.property("text")
+panel.setProperty("occasion", "a year today with the reaper")
+QTest.qWait(10)
+assert gr.property("text") == "a year today with the reaper", gr.property("text")
+panel.setProperty("occasion", "")
+
 QTest.keyClick(v, Qt.Key_Escape)
 QTest.qWait(30)
 got = root.property("log").toVariant()

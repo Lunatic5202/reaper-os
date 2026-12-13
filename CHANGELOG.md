@@ -21,6 +21,9 @@ who gets to know you.
   ends. Up past it at night, he sets a lantern down by his feet and keeps you
   company instead of falling asleep; in at an hour you hardly ever are, he's
   surprised to see you.
+- **The day you met:** a year after you first logged in, and every year
+  after, he's glad to see you that day and the dashboard's greeting says how
+  many years it's been.
 - **Snow in December:** from the first of December to the sixth of January,
   slow flakes drift down over the hill in three depths, behind the far pines,
   the tree and right in front of you, pale at night and warm by day.

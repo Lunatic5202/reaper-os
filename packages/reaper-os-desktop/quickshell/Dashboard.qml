@@ -15,6 +15,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Mpris
+import "bond.js" as B
 
 Scope {
     id: root
@@ -158,6 +159,7 @@ Scope {
 
                 now: root.now
                 who: Quickshell.env("USER") || ""
+                occasion: Bond.ready ? B.occasion(Bond.data, root.now) : ""
                 uptime: root.uptime
                 cpu: root.cpu
                 mem: root.mem

@@ -46,9 +46,27 @@ function stage(days) {
     return days >= 30 ? 2 : days >= 7 ? 1 : 0
 }
 
-// Once a day, an old friend is glad to see you.
+// How many years ago today he met you: 0 on any other day. Met on the 29th
+// of February, the day is kept on the 28th in the years that have no 29th.
+function years(b, now) {
+    if (!b || !/^\d{4}-\d\d-\d\d$/.test(String(b.first))) return 0
+    const y = Number(b.first.slice(0, 4)), m = Number(b.first.slice(5, 7)), d = Number(b.first.slice(8, 10))
+    const n = now.getFullYear() - y
+    if (n < 1 || now.getMonth() + 1 !== m) return 0
+    const leap = (now.getFullYear() % 4 === 0 && now.getFullYear() % 100 !== 0) || now.getFullYear() % 400 === 0
+    const day = (m === 2 && d === 29 && !leap) ? 28 : d
+    return now.getDate() === day ? n : 0
+}
+// The day you met, in words for the dashboard; "" on any other day.
+function occasion(b, now) {
+    const n = years(b, now)
+    return n === 0 ? "" : n === 1 ? "a year today with the reaper" : n + " years today with the reaper"
+}
+
+// Once a day, an old friend is glad to see you; and on the day you met, so
+// is anyone who has come back for a whole year.
 function greets(b, now) {
-    return stage(b.days) >= 2 && b.greeted !== dayOf(now)
+    return (stage(b.days) >= 2 || years(b, now) > 0) && b.greeted !== dayOf(now)
 }
 
 // What the graveyard shows for it: a candle for each hourglass that ran out,
