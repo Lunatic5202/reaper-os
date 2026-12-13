@@ -1,4 +1,4 @@
-// The Settings window's insides: Wi-Fi, Bluetooth, screens and the keyboard,
+// The Settings window's insides: Wi-Fi, Bluetooth, screens, sound and the keyboard,
 // in the desktop's look, the reaper on the left reacting to what happens.
 // Up and Down move through a list, Enter does the obvious thing, Tab and
 // Shift+Tab change page, Esc closes. Screens ask "keep these?" and go back by
@@ -31,6 +31,8 @@ FocusScope {
     property var about: ({})                   // reaper-settings about: name, version, kind, kernel, desktop, shell, up
     property string updState: ""               // "" | looking | none | some | failed
     property var updList: []                   // "package have want" lines from reaper-update --check
+    property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
+    property var inputs: []                    // the same, for microphones
 
     signal wifiRadioSet(bool on)
     signal wifiScan()
@@ -48,6 +50,9 @@ FocusScope {
     signal screenKeep()
     signal screenUndo()
     signal keyboardSet(var layouts)
+    signal soundUse(int id)
+    signal soundVolume(int id, real volume)
+    signal soundMute(int id, bool muted)
     signal updateCheck()
     signal updateRun()
     signal pageShown(string page)
@@ -69,7 +74,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3a3236"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["keyboard", "Keyboard"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["keyboard", "Keyboard"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -213,6 +218,27 @@ FocusScope {
         }
     }
 
+    // -- Sound -------------------------------------------------------------
+    // One list, speakers first then microphones, so Up and Down walk both.
+    readonly property var soundAll: outputs.concat(inputs)
+    property int soundSel: -1
+    readonly property int soundIndex: soundAll.findIndex(d => d.id === soundSel)
+    readonly property var soundPicked: soundIndex >= 0 ? soundAll[soundIndex] : null
+    function soundHint(d) {
+        const v = d.muted ? "muted" : Math.round(d.volume * 100) + "%"
+        return d.inUse ? "in use  " + v : v
+    }
+    // Five-point steps, like the volume keys.
+    function soundStep(d, delta) {
+        soundVolume(d.id, Math.max(0, Math.min(1, Math.round((d.volume + delta) * 20) / 20)))
+    }
+    function soundGo() {
+        const d = soundPicked
+        if (!d) return
+        if (!d.inUse) soundUse(d.id)
+        else soundMute(d.id, !d.muted)
+    }
+
     // -- Keyboard ----------------------------------------------------------
     property int kbSel: 0
     property string layoutFilter: ""
@@ -256,6 +282,8 @@ FocusScope {
             const s = shownScreens()
             const i = s.findIndex(m => m.name === screenSel)
             if (s.length) screenSel = s[Math.max(0, Math.min(s.length - 1, i + d))].name
+        } else if (page === "sound" && soundAll.length) {
+            soundSel = soundAll[Math.max(0, Math.min(soundAll.length - 1, soundIndex + d))].id
         } else if (page === "keyboard") {
             kbSel = Math.max(0, Math.min(layouts.length - 1, kbSel + d))
         }
@@ -264,6 +292,7 @@ FocusScope {
         if (page === "wifi") wifiGo()
         else if (page === "bluetooth") btGo()
         else if (page === "screens") { if (screenState === "confirm") screenKeep(); else screenApply() }
+        else if (page === "sound") soundGo()
         else if (page === "about") { if (updState === "some") updateRun(); else if (updState !== "looking") updateCheck() }
     }
     focus: true
@@ -843,6 +872,52 @@ FocusScope {
                     onClicked: w.screenUndo()
                 }
             }
+        }
+    }
+
+    // -- Sound page ----------------------------------------------------------
+    // Where the sound goes and where it's heard from. The one in use has the
+    // ember; pick another and "use this" moves everything playing onto it.
+    component SoundRow: Row2 {
+        id: sr
+        required property var modelData
+        name: modelData.name
+        hint: w.soundHint(modelData)
+        strong: modelData.inUse
+        current: modelData.id === w.soundSel
+        extraRows: 13
+        onPicked: w.soundSel = modelData.id
+        Row {
+            spacing: 10 * w.k
+            LinkText { visible: !sr.modelData.inUse; text: "use this"; onClicked: w.soundUse(sr.modelData.id) }
+            LinkText { text: "quieter"; usable: sr.modelData.volume > 0; onClicked: w.soundStep(sr.modelData, -0.05) }
+            LinkText { text: "louder"; usable: sr.modelData.volume < 1; onClicked: w.soundStep(sr.modelData, 0.05) }
+            LinkText { text: sr.modelData.muted ? "unmute" : "mute"; onClicked: w.soundMute(sr.modelData.id, !sr.modelData.muted) }
+        }
+    }
+    Item {
+        objectName: "sound-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "sound"
+        Flickable {
+            id: soundFlick
+            anchors.fill: parent
+            clip: true
+            contentHeight: soundCol.height
+            boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: soundCol
+                spacing: w.k
+                Label { text: "Speakers and headphones"; color: w.text3; font.pixelSize: 12 }
+                Label { visible: !w.outputs.length; text: "Nothing to play sound on."; width: w.tw * w.k }
+                Repeater { model: w.page === "sound" ? w.outputs : []; SoundRow {} }
+                Item { width: 1; height: 4 * w.k }
+                Label { text: "Microphones"; color: w.text3; font.pixelSize: 12 }
+                Label { visible: !w.inputs.length; text: "No microphone found."; width: w.tw * w.k }
+                Repeater { model: w.page === "sound" ? w.inputs : []; SoundRow {} }
+            }
+            WheelHandler { onWheel: e => soundFlick.flick(0, e.angleDelta.y * 6) }
         }
     }
 

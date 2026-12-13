@@ -61,6 +61,7 @@ Item {
     signal micToggled()
     signal volumeSet(real v)
     signal muteToggled()
+    signal soundMore()
     signal brightnessSet(real v)
     signal previous()
     signal playPause()
@@ -279,6 +280,7 @@ Item {
         property string readout: Math.round(value * 100)
         signal moved(real v)
         signal glyphClicked()
+        signal glyphMore()
         readonly property int cells: 26
         width: (q.artW - 2 * q.pad) * q.k
         height: q.sliderH * q.k
@@ -295,6 +297,7 @@ Item {
             width: sl.glyphW * q.k; height: 7 * q.k
             opacity: sl.dim ? 0.45 : 1
             TapHandler { onTapped: sl.glyphClicked() }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: sl.glyphMore() }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
         Item {
@@ -356,6 +359,7 @@ Item {
             readout: q.muted ? "mute" : Math.round(q.volume * 100)
             onMoved: v => q.volumeSet(v)
             onGlyphClicked: q.muteToggled()
+            onGlyphMore: q.soundMore()          // a right click: pick the speakers or the mic
         }
         Slider {
             visible: q.brightness >= 0

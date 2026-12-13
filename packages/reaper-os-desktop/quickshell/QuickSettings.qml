@@ -226,6 +226,7 @@ Scope {
                 onWifiMore: { root.open = false; root.moreRequested("wifi") }
                 onBtToggled: if (root.btPresent) root.setBluetooth(!root.btOn)
                 onBtMore: { root.open = false; root.moreRequested("bluetooth") }
+                onSoundMore: { root.open = false; root.moreRequested("sound") }
                 onModeClicked: Mode.cycle()
                 onQuietToggled: Quiet.toggle()
                 onSoundsToggled: { Sound.set(!Sound.ui, Sound.ambience); if (Sound.ui) Sound.play("open") }

@@ -759,4 +759,12 @@ grep -q 'import Quickshell.Services.Mpris' $q/Bar.qml && grep -q 'readonly prope
     && grep -q 'onMusicClicked: button =>' $q/Bar.qml && grep -q 'objectName: "music"' $q/BarContent.qml \
     && grep -q 'musicRow.room' $q/BarContent.qml \
     && ok "bar: what's playing shows by the candles, a click plays or pauses, a right click skips" || bad "bar music"
+# Settings: the sound page, fed straight from PipeWire, and quick settings' way in.
+q=packages/reaper-os-desktop/quickshell
+grep -q 'import Quickshell.Services.Pipewire' $q/SettingsWindow.qml \
+    && grep -q 'Pipewire.preferredDefaultAudioSink = n' $q/SettingsWindow.qml \
+    && grep -q 'readonly property var soundNodes: soundShown' $q/SettingsWindow.qml \
+    && grep -q '\["sound", "Sound"\]' $q/SettingsPanel.qml \
+    && grep -q 'onSoundMore: { root.open = false; root.moreRequested("sound") }' $q/QuickSettings.qml \
+    && ok "settings: a sound page picks speakers and mic, read from PipeWire only while it shows" || bad "settings sound"
 exit $fail
