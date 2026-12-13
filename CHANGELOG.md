@@ -24,8 +24,8 @@ The first release: a whole desktop, built around the reaper.
   running down in the bar, what's playing beside the candles (a click
   plays or pauses, a right click skips), clipboard history on Super+V, an emoji picker on Super+.,
   screenshots and screen recording, a key sheet, and a settings window for
-  Wi-Fi, Bluetooth, screens, sound (pick the speakers, headphones or mic) and
-  keyboard, with an About page that looks for
+  Wi-Fi, Bluetooth, screens, sound (pick the speakers, headphones or mic), the
+  mouse and touchpad (speed, natural scrolling, tap to click) and keyboard, with an About page that looks for
   updates.
 - **Day and night:** living parallax wallpapers for day, dusk, dawn and night,
   with moving skies, grass and candle flames, and stepped pixel corners

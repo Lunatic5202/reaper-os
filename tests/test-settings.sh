@@ -89,4 +89,17 @@ grep -qx "name${tab}Reaper OS" <<<"$a" && grep -qx "version${tab}0.1 Ashfall" <<
 rm -r "$r/etc/reaper-os"; printf 'NAME="Fedora Linux"\nVERSION="42 (Workstation Edition)"\n' > "$r/etc/os-release"
 a=$(REAPER_ROOT="$r" bash "$S" about)
 grep -qx "name${tab}Fedora Linux" <<<"$a" && grep -qx "kind${tab}rice" <<<"$a" || fail "about under just the rice: $a"
-echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, about, refusals"
+# The pointer: defaults, then what was saved; the touchpad found by name.
+p=$(bash "$S" pointer)
+[ "$p" = "$(printf 'speed\t0\nnatural\t1\ntap\t1\ntouchpad\t0')" ] || fail "pointer defaults: $p"
+[ "$(bash "$S" pointer -0.5 0 1 save)" = ok ] || fail "pointer set"
+grep -qF 'hl.config({ input = { sensitivity = -0.5, touchpad = { natural_scroll = false, tap_to_click = true } } }) -- pointer' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "pointer saved"
+grep -q 'kb_layout = "us,de"' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "the keyboard line kept beside it"
+printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; [ "$1" = devices ] && printf "mice:\\n\\tMouse at 0x1:\\n\\t\\tsynps/2-synaptics-touchpad\\n"; echo ok\n' >"$t/bin/hyprctl"
+p=$(bash "$S" pointer)
+[ "$p" = "$(printf 'speed\t-0.5\nnatural\t0\ntap\t1\ntouchpad\t1')" ] || fail "pointer read back: $p"
+printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
+[ "$(bash "$S" pointer 3 1 1)" = "fail${tab}speed is -1 to 1 in quarter steps" ] || fail "odd speed refused"
+[ "$(bash "$S" pointer 0 yes 1)" = "fail${tab}natural scrolling and tapping are 0 or 1" ] || fail "odd switch refused"
+
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, about, refusals"

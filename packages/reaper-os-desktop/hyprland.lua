@@ -164,7 +164,7 @@ hl.bind("XF86AudioPrev", hl.dsp.global("reaper:previous"), { locked = true })
 hl.bind(key("mouse:272"), hl.dsp.window.drag(), { mouse = true })
 hl.bind(key("mouse:273"), hl.dsp.window.resize(), { mouse = true })
 
--- Screens and the keyboard as you set them in Settings (Super+comma); it
+-- Screens, the keyboard and the pointer as you set them in Settings (Super+comma); it
 -- writes ~/.config/reaper-os/settings.lua. A broken line there is skipped.
 do
     local base = os.getenv("XDG_CONFIG_HOME")
