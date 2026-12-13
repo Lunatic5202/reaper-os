@@ -26,6 +26,15 @@
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="style.css">
 <script src="hill.js" defer></script>
+<!-- Vercel Web Analytics: visits, and (on plans with custom events) clicks on the buttons marked data-count. -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-count]");
+    if (a) va("event", { name: a.getAttribute("data-count") });
+  });
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <canvas id="hill" aria-hidden="true"></canvas>
@@ -39,9 +48,9 @@
       <p class="tag">An Arch Linux desktop with a reaper who lives on your hill.</p>
       <p class="sub">He keeps your days, lights a candle for your work, and never gets in the way.</p>
       <nav class="cta">
-        <a class="btn" href="#rice">Get Reaper OS</a>
+        <a class="btn" href="#rice" data-count="Get Reaper OS">Get Reaper OS</a>
         <a class="btn quiet" href="#walk">See the desktop</a>
-        <a class="btn quiet" href="https://github.com/Lunatic5202/reaper-os">Source on GitHub</a>
+        <a class="btn quiet" href="/go/github" data-count="Source on GitHub">Source on GitHub</a>
       </nav>
       <p class="hint">The hill follows your clock. Click the grass to leave a candle.</p>
     </div>
@@ -146,7 +155,7 @@
       <li><b>0.2 Embertide</b> the bond, he learns your hours, updates that wait for a tested Hyprland</li>
       <li><b>0.3 Lanternwake</b> winter on the hill, the zen kernel, game mode, focus, your phone on the desktop, coming next</li>
     </ol>
-    <p><a class="btn quiet" href="https://github.com/Lunatic5202/reaper-os/releases">All releases on GitHub</a></p>
+    <p><a class="btn quiet" href="/go/releases" data-count="Releases">All releases on GitHub</a></p>
     <p class="small">Reaper OS is built on Arch Linux and isn't affiliated with it. The art is our own, drawn pixel by pixel.</p>
   </footer>
 </main>
