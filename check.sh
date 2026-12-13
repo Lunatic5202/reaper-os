@@ -153,6 +153,26 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   grep -q '"Super V", "clipboard history"' $q/KeysPanel.qml
   grep -q '"Super T", "float or tile"' $q/KeysPanel.qml ) \
   && ok "clipboard history on Super+V and emoji on Super+., packaged, on the key sheet" || bad "clipboard and emoji wiring"
+# Screenshots and recording: Print, Shift+Print, Super+Shift+S, Super+Shift+R,
+# done by reaper-shot; a recording shows on the bar and stops from there.
+( set -e
+  d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  sh -n $d/reaper-shot
+  for g in screenshot screenshot-screen capture record; do grep -q "hl.dsp.global(\"reaper:$g\")" $d/hyprland.lua; grep -q "name: \"$g\"" $q/Capture.qml; done
+  ! grep -q 'grim -g' $d/hyprland.lua
+  grep -q 'Capture { id: capture' $q/shell.qml
+  grep -q 'recording: capture.recording' $q/shell.qml; grep -q 'onStopRecordingRequested: capture.stop()' $q/shell.qml
+  grep -q 'onRecordClicked: win.stopRecordingRequested()' $q/Bar.qml
+  grep -q 'objectName: "recording"' $q/BarContent.qml
+  grep -q 'pkill -INT -x wf-recorder' $d/reaper-shot
+  grep -q "'reaper-shot'" $d/PKGBUILD; grep -q 'install -Dm755 reaper-shot' $d/PKGBUILD
+  grep -q "'wf-recorder: " $d/PKGBUILD
+  grep -q '"wf-recorder"' profile/airootfs/usr/local/share/reaper-os/install/plan.py
+  for f in Capture CapturePanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
+  for i in region window screen rec; do test -f $d/bar/$i.png; grep -q " $i" <<<"$(grep -x '_bar=(.*)' $d/PKGBUILD)"; done
+  for w in shutter record; do test -f $d/sound/$w.wav; grep -q " $w" <<<"$(grep -A1 '^_sounds=(' $d/PKGBUILD)"; done
+  grep -q '"Super Shift R", "record or stop"' $q/KeysPanel.qml ) \
+  && ok "screenshots and recording: Print, Shift+Print, Super+Shift+S panel, Super+Shift+R, bar dot, packaged" || bad "capture wiring"
 
 inst=profile/airootfs/usr/local/bin/reaper-install
 d=packages/reaper-os-desktop
@@ -499,6 +519,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "dashboard: calendar months, music buttons and seek, notices cleared one or all, keys" || bad "dashboard test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-picker.py >/dev/null 2>&1 \
         && ok "clipboard and emoji pickers: search, arrows, pick, forget, forget all, grid" || bad "picker test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
+        && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
 else
     echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi

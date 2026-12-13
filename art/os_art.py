@@ -238,6 +238,12 @@ def bar_sprites():
         "play": [".L...", ".LL..", ".LLL.", ".LL..", ".L..."],
         "pause": [".L.L.", ".L.L.", ".L.L.", ".L.L.", ".L.L."],
         "next": ["L...L", "LL..L", "LLL.L", "LL..L", "L...L"],
+        # Capture: a region's corners, a window, the whole screen, and the
+        # ember dot that shows while the screen is being recorded.
+        "region": ["LL.....LL", "L.......L", ".........", "....W....", ".........", "L.......L", "LL.....LL"],
+        "window": ["LLLLLLLLL", "LLLLLLWLW", "L.......L", "L.......L", "L.......L", "LLLLLLLLL"],
+        "screen": ["LLLLLLLLL", "L.......L", "L.......L", "L.......L", "LLLLLLLLL", "....L....", "..LLLLL.."],
+        "rec": ["..222..", ".23332.", "2334332", "2345432", "2334332", ".23332.", "..222.."],
     }
     for name, rows in glyphs.items():
         to_rgb(grid(rows), alpha=True).save(dest / f"{name}.png")

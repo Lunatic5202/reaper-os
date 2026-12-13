@@ -27,10 +27,10 @@ MULTILIB = ("grep -q '^\\[multilib\\]' /etc/pacman.conf || printf '\\n[multilib]
             "/etc/pacman.d/mirrorlist\\n' >> /etc/pacman.conf; pacman -Sy --noconfirm")
 
 PACKS = {
-    "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs"],
+    "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs", "wf-recorder"],
     "coding": ["base-devel", "git", "github-cli", "code", "neovim", "nodejs", "npm", "python-pipx"],
     "gaming": ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud"],
-    "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity"],
+    "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity", "wf-recorder"],
     "accessibility": ["orca", "espeak-ng"],
 }
 # Input methods by locale; the Indic languages and the rest use m17n's keyboards.

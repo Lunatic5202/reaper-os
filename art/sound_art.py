@@ -111,6 +111,14 @@ def ui_sounds():
     write("lock", thud(), 0.6)
     write("unlock", grit(mix((0, [s * 0.6 for s in thud(0.25, 70)]),
                              (n(0.08), bell(262, 0.45, 0.1)), (n(0.18), bell(392, 0.5, 0.12)))), 0.55)
+    # A screenshot: a stone shutter, two dry clicks and a small bell under them.
+    rnd = random.Random(21)
+    def click(dur, cut):
+        return lowpass([rnd.uniform(-1, 1) * math.exp(-i / RATE / (dur / 4)) for i in range(n(dur))], cut)
+    write("shutter", grit(mix((0, click(0.05, 2600)), (n(0.07), [s * 0.8 for s in click(0.07, 1500)]),
+                              (n(0.07), [s * 0.25 for s in bell(523, 0.3, 0.08)]))), 0.5)
+    # A recording starts: the open ping a fifth higher; it stops: the close one.
+    write("record", grit(pad(bell(494, 0.3, 0.07), 0.32)), 0.5)
     # A wrong password: one dull knock.
     write("wrong", grit(pad([s * (1 if (i // 110) % 2 == 0 else -1) * math.exp(-i / RATE / 0.05)
                              for i, s in enumerate([0.4] * n(0.14))], 0.18), 2), 0.35)

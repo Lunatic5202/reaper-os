@@ -16,6 +16,9 @@ PanelWindow {
     signal sessionRequested()
     signal settingsRequested()
     signal dashboardRequested()
+    signal stopRecordingRequested()
+    property bool recording: false
+    property int recordSecs: 0
 
     readonly property string share: "/usr/share/reaper-os"
     readonly property var monitor: Hyprland.monitorFor(screen)
@@ -104,6 +107,9 @@ PanelWindow {
         onSettingsClicked: win.settingsRequested()
         onClockClicked: win.dashboardRequested()
         unseen: History.unseen
+        recording: win.recording
+        recordSecs: win.recordSecs
+        onRecordClicked: win.stopRecordingRequested()
         onVolumeScrolled: delta => {
             if (!win.sink || !win.sink.audio) return
             win.sink.audio.muted = false
