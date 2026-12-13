@@ -24,7 +24,8 @@ stub vercmp 'if [ "$1" = "$2" ]; then echo 0; elif [ "$(printf "%s\n%s\n" "$1" "
 stub makepkg 'mkdir -p "$PKGDEST"; touch "$PKGDEST/$(basename "$PWD")-x-1-any.pkg.tar.zst"'
 stub notify-send
 printf '#!/bin/sh\necho "sudo $*" >> "%s"\n"$@"\n' "$log" > "$t/bin/sudo"; chmod +x "$t/bin/sudo"
-sed -e "s#^conf=/etc/reaper-os/update.conf#conf=$t/etc/update.conf#" -e "s#\[\[ \$EUID -ne 0 \]\]#true#" \
+printf 'ID=arch\n' > "$t/etc/os-release"
+sed -e "s#^conf=/etc/reaper-os/update.conf#conf=$t/etc/update.conf#" -e "s#^os_release=/etc/os-release#os_release=$t/etc/os-release#" -e "s#\[\[ \$EUID -ne 0 \]\]#true#" \
     "$here/packages/reaper-os-desktop/reaper-update" > "$t/reaper-update"
 run() { HOME="$t/home" XDG_STATE_HOME="$t/state" XDG_DATA_HOME="$t/data" PATH="$t/bin:$PATH" \
         bash "$t/reaper-update" "$@" </dev/null >"$t/out" 2>&1; }
@@ -65,4 +66,37 @@ want "-Syu"
 wont "makepkg"
 grep -q "package repo" "$t/out" || { echo "didn't say it came from the repo"; fail=1; }
 
-[[ $fail == 0 ]] && echo "reaper-update walks through: check, notify once, update, and from the package repo" || exit 1
+# Reaper OS, and a Hyprland newer than the one the last passing build tested:
+# it waits, and everything else updates.
+printf 'ID=reaperos\n' > "$t/etc/os-release"
+stub curl 'out=""; url=""; while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; url="$1"; shift; done
+case "$url" in *tested.txt) printf "hyprland 0.57.1-1\nhyprutils 0.11.0-1\nquickshell 0.3.0-1\nhyprlock 0.9.0-1\n" > "$out";; *) echo db > "$out";; esac'
+cat > "$t/bin/pacman" <<PAC
+#!/bin/sh
+echo "pacman \$*" >> "$log"
+[ "\$1" = --config ] && shift 2
+case "\$1" in
+    -Q) case "\$2" in reaper-os-desktop) echo "reaper-os-desktop 0.11.0-1";; hyprland|hyprutils|quickshell) echo "\$2 1";; *) exit 1;; esac;;
+    -Si) case "\$2" in hyprland) printf "Name : hyprland\nVersion : \${NEW_HYPR:-0.58.0-1}\n";; hyprutils) printf "Version : 0.11.0-1\n";; quickshell) printf "Version : 0.3.0-1\n";; esac;;
+    -Sup) exit \${SUP:-0};;
+esac
+exit 0
+PAC
+chmod +x "$t/bin/pacman"
+: > "$log"; run --yes || { echo "held update failed"; cat "$t/out"; fail=1; }
+want "-Sy"
+want "-Su --ignore hyprland,hyprutils,quickshell"
+wont "-Syu"
+grep -q "Waiting until it passes the Reaper OS test: hyprland 0.58.0-1" "$t/out" || { echo "didn't say Hyprland waits"; cat "$t/out"; fail=1; }
+# The rest needs the new Hyprland: then it all comes along, with a word.
+: > "$log"; SUP=1 run --yes
+want "-Su"; wont "-Su --ignore"
+grep -q "needs the newer hyprland" "$t/out" || { echo "didn't say why Hyprland came along"; fail=1; }
+# Nothing newer than tested: a plain update.
+: > "$log"; NEW_HYPR=0.57.1-1 run --yes
+wont "--ignore"; want "-Su"
+# Turned off, or on Arch with the rice: a plain -Syu.
+printf 'REPO_URL=%s\nBRANCH=main\nPKG_URL=https://example.invalid/repo\nHOLD_HYPRLAND=0\n' "$t/up" > "$t/etc/update.conf"
+: > "$log"; run --yes; want "-Syu"; wont "--ignore"
+
+[[ $fail == 0 ]] && echo "reaper-update walks through: check, notify once, update, from the package repo, and Hyprland held back until tested" || exit 1

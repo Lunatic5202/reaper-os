@@ -11,9 +11,14 @@
 # Source: the checkout install-rice.sh noted, else $REAPER_SRC, else a clone in
 # ~/.local/share/reaper-os/src of the URL in /etc/reaper-os/update.conf.
 # The companion is rebuilt too when a deathreaper checkout is at $DEATHREAPER_SRC.
+# On Reaper OS a Hyprland (or Quickshell) newer than the last one to pass the
+# Reaper OS boot and install test waits, and everything else updates
+# (HOLD_HYPRLAND=0 in update.conf turns that off).
 set -euo pipefail
 
 conf=/etc/reaper-os/update.conf
+os_release=/etc/os-release
+HOLD_HYPRLAND=1
 REPO_URL=https://github.com/Lunatic5202/reaper-os.git
 BRANCH=main
 PKG_URL=https://github.com/Lunatic5202/reaper-os/releases/download/repo
@@ -37,7 +42,7 @@ for a in "$@"; do
         --check) mode=check ;;
         --notify) mode=notify ;;
         --yes|-y) yes=1 ;;
-        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) warn "Unknown option: $a"; exit 2 ;;
     esac
 done
@@ -102,6 +107,43 @@ newer() {
     done
 }
 
+# The system update: a full pacman -Syu, except that on Reaper OS the parts
+# of the desktop that break configs when they move (Hyprland and its own
+# libraries, Quickshell, hyprlock, hypridle) wait at the versions the last
+# passing build tested, which the package repo lists in tested.txt. They're
+# only held when the rest of the update doesn't need them: pacman checks that
+# first, so this is never a broken partial update.
+pac=(pacman)
+system_update() {
+    local id name ver avail list
+    local -a newer_h=() held=()
+    id="$(. "$os_release" 2>/dev/null; echo "${ID:-}")"
+    if [[ ${HOLD_HYPRLAND:-1} != 1 || $id != reaperos || -z ${PKG_URL:-} ]] \
+        || ! curl -fsSL --max-time 20 -o "$work/tested.txt" "$PKG_URL/tested.txt" 2>/dev/null; then
+        sudo "${pac[@]}" -Syu
+        return
+    fi
+    sudo "${pac[@]}" -Sy
+    while read -r name ver _; do
+        [[ $name =~ ^[a-z0-9@._+-]+$ && -n $ver ]] || continue
+        pacman -Q "$name" >/dev/null 2>&1 || continue
+        held+=("$name")
+        avail="$("${pac[@]}" -Si "$name" 2>/dev/null | awk -F': *' '/^Version/ {print $2; exit}')"
+        if [[ -n $avail && $(vercmp "$avail" "$ver") -gt 0 ]]; then newer_h+=("$name $avail"); fi
+    done < "$work/tested.txt"
+    if [[ ${#newer_h[@]} -gt 0 ]]; then
+        list="$(IFS=,; echo "${held[*]}")"
+        if "${pac[@]}" -Sup --ignore "$list" --noconfirm >/dev/null 2>&1; then
+            note "Waiting until it passes the Reaper OS test: $(printf '%s, ' "${newer_h[@]}" | sed 's/, $//')."
+            note "Everything else updates now."
+            sudo "${pac[@]}" -Su --ignore "$list"
+            return
+        fi
+        warn "The rest of this update needs the newer $(awk '{print $1}' <<<"${newer_h[0]}"), so it comes along now, before the Reaper OS test has run with it."
+    fi
+    sudo "${pac[@]}" -Su
+}
+
 if (( ! binary )) && ! fetch; then
     [[ $mode == update ]] && warn "Couldn't reach $REPO_URL. Check the network, or that git can sign in to it."
     exit 2
@@ -154,12 +196,11 @@ fi
 
 if (( binary )); then
     # The repo rides along with this one update, unless pacman.conf has it already.
-    if grep -q '^\[reaperos\]' /etc/pacman.conf 2>/dev/null; then
-        sudo pacman -Syu
-    else
+    if ! grep -q '^\[reaperos\]' /etc/pacman.conf 2>/dev/null; then
         { cat /etc/pacman.conf 2>/dev/null || true; printf '\n[reaperos]\nSigLevel = Optional TrustAll\nServer = %s\n' "$PKG_URL"; } > "$work/pacman.conf"
-        sudo pacman --config "$work/pacman.conf" -Syu
+        pac=(pacman --config "$work/pacman.conf")
     fi
+    system_update
     rm -f "$state/update-notified"
     printf '\n'
     say "Done. Log out and back in (Super+Escape) to see the new desktop."
@@ -171,7 +212,7 @@ if ! git -C "$src" merge --ff-only --quiet "origin/$BRANCH"; then
     exit 1
 fi
 
-sudo pacman -Syu
+system_update
 dest="$work/pkgs"
 mkdir -p "$dest"
 build=()

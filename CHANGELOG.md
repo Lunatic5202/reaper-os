@@ -31,6 +31,10 @@ who gets to know you.
   to the network until a town is named.
 - **Top bar:** what's playing beside the candles, dim while paused; a click
   plays or pauses, a right click skips.
+- **Updates that don't break your desktop:** a new Hyprland or Quickshell
+  waits until a Reaper OS build has booted and installed with it; the rest
+  of your system updates as usual. It only waits when nothing else in the
+  update needs it, and `reaper-update` says what it's waiting on.
 - **The rice on your own Arch:** the reaper in fastfetch now shows only
   inside the Reaper session, so installing the rice changes nothing outside
   it. It already left your own Hyprland, terminal and other configs alone.

@@ -56,6 +56,15 @@ echo "companion=$companion" > out/build-info
 # The packages, for the Reaper OS package repo (put up once the tests pass).
 mkdir -p out/repo
 cp -L repo/*.pkg.tar.zst repo/reaperos.db repo/reaperos.files out/repo/
+# The desktop's moving parts at the versions this build carries. They reach
+# the package repo only if the build boots and installs, and reaper-update
+# holds newer ones back on Reaper OS until a build like this passes with them.
+live=/tmp/reaperos-work/x86_64/airootfs
+pacman --root "$live" --dbpath "$live/var/lib/pacman" -Q hyprland aquamarine hyprutils hyprlang hyprgraphics \
+    hyprcursor hyprwayland-scanner hyprland-qtutils hyprland-guiutils xdg-desktop-portal-hyprland \
+    hyprlock hypridle quickshell 2>/dev/null > out/repo/tested.txt || true
+echo "== Tested with"; cat out/repo/tested.txt
+grep -q '^hyprland ' out/repo/tested.txt || { echo "::error::No Hyprland on the live medium to list"; exit 1; }
 
 # What takes the room on the live medium, biggest first, so the ISO stays lean.
 # A report only: head closing its pipe early must not fail the build.
