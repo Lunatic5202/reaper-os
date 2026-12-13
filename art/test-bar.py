@@ -1,0 +1,76 @@
+"""Use the bar's tray offscreen: two apps sit in it, a left, middle and right
+click each reach the bar's signal with the right button and a spot under the
+bar for the menu, and an empty tray takes no room. With a path, also save a
+picture of the bar.
+
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-bar.py [shot.png]
+"""
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QPoint, QPointF, Qt, QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQuick import QQuickView, QQuickItem
+from PySide6.QtTest import QTest
+
+pkg = Path(__file__).resolve().parent.parent / "packages/reaper-os-desktop"
+icons = [(pkg / "icons" / n).as_uri() for n in ("reaper-os-16.png", "reaper-os-32.png")]
+if len(icons) < 2:
+    icons = [(pkg / "bar" / n).as_uri() for n in ("rec.png", "bolt.png")]
+qml = f'''
+import QtQuick
+import "{(pkg / 'quickshell').as_uri()}"
+Rectangle {{
+    width: 900; height: 60; color: "#2a2a30"
+    property var log: []
+    BarContent {{
+        id: b
+        objectName: "bar"
+        width: parent.width
+        dir: "{pkg / 'bar'}"
+        animate: false
+        battery: 64
+        tray: [{{ icon: "{icons[0]}", title: "one" }}, {{ icon: "{icons[1]}", title: "two" }}]
+        onTrayClicked: (i, button, x, y) => log = log.concat([i + ":" + button + ":" + (y === b.bodyH) + ":" + (x > b.width / 2)])
+    }}
+}}
+'''
+h = Path("/tmp/test-bar.qml")
+h.write_text(qml)
+app = QGuiApplication(sys.argv)
+v = QQuickView()
+v.setSource(QUrl.fromLocalFile(str(h)))
+if v.errors():
+    for e in v.errors():
+        print(e.toString())
+    sys.exit(1)
+v.show()
+QTest.qWait(300)
+root = v.rootObject()
+bar = root.findChild(QQuickItem, "bar")
+tray = root.findChild(QQuickItem, "tray")
+assert tray and tray.isVisible(), "tray not shown"
+
+def slot(i):
+    for c in tray.childItems():
+        if c.objectName() == f"tray-{i}":
+            return c
+    raise AssertionError(f"no tray-{i}")
+
+def click(item, button):
+    p = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
+    QTest.mouseClick(v, button, Qt.NoModifier, QPoint(int(p.x()), int(p.y())))
+    QTest.qWait(50)
+
+click(slot(0), Qt.LeftButton)
+click(slot(1), Qt.MiddleButton)
+click(slot(0), Qt.RightButton)
+log = root.property("log").toVariant()
+want = [f"0:{int(Qt.LeftButton.value)}:true:true", f"1:{int(Qt.MiddleButton.value)}:true:true", f"0:{int(Qt.RightButton.value)}:true:true"]
+assert log == want, (log, want)
+if len(sys.argv) > 1:
+    v.grabWindow().save(sys.argv[1])
+bar.setProperty("tray", [])
+QTest.qWait(50)
+assert not tray.isVisible(), "empty tray still shown"
+print("bar tray: ok")

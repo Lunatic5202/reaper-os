@@ -9,6 +9,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
+import Quickshell.Services.SystemTray
 
 PanelWindow {
     id: win
@@ -110,6 +111,16 @@ PanelWindow {
         recording: win.recording
         recordSecs: win.recordSecs
         onRecordClicked: win.stopRecordingRequested()
+        // The tray: a left click does the app's main thing (or opens its menu
+        // if that's all it has), middle its second thing, right its menu.
+        tray: SystemTray.items.values.map(i => ({ icon: i.icon, title: i.tooltipTitle || i.title || i.id }))
+        onTrayClicked: (index, button, x, y) => {
+            const item = SystemTray.items.values[index]
+            if (!item) return
+            if (button === Qt.RightButton || item.onlyMenu) { if (item.hasMenu) item.display(win, x, y) }
+            else if (button === Qt.MiddleButton) item.secondaryActivate()
+            else item.activate()
+        }
         onVolumeScrolled: delta => {
             if (!win.sink || !win.sink.audio) return
             win.sink.audio.muted = false
