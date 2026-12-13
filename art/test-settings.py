@@ -1,8 +1,8 @@
 """Walk the Settings window the way a person would, offscreen: Wi-Fi (join a
 locked network, forget a saved one, the switch), Bluetooth (pair, connect,
 forget), screens (change the size and zoom, apply, keep or let it go back by
-itself) the keyboard (add a layout by searching, make it first, remove) and
-About (the release, looking for updates, just the rice).
+itself), sound (pick the speakers or the mic, louder, quieter, mute), the
+keyboard (add a layout by searching, make it first, remove) and About (the release, looking for updates, just the rice).
 With --shots DIR it saves a picture of every page.
 
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-settings.py [--shots DIR]
@@ -71,6 +71,14 @@ Item {{
         onScreenKeep: note("keep")
         onScreenUndo: note("undo")
         onKeyboardSet: l => {{ note("kb " + l.join(",")); layouts = l }}
+        outputs: [
+            {{ id: 41, name: "Built-in speakers", inUse: true, volume: 0.6, muted: false }},
+            {{ id: 52, name: "Raven headphones", inUse: false, volume: 0.35, muted: false }}
+        ]
+        inputs: [{{ id: 60, name: "Built-in microphone", inUse: true, volume: 0.8, muted: true }}]
+        onSoundUse: id => note("use " + id)
+        onSoundVolume: (id, vol) => note("vol " + id + " " + vol.toFixed(2))
+        onSoundMute: (id, m) => note("mute " + id + " " + m)
         onUpdateCheck: note("check")
         onUpdateRun: note("update")
         about: ({{ name: "Reaper OS", version: "0.1 Ashfall", kind: "os", kernel: "6.18.2-arch1-1",
@@ -258,6 +266,31 @@ QTest.qWait(1150)
 want(last() == "undo", "it goes back by itself when nobody keeps it")
 w.setProperty("screenState", "")
 
+# -- Sound --
+key(Qt.Key_Tab)
+want(w.property("page") == "sound", "Tab goes to sound")
+want(click_text("Raven headphones"), "the headphones can be picked")
+QTest.qWait(30)
+shot("sound")
+want(click_text("use this"), "use this")
+want(last() == "use 52", "use this moves the sound: " + last())
+want(click_text("louder"), "louder")
+want(last() == "vol 52 0.40", "louder goes up a step: " + last())
+want(click_text("quieter"), "quieter")
+want(last() == "vol 52 0.30", "quieter goes down a step: " + last())
+key(Qt.Key_Down)
+want(w.property("soundSel") == 60, "Down walks on to the microphone")
+key(Qt.Key_Return)
+want(last() == "mute 60 false", "Enter on the mic in use unmutes it: " + last())
+key(Qt.Key_Up)
+key(Qt.Key_Return)
+want(last() == "use 52", "Enter on one not in use uses it: " + last())
+w.setProperty("outputs", [])
+w.setProperty("inputs", [])
+QTest.qWait(30)
+shot("sound-none")
+want(click_text("Nothing to play sound on.") and click_text("No microphone found."), "says when there's nothing")
+
 # -- Keyboard --
 key(Qt.Key_Tab)
 want(w.property("page") == "keyboard", "Tab goes to the keyboard")
@@ -326,4 +359,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; keyboard add, first, remove; about and updates")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; keyboard add, first, remove; about and updates")

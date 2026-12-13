@@ -1,6 +1,6 @@
 // The Settings window: Super+comma, "> settings" in the launcher, a right
 // click on Wi-Fi or Bluetooth in quick settings, or
-// `qs ipc call settingswindow open wifi|bluetooth|screens|keyboard`.
+// `qs ipc call settingswindow open wifi|bluetooth|screens|sound|keyboard|about`.
 // It shows SettingsPanel and does what it asks through reaper-settings and
 // Hyprland. Nothing is read while it's closed; while it's open the page in
 // view is read again every 4 seconds (Wi-Fi and Bluetooth), but not while you
@@ -10,6 +10,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
 
 Scope {
     id: root
@@ -55,10 +56,23 @@ Scope {
     }
     function toggle() { if (open) hide(); else show("") }
 
+    // -- Sound: straight from PipeWire, kept live only while the page shows --
+    readonly property bool soundShown: open && page === "sound"
+    readonly property var soundNodes: soundShown && Pipewire.ready
+        ? Pipewire.nodes.values.filter(n => n.audio && !n.isStream) : []
+    PwObjectTracker { objects: root.soundNodes }
+    function soundOf(n, def) {
+        return { id: n.id, name: n.description || n.nickname || n.name, inUse: n === def,
+                 volume: n.audio ? n.audio.volume : 0, muted: n.audio ? n.audio.muted : false }
+    }
+    readonly property var outputs: soundNodes.filter(n => n.isSink).map(n => soundOf(n, Pipewire.defaultAudioSink))
+    readonly property var inputs: soundNodes.filter(n => !n.isSink).map(n => soundOf(n, Pipewire.defaultAudioSource))
+    function soundNode(id) { return soundNodes.find(n => n.id === id) || null }
+
     GlobalShortcut {
         appid: "reaper"
         name: "preferences"
-        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, keyboard, about"
+        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, sound, keyboard, about"
         onPressed: root.toggle()
     }
     IpcHandler {
@@ -290,6 +304,16 @@ Scope {
                 about: root.about
                 updState: root.updState
                 updList: root.updList
+                outputs: root.outputs
+                inputs: root.inputs
+                onSoundUse: id => {
+                    const n = root.soundNode(id)
+                    if (!n) return
+                    if (n.isSink) Pipewire.preferredDefaultAudioSink = n
+                    else Pipewire.preferredDefaultAudioSource = n
+                }
+                onSoundVolume: (id, v) => { const n = root.soundNode(id); if (n && n.audio) { n.audio.muted = false; n.audio.volume = v } }
+                onSoundMute: (id, m) => { const n = root.soundNode(id); if (n && n.audio) n.audio.muted = m }
                 onUpdateCheck: root.updateCheck()
                 onUpdateRun: root.updateRun()
                 focus: true
