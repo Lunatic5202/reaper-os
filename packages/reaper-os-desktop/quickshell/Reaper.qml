@@ -1,9 +1,10 @@
 // What the reaper on the hill is feeling, shared by the desktop. He looks up
 // when a notification comes, startles at a critical one, worries when the
-// battery runs low, perks up when you plug in or a new Reaper OS is out, dozes when you've been away
+// battery runs low, perks up when you plug in, a new Reaper OS is out or you
+// take a screenshot, gets to work while the screen is being recorded, dozes when you've been away
 // for two minutes (hypridle tells the shell) and sleeps through the small
 // hours. The strongest feeling wins:
-//   alert > concerned > excited > curious > sleeping > idle
+//   alert > concerned > excited > working > curious > sleeping > idle
 // Quiet hours keep him calm too: only critical notifications reach him.
 pragma Singleton
 import QtQuick
@@ -17,11 +18,13 @@ Singleton {
     property bool lowPower: false
     property bool away: false          // no input for a while
     property bool locked: false        // the lock screen is up (LockScreen.qml)
+    property bool busy: false          // the screen is being recorded (Capture.qml)
     property int hour: new Date().getHours()
 
     readonly property string mood: startled ? "alert"
                                  : lowPower ? "concerned"
                                  : cheered ? "excited"
+                                 : busy ? "working"
                                  : noticing ? "curious"
                                  : (away || (hour >= 1 && hour < 6)) ? "sleeping"
                                  : "idle"

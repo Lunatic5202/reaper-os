@@ -19,6 +19,7 @@ Scope {
     function toggle() { open = !open }
 
     property bool recording: rec.running
+    onRecordingChanged: Reaper.busy = recording
     property real startedAt: 0
     property int recordSecs: 0
     property bool canRecord: true
@@ -69,7 +70,7 @@ Scope {
     Process {
         id: shot
         stdout: StdioCollector { id: shotOut }
-        onExited: code => { if (code === 0) { root.lastFile = shotOut.text.trim(); Sound.play("shutter") } }
+        onExited: code => { if (code === 0) { root.lastFile = shotOut.text.trim(); Sound.play("shutter"); Reaper.cheer() } }
     }
     Process {
         id: rec
