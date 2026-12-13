@@ -895,6 +895,31 @@ def lantern_sheet():
     return np.hstack(cells)
 
 
+# Snow for December and the first days of January: a few dozen flakes, single
+# pixels, slow and far behind the pines, quicker and brighter in front of the
+# tree, and a handful near the glass. Each falls a whole number of times per
+# loop so the loop still closes.
+SNOW_BANDS = [  # (count, after, depth, speed px/s, size, colour index)
+    (44, "pines-far", DEPTH["pines_far"], 9, 1, 0),
+    (40, "tree", DEPTH["tree"], 15, 1, 1),
+    (12, "front", DEPTH["front"], 24, 2, 2),
+]
+
+
+def snowfall():
+    rng = np.random.default_rng(97)
+    loop_s = LOOP / FPS
+    flakes = []
+    for count, after, depth, speed, size, col in SNOW_BANDS:
+        for _ in range(count):
+            cycles = max(1, int(round(loop_s * speed * rng.uniform(0.8, 1.2) / (SH + 10))))
+            flakes.append({"x0": float(rng.uniform(-10, SW)), "drift": float(rng.uniform(4, 16)),
+                           "sway": float(rng.uniform(0.5, 2.5)), "cycles": cycles,
+                           "phase": float(rng.uniform(0, 1)), "after": after, "depth": depth,
+                           "size": size, "col": col})
+    return flakes
+
+
 def keepsakes(stones, flames):
     """Where candles and flowers can go: at the feet of the graves on the
     slope and in the grass between them, clear of the reaper and of the
@@ -1199,6 +1224,8 @@ def write_layers(day=False, tod=None):
     meta["embers"] = lay["embers"]
     meta["keepsakes"] = keepsakes(lay["stones"], lay["flames"])
     to_rgb(lantern_sheet(), alpha=True).save(dest / "lantern.png")
+    meta["snow"] = snowfall()
+    meta["snow_colors"] = [PAL_HEX[n] for n in (("sl4", "sl5", "cr0") if tod == "night" else ("tp2", "cr1", "cr2"))]
     lx = REAPER_X - 24
     meta["lantern"] = {"x": lx, "y": int(slope(lx + 2)) - 6, "w": 5, "h": 8, "frames": len(LANTERN_FLAMES),
                        "seq": LANTERN_SEQ, "after": "ground", "depth": DEPTH["reaper"]}

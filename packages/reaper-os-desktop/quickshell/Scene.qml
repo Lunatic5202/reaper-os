@@ -28,6 +28,7 @@ Item {
     property int flowers: 0
     property int keepsakeSeed: 0
     property bool lantern: false     // up past your usual hour: he keeps watch with you
+    property bool snow: false        // December and the first days of January
     readonly property var keeps: meta && meta.keepsakes ? meta.keepsakes : null
     function pick(slots, n) {
         const out = []
@@ -299,6 +300,22 @@ Item {
             }
         }
 
+        // Snow, drifting down in three depths; nothing at all outside winter.
+        Repeater {
+            model: scene.snow && scene.meta && scene.meta.snow ? scene.meta.snow : []
+            delegate: Rectangle {
+                required property var modelData
+                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
+                x: Math.round(modelData.x0 + modelData.drift * t + modelData.sway * Math.sin(2 * Math.PI * (t * 4 + modelData.phase))) * scene.k
+                   + scene.shiftFor(modelData.depth)
+                y: Math.round(-4 + (scene.artH + 8) * t) * scene.k
+                z: modelData.after === "front" ? 1001 : scene.meta.layers.findIndex(l => l.name === modelData.after) * 10 + 8
+                width: modelData.size * scene.k
+                height: modelData.size * scene.k
+                color: scene.meta.snow_colors[modelData.col]
+            }
+        }
         // Leaves blowing off the tree, turning as they fall.
         Repeater {
             model: scene.meta ? scene.meta.leaves : []
