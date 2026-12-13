@@ -33,12 +33,13 @@ Scope {
 
     // -- keeping what you copy --
     component Watch: Process {
+        id: w
         property string kind: "text"
         running: true
         command: ["wl-paste", "--type", kind, "--watch", "cliphist", "-max-items", "200", "store"]
         // If it stops (the session's clipboard went away), start it again.
+        property Timer again: Timer { interval: 2000; onTriggered: w.running = true }
         onExited: again.restart()
-        property Timer again: Timer { interval: 2000; onTriggered: parent.running = true }
     }
     Watch { kind: "text" }
     Watch { kind: "image" }
