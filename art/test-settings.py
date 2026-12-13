@@ -399,7 +399,7 @@ cur = root.findChild(QObject, "cursor-stepper")
 p_ = cur.mapToScene(QPointF(cur.width() - 13, cur.height() / 2))
 QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
 QTest.qWait(30)
-want(last() == "look cursor 32", "a bigger pointer: " + last())
+want(last() == "look cursor 48", "a bigger pointer: " + last())
 shot("access")
 
 key(Qt.Key_Tab)

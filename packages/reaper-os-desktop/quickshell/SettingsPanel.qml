@@ -50,7 +50,7 @@ FocusScope {
                                ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
                                ["terminal", "Terminal", "monospace"]]
     property var textSizes: [80, 90, 100, 115, 130, 150]
-    property var cursorSizes: [24, 32, 48, 64]
+    property var cursorSizes: [24, 48, 64, 96]
 
     signal wifiRadioSet(bool on)
     signal wifiScan()

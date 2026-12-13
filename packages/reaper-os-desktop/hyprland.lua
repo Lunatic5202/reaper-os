@@ -7,6 +7,7 @@
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
+hl.env("XCURSOR_THEME", "Reaper")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland")
 

@@ -516,7 +516,8 @@ stays crisp. Regenerate with:
   Jacquarda Bastarda 9; Clear, Atkinson Hyperlegible, made for low vision;
   Easy reading, Lexend; or your terminal's monospace), the text size from
   80% to 150%, and whether titles are set in Jacquard 12's old script. Access
-  holds the text size again, the pointer size (24 to 64), less movement
+  holds the text size again, the pointer size (24, 48, 64 or 96: the Reaper pointers are drawn on a
+  16 pixel grid and scaled by whole pixels, by `art/cursor_art.py`), less movement
   (panels, the login slash and Hyprland's own animations just appear) and
   sound effects. Changes show everywhere at once and are kept as plain
   `key value` lines in `~/.config/reaper-os/look` (font, size, titles, motion,

@@ -28,8 +28,12 @@ The graveyard gets its light.
   the same grid as the art, with titles in Jacquard 12 blackletter.
 - **Look and Access in Settings:** choose Pixel, Blackletter, Clear (Atkinson
   Hyperlegible), Easy reading (Lexend) or Terminal for every panel at once,
-  text from 80% to 150%, plain or blackletter titles, a pointer from 24 to 64
+  text from 80% to 150%, plain or blackletter titles, a pointer from 24 to 96
   pixels, less movement and sound effects. Kept in `~/.config/reaper-os/look`.
+- **Bone pointers:** a pixel pointer theme of its own, bone with an ink
+  outline so it shows on the dark desktop and on white pages, an ember-cuffed
+  hand, a falling-sand hourglass while things load, and resize, move and
+  no-entry pointers, all sharp at 24, 48, 64 and 96 pixels.
 - **Carved panels:** the big panels have a bevelled stone rim, a rivet in each
   corner and iron straps top and bottom, and the bar ends in a stone ledge
   pinned with iron plates.

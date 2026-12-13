@@ -8,7 +8,7 @@
 //   size      text size in percent, 80 to 160
 //   titles    blackletter | plain       how panel titles are set
 //   motion    full | reduced            reduced: animations finish at once
-//   cursor    24 | 32 | 48 | 64         the pointer's size
+//   cursor    24 | 48 | 64 | 96         the pointer's size (whole-pixel steps of the Reaper pointers)
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -43,7 +43,7 @@ Singleton {
     // (the titles ask for 18).
     readonly property real titleScale: titleFamily === "Jacquard 12" ? (size >= 130 ? 42 : 21) / 18 : scale
     readonly property var sizes: [80, 90, 100, 115, 130, 150]
-    readonly property var cursors: [24, 32, 48, 64]
+    readonly property var cursors: [24, 48, 64, 96]
 
     readonly property string confDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/reaper-os"
 
@@ -61,7 +61,7 @@ Singleton {
     }
     // Hyprland starts the pointer at 24; a bigger one is put back each login.
     function applyCursor() {
-        Quickshell.execDetached(["sh", "-c", 'hyprctl setcursor "${XCURSOR_THEME:-Adwaita}" "$1" >/dev/null 2>&1', "sh", String(cursor)])
+        Quickshell.execDetached(["sh", "-c", 'hyprctl setcursor "${XCURSOR_THEME:-Reaper}" "$1" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-size "$1" 2>/dev/null', "sh", String(cursor)])
     }
     function reset() {
         font = "pixel"; size = 100; titles = "blackletter"
@@ -73,6 +73,11 @@ Singleton {
                        "motion " + (reduceMotion ? "reduced" : "full"), "cursor " + cursor].join("\n") + "\n"
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/look"', "sh", confDir, lines])
     }
+
+    // GTK apps take the pointer from gsettings: give them the Reaper one,
+    // unless you've picked another yourself.
+    Component.onCompleted: Quickshell.execDetached(["sh", "-c",
+        "case \"$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null)\" in \"'Adwaita'\"|\"'default'\") gsettings set org.gnome.desktop.interface cursor-theme Reaper;; esac"])
 
     FileView {
         path: look.confDir + "/look"
