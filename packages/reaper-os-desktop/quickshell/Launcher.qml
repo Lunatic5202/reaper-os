@@ -8,6 +8,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Io
 
 Scope {
     id: root
@@ -34,6 +35,39 @@ Scope {
         keywords: e.keywords || [],
         icon: e.icon ? Quickshell.iconPath(e.icon, true) : ""
     }))
+
+    // "/" in the launcher: reaper-find looks through your home folder a moment
+    // after you stop typing. One search at a time (each gives up after 2 s);
+    // words typed meanwhile are looked for when it ends, and an old answer is
+    // never shown for new words.
+    Scope {
+        id: finder
+        property var found: []
+        property string words: ""
+        property string asked: ""
+        function look(w) {
+            words = w
+            if (w.length === 0) { found = []; return }
+            settle.restart()
+        }
+        Timer {
+            id: settle
+            interval: 150
+            onTriggered: {
+                if (search.running || finder.words.length === 0) return
+                finder.asked = finder.words
+                search.command = ["reaper-find", finder.words]
+                search.running = true
+            }
+        }
+        Process {
+            id: search
+            stdout: StdioCollector {
+                onStreamFinished: if (finder.asked === finder.words) finder.found = text.split("\n").filter(l => l.length > 0)
+            }
+            onRunningChanged: if (!running && finder.asked !== finder.words) settle.restart()
+        }
+    }
 
     property bool live: false
     readonly property var liveActions: live ? [
@@ -141,6 +175,9 @@ Scope {
                 onAct: id => root.run(id)
                 onCopy: text => { Quickshell.clipboardText = text; root.open = false }
                 onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }
+                files: finder.found
+                onFind: words => finder.look(words)
+                onOpenFile: path => { root.open = false; Quickshell.execDetached(["xdg-open", path]) }
                 Component.onCompleted: reset()
                 onClosed: root.open = false
                 onLaunch: index => {

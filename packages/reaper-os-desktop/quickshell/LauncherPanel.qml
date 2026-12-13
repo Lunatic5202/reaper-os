@@ -2,7 +2,8 @@
 // what you're looking for. A notched pixel frame two screen pixels to the art
 // pixel, a search line with a block cursor, and up to eight matches; the one
 // that Enter will open carries an ember. Start with > for actions (day,
-// night, lock, power), or type a sum to have it worked out. It drops into
+// night, lock, power), start with / to find a file in your home folder,
+// or type a sum to have it worked out. It drops into
 // place and dithers in as it opens (reveal 0 to 1), the ember slides between
 // rows, and the frame grows and shrinks with the list. Pure QtQuick:
 // Launcher.qml feeds it the installed apps and actions, so it can be
@@ -13,6 +14,7 @@ FocusScope {
     id: panel
     property var apps: []              // [{ name, generic, keywords, icon }]
     property var actions: []           // [{ id, name, hint, keywords }]
+    property var files: []             // [paths] found for the query after /, newest first
     property string portraitDir: "/usr/share/reaper-os/notify"
     property bool animate: true
     property int maxShown: 8
@@ -24,6 +26,8 @@ FocusScope {
     signal copy(string text)           // a worked-out sum, for the clipboard
     signal timer(int seconds, bool focus)   // "timer 25": turn the hourglass; "focus 50": for focus
     property string barDir: "/usr/share/reaper-os/bar"
+    signal find(string words)          // "/thesis": look for files named like it
+    signal openFile(string path)
     signal closed()
 
     readonly property int k: 2
@@ -71,6 +75,15 @@ FocusScope {
             return [{ kind: "timer", name: focus ? "Focus" : "Turn the hourglass",
                       hint: spell(secs) + (focus ? ", notifications wait" : ""), value: secs, focus: focus }]
         }
+        if (raw.startsWith("/")) {
+            const home = files.length > 0 ? files[0].replace(/^(\/home\/[^\/]+|\/root)\/.*$/, "$1") : ""
+            return files.slice(0, maxShown).map(p => {
+                const cut = p.lastIndexOf("/")
+                let dir = p.slice(0, cut)
+                if (home && (dir === home || dir.startsWith(home + "/"))) dir = "~" + dir.slice(home.length)
+                return { kind: "file", path: p, name: p.slice(cut + 1), hint: dir }
+            })
+        }
         if (raw.trim().startsWith(">")) {
             const q = raw.trim().slice(1).trim().toLowerCase()
             return actions.filter(a => q.length === 0 || a.name.toLowerCase().indexOf(q) >= 0
@@ -93,7 +106,10 @@ FocusScope {
         scored.sort((x, y) => y.s - x.s || (x.n < y.n ? -1 : x.n > y.n ? 1 : 0))
         return scored.slice(0, maxShown).map(x => ({ kind: "app", index: x.i, name: apps[x.i].name, icon: apps[x.i].icon || "" }))
     }
-    onQueryChanged: selected = 0
+    onQueryChanged: {
+        selected = 0
+        if (query.startsWith("/")) find(query.slice(1).trim())
+    }
 
     function move(d) {
         if (rows.length === 0) return
@@ -106,6 +122,7 @@ FocusScope {
         else if (r.kind === "action") act(r.id)
         else if (r.kind === "sum") copy(r.value)
         else if (r.kind === "timer") timer(r.value, r.focus === true)
+        else if (r.kind === "file") openFile(r.path)
     }
     function openSelected() {
         if (rows.length > 0) choose(rows[Math.min(selected, rows.length - 1)])
@@ -307,7 +324,7 @@ FocusScope {
                     x: 9 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
                     visible: row.app.kind !== "app" && row.app.kind !== "timer"
-                    text: row.app.kind === "sum" ? "=" : ">"
+                    text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : ">"
                     color: "#c7582e"
                     font.family: "monospace"; font.pixelSize: 13; font.bold: true
                     renderType: Text.NativeRendering
@@ -331,7 +348,7 @@ FocusScope {
         x: 6 * k
         y: panel.height - 11 * k
         visible: panel.height >= panel.fullHeight - panel.rowH
-        text: ">  actions      2+2  sums      timer 25  hourglass"
+        text: ">  actions     /  files     2+2  sums     timer 25"
         color: "#514741"
         font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
         renderType: Text.NativeRendering

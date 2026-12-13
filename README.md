@@ -358,6 +358,14 @@ the first zen build (1169 MiB used at the desktop, the shell 483 MiB and Hyprlan
 without a GPU). The rice on your own Arch changes none of this: the
 scheduler's unit is shipped but left off.
 
+### Finding files
+
+Start with `/` in the launcher (Super+Space) to find files in your home
+folder by name: `/thesis` lists up to eight, the most recently changed
+first, with the folder each one is in; Enter opens it in its app. Hidden
+folders and `node_modules` are skipped. It uses `fd` when installed, which
+is quicker on a big home folder, and plain `find` otherwise.
+
 ### Focus
 
 `focus` in the launcher (Super+Space) turns the hourglass for 25 minutes of

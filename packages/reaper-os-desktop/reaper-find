@@ -1,0 +1,18 @@
+#!/bin/sh
+# Files in your home folder whose name holds WORDS, for "/" in the launcher.
+# Prints up to 8 paths, recently changed first among the ones found; hidden
+# folders, caches and node_modules are skipped. Uses fd when it is installed
+# (fast on big homes), plain find otherwise, and gives up after 2 seconds.
+#   reaper-find WORDS
+q=$*
+[ -n "$q" ] || exit 0
+cd "$HOME" || exit 1
+if command -v fd >/dev/null 2>&1; then
+    timeout 2 fd --ignore-case --fixed-strings --max-results 40 --exclude node_modules -- "$q" . 2>/dev/null
+else
+    # The name as a glob with its own * ? [ taken literally.
+    g=$(printf '%s' "$q" | sed 's/[][*?\\]/\\&/g')
+    timeout 2 find . -xdev \( -path '*/.*' -o -name node_modules -o -name __pycache__ \) -prune -o -iname "*$g*" -print 2>/dev/null | head -n 40
+fi | sed 's#^\./##' | while IFS= read -r p; do
+    [ -e "$p" ] && printf '%s\t%s\n' "$(stat -c %Y -- "$p" 2>/dev/null || echo 0)" "$HOME/$p"
+done | sort -rn -k1,1 | head -n 8 | cut -f2-

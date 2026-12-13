@@ -796,6 +796,14 @@ sh -n $d/reaper-phone && [ -x $d/reaper-phone ] && [ -f $d/bar/phone.png ] \
     && grep -q 'onPhoneClicked: Phone.open()' $q/Bar.qml && grep -q 'Phone.ring()' $q/Launcher.qml \
     && [ "$($d/reaper-phone status 2>/dev/null)" = none ] \
     && ok "phone: KDE Connect in the installer, its battery in the bar, ring it from the launcher" || bad "phone link"
+# Files from the launcher: "/" asks reaper-find, which skips hidden folders and takes names literally.
+d=packages/reaper-os-desktop
+fh=$(mktemp -d); mkdir -p "$fh/Documents" "$fh/.cache"; : > "$fh/Documents/Thesis draft.odt"; : > "$fh/.cache/thesis.tmp"; : > "$fh/Documents/a*b.txt"
+sh -n $d/reaper-find && [ "$(HOME=$fh PATH=/usr/bin:/bin $d/reaper-find thesis)" = "$fh/Documents/Thesis draft.odt" ] \
+    && [ "$(HOME=$fh PATH=/usr/bin:/bin $d/reaper-find 'a*b')" = "$fh/Documents/a*b.txt" ] && [ -z "$(HOME=$fh PATH=/usr/bin:/bin $d/reaper-find 'a*c')" ] \
+    && grep -q 'install -Dm755 reaper-find' $d/PKGBUILD && grep -q 'onFind: words => finder.look(words)' $d/quickshell/Launcher.qml \
+    && ok "files: / in the launcher finds them in your home folder, newest first" || bad "launcher file search"
+rm -rf "$fh"
 # What's playing in the bar: shown from the media players, plays/pauses and skips.
 q=packages/reaper-os-desktop/quickshell
 grep -q 'import Quickshell.Services.Mpris' $q/Bar.qml && grep -q 'readonly property var player' $q/Bar.qml \
