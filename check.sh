@@ -186,6 +186,17 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   for f in Overview OverviewPanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
   grep -q '"Super Tab", "every open window"' $q/KeysPanel.qml ) \
   && ok "window overview: Super+Tab, still pictures only while open, packaged, on the key sheet" || bad "overview wiring"
+# Every shell file imports the module each Quickshell type it uses comes from;
+# one missing import keeps the whole desktop shell from starting.
+missing=$(cd packages/reaper-os-desktop/quickshell && for f in *.qml; do
+  for pair in IpcHandler:Quickshell.Io Process:Quickshell.Io FileView:Quickshell.Io \
+      StdioCollector:Quickshell.Io SplitParser:Quickshell.Io GlobalShortcut:Quickshell.Hyprland \
+      'Hyprland\.:Quickshell.Hyprland' WlrLayershell:Quickshell.Wayland ScreencopyView:Quickshell.Wayland \
+      PanelWindow:Quickshell LazyLoader:Quickshell Singleton:Quickshell Scope:Quickshell; do
+    t=${pair%%:*} m=${pair#*:}
+    if grep -qE "(^|[^A-Za-z.])$t" "$f" && ! grep -qxE "import $m" "$f"; then echo "$f needs $m"; fi
+  done; done)
+[[ -z $missing ]] && ok "shell files import what they use" || bad "missing imports: $missing"
 # Night light (hyprsunset, off / at night / on, kept across restarts) and
 # keep awake (an idle inhibitor, off again each login), both quick settings tiles.
 ( set -e
