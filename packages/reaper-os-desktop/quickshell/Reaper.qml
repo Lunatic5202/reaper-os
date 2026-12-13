@@ -6,6 +6,9 @@
 // hours. The strongest feeling wins:
 //   alert > concerned > excited > working > curious > sleeping > idle
 // Quiet hours keep him calm too: only critical notifications reach him.
+// He gets to know you (Bond.qml): in the first week any notification makes
+// him flinch for a moment; after a month he's glad to see you once a day,
+// when you log in or unlock.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -13,6 +16,7 @@ import Quickshell
 Singleton {
     id: reaper
     property bool startled: false      // a critical notification, for a few seconds
+    property bool flinched: false      // still wary of you: a notification, for a moment
     property bool noticing: false      // any other notification, or a panel opening
     property bool cheered: false       // just plugged in
     property bool lowPower: false
@@ -21,7 +25,7 @@ Singleton {
     property bool busy: false          // the screen is being recorded (Capture.qml)
     property int hour: new Date().getHours()
 
-    readonly property string mood: startled ? "alert"
+    readonly property string mood: (startled || flinched) ? "alert"
                                  : lowPower ? "concerned"
                                  : cheered ? "excited"
                                  : busy ? "working"
@@ -31,7 +35,10 @@ Singleton {
 
     function notice(urgency) {
         if (urgency >= 2) { startled = true; startledFor.restart() }
-        else if (!Quiet.on) { noticing = true; noticingFor.restart() }
+        else if (!Quiet.on) {
+            noticing = true; noticingFor.restart()
+            if (Bond.ready && Bond.stage === 0) { flinched = true; flinchedFor.restart() }
+        }
     }
     // A panel opening is a glance, not a fright.
     function glance() { noticing = true; noticingFor.restart() }
@@ -43,10 +50,18 @@ Singleton {
     }
     // Good news for him too, like a new Reaper OS being out.
     function cheer() { cheered = true; cheeredFor.restart() }
+    // An old friend waves when you're back: once a day, at login or unlock.
+    function welcome() { if (!locked && Bond.greet()) cheer() }
+    onLockedChanged: welcome()
+    Connections {
+        target: Bond
+        function onArrived() { reaper.welcome() }
+    }
     function doze() { away = true }
     function wake() { away = false }
 
     Timer { id: startledFor; interval: 5000; onTriggered: reaper.startled = false }
+    Timer { id: flinchedFor; interval: 1200; onTriggered: reaper.flinched = false }
     Timer { id: noticingFor; interval: 4000; onTriggered: reaper.noticing = false }
     Timer { id: cheeredFor; interval: 3500; onTriggered: reaper.cheered = false }
     Timer {

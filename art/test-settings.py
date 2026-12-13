@@ -83,6 +83,8 @@ Item {{
         onSoundMute: (id, m) => note("mute " + id + " " + m)
         onUpdateCheck: note("check")
         onUpdateRun: note("update")
+        onForgetMe: note("forget")
+        bond: "The reaper has known you for 41 days. He's glad when you come back."
         about: ({{ name: "Reaper OS", version: "0.1 Ashfall", kind: "os", kernel: "6.18.2-arch1-1",
                    desktop: "Hyprland 0.57.1", shell: "0.32.0-1", up: "2 hours, 14 minutes" }})
         onCloseRequested: note("close")
@@ -377,6 +379,14 @@ def walk(o):
 walk(w)
 want(names["about-name"].property("text") == "THE RICE" and names["about-version"].property("text") == "ON Fedora Linux",
      "just the rice says so, and on what")
+want("41 days" in names["about-bond"].property("text"), "how long the reaper has known you")
+want(click_text("make him forget you"), "make him forget you")
+want(last() != "forget" and "Sure?" in names["about-bond"].property("text"), "it asks first")
+shot("about-forget")
+want(click_text("keep it"), "keep it")
+want(last() != "forget" and "41 days" in names["about-bond"].property("text"), "keep it keeps it")
+want(click_text("make him forget you") and click_text("yes, start over"), "start over")
+want(last() == "forget", "he forgets only once you're sure: " + last())
 key(Qt.Key_Tab)
 want(w.property("page") == "wifi", "Tab wraps round to Wi-Fi")
 key(Qt.Key_Backtab)
@@ -394,4 +404,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove; about and updates")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove; about, updates and the reaper's bond")

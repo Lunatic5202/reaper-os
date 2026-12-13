@@ -1,7 +1,8 @@
 // The hourglass: a timer you start from the launcher ("timer 25", "timer
 // 90s", "timer 1h"). The bar shows the sand running down and the time left;
 // a click on it, or "> stop the hourglass", stops it. When it runs out you
-// get a notification, with its chime. Nothing ticks while it isn't running.
+// get a notification, with its chime, and a candle is lit on the hill
+// (Bond.qml). Nothing ticks while it isn't running.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -39,6 +40,7 @@ Singleton {
             if (hg.left > 0) return
             const l = hg.label
             hg.stop()
+            Bond.candle()
             Quickshell.execDetached(["notify-send", "--app-name", "Reaper OS", "--icon", "reaper-os",
                                      "--category", "reaper.timer", "Time's up", "Your " + l + " timer has run out."])
         }

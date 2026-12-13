@@ -7,8 +7,16 @@ as a pre-release.
 
 ## 0.2 Embertide
 
-More of the everyday desktop, made in the same pixel style.
+More of the everyday desktop, made in the same pixel style, and a reaper
+who gets to know you.
 
+- **The reaper's bond:** he's wary of you in the first week and flinches at
+  notifications, gets used to you after that, and after a month he's glad to
+  see you once a day when you log in or unlock. The hill keeps your time
+  together: a candle for each hourglass that runs out and a flower on the
+  graves every few days, placed in an order that's your computer's own. It
+  all stays in one small file on your computer; Settings > About can make
+  him forget you.
 - **Settings:** an About page with the release and a look for updates; a
   Sound page to pick the speakers, headphones or mic and nudge or mute each
   (a right click on the speaker in quick settings opens it); a Mouse page for

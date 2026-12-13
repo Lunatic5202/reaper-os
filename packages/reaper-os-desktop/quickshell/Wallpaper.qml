@@ -99,5 +99,9 @@ PanelWindow {
         running: !win.still && !Reaper.locked
         // The reaper on the hill: Reaper.qml decides how he feels.
         mood: Reaper.mood
+        // What the hill has kept of your time here.
+        candles: Bond.candles
+        flowers: Bond.flowers
+        keepsakeSeed: Bond.seed
     }
 }

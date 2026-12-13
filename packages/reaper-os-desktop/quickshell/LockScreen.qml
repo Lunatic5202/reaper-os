@@ -93,6 +93,9 @@ Scope {
                 duskMeta: SceneFiles.dusk
                 dawnMeta: SceneFiles.dawn
                 sprites: SceneFiles.sprites
+                candles: Bond.candles
+                flowers: Bond.flowers
+                keepsakeSeed: Bond.seed
                 phase: Mode.phase
                 auth: root.auth
                 notice: root.notice

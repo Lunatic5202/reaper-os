@@ -4,10 +4,13 @@
 // ones. One 12 fps clock drives everything; when `running` is false the scene
 // holds still and the compositor has nothing to redraw. Clouds and a low,
 // torn scud drift across the moon, the grass sways, candles flicker on the
-// graves, firelight moves in the ruins and embers rise.
+// graves, firelight moves in the ruins and embers rise. As the reaper gets to
+// know you, keepsakes gather on the hill: `candles` lit for hourglasses that
+// ran out and `flowers` on the graves, placed in an order of `keepsakeSeed`.
 //
 // Plain QtQuick, so it can be previewed outside Quickshell.
 import QtQuick
+import "bond.js" as B
 
 Item {
     id: scene
@@ -21,6 +24,20 @@ Item {
     property string mood: "idle"
     property int tick: 0             // 12 per second
     property bool ownClock: true     // false when a parent drives `tick`
+    property int candles: 0
+    property int flowers: 0
+    property int keepsakeSeed: 0
+    readonly property var keeps: meta && meta.keepsakes ? meta.keepsakes : null
+    function pick(slots, n) {
+        const out = []
+        for (let i = 0; i < Math.min(n, slots.length); i++) {
+            const at = B.slot(i, slots.length, keepsakeSeed)
+            out.push({ x: slots[at].x, y: slots[at].y, look: (at + keepsakeSeed) % 997 })
+        }
+        return out
+    }
+    readonly property var litCandles: keeps ? pick(keeps.candles, candles) : []
+    readonly property var grownFlowers: keeps ? pick(keeps.flowers, flowers) : []
 
     readonly property int artW: meta ? meta.width : 512
     readonly property int artH: meta ? meta.height : 270
@@ -194,6 +211,51 @@ Item {
                     width: sourceSize.width * scene.k
                     height: sourceSize.height * scene.k
                     x: -flame.look * flame.kind.w * scene.k
+                }
+            }
+        }
+        // Keepsakes: flowers on the graves, and candles that each burn to their
+        // own flicker.
+        Repeater {
+            model: scene.grownFlowers
+            delegate: Item {
+                id: bloom
+                required property var modelData
+                readonly property var spec: scene.keeps.flower
+                x: modelData.x * scene.k + scene.shiftFor(scene.keeps.depth)
+                y: modelData.y * scene.k
+                z: scene.meta.layers.findIndex(l => l.name === scene.keeps.after) * 10 + 6
+                width: spec.w * scene.k
+                height: spec.h * scene.k
+                clip: true
+                Image {
+                    source: scene.url("keepsake-flower")
+                    smooth: false
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: -(bloom.modelData.look % bloom.spec.kinds) * bloom.spec.w * scene.k
+                }
+            }
+        }
+        Repeater {
+            model: scene.litCandles
+            delegate: Item {
+                id: lit
+                required property var modelData
+                readonly property var kind: scene.meta.fire.candle
+                readonly property int look: kind.seq[(scene.tick + modelData.look) % kind.seq.length]
+                x: modelData.x * scene.k + scene.shiftFor(scene.keeps.depth)
+                y: modelData.y * scene.k
+                z: scene.meta.layers.findIndex(l => l.name === scene.keeps.after) * 10 + 6
+                width: kind.w * scene.k
+                height: kind.h * scene.k
+                clip: true
+                Image {
+                    source: scene.url("fire-candle")
+                    smooth: false
+                    width: sourceSize.width * scene.k
+                    height: sourceSize.height * scene.k
+                    x: -lit.look * lit.kind.w * scene.k
                 }
             }
         }

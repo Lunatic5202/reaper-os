@@ -16,6 +16,9 @@ Item {
     property real parallax: 0
     property bool running: true
     property string mood: "idle"
+    property int candles: 0          // keepsakes on the hill (Bond.qml)
+    property int flowers: 0
+    property int keepsakeSeed: 0
     property bool day: false
     property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
@@ -93,6 +96,9 @@ Item {
                 parallax: dn.parallax
                 running: dn.running
                 mood: dn.mood
+                candles: dn.candles
+                flowers: dn.flowers
+                keepsakeSeed: dn.keepsakeSeed
                 ownClock: false
                 tick: dn.tick
                 layer.enabled: slot.isOver
