@@ -147,3 +147,19 @@ jobs:
             grep -qxF "$a" <<<"$keep" || gh release delete-asset repo "$a" --yes
           done
           gh release edit repo --notes "The Reaper OS package repo: pacman reads reaperos.db here. Server = https://github.com/${{ github.repository }}/releases/download/repo. Last put up from ${GITHUB_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC')."
+      - name: Make the named release the first time it boots and installs
+        # release.conf names it; once made, a release stays as it was.
+        if: steps.install.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . ./release.conf
+          tag="v$VERSION_ID"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Reaper OS $VERSION_ID $VERSION_NAME is already out."; exit 0
+          fi
+          awk -v v="$VERSION_ID" '$0 ~ "^## " v " " {on=1; next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          [[ -s notes.md ]] || { echo "::error::CHANGELOG.md has no section for $VERSION_ID"; exit 1; }
+          iso=$(ls out/*.iso)
+          gh release create "$tag" "$iso" "$iso.sha256" --target "$GITHUB_SHA" \
+            --title "Reaper OS $VERSION_ID $VERSION_NAME" --notes-file notes.md --latest

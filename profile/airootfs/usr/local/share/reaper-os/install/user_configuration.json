@@ -70,7 +70,7 @@
     "sed -i '/^\\[reaperos\\]$/,/^Server = file:\\/\\/\\/opt\\/reaper-os\\/repo$/d' /etc/pacman.conf",
     "# The Reaper OS package repo, if it answers (it does once the repository is public).\nif curl -fsIL --max-time 20 https://github.com/Lunatic5202/reaper-os/releases/download/repo/reaperos.db >/dev/null 2>&1; then printf '\\n[reaperos]\\nSigLevel = Optional TrustAll\\nServer = https://github.com/Lunatic5202/reaper-os/releases/download/repo\\n' >> /etc/pacman.conf; fi",
     "if command -v plymouth-set-default-theme >/dev/null; then plymouth-set-default-theme -R reaper || echo 'Reaper splash not set; the default one stays.'; fi",
-    "install -Dm644 /dev/stdin /etc/reaper-os/os-release <<'OSREL'\nNAME=\"Reaper OS\"\nPRETTY_NAME=\"Reaper OS\"\nID=reaperos\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR=\"38;2;199;88;46\"\nHOME_URL=\"https://github.com/Lunatic5202/reaper-os\"\nLOGO=reaper-os\nOSREL",
+    "install -Dm644 /dev/stdin /etc/reaper-os/os-release <<'OSREL'\nNAME=\"Reaper OS\"\nPRETTY_NAME=\"Reaper OS 0.1 Ashfall\"\nVERSION=\"0.1 (Ashfall)\"\nVERSION_ID=0.1\nVERSION_CODENAME=ashfall\nID=reaperos\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR=\"38;2;199;88;46\"\nHOME_URL=\"https://github.com/Lunatic5202/reaper-os\"\nLOGO=reaper-os\nOSREL",
     "printf '%s\\n' '# Reaper OS names itself; a filesystem update puts the Arch name back until the next boot.' 'L+ /etc/os-release - - - - /etc/reaper-os/os-release' > /etc/tmpfiles.d/00-reaper-os-release.conf && ln -sf reaper-os/os-release /etc/os-release",
     "printf '%s\\n' '' 'Reaper OS \\r (\\l)' '' > /etc/issue"
   ]

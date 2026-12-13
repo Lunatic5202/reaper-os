@@ -137,6 +137,18 @@ Without it the build still runs and says so in the release notes.
 A private repo gets 2,000 free Actions minutes a month; one ISO build takes
 roughly 20 to 35 of them with the boot test.
 
+## Releases
+
+Each release has a number and a name from the reaper's graveyard; the first
+is **0.1 Ashfall**. `release.conf` holds the next one, and `CHANGELOG.md`
+says what is in it. The first build of a release that boots and installs in
+the VM test on GitHub becomes that release, tagged `v0.1` with its ISO and
+its changelog section; later builds of it stay as the latest-build
+pre-release. To start the next one, run `./bump-release.sh 0.2 Gravebloom`
+and fill in its changelog section. It renames the live medium, the installed
+system's os-release and the ISO file together, and `check.sh` fails if they
+ever disagree.
+
 ## Updates
 
     reaper-update            # what's new, then update (asks first)
