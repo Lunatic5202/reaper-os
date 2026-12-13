@@ -30,6 +30,9 @@ Item {
     property string nightLight: "off"       // off | night | on
     property bool nightLightActive: false   // warming the screen right now
     property bool awake: false              // keep awake
+    property string power: ""               // saver | balanced | performance; "" without power-profiles-daemon
+    property bool hasMic: false
+    property bool micMuted: false
     property real volume: 0.5
     property bool muted: false
     property real brightness: -1            // 0..1, -1 without a backlight
@@ -54,6 +57,8 @@ Item {
     signal ambienceToggled()
     signal nightLightClicked()
     signal awakeToggled()
+    signal powerClicked()
+    signal micToggled()
     signal volumeSet(real v)
     signal muteToggled()
     signal brightnessSet(real v)
@@ -67,7 +72,7 @@ Item {
     readonly property int artW: 152
     readonly property int tileW: (artW - 2 * pad - 4) / 2
     readonly property int tileH: 22
-    readonly property int tilesH: tileH * 4 + 4 * 3
+    readonly property int tilesH: tileH * 5 + 4 * 4
     readonly property int headH: 12
     readonly property int sliderH: 13
     readonly property int mediaH: hasPlayer ? 27 : 0
@@ -120,7 +125,7 @@ Item {
     }
     Rectangle { x: q.pad * q.k; y: (q.pad + q.headH + 1) * q.k; width: (q.artW - 2 * q.pad) * q.k; height: q.k; color: "#1b1b21" }
 
-    // -- the six tiles --
+    // -- the tiles --
     component Tile: Item {
         id: tile
         property string glyph: ""
@@ -245,6 +250,22 @@ Item {
             on: q.awake
             sub: q.awake ? "no sleep" : "off"
             onClicked: q.awakeToggled()
+        }
+        Tile {
+            objectName: "tile-power"
+            glyph: "flame"; glyphW: 7; glyphH: 8
+            label: "Power"
+            on: q.power === "performance"
+            sub: q.power === "" ? "none" : q.power === "saver" ? "saving" : q.power === "performance" ? "full fire" : "balanced"
+            onClicked: q.powerClicked()
+        }
+        Tile {
+            objectName: "tile-mic"
+            glyph: "mic"; glyphW: 7; glyphH: 8
+            label: "Microphone"
+            on: q.hasMic && !q.micMuted
+            sub: !q.hasMic ? "none" : q.micMuted ? "muted" : "listening"
+            onClicked: q.micToggled()
         }
     }
 
