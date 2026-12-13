@@ -1,4 +1,4 @@
-// The Settings window's insides: Wi-Fi, Bluetooth, screens, sound and the keyboard,
+// The Settings window's insides: Wi-Fi, Bluetooth, screens, sound, the mouse and the keyboard,
 // in the desktop's look, the reaper on the left reacting to what happens.
 // Up and Down move through a list, Enter does the obvious thing, Tab and
 // Shift+Tab change page, Esc closes. Screens ask "keep these?" and go back by
@@ -33,6 +33,7 @@ FocusScope {
     property var updList: []                   // "package have want" lines from reaper-update --check
     property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
     property var inputs: []                    // the same, for microphones
+    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
 
     signal wifiRadioSet(bool on)
     signal wifiScan()
@@ -53,6 +54,7 @@ FocusScope {
     signal soundUse(int id)
     signal soundVolume(int id, real volume)
     signal soundMute(int id, bool muted)
+    signal pointerSet(real speed, bool natural, bool tap)
     signal updateCheck()
     signal updateRun()
     signal pageShown(string page)
@@ -74,7 +76,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3a3236"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["keyboard", "Keyboard"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -239,6 +241,16 @@ FocusScope {
         else soundMute(d.id, !d.muted)
     }
 
+    // -- Mouse -------------------------------------------------------------
+    // Nine speeds, a quarter apart; each change is applied and kept at once.
+    readonly property var speeds: ["slowest", "slower", "slow", "a little slow", "as it comes",
+                                   "a little fast", "fast", "faster", "fastest"]
+    readonly property int speedStep: Math.round((pointer.speed + 1) * 4)
+    function speedBy(d) {
+        const i = Math.max(0, Math.min(8, speedStep + d))
+        if (i !== speedStep) pointerSet(i / 4 - 1, pointer.natural, pointer.tap)
+    }
+
     // -- Keyboard ----------------------------------------------------------
     property int kbSel: 0
     property string layoutFilter: ""
@@ -304,6 +316,8 @@ FocusScope {
         else if (key === Qt.Key_Down) move(1)
         else if (key === Qt.Key_Up) move(-1)
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) enter()
+        else if (page === "mouse" && key === Qt.Key_Left) speedBy(-1)
+        else if (page === "mouse" && key === Qt.Key_Right) speedBy(1)
         else return
         event.accepted = true
     }
@@ -918,6 +932,47 @@ FocusScope {
                 Repeater { model: w.page === "sound" ? w.inputs : []; SoundRow {} }
             }
             WheelHandler { onWheel: e => soundFlick.flick(0, e.angleDelta.y * 6) }
+        }
+    }
+
+    // -- Mouse page ----------------------------------------------------------
+    Column {
+        objectName: "mouse-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k
+        spacing: 5 * w.k
+        visible: w.page === "mouse"
+        Stepper {
+            label: "speed"
+            text: w.speeds[Math.max(0, Math.min(8, w.speedStep))]
+            usable: !w.busy.length
+            onStep: d => w.speedBy(d)
+        }
+        Label { text: "Left and Right change it too."; color: w.text3; font.pixelSize: 12 }
+        Item { width: 1; height: 3 * w.k }
+        Label { text: "Touchpad"; color: w.text3; font.pixelSize: 12 }
+        Label {
+            visible: !w.pointer.touchpad
+            width: w.tw * w.k
+            text: "No touchpad on this computer. These apply if you plug one in."
+        }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "natural-toggle"
+                on: w.pointer.natural
+                onToggled: w.pointerSet(w.pointer.speed, !w.pointer.natural, w.pointer.tap)
+            }
+            Label { text: "natural scrolling: the page follows your fingers" }
+        }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "tap-toggle"
+                on: w.pointer.tap
+                onToggled: w.pointerSet(w.pointer.speed, w.pointer.natural, !w.pointer.tap)
+            }
+            Label { text: "tap to click" }
         }
     }
 

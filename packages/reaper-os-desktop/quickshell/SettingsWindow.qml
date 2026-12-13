@@ -1,6 +1,6 @@
 // The Settings window: Super+comma, "> settings" in the launcher, a right
 // click on Wi-Fi or Bluetooth in quick settings, or
-// `qs ipc call settingswindow open wifi|bluetooth|screens|sound|keyboard|about`.
+// `qs ipc call settingswindow open wifi|bluetooth|screens|sound|mouse|keyboard|about`.
 // It shows SettingsPanel and does what it asks through reaper-settings and
 // Hyprland. Nothing is read while it's closed; while it's open the page in
 // view is read again every 4 seconds (Wi-Fi and Bluetooth), but not while you
@@ -38,6 +38,7 @@ Scope {
     property var about: ({})
     property string updState: ""
     property var updList: []
+    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
 
     function show(p) {
         loaded = true
@@ -72,7 +73,7 @@ Scope {
     GlobalShortcut {
         appid: "reaper"
         name: "preferences"
-        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, sound, keyboard, about"
+        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, sound, mouse, keyboard, about"
         onPressed: root.toggle()
     }
     IpcHandler {
@@ -87,6 +88,7 @@ Scope {
         else if (page === "bluetooth" && !btRead.running) { btRead.command = ["reaper-settings", "bt"]; btRead.running = true }
         else if (page === "screens") monRead.running = true
         else if (page === "keyboard") kbRead.running = true
+        else if (page === "mouse") pointerRead.running = true
         else if (page === "about") aboutRead.running = true
     }
     Timer {
@@ -139,6 +141,23 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 try { const m = JSON.parse(text); if (Array.isArray(m)) root.monitors = m } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: pointerRead
+        command: ["reaper-settings", "pointer"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = { speed: 0, natural: true, tap: true, touchpad: false }
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "speed") p.speed = Number(f[1]) || 0
+                    else if (f[0] === "natural") p.natural = f[1] === "1"
+                    else if (f[0] === "tap") p.tap = f[1] === "1"
+                    else if (f[0] === "touchpad") p.touchpad = f[1] === "1"
+                }
+                root.pointer = p
             }
         }
     }
@@ -304,6 +323,10 @@ Scope {
                 about: root.about
                 updState: root.updState
                 updList: root.updList
+                pointer: root.pointer
+                onPointerSet: (speed, natural, tap) => root.run(["pointer", String(speed), natural ? "1" : "0", tap ? "1" : "0", "save"],
+                    "Changing the pointer...", "Done.", "Couldn't change the pointer",
+                    ok => { if (ok) root.pointer = { speed: speed, natural: natural, tap: tap, touchpad: root.pointer.touchpad } })
                 outputs: root.outputs
                 inputs: root.inputs
                 onSoundUse: id => {

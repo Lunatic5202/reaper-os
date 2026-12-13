@@ -1,8 +1,8 @@
 """Walk the Settings window the way a person would, offscreen: Wi-Fi (join a
 locked network, forget a saved one, the switch), Bluetooth (pair, connect,
 forget), screens (change the size and zoom, apply, keep or let it go back by
-itself), sound (pick the speakers or the mic, louder, quieter, mute), the
-keyboard (add a layout by searching, make it first, remove) and About (the release, looking for updates, just the rice).
+itself), sound (pick the speakers or the mic, louder, quieter, mute), the mouse
+(speed, natural scrolling, tap to click), the keyboard (add a layout by searching, make it first, remove) and About (the release, looking for updates, just the rice).
 With --shots DIR it saves a picture of every page.
 
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-settings.py [--shots DIR]
@@ -76,6 +76,8 @@ Item {{
             {{ id: 52, name: "Raven headphones", inUse: false, volume: 0.35, muted: false }}
         ]
         inputs: [{{ id: 60, name: "Built-in microphone", inUse: true, volume: 0.8, muted: true }}]
+        pointer: ({{ speed: 0, natural: true, tap: true, touchpad: true }})
+        onPointerSet: (sp, nat, tap) => {{ note("pointer " + sp + " " + nat + " " + tap); pointer = {{ speed: sp, natural: nat, tap: tap, touchpad: true }} }}
         onSoundUse: id => note("use " + id)
         onSoundVolume: (id, vol) => note("vol " + id + " " + vol.toFixed(2))
         onSoundMute: (id, m) => note("mute " + id + " " + m)
@@ -291,6 +293,39 @@ QTest.qWait(30)
 shot("sound-none")
 want(click_text("Nothing to play sound on.") and click_text("No microphone found."), "says when there's nothing")
 
+# -- Mouse --
+key(Qt.Key_Tab)
+want(w.property("page") == "mouse", "Tab goes to the mouse")
+want(click_text("as it comes"), "the speed starts in the middle")
+shot("mouse")
+key(Qt.Key_Right)
+want(last() == "pointer 0.25 true true", "Right speeds it up: " + last())
+key(Qt.Key_Left)
+key(Qt.Key_Left)
+want(last() == "pointer -0.25 true true", "Left slows it: " + last())
+want(click_text("<"), "the speed's left arrow")
+want(last() == "pointer -0.5 true true", "the arrow slows it: " + last())
+want(click_text("a little slow") or click_text("slow"), "the speed in words")
+mp = root.findChild(QObject, "natural-toggle")
+want(mp is not None, "a natural scrolling switch")
+want(click_text("tap to click"), "tap to click is there")
+toggles = []
+def walk_t(o):
+    for c in o.childItems():
+        if c.objectName() in ("natural-toggle", "tap-toggle"): toggles.append(c)
+        walk_t(c)
+walk_t(w)
+for tg in sorted(toggles, key=lambda c: c.objectName()):
+    p = tg.mapToScene(QPointF(tg.width() / 4, tg.height() / 2)).toPoint()
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, p)
+    QTest.qWait(20)
+want(root.property("log").toVariant()[-2:] == ["pointer -0.5 false true", "pointer -0.5 false false"],
+     "the switches flip natural scrolling and tapping: " + str(root.property("log").toVariant()[-2:]))
+w.setProperty("pointer", {"speed": 0, "natural": True, "tap": True, "touchpad": False})
+QTest.qWait(30)
+shot("mouse-no-touchpad")
+want(click_text("No touchpad on this computer. These apply if you plug one in."), "says there's no touchpad")
+
 # -- Keyboard --
 key(Qt.Key_Tab)
 want(w.property("page") == "keyboard", "Tab goes to the keyboard")
@@ -359,4 +394,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; keyboard add, first, remove; about and updates")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove; about and updates")

@@ -18,11 +18,16 @@
 #                                      ROTATION 0-3 (quarter turns), ON 1 or 0
 #   reaper-settings keyboard-layouts   layout<TAB>code<TAB>name, from xkeyboard-config
 #   reaper-settings keyboard LAYOUTS [save]   e.g. us,de; Alt+Shift switches
+#   reaper-settings pointer            speed (-1 to 1), natural (0|1), tap (0|1),
+#                                      touchpad (0|1: one is there), one per line
+#   reaper-settings pointer SPEED NATURAL TAP [save]
+#                                      SPEED -1 to 1 in steps of 0.25; NATURAL and
+#                                      TAP (natural scrolling, tap to click) 0|1
 #   reaper-settings about              name, version, kind (os or rice), kernel,
 #                                      desktop, shell (the rice's version), up
 #
-# Screens and the keyboard change at once through Hyprland; with "save" they
-# are also written to ~/.config/reaper-os/settings.lua, which the Reaper
+# Screens, the keyboard and the pointer change at once through Hyprland; with
+# "save" they are also written to ~/.config/reaper-os/settings.lua, which the Reaper
 # Hyprland config reads at login. Nothing else in $HOME is touched.
 set -u
 export LC_ALL=C
@@ -196,6 +201,33 @@ keyboard() {
     echo ok
 }
 
+# The pointer: its speed, and for a touchpad natural scrolling and tapping.
+# What's in force is the saved line, or Reaper OS's own defaults.
+pointer() {
+    local speed=0 natural=1 tap=1 pad=0 saved
+    if [ $# -eq 0 ]; then
+        saved=$(grep -- ' -- pointer$' "$conf" 2>/dev/null | tail -n1)
+        if [ -n "$saved" ]; then
+            speed=$(printf '%s' "$saved" | sed -n 's/.*sensitivity = \(-\{0,1\}[0-9.]*\).*/\1/p')
+            natural=$(printf '%s' "$saved" | grep -q 'natural_scroll = true' && echo 1 || echo 0)
+            tap=$(printf '%s' "$saved" | grep -q 'tap_to_click = true' && echo 1 || echo 0)
+        fi
+        hyprctl devices 2>/dev/null | grep -qi 'touchpad' && pad=1
+        printf 'speed\t%s\nnatural\t%s\ntap\t%s\ntouchpad\t%s\n' "${speed:-0}" "$natural" "$tap" "$pad"
+        return
+    fi
+    speed="$1" natural="${2:-}" tap="${3:-}"
+    [[ "$speed" =~ ^-?(0|1|0\.25|0\.5|0\.75|1\.0|0\.0)$ ]] || fail "speed is -1 to 1 in quarter steps"
+    [[ "$natural" =~ ^[01]$ && "$tap" =~ ^[01]$ ]] || fail "natural scrolling and tapping are 0 or 1"
+    local nat=false tp=false
+    [ "$natural" = 1 ] && nat=true
+    [ "$tap" = 1 ] && tp=true
+    local line="hl.config({ input = { sensitivity = $speed, touchpad = { natural_scroll = $nat, tap_to_click = $tp } } })"
+    hypr_eval "$line"
+    [ "${4:-}" = save ] && save_line "pointer" "$line"
+    echo ok
+}
+
 about() {
     local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
     if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
@@ -229,6 +261,7 @@ case "${1:-}" in
     screen) shift; screen "$@" ;;
     keyboard-layouts) keyboard_layouts ;;
     keyboard) keyboard "${2:-}" "${3:-}" ;;
+    pointer) shift; pointer "$@" ;;
     about) about ;;
-    *) sed -n '2,26s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,31s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

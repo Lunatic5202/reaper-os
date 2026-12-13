@@ -767,4 +767,10 @@ grep -q 'import Quickshell.Services.Pipewire' $q/SettingsWindow.qml \
     && grep -q '\["sound", "Sound"\]' $q/SettingsPanel.qml \
     && grep -q 'onSoundMore: { root.open = false; root.moreRequested("sound") }' $q/QuickSettings.qml \
     && ok "settings: a sound page picks speakers and mic, read from PipeWire only while it shows" || bad "settings sound"
+# Settings: the mouse page, applied through Hyprland and kept in settings.lua.
+q=packages/reaper-os-desktop/quickshell
+grep -q '\["mouse", "Mouse"\]' $q/SettingsPanel.qml && grep -q 'id: pointerRead' $q/SettingsWindow.qml \
+    && grep -q '"pointer", String(speed)' $q/SettingsWindow.qml \
+    && grep -q 'pointer) shift; pointer "\$@" ;;' packages/reaper-os-desktop/reaper-settings \
+    && ok "settings: a mouse page sets the speed, natural scrolling and tap to click, and keeps them" || bad "settings mouse"
 exit $fail
