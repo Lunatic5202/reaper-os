@@ -589,7 +589,9 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-settings.py >/dev/null 2>&1 \
         && ok "settings window: Wi-Fi, Bluetooth, screens with keep or go back, keyboard layouts" || bad "settings window test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-dashboard.py >/dev/null 2>&1 \
-        && ok "dashboard: calendar months, music buttons and seek, notices cleared one or all, keys" || bad "dashboard test"
+        && ok "dashboard: calendar months, music buttons and seek, notices cleared one or all, the weather's town, keys" || bad "dashboard test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 60 xvfb-run -a "$qtpy" art/test-weather.py >/dev/null 2>&1 \
+        && ok "weather: the addresses it asks, both answers read, codes in words and pictures" || bad "weather test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-picker.py >/dev/null 2>&1 \
         && ok "clipboard and emoji pickers: search, arrows, pick, forget, forget all, grid" || bad "picker test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
@@ -732,4 +734,13 @@ grep -q '\["about", "About"\]' $q/SettingsPanel.qml && grep -q 'command: \["reap
     && grep -q 'onAboutRequested: prefs.show("about")' $q/shell.qml && grep -q 'id: "about", name: "About Reaper OS"' $q/Launcher.qml \
     && grep -q '    about) about ;;' packages/reaper-os-desktop/reaper-settings \
     && ok "settings: About shows the release, the parts, and looks for updates" || bad "about page wiring"
+# The weather on the dashboard: only after a town is named, Open-Meteo, packaged.
+q=packages/reaper-os-desktop/quickshell
+grep -q 'Weather.refresh(false)' $q/Dashboard.qml && grep -q 'onTownSet: name => Weather.setTown(name)' $q/Dashboard.qml \
+    && grep -q 'if (!town.length || isNaN(lat)' $q/Weather.qml && grep -q 'import "weather.js" as W' $q/Weather.qml \
+    && grep -q "'quickshell/Weather.qml' 'quickshell/weather.js'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Awake.qml Weather.qml weather.js' packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm' packages/reaper-os-desktop/PKGBUILD \
+    && ( for g in sun moon partly cloud fog rain snow storm; do [[ -f packages/reaper-os-desktop/bar/wx-$g.png ]] || exit 1; done ) \
+    && ok "dashboard weather: asks only once a town is named, packaged with its pictures" || bad "weather wiring"
 exit $fail

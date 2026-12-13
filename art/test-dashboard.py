@@ -3,7 +3,7 @@ arrows and month name, the music buttons and the seek line, a notification,
 "clear" and Esc, and check that each answers. With a path, also save a
 picture of it.
 
-    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-dashboard.py [shot.png]
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-dashboard.py [shot.png [weather.png]]
 """
 import sys
 from pathlib import Path
@@ -43,6 +43,7 @@ Rectangle {{
         onSeek: s => note("seek " + Math.round(s))
         onNoteCleared: i => note("note " + i)
         onAllCleared: note("clear")
+        onTownSet: n => note("town " + n)
         onCloseRequested: note("close")
         Component.onCompleted: forceActiveFocus()
     }}
@@ -114,12 +115,41 @@ QTest.keyClick(v, Qt.Key_Right)
 assert month() == 1, month()
 QTest.keyClick(v, Qt.Key_Home)
 assert month() == 0, month()
+# The weather: no town yet, so it asks for one; Esc in the box leaves it.
+wt = find("weather-text")
+assert wt.property("text") == "weather: add your town", wt.property("text")
+click("weather-text")
+assert panel.property("townEditing"), "a click opens the town box"
+for ch in "Kolkata":
+    QTest.keyClick(v, ch)
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(30)
+assert not panel.property("townEditing"), "Enter closes the box"
+panel.setProperty("weatherTown", "Kolkata")
+panel.setProperty("weatherKind", "partly")
+panel.setProperty("weatherWord", "some cloud")
+panel.setProperty("weatherTemp", 24)
+panel.setProperty("weatherHi", 29)
+panel.setProperty("weatherLo", 17)
+panel.setProperty("weatherState", "ok")
+QTest.qWait(30)
+assert wt.property("text") == "24\u00b0 some cloud  29/17  kolkata", wt.property("text")
+if len(sys.argv) > 2:
+    v.grabWindow().save(sys.argv[2])
+click("weather-text")
+QTest.keyClick(v, Qt.Key_Escape)
+QTest.qWait(30)
+assert not panel.property("townEditing"), "Esc leaves the box"
+panel.setProperty("weatherState", "unknown")
+QTest.qWait(10)
+assert wt.property("text").startswith("no town called that"), wt.property("text")
+
 QTest.keyClick(v, Qt.Key_Escape)
 QTest.qWait(30)
 got = root.property("log").toVariant()
-want = ["play", "next", "seek 106", "note 1", "clear", "close"]
+want = ["play", "next", "seek 106", "note 1", "clear", "town Kolkata", "close"]
 if got != want:
     print("got ", got)
     print("want", want)
     sys.exit(1)
-print("dashboard answers: calendar, music, seek, notices, clear, keys")
+print("dashboard answers: calendar, music, seek, notices, clear, weather town, keys")

@@ -7,7 +7,8 @@
 // Nothing is read while it's closed. While it's open the clock ticks each
 // second, the music's position is read once a second while it plays,
 // /proc/uptime and the disk are read once as it opens, and the processor,
-// memory and heat every two seconds while it's open.
+// memory and heat every two seconds while it's open. The weather is asked
+// for as it opens, at most every 30 minutes, and only once you name a town.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -42,7 +43,7 @@ Scope {
         triggeredOnStart: true
         onTriggered: root.now = new Date()
     }
-    onOpenChanged: if (open) { History.seen(); up.reload(); if (!df.running) df.running = true }
+    onOpenChanged: if (open) { History.seen(); up.reload(); if (!df.running) df.running = true; Weather.refresh(false) }
 
     property real uptime: -1
     FileView {
@@ -175,6 +176,14 @@ Scope {
                 canNext: root.player ? root.player.canGoNext : false
                 canSeek: root.player ? root.player.canSeek : false
                 notes: History.items
+                weatherTown: Weather.town
+                weatherState: Weather.state
+                weatherTemp: Weather.temp
+                weatherKind: Weather.kind
+                weatherWord: Weather.word
+                weatherHi: Weather.hi
+                weatherLo: Weather.lo
+                onTownSet: name => Weather.setTown(name)
 
                 onPrevious: root.player.previous()
                 onPlayPause: root.player.togglePlaying()

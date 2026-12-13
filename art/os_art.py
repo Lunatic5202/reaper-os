@@ -250,6 +250,16 @@ def bar_sprites():
         # Power mode: a candle flame. The microphone: a capsule on a stand.
         "flame": ["..L....", "..LL...", "..LWL.L", ".LWWLL.", ".LWWWL.", "LWWWWWL", ".LWWWL.", "..LLL.."],
         "mic": ["..LLL..", "..LWL..", "..LWL..", "L.LLL.L", "L.....L", ".LLLLL.", "...L...", "..LLL.."],
+        # The weather on the dashboard, all 9x8: clear by day and by night,
+        # some cloud, overcast, fog, rain, snow and a storm.
+        "wx-sun": ["....Y....", ".Y.....Y.", "...yYy...", "..yYYYy..", "Y.YYYYY.Y", "..yYYYy..", "...yYy...", ".Y.....Y."],
+        "wx-moon": ["...HHH...", "..HHk....", ".HHk.....", ".HHk.....", ".HHk.....", "..HHk....", "...HHH...", "........."],
+        "wx-partly": ["..Y.Y....", "...yYy...", "..yYYYLL.", "...yLLWWL", "..LLWWWWL", ".LWWWWWWL", "..LLLLLL.", "........."],
+        "wx-cloud": [".........", "...LLL...", "..LWWWL..", ".LLWWWWL.", "LWWWWWWWL", "LWWWWWWWL", ".LLLLLLL.", "........."],
+        "wx-fog": [".........", ".LLLLLL..", ".........", "..LLLLLLL", ".........", "LLLLLL...", ".........", "...LLLLL."],
+        "wx-rain": ["...LLL...", "..LWWWL..", ".LWWWWWL.", "LLLLLLLLL", ".........", ".M..M..M.", "M..M..M..", "........."],
+        "wx-snow": ["...LLL...", "..LWWWL..", ".LWWWWWL.", "LLLLLLLLL", ".........", ".W...W...", "...W...W.", ".W...W..."],
+        "wx-storm": ["..LWWWL..", ".LWWWWWL.", "LLLLLLLLL", ".....YY..", "....YY...", "...YYYY..", "....YY...", "...Y....."],
     }
     for name, rows in glyphs.items():
         to_rgb(grid(rows), alpha=True).save(dest / f"{name}.png")

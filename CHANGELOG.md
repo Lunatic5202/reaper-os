@@ -17,11 +17,13 @@ The first release: a whole desktop, built around the reaper.
   pixel clock and a game-style cut-in, with its own sound, each time it opens.
 - **Desktop:** a pixel top bar with a tray, an app launcher, quick settings
   (Wi-Fi, Bluetooth, volume, brightness, night light, keep awake, power mode,
-  microphone, sounds), a dashboard with the calendar, music, notifications
-  and the machine's vitals, and a window overview on Super+Tab.
+  microphone, sounds), a dashboard with the calendar, music, notifications,
+  the machine's vitals and the weather once you name your town, and a window
+  overview on Super+Tab.
 - **Tools:** clipboard history on Super+V, an emoji picker on Super+.,
   screenshots and screen recording, a key sheet, and a settings window for
-  Wi-Fi, Bluetooth, screens and keyboard.
+  Wi-Fi, Bluetooth, screens and keyboard, with an About page that looks for
+  updates.
 - **Day and night:** living parallax wallpapers for day, dusk, dawn and night,
   with moving skies, grass and candle flames, and stepped pixel corners
   everywhere.

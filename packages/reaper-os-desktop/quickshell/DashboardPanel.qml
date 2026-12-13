@@ -6,7 +6,8 @@
 //
 // The calendar: the arrows or a scroll move a month, a click on the month's
 // name comes back to today, and so does Home. A click on a notification
-// clears it; "clear" clears them all. Esc closes.
+// clears it; "clear" clears them all. Esc closes. Under the greeting, the
+// weather: "add your town" until there is one, a click on it to change it.
 import QtQuick
 
 Item {
@@ -39,6 +40,17 @@ Item {
     property real disk: -1
     property string diskText: ""
     property real temp: -1
+
+    // The weather, once a town is named: state is "" (no town), finding,
+    // looking, ok, failed or unknown (no such town); kind is the picture.
+    property string weatherTown: ""
+    property string weatherState: ""
+    property int weatherTemp: 0
+    property string weatherKind: ""
+    property string weatherWord: ""
+    property real weatherHi: NaN
+    property real weatherLo: NaN
+    signal townSet(string name)
 
     // The notifications: [{ app, summary, body, urgency, at }], newest first.
     property var notes: []
@@ -117,6 +129,76 @@ Item {
         readonly property int hour: d.now.getHours()
         text: (hour < 5 ? "still up" : hour < 12 ? "good morning" : hour < 17 ? "good afternoon" : hour < 22 ? "good evening" : "late again")
               + (d.who.length > 0 ? ", " + d.who : "")
+    }
+    // -- the weather --
+    property bool townEditing: false
+    function editTown() { townEditing = true; townInput.text = weatherTown; townInput.forceActiveFocus(); townInput.selectAll() }
+    function doneTown(save) {
+        if (save) d.townSet(townInput.text)
+        townEditing = false
+        d.forceActiveFocus()
+    }
+    Row {
+        id: wxRow
+        objectName: "weather"
+        anchors.right: parent.right; anchors.rightMargin: d.pad * d.k
+        y: (d.pad + 10) * d.k
+        spacing: 3 * d.k
+        visible: !d.townEditing
+        readonly property bool shows: d.weatherState === "ok" || (d.weatherKind.length > 0 && d.weatherState === "looking")
+        Image {
+            visible: wxRow.shows && d.weatherKind.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            source: d.weatherKind.length ? "file://" + d.share + "/bar/wx-" + d.weatherKind + ".png" : ""
+            width: 9 * d.k; height: 8 * d.k
+            sourceSize: Qt.size(9, 8); smooth: false
+        }
+        Text {
+            objectName: "weather-text"
+            anchors.verticalCenter: parent.verticalCenter
+            color: wh.hovered ? d.text1 : wxRow.shows ? d.text1 : d.text2
+            font.family: "monospace"; font.pixelSize: 11; font.underline: wh.hovered
+            renderType: Text.NativeRendering
+            text: wxRow.shows
+                ? d.weatherTemp + "\u00b0 " + d.weatherWord
+                  + (!isNaN(d.weatherHi) && !isNaN(d.weatherLo) ? "  " + Math.round(d.weatherHi) + "/" + Math.round(d.weatherLo) : "")
+                  + "  " + d.weatherTown.toLowerCase()
+                : d.weatherState === "finding" ? "finding your town..."
+                : d.weatherState === "looking" ? "looking at the sky..."
+                : d.weatherState === "unknown" ? "no town called that; try again"
+                : d.weatherState === "failed" ? "no weather right now" + (d.weatherTown ? " for " + d.weatherTown.toLowerCase() : "")
+                : "weather: add your town"
+            HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: d.editTown() }
+        }
+    }
+    Item {
+        anchors.right: parent.right; anchors.rightMargin: d.pad * d.k
+        y: (d.pad + 9) * d.k
+        width: 110 * d.k; height: 10 * d.k
+        visible: d.townEditing
+        PixelFrame { k: d.k; steps: [1]; fill: "#1f1d22"; edge: d.ember; lip: "transparent" }
+        TextInput {
+            id: townInput
+            objectName: "town"
+            x: 4 * d.k; width: parent.width - 8 * d.k
+            anchors.verticalCenter: parent.verticalCenter
+            color: d.text1; selectionColor: "#8f3c29"; selectedTextColor: d.text1
+            font.family: "monospace"; font.pixelSize: 11
+            maximumLength: 60
+            clip: true
+            Keys.onReturnPressed: d.doneTown(true)
+            Keys.onEnterPressed: d.doneTown(true)
+            Keys.onEscapePressed: d.doneTown(false)
+            onActiveFocusChanged: if (!activeFocus && d.townEditing) d.doneTown(false)
+            Text {
+                visible: !parent.text.length
+                text: "your town, then Enter (empty: none)"
+                color: d.text2
+                font: parent.font
+                renderType: Text.NativeRendering
+            }
+        }
     }
     Rectangle { x: d.pad * d.k; y: (d.bodyY - 3) * d.k; width: (d.artW - 2 * d.pad) * d.k; height: d.k; color: "#1b1b21" }
 
