@@ -28,6 +28,8 @@ Item {
     property bool recording: false          // the screen is being recorded
     property int recordSecs: 0
     property var tray: []                   // [{ icon, title }]: apps that sit in the tray
+    property int hourglassLeft: -1          // seconds left on the hourglass, -1 when it isn't running
+    property real hourglassProgress: 0      // 0 just turned .. 1 run out
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -38,6 +40,7 @@ Item {
     signal settingsClicked()
     signal clockClicked()
     signal recordClicked()
+    signal hourglassClicked()
     signal trayClicked(int index, int button, real x, real y)   // x, y: where to open its menu, in the bar
 
     // Wheels and touchpads send many small steps; act once per notch.
@@ -229,6 +232,33 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.floor(bar.recordSecs / 60) + ":" + String(bar.recordSecs % 60).padStart(2, "0")
                 color: "#e8803f"
+                font.family: "monospace"; font.pixelSize: 11; font.bold: true
+                renderType: Text.NativeRendering
+            }
+        }
+
+        Row {  // the hourglass: its sand running down and the time left; a click stops it
+            id: hgRow
+            objectName: "hourglass"
+            visible: bar.hourglassLeft >= 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3 * bar.k
+            HoverHandler { id: hgHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.hourglassClicked() }
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/hourglass-" + Math.min(3, Math.floor(bar.hourglassProgress * 4)) + ".png"
+                smooth: false
+                width: 7 * bar.k; height: 9 * bar.k
+            }
+            Text {
+                objectName: "hourglass-left"
+                anchors.verticalCenter: parent.verticalCenter
+                readonly property int s: Math.max(0, bar.hourglassLeft)
+                text: hgHover.hovered ? "stop"
+                    : s >= 3600 ? Math.floor(s / 3600) + "h" + String(Math.floor(s % 3600 / 60)).padStart(2, "0")
+                    : s >= 60 ? Math.ceil(s / 60) + "m" : s + "s"
+                color: hgHover.hovered ? "#e8803f" : "#dcb57e"
                 font.family: "monospace"; font.pixelSize: 11; font.bold: true
                 renderType: Text.NativeRendering
             }

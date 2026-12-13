@@ -1,6 +1,7 @@
 """Use the bar's tray offscreen: two apps sit in it, a left, middle and right
 click each reach the bar's signal with the right button and a spot under the
-bar for the menu, and an empty tray takes no room. With a path, also save a
+bar for the menu, and an empty tray takes no room. The hourglass shows only
+while it runs, with the time left, and a click on it stops it. With a path, also save a
 picture of the bar.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-bar.py [shot.png]
@@ -32,6 +33,7 @@ Rectangle {{
         battery: 64
         tray: [{{ icon: "{icons[0]}", title: "one" }}, {{ icon: "{icons[1]}", title: "two" }}]
         onTrayClicked: (i, button, x, y) => log = log.concat([i + ":" + button + ":" + (y === b.bodyH) + ":" + (x > b.width / 2)])
+        onHourglassClicked: log = log.concat(["hourglass"])
     }}
 }}
 '''
@@ -68,9 +70,25 @@ click(slot(0), Qt.RightButton)
 log = root.property("log").toVariant()
 want = [f"0:{int(Qt.LeftButton.value)}:true:true", f"1:{int(Qt.MiddleButton.value)}:true:true", f"0:{int(Qt.RightButton.value)}:true:true"]
 assert log == want, (log, want)
+# The hourglass: hidden until it runs, then its sand and the time left.
+hg = root.findChild(QQuickItem, "hourglass")
+assert hg and not hg.isVisible(), "hourglass shown while stopped"
+bar.setProperty("hourglassLeft", 1490)
+bar.setProperty("hourglassProgress", 0.4)
+QTest.qWait(50)
+left = root.findChild(QQuickItem, "hourglass-left")
+assert hg.isVisible() and left.property("text") == "25m", left.property("text")
 if len(sys.argv) > 1:
     v.grabWindow().save(sys.argv[1])
+bar.setProperty("hourglassLeft", 42)
+QTest.qWait(20)
+assert left.property("text") == "42s", left.property("text")
+bar.setProperty("hourglassLeft", 5400)
+QTest.qWait(20)
+assert left.property("text") == "1h30", left.property("text")
+click(hg, Qt.LeftButton)
+assert root.property("log").toVariant()[-1] == "hourglass", "a click on the hourglass stops it"
 bar.setProperty("tray", [])
 QTest.qWait(50)
 assert not tray.isVisible(), "empty tray still shown"
-print("bar tray: ok")
+print("bar tray and hourglass: ok")

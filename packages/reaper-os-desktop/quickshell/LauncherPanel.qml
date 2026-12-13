@@ -22,6 +22,8 @@ FocusScope {
     signal launch(int index)           // index into apps
     signal act(string id)              // an action's id
     signal copy(string text)           // a worked-out sum, for the clipboard
+    signal timer(int seconds)          // "timer 25": turn the hourglass
+    property string barDir: "/usr/share/reaper-os/bar"
     signal closed()
 
     readonly property int k: 2
@@ -39,13 +41,31 @@ FocusScope {
         } catch (_) { return null }
     }
 
-    // What the list shows. A sum: its answer. ">": actions. Otherwise apps:
+    // A timer, if the query is one: "timer 25" (minutes), "timer 90s",
+    // "timer 1.5h", "hourglass 10 min". Seconds, or -1.
+    function timerOf(q) {
+        const m = /^(?:timer|hourglass)\s+(\d+(?:\.\d+)?)\s*(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)?$/i.exec(q.trim())
+        if (!m) return -1
+        const n = parseFloat(m[1]), u = (m[2] || "m").charAt(0).toLowerCase()
+        const s = Math.round(n * (u === "s" ? 1 : u === "h" ? 3600 : 60))
+        return s >= 1 && s <= 24 * 3600 ? s : -1
+    }
+    function spell(s) {
+        if (s % 3600 === 0) return (s / 3600) + (s === 3600 ? " hour" : " hours")
+        if (s % 60 === 0) return (s / 60) + (s === 60 ? " minute" : " minutes")
+        if (s < 60) return s + (s === 1 ? " second" : " seconds")
+        return Math.floor(s / 60) + " min " + (s % 60) + " s"
+    }
+
+    // What the list shows. A sum: its answer. A timer: the hourglass. ">": actions. Otherwise apps:
     // names that start with the query first, then names that contain it, then
     // the generic name and keywords. Empty query: every app, A to Z.
     readonly property var rows: {
         const raw = query
         const total = sum(raw)
         if (total !== null) return [{ kind: "sum", name: "= " + total, value: total }]
+        const secs = timerOf(raw)
+        if (secs > 0) return [{ kind: "timer", name: "Turn the hourglass", hint: spell(secs), value: secs }]
         if (raw.trim().startsWith(">")) {
             const q = raw.trim().slice(1).trim().toLowerCase()
             return actions.filter(a => q.length === 0 || a.name.toLowerCase().indexOf(q) >= 0
@@ -77,8 +97,10 @@ FocusScope {
     function choose(r) {
         if (!r) return
         if (r.kind === "app") launch(r.index)
+        else if (r.kind === "action" && r.id === "hourglass") { input.text = "timer "; input.cursorPosition = input.text.length }
         else if (r.kind === "action") act(r.id)
         else if (r.kind === "sum") copy(r.value)
+        else if (r.kind === "timer") timer(r.value)
     }
     function openSelected() {
         if (rows.length > 0) choose(rows[Math.min(selected, rows.length - 1)])
@@ -266,11 +288,20 @@ FocusScope {
                     onPointChanged: if (hovered && panel.pointerMoving()) panel.selected = row.index
                 }
                 TapHandler { onTapped: panel.choose(row.modelData) }
-                // Actions and sums get a small glyph where an app has its icon.
+                // Actions and sums get a small glyph where an app has its icon,
+                // a timer the hourglass.
+                Image {
+                    x: 8 * panel.k
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: row.app.kind === "timer"
+                    source: visible ? "file://" + panel.barDir + "/hourglass-0.png" : ""
+                    width: 7 * panel.k; height: 9 * panel.k
+                    sourceSize: Qt.size(7, 9); smooth: false
+                }
                 Text {
                     x: 9 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.app.kind !== "app"
+                    visible: row.app.kind !== "app" && row.app.kind !== "timer"
                     text: row.app.kind === "sum" ? "=" : ">"
                     color: "#c7582e"
                     font.family: "monospace"; font.pixelSize: 13; font.bold: true
@@ -295,7 +326,7 @@ FocusScope {
         x: 6 * k
         y: panel.height - 11 * k
         visible: panel.height >= panel.fullHeight - panel.rowH
-        text: ">  actions      2+2  sums"
+        text: ">  actions      2+2  sums      timer 25  hourglass"
         color: "#4d4347"
         font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
         renderType: Text.NativeRendering

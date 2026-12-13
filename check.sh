@@ -579,7 +579,9 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
-        && ok "bar tray: left, middle and right clicks reach the app; empty takes no room" || bad "bar tray test"
+        && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass" || bad "bar tray test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 60 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
+        && ok "launcher: apps, sums, the hourglass in minutes, seconds and hours, actions" || bad "launcher test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
         && ok "lock screen answers typing, Enter, a wrong and a right password" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-welcome.py >/dev/null 2>&1 \
@@ -743,4 +745,12 @@ grep -q 'Weather.refresh(false)' $q/Dashboard.qml && grep -q 'onTownSet: name =>
     && grep -q 'wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm' packages/reaper-os-desktop/PKGBUILD \
     && ( for g in sun moon partly cloud fog rain snow storm; do [[ -f packages/reaper-os-desktop/bar/wx-$g.png ]] || exit 1; done ) \
     && ok "dashboard weather: asks only once a town is named, packaged with its pictures" || bad "weather wiring"
+# The hourglass timer: started from the launcher, shown and stopped in the bar, packaged.
+q=packages/reaper-os-desktop/quickshell
+grep -q 'onTimer: seconds => { Hourglass.start(seconds); root.open = false }' $q/Launcher.qml \
+    && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
+    && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
+    && grep -q 'Hourglass.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
+    && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 exit $fail

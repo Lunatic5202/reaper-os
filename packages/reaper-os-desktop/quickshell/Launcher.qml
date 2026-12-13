@@ -61,7 +61,10 @@ Scope {
         { id: "shot-screen", name: "Screenshot the screen", hint: "saved and copied; Shift+Print", keywords: ["screenshot", "capture", "grab"] },
         { id: "record", name: "Record the screen", hint: "or stop recording; Super+Shift+R", keywords: ["video", "screencast", "capture", "recording"] },
         { id: "nightlight", name: "Night light", hint: "off, at night, or always", keywords: ["warm", "blue", "sunset", "eyes"] },
-        { id: "awake", name: "Keep awake", hint: "no dimming, lock or sleep", keywords: ["caffeine", "inhibit", "idle", "sleep"] }
+        { id: "awake", name: "Keep awake", hint: "no dimming, lock or sleep", keywords: ["caffeine", "inhibit", "idle", "sleep"] },
+        Hourglass.running
+            ? { id: "hourglass-stop", name: "Stop the hourglass", hint: Hourglass.label + " timer", keywords: ["timer", "cancel", "stop"] }
+            : { id: "hourglass", name: "Hourglass", hint: "type timer 25, timer 90s or timer 1h", keywords: ["timer", "pomodoro", "countdown", "alarm"] }
     ])
     signal sessionRequested()
     signal keysRequested()
@@ -86,6 +89,7 @@ Scope {
         else if (id === "power") sessionRequested()
         else if (id === "nightlight") NightLight.cycle()
         else if (id === "awake") Awake.toggle()
+        else if (id === "hourglass-stop") Hourglass.stop()
         else {
             const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"],
                            emoji: ["emoji", "toggle"], "shot-region": ["capture", "region"], "shot-screen": ["capture", "screen"],
@@ -128,6 +132,7 @@ Scope {
                 focus: true
                 onAct: id => root.run(id)
                 onCopy: text => { Quickshell.clipboardText = text; root.open = false }
+                onTimer: seconds => { Hourglass.start(seconds); root.open = false }
                 Component.onCompleted: reset()
                 onClosed: root.open = false
                 onLaunch: index => {
