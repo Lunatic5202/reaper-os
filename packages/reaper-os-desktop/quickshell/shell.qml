@@ -1,6 +1,6 @@
 // Reaper OS desktop layer: the living wallpaper and the pixel top bar on every
 // screen, the app launcher, quick settings, the power menu, the volume and brightness popup,
-// the pixel notifications, the dashboard, clipboard history, emoji, screenshots and recording, the lock screen, the key sheet, the first-boot welcome, the sounds,
+// the pixel notifications, the dashboard, clipboard history, emoji, screenshots and recording, the window overview, the lock screen, the key sheet, the first-boot welcome, the sounds,
 // the settings window, the installer window on the live USB,
 // and the slash that opens the session once per
 // login (reaper-desktop decides).
@@ -68,6 +68,9 @@ ShellRoot {
 
     Clipboard { onOpenChanged: Sound.play(open ? "open" : "close") }
     Emoji { onOpenChanged: Sound.play(open ? "open" : "close") }
+
+    // Every open window at a glance (Super+Tab).
+    Overview { onOpenChanged: Sound.play(open ? "open" : "close") }
 
     // Screenshots and screen recording (Print, Super+Shift+S, Super+Shift+R).
     Capture { id: capture; onOpenChanged: Sound.play(open ? "open" : "close") }

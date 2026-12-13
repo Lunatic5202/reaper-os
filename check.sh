@@ -173,6 +173,17 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   for w in shutter record; do test -f $d/sound/$w.wav; grep -q " $w" <<<"$(grep -A1 '^_sounds=(' $d/PKGBUILD)"; done
   grep -q '"Super Shift R", "record or stop"' $q/KeysPanel.qml ) \
   && ok "screenshots and recording: Print, Shift+Print, Super+Shift+S panel, Super+Shift+R, bar dot, packaged" || bad "capture wiring"
+# The window overview on Super+Tab: still pictures only while it's open.
+( set -e
+  d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  grep -q 'key("Tab"), hl.dsp.global("reaper:overview")' $d/hyprland.lua
+  grep -q 'name: "overview"' $q/Overview.qml
+  grep -q 'live: false' $q/Overview.qml
+  grep -q 'active: root.open || root.reveal > 0' $q/Overview.qml
+  grep -q 'Overview {' $q/shell.qml
+  for f in Overview OverviewPanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
+  grep -q '"Super Tab", "every open window"' $q/KeysPanel.qml ) \
+  && ok "window overview: Super+Tab, still pictures only while open, packaged, on the key sheet" || bad "overview wiring"
 
 inst=profile/airootfs/usr/local/bin/reaper-install
 d=packages/reaper-os-desktop
@@ -393,7 +404,7 @@ if 'for _, d in ipairs({ "left", "right", "up", "down" })' in src:
 if "for i = 1, 5 do" in src:
     for i in range(1, 6): add(f"SUPER + {i}"); add(f"SUPER + SHIFT + {i}")
 names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
-         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA", ".": "PERIOD"}
+         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA", ".": "PERIOD", "TAB": "TAB"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
 assert caps
 for cap in caps:
@@ -521,6 +532,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "clipboard and emoji pickers: search, arrows, pick, forget, forget all, grid" || bad "picker test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-overview.py >/dev/null 2>&1 \
+        && ok "window overview: arrows, workspaces, enter, delete, numbers, clicks" || bad "overview test"
 else
     echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi
