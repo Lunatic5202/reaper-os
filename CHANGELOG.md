@@ -5,6 +5,19 @@ made on GitHub, with its ISO, the first time a build of it boots and
 installs in the VM test. Between releases, the latest build is still put up
 as a pre-release.
 
+## 0.3 Lanternwake
+
+The reaper keeps more of your days, and winter comes to the hill.
+
+- **A good run of work:** at the third hourglass that runs out in a day, and
+  every third after, he cheers, and the notification counts them for you.
+- **The day you met:** a year after you first logged in, and every year
+  after, he's glad to see you that day and the dashboard's greeting says how
+  many years it's been.
+- **Snow in December:** from the first of December to the sixth of January,
+  slow flakes drift down over the hill in three depths, behind the far pines,
+  the tree and right in front of you, pale at night and warm by day.
+
 ## 0.2 Embertide
 
 More of the everyday desktop, made in the same pixel style, and a reaper
@@ -21,14 +34,6 @@ who gets to know you.
   ends. Up past it at night, he sets a lantern down by his feet and keeps you
   company instead of falling asleep; in at an hour you hardly ever are, he's
   surprised to see you.
-- **A good run of work:** at the third hourglass that runs out in a day, and
-  every third after, he cheers, and the notification counts them for you.
-- **The day you met:** a year after you first logged in, and every year
-  after, he's glad to see you that day and the dashboard's greeting says how
-  many years it's been.
-- **Snow in December:** from the first of December to the sixth of January,
-  slow flakes drift down over the hill in three depths, behind the far pines,
-  the tree and right in front of you, pale at night and warm by day.
 - **Settings:** an About page with the release and a look for updates; a
   Sound page to pick the speakers, headphones or mic and nudge or mute each
   (a right click on the speaker in quick settings opens it); a Mouse page for

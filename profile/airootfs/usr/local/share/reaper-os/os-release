@@ -1,8 +1,8 @@
 NAME="Reaper OS"
-PRETTY_NAME="Reaper OS 0.2 Embertide"
-VERSION="0.2 (Embertide)"
-VERSION_ID=0.2
-VERSION_CODENAME=embertide
+PRETTY_NAME="Reaper OS 0.3 Lanternwake"
+VERSION="0.3 (Lanternwake)"
+VERSION_ID=0.3
+VERSION_CODENAME=lanternwake
 ID=reaperos
 ID_LIKE=arch
 BUILD_ID=rolling
