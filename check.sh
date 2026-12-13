@@ -802,7 +802,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js" as B' $q/Bond.qml \
     && grep -q 'if (Bond.ready && Bond.stage === 0) { flinched = true' $q/Reaper.qml \
     && grep -q 'if (Bond.greet()) cheer()' $q/Reaper.qml && grep -q 'onLockedChanged: welcome()' $q/Reaper.qml \
-    && grep -q '            Bond.candle()' $q/Hourglass.qml \
+    && grep -q 'const today = Bond.candle()' $q/Hourglass.qml && grep -q 'if (B.streak(Bond.data)) Reaper.cheer()' $q/Hourglass.qml \
     && grep -q 'B.late(Bond.data, hour)' $q/Reaper.qml && grep -q 'lantern: Reaper.keepingWatch' $q/Wallpaper.qml \
     && grep -q 'lantern: dn.lantern' $q/DayNight.qml \
     && grep -q 'candles: Bond.candles' $q/Wallpaper.qml && grep -q 'candles: Bond.candles' $q/LockScreen.qml \

@@ -52,6 +52,10 @@ Item {{
               B.years({{ first: "2024-02-29" }}, at(2028, 2, 29, 9)), B.years(null, at(2026, 1, 1, 9))],
         occasion: [B.occasion({{ first: "2025-12-13" }}, at(2026, 12, 13, 9)), B.occasion({{ first: "2023-12-13" }}, at(2026, 12, 13, 9)),
                    B.occasion({{ first: "2025-12-12" }}, at(2026, 12, 13, 9))],
+        lit: (() => {{ let b = B.lit(b4, at(2026, 12, 14, 10)); const r = [b.candles, b.candlesToday, B.streak(b)]
+                      b = B.lit(B.lit(b, at(2026, 12, 14, 11)), at(2026, 12, 14, 12)); r.push(b.candlesToday, B.streak(b))
+                      b = B.lit(b, at(2026, 12, 15, 9)); r.push(b.candles, b.candlesToday, B.streak(b))
+                      return r.concat([B.read(JSON.stringify(b)).candlesToday, B.read('{{"first": "2026-01-02", "candleDay": "x"}}').candleDay]) }})(),
         greetYear: B.greets(Object.assign({{}}, b4, {{ first: "2025-12-14", days: 3 }}), at(2026, 12, 14, 9)),
         owl: (() => {{ const b = B.fresh(at(2026, 12, 1, 9)); b.days = 10
                       for (const h of [10, 11, 14, 22, 23, 0]) b.hours[h] = 8
@@ -135,6 +139,7 @@ want(out["owl"] == [0, True, False, False, False, True, False, False],
 want(out["lark"] == [19, True, False, True], "an early one: stops at 7 p.m., the lantern after that")
 want(out["met"] == [1, 3, 0, 0, 3, 0, 4, 0], "the day you met, a year on, with the 29th of February kept on the 28th")
 want(out["occasion"] == ["a year today with the reaper", "3 years today with the reaper", ""], "the day you met, in words")
+want(out["lit"] == [1, 1, False, 3, True, 4, 1, False, 1, ""], "a candle each, counted by the day, a cheer at the third")
 want(out["greetYear"], "on the day you met he's glad to see you, even if you've hardly been back")
 want(hill["lamp"] > 0, "the lantern has its place", hill)
 want(hill["firstHere"] != hill["firstThere"], "another computer, another order", hill)

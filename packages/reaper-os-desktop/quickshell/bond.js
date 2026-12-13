@@ -14,7 +14,7 @@ function fresh(now) {
     const hours = []
     for (let i = 0; i < 24; i++) hours.push(0)
     return { first: dayOf(now), days: 1, last: dayOf(now), lastHour: "", hours: hours,
-             candles: 0, greeted: "", seed: Math.floor(Math.random() * 1000) }
+             candles: 0, candleDay: "", candlesToday: 0, greeted: "", seed: Math.floor(Math.random() * 1000) }
 }
 
 // Whatever was saved, made safe to use; null when it isn't a bond at all.
@@ -27,6 +27,8 @@ function read(text) {
     for (let i = 0; i < 24; i++) hours.push(n(v.hours && v.hours[i], 0, 1e6))
     return { first: v.first, days: n(v.days, 1, 1e5), last: /^\d{4}-\d\d-\d\d$/.test(String(v.last)) ? v.last : v.first,
              lastHour: String(v.lastHour || ""), hours: hours, candles: n(v.candles, 0, 1e5),
+             candleDay: /^\d{4}-\d\d-\d\d$/.test(String(v.candleDay)) ? v.candleDay : "",
+             candlesToday: n(v.candlesToday, 0, 1e4),
              greeted: String(v.greeted || ""), seed: n(v.seed, 0, 999) }
 }
 
@@ -40,6 +42,17 @@ function visit(b, now) {
     if (out.lastHour !== key) { out.hours[now.getHours()] += 1; out.lastHour = key }
     return out
 }
+
+// An hourglass ran out at `now`: one more candle on the hill, and one more
+// today. Returns a new bond.
+function lit(b, now) {
+    const today = dayOf(now)
+    const n = b.candleDay === today ? b.candlesToday + 1 : 1
+    return Object.assign({}, b, { candles: b.candles + 1, candleDay: today, candlesToday: n })
+}
+// A good run of work: he cheers at the third hourglass in a day and every
+// third after that.
+function streak(b) { return b.candlesToday > 0 && b.candlesToday % 3 === 0 }
 
 // 0: still wary of you (the first week). 1: used to you. 2: an old friend (a month on).
 function stage(days) {

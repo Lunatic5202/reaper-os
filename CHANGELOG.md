@@ -21,6 +21,8 @@ who gets to know you.
   ends. Up past it at night, he sets a lantern down by his feet and keeps you
   company instead of falling asleep; in at an hour you hardly ever are, he's
   surprised to see you.
+- **A good run of work:** at the third hourglass that runs out in a day, and
+  every third after, he cheers, and the notification counts them for you.
 - **The day you met:** a year after you first logged in, and every year
   after, he's glad to see you that day and the dashboard's greeting says how
   many years it's been.
