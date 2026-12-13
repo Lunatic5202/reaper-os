@@ -604,6 +604,20 @@ Written without access to Arch's package repos, so check on first build:
   not inside Quickshell on Hyprland. Whether the desktop draws under it in
   time on a real login.
 
+## Website
+
+`site/` is the Reaper OS website: one static page, no build step. The opening is
+the living hill itself, drawn from the same scene files as the desktop at 12
+frames a second, picked by the visitor's clock (with snow in December). The
+reaper's eyes follow the pointer; scroll and he leaves the hill to float beside
+what you're reading, then walks sideways through the graveyard walk.
+
+    cd site && python3 -m http.server 8000     # then open http://localhost:8000
+
+To host it on Vercel, import the repo and set the root directory to `site`
+(`site/vercel.json` sets the caching). Refresh its art after changing the scene
+with `art/site-assets.sh`.
+
 ## Licences
 
 `profile/` is derived from archiso's releng profile, which is GPL-3.0-or-later.

@@ -847,4 +847,14 @@ grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland
     && grep -q '^HOLD_HYPRLAND=1' packages/reaper-os-desktop/update.conf \
     && ! grep -qE '^\s*sudo pacman( --config "\$work/pacman.conf")? -Syu$' packages/reaper-os-desktop/reaper-update \
     && ok "updates: Hyprland and Quickshell wait for a passing build on Reaper OS, never a broken partial update" || bad "hyprland hold"
+# The website shows the desktop's own art, and its script parses.
+same=1
+for d in scene scene-day scene-dusk scene-dawn; do
+    diff -rq packages/reaper-os-desktop/$d site/assets/$d >/dev/null 2>&1 || same=0
+done
+diff -q packages/reaper-os-desktop/lock/font.png site/assets/font.png >/dev/null 2>&1 || same=0
+[ "$same" = 1 ] && node --check site/hill.js 2>/dev/null \
+    && grep -q 'data-follow="x"' site/index.html && grep -q 'prefers-reduced-motion' site/hill.js \
+    && python3 -c "import json;json.load(open('site/vercel.json'))" \
+    && ok "website: the living hill from the desktop's own scenes; run art/site-assets.sh after changing them" || bad "website"
 exit $fail

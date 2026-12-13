@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaper OS</title>
+<meta name="description" content="An Arch Linux desktop with a pixel-art reaper who lives on your screen, keeps your days and stays out of the way.">
+<meta name="theme-color" content="#0b0a0d">
+<meta property="og:title" content="Reaper OS">
+<meta property="og:description" content="A living graveyard for a desktop, and a reaper who gets to know you.">
+<meta property="og:image" content="shots/desktop-gothic-night.png">
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<script src="hill.js" defer></script>
+</head>
+<body>
+<canvas id="hill" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<canvas id="reaper" title="Poke him" aria-hidden="true"></canvas>
+
+<main>
+  <header class="hero" data-mood="idle">
+    <canvas class="title" data-pixel="REAPER OS" data-row="0" data-k="12"></canvas>
+    <div class="plate">
+      <p class="tag">An Arch Linux desktop with a reaper who lives on your hill.</p>
+      <p class="sub">He keeps your days, lights a candle for your work, and never gets in the way.</p>
+      <nav class="cta">
+        <a class="btn" href="https://github.com/Lunatic5202/reaper-os/releases/latest">Get the ISO</a>
+        <a class="btn quiet" href="#rice">Just the rice</a>
+      </nav>
+      <p class="hint">The hill follows your clock. Click the grass to leave a candle.</p>
+    </div>
+    <div class="scrollcue" aria-hidden="true"></div>
+  </header>
+
+  <section class="panel" data-mood="curious" data-side="right">
+    <canvas class="h" data-pixel="HE GETS TO KNOW YOU" data-row="3" data-k="5"></canvas>
+    <p>The reaper isn't a mascot pasted in a corner. He watches the machine and the way you use it, and he changes with you.</p>
+    <ul>
+      <li><b>Moods:</b> idle, curious, working, excited, concerned, alert and asleep, each drawn by hand.</li>
+      <li><b>He remembers:</b> the day you met, your streaks of focused work, the hours you keep.</li>
+      <li><b>Keepsakes:</b> a candle on the hill for every hourglass you finish, flowers on the graves as the weeks go by.</li>
+      <li><b>Quiet by default:</b> he speaks only when something needs you, from a phrasebook, never a chatbot.</li>
+    </ul>
+    <figure><img src="shots/dashboard-dec13.png" alt="The dashboard, with the reaper's greeting" loading="lazy"></figure>
+  </section>
+
+  <section class="panel phases" data-mood="excited" data-side="left">
+    <canvas class="h" data-pixel="A LIVING GRAVEYARD" data-row="3" data-k="5"></canvas>
+    <p>The wallpaper is a parallax scene in fourteen layers, drawn at 12 frames a second on a fixed palette. Clouds drift, grass moves, candles flicker, crows cross the sky by day and snow falls in December. It follows the clock through four times of day. Try them on the hill behind this page:</p>
+    <div class="pick" role="group" aria-label="Time of day">
+      <button data-phase-pick="dawn">Dawn</button>
+      <button data-phase-pick="day">Day</button>
+      <button data-phase-pick="dusk">Dusk</button>
+      <button data-phase-pick="night">Night</button>
+    </div>
+    <p class="small">Behind a tiled window or a full-screen game, the hill holds still and costs nothing.</p>
+  </section>
+
+  <section class="panel" data-mood="working" data-side="right">
+    <canvas class="h" data-pixel="LIGHT AS A LANTERN" data-row="3" data-k="5"></canvas>
+    <p>Built so the art never costs you speed.</p>
+    <div class="stats">
+      <div><strong>1.04 GB</strong><span>the live ISO, cut down from 1.6</span></div>
+      <div><strong>zen</strong><span>kernel, tuned for a desktop that responds</span></div>
+      <div><strong>scx_lavd</strong><span>a scheduler that keeps games and input smooth under load</span></div>
+      <div><strong>zram</strong><span>compressed swap, so a full memory slows down instead of freezing</span></div>
+    </div>
+    <p class="small">Every build on GitHub boots in a VM and reports its boot time and memory.</p>
+  </section>
+
+  <section id="walk" class="walk" data-mood="curious" data-follow="x">
+    <div class="stick">
+      <canvas class="h walk-h" data-pixel="THE GRAVEYARD WALK" data-row="3" data-k="5"></canvas>
+      <p class="walk-sub">Keep scrolling. Every grave is something on the desktop.</p>
+      <div class="track">
+        <article class="grave" data-mood="curious"><figure><img src="shots/desktop-launcher.png" alt="The launcher" loading="lazy"></figure><div class="stone"><canvas data-pixel="LAUNCHER" data-row="1" data-k="3"></canvas><p>Apps, sums, files and actions under one key.</p></div></article>
+        <article class="grave" data-mood="working"><figure><img src="shots/dashboard-dec13.png" alt="The dashboard" loading="lazy"></figure><div class="stone"><canvas data-pixel="DASHBOARD" data-row="1" data-k="3"></canvas><p>Your day, the weather, music and the reaper's word.</p></div></article>
+        <article class="grave" data-mood="excited"><figure><img src="shots/quick-settings-dec13.png" alt="Quick settings" loading="lazy"></figure><div class="stone"><canvas data-pixel="QUICK SETTINGS" data-row="1" data-k="3"></canvas><p>Wi-Fi, Bluetooth, sound, night light and power.</p></div></article>
+        <article class="grave" data-mood="curious"><figure><img src="shots/overview-dec13.png" alt="The workspace overview" loading="lazy"></figure><div class="stone"><canvas data-pixel="OVERVIEW" data-row="1" data-k="3"></canvas><p>Every workspace at a glance.</p></div></article>
+        <article class="grave" data-mood="working"><figure><img src="shots/clipboard-dec13.png" alt="Clipboard history" loading="lazy"></figure><div class="stone"><canvas data-pixel="CLIPBOARD" data-row="1" data-k="3"></canvas><p>What you copied, searchable.</p></div></article>
+        <article class="grave" data-mood="excited"><figure><img src="shots/capture-dec13.png" alt="Screenshots and recording" loading="lazy"></figure><div class="stone"><canvas data-pixel="CAPTURE" data-row="1" data-k="3"></canvas><p>Screenshots and recordings, a region or the screen.</p></div></article>
+        <article class="grave" data-mood="curious"><figure><img src="shots/emoji-dec13.png" alt="Emoji picker" loading="lazy"></figure><div class="stone"><canvas data-pixel="EMOJI" data-row="1" data-k="3"></canvas><p>A picker that types for you.</p></div></article>
+        <article class="grave" data-mood="concerned"><figure><img src="shots/notifications.png" alt="Notifications" loading="lazy"></figure><div class="stone"><canvas data-pixel="NOTICES" data-row="1" data-k="3"></canvas><p>Notifications with the reaper's face for the ones that matter.</p></div></article>
+        <article class="grave" data-mood="alert"><figure><img src="shots/unlock-cutins-redo-dec13.png" alt="The lock screen's unlock cut-in" loading="lazy"></figure><div class="stone"><canvas data-pixel="LOCK" data-row="1" data-k="3"></canvas><p>A living lock screen, and a cut-in as you unlock.</p></div></article>
+        <article class="grave" data-mood="sleeping"><figure><img src="shots/desktop-power-menu.png" alt="The power menu" loading="lazy"></figure><div class="stone"><canvas data-pixel="REST" data-row="1" data-k="3"></canvas><p>The power menu, set in gravestones.</p></div></article>
+        <article class="grave" data-mood="working"><figure><img src="shots/key-sheet.png" alt="The key sheet" loading="lazy"></figure><div class="stone"><canvas data-pixel="KEYS" data-row="1" data-k="3"></canvas><p>Super and / shows every key.</p></div></article>
+      </div>
+      <div class="ground" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="panel" data-mood="concerned" data-side="left">
+    <canvas class="h" data-pixel="UPDATES THAT DON'T BREAK" data-row="3" data-k="5"></canvas>
+    <p>A rolling distro should not wake up broken.</p>
+    <ul>
+      <li><b>Snapshots:</b> a Btrfs snapshot before every upgrade, bootable from the boot menu.</li>
+      <li><b>Held for you:</b> Hyprland waits until the desktop has been tested against it.</li>
+      <li><b>Tested builds:</b> each ISO boots and installs in a VM before it's offered.</li>
+      <li><b>Told kindly:</b> the reaper lets you know when there's news, once a day at most.</li>
+    </ul>
+  </section>
+
+  <section id="rice" class="panel" data-mood="excited" data-side="right">
+    <canvas class="h" data-pixel="THE WHOLE OS OR JUST THE RICE" data-row="3" data-k="5"></canvas>
+    <p>Start from the ISO and the installer asks about your graphics card, what the machine is for and your language. Or keep your Arch and add only the desktop, with one script and a clean way back out.</p>
+    <div class="two">
+      <div><b>Whole OS</b><span>Boot the ISO, run the installer, pick NVIDIA, AMD or Intel, coding, gaming or everyday, and one of 20 languages.</span></div>
+      <div><b>Just the rice</b><span>On an Arch you already have: <code>./install-rice.sh</code>, and <code>--remove</code> to undo it.</span></div>
+    </div>
+    <figure><img src="shots/installer-menu.png" alt="The installer menu" loading="lazy"></figure>
+  </section>
+
+  <footer class="panel foot" data-mood="sleeping" data-side="left">
+    <canvas class="h" data-pixel="RELEASES" data-row="3" data-k="5"></canvas>
+    <ol class="rel">
+      <li><b>0.1 Ashfall</b> the first live ISO</li>
+      <li><b>0.2 Embertide</b> the bond, he learns your hours, updates that wait for a tested Hyprland</li>
+      <li><b>0.3 Lanternwake</b> winter on the hill, the zen kernel, coming next</li>
+    </ol>
+    <p class="small">Reaper OS is built on Arch Linux and isn't affiliated with it. The art is our own, drawn pixel by pixel.</p>
+  </footer>
+</main>
+</body>
+</html>
