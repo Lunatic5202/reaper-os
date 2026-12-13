@@ -46,6 +46,13 @@ Item {{
         standing: [3, 10, 31].map(B.standing),
         slots: [0, 1, 2, 3, 4, 5].map(i => B.slot(i, 6, 3)),
         stopNew: B.usualStop(b4),
+        met: [B.years({{ first: "2025-12-13" }}, at(2026, 12, 13, 9)), B.years({{ first: "2023-12-13" }}, at(2026, 12, 13, 9)),
+              B.years({{ first: "2026-12-13" }}, at(2026, 12, 13, 9)), B.years({{ first: "2025-12-14" }}, at(2026, 12, 13, 9)),
+              B.years({{ first: "2024-02-29" }}, at(2027, 2, 28, 9)), B.years({{ first: "2024-02-29" }}, at(2028, 2, 28, 9)),
+              B.years({{ first: "2024-02-29" }}, at(2028, 2, 29, 9)), B.years(null, at(2026, 1, 1, 9))],
+        occasion: [B.occasion({{ first: "2025-12-13" }}, at(2026, 12, 13, 9)), B.occasion({{ first: "2023-12-13" }}, at(2026, 12, 13, 9)),
+                   B.occasion({{ first: "2025-12-12" }}, at(2026, 12, 13, 9))],
+        greetYear: B.greets(Object.assign({{}}, b4, {{ first: "2025-12-14", days: 3 }}), at(2026, 12, 14, 9)),
         owl: (() => {{ const b = B.fresh(at(2026, 12, 1, 9)); b.days = 10
                       for (const h of [10, 11, 14, 22, 23, 0]) b.hours[h] = 8
                       b.hours[1] = 2; b.hours[6] = 1
@@ -126,6 +133,9 @@ want(out["stopNew"] == -1, "no hours learned in the first week")
 want(out["owl"] == [0, True, False, False, False, True, False, False],
      "a night owl: stops at midnight, the lantern at 1 a.m. only, surprised at 6 but not at 10")
 want(out["lark"] == [19, True, False, True], "an early one: stops at 7 p.m., the lantern after that")
+want(out["met"] == [1, 3, 0, 0, 3, 0, 4, 0], "the day you met, a year on, with the 29th of February kept on the 28th")
+want(out["occasion"] == ["a year today with the reaper", "3 years today with the reaper", ""], "the day you met, in words")
+want(out["greetYear"], "on the day you met he's glad to see you, even if you've hardly been back")
 want(hill["lamp"] > 0, "the lantern has its place", hill)
 want(hill["firstHere"] != hill["firstThere"], "another computer, another order", hill)
 if fails:

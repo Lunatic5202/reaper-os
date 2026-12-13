@@ -814,6 +814,8 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
          && grep -q '"keepsakes"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
     && [[ "$(grep -c 'fire-window keepsake-flower lantern)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
     && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
+    && grep -q 'occasion: Bond.ready ? B.occasion(Bond.data, root.now)' $q/Dashboard.qml \
+    && grep -q 'text: d.occasion.length > 0 ? d.occasion' $q/DashboardPanel.qml \
     && grep -q 'snow: Reaper.winter' $q/Wallpaper.qml && grep -q 'snow: Reaper.winter' $q/LockScreen.qml \
     && grep -q 'snow: dn.snow' $q/DayNight.qml && grep -q 'snow: lv.snow' $q/LockView.qml \
     && grep -q 'model: scene.snow && scene.meta && scene.meta.snow' $q/Scene.qml \

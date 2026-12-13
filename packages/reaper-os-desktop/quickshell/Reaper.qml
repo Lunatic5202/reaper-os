@@ -11,6 +11,8 @@
 // when you log in or unlock. After a week he knows your hours: up past your
 // usual time at night, he lights a lantern and keeps you company instead of
 // sleeping; in at an hour you hardly ever are, he's surprised to see you.
+// On the day he met you, a year on and every year after, he's glad to see
+// you whatever stage you're at, and the dashboard says so.
 pragma Singleton
 import QtQuick
 import Quickshell
