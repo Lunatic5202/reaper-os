@@ -155,6 +155,8 @@ PanelWindow {
         onPhoneClicked: Phone.open()
         layout: win.layout
         onLayoutClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
+        addons: Addons.bars
+        onAddonClicked: name => Addons.toggle(name)
         music: {
             const p = win.player
             if (!p || !p.trackTitle) return ""

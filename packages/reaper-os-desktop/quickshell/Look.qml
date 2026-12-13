@@ -9,6 +9,13 @@
 //   titles    blackletter | plain       how panel titles are set
 //   motion    full | reduced            reduced: animations finish at once
 //   cursor    24 | 48 | 64 | 96         the pointer's size (whole-pixel steps of the Reaper pointers)
+//   season    auto | spring | summer | autumn | winter   the graveyard's season (auto: by the month)
+//   screen NAME bar off                 no top bar on that screen (DP-1, HDMI-A-1...)
+//   screen NAME time night|dawn|day|dusk   that screen's graveyard keeps one hour
+//   screen NAME season spring|summer|autumn|winter   and one season
+//
+// Whether GTK and Qt apps wear the graveyard palette is reaper-apptheme's to
+// keep (on or off in ~/.config/reaper-os/apptheme.mode); "apps" here mirrors it.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -22,6 +29,28 @@ Singleton {
     property string titles: "blackletter"
     property bool reduceMotion: false
     property int cursor: 24
+    property bool apps: true
+    property string season: "auto"
+    readonly property var seasons: ["auto", "spring", "summer", "autumn", "winter"]
+    // Each screen's own choices, by its name: { bar: false, time: "dusk", season: "winter" }.
+    // Only what differs from the default is kept.
+    property var screens: ({})
+    readonly property var times: ["auto", "night", "dawn", "day", "dusk"]
+    function screenBar(name) { const o = screens[name]; return !o || o.bar !== false }
+    function screenTime(name) { const o = screens[name]; return o && o.time ? o.time : "auto" }
+    function screenSeason(name) { const o = screens[name]; return o && o.season ? o.season : "auto" }
+    function setScreen(name, key, value) {
+        if (!/^[A-Za-z0-9_.-]{1,40}$/.test(name)) return
+        const all = Object.assign({}, screens)
+        const o = Object.assign({}, all[name] || {})
+        if (key === "bar") { if (value) delete o.bar; else o.bar = false }
+        else if (key === "time") { if (times.indexOf(value) > 0) o.time = value; else delete o.time }
+        else if (key === "season") { if (seasons.indexOf(value) > 0) o.season = value; else delete o.season }
+        else return
+        if (Object.keys(o).length) all[name] = o; else delete all[name]
+        screens = all
+        save()
+    }
 
     // The fonts on offer, in the order Settings shows them: id, name, family,
     // how big it has to be set to match the old monospace at the same number
@@ -51,8 +80,11 @@ Singleton {
         if (key === "font") font = value
         else if (key === "size") size = Math.max(80, Math.min(160, value))
         else if (key === "titles") titles = value
+        else if (key === "season") season = seasons.indexOf(value) >= 0 ? value : "auto"
+        else if (key === "screen") { setScreen(value[0], value[1], value[2]); return }
         else if (key === "motion") { reduceMotion = value === "reduced"; applyMotion() }
         else if (key === "cursor") { cursor = value; applyCursor() }
+        else if (key === "apps") { apps = !!value; Quickshell.execDetached(["reaper-apptheme", apps ? "on" : "off"]); return }
         save()
     }
     // Windows open and move without Hyprland's animations too.
@@ -64,13 +96,22 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'hyprctl setcursor "${XCURSOR_THEME:-Reaper}" "$1" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-size "$1" 2>/dev/null', "sh", String(cursor)])
     }
     function reset() {
-        font = "pixel"; size = 100; titles = "blackletter"
+        font = "pixel"; size = 100; titles = "blackletter"; season = "auto"; screens = ({})
         if (reduceMotion) { reduceMotion = false; applyMotion() }
         set("cursor", 24)
+        if (!apps) set("apps", true)
     }
     function save() {
-        const lines = ["font " + font, "size " + size, "titles " + titles,
-                       "motion " + (reduceMotion ? "reduced" : "full"), "cursor " + cursor].join("\n") + "\n"
+        const out = ["font " + font, "size " + size, "titles " + titles,
+                     "motion " + (reduceMotion ? "reduced" : "full"), "cursor " + cursor,
+                     "season " + season]
+        for (const n in screens) {
+            const o = screens[n]
+            if (o.bar === false) out.push("screen " + n + " bar off")
+            if (o.time) out.push("screen " + n + " time " + o.time)
+            if (o.season) out.push("screen " + n + " season " + o.season)
+        }
+        const lines = out.join("\n") + "\n"
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/look"', "sh", confDir, lines])
     }
 
@@ -83,18 +124,36 @@ Singleton {
         path: look.confDir + "/look"
         printErrors: false
         onLoaded: {
+            const scr = {}
             for (const line of text().split("\n")) {
+                const sm = line.trim().match(/^screen\s+([A-Za-z0-9_.-]{1,40})\s+(bar|time|season)\s+(\S+)$/)
+                if (sm) {
+                    const o = scr[sm[1]] || (scr[sm[1]] = {})
+                    if (sm[2] === "bar" && sm[3] === "off") o.bar = false
+                    else if (sm[2] === "time" && look.times.indexOf(sm[3]) > 0) o.time = sm[3]
+                    else if (sm[2] === "season" && look.seasons.indexOf(sm[3]) > 0) o.season = sm[3]
+                    continue
+                }
                 const m = line.trim().match(/^(\w+)\s+(\S+)$/)
                 if (!m) continue
                 const k = m[1], v = m[2]
                 if (k === "font" && look.fonts.some(f => f[0] === v)) look.font = v
                 else if (k === "size" && +v >= 80 && +v <= 160) look.size = +v
                 else if (k === "titles" && (v === "blackletter" || v === "plain")) look.titles = v
+                else if (k === "season" && look.seasons.indexOf(v) >= 0) look.season = v
                 else if (k === "motion") look.reduceMotion = v === "reduced"
                 else if (k === "cursor" && look.cursors.indexOf(+v) >= 0) look.cursor = +v
             }
+            for (const n in scr) if (!Object.keys(scr[n]).length) delete scr[n]
+            look.screens = scr
             if (look.cursor !== 24) look.applyCursor()
             if (look.reduceMotion) look.applyMotion()
         }
+    }
+
+    FileView {
+        path: look.confDir + "/apptheme.mode"
+        printErrors: false
+        onLoaded: look.apps = text().trim() !== "off"
     }
 }

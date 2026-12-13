@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image, ImageDraw
 
-# -- the palette (32 colours) ------------------------------------------------------
+# -- the palette (37 colours) ------------------------------------------------------
 # Warm charcoal night, slate fog, taupe and cream for the moon and bone, ochre
 # grass, rust leaves and eyes. No purple anywhere.
 PAL_HEX = {
@@ -28,6 +28,9 @@ PAL_HEX = {
     "ru0": "#5a2a20", "ru1": "#8f3c29", "ru2": "#c7582e", "ru3": "#e8803f", "ru4": "#f6b46a",
     # stone
     "st0": "#2a2b30",
+    # olive: spring and summer grass and leaves, muted like old moss (added last
+    # so every index before it stays the same)
+    "ol0": "#2b2c1f", "ol1": "#444628", "ol2": "#5f6337", "ol3": "#7d8250", "ol4": "#a9ae74",
 }
 NAMES = list(PAL_HEX)
 IDX = {n: i for i, n in enumerate(NAMES)}
@@ -124,6 +127,15 @@ def to_rgb(c, alpha=False):
         return Image.fromarray(rgb, "RGB")
     a = np.where(c == CLEAR, 0, 255).astype(np.uint8)
     return Image.fromarray(np.dstack([rgb, a]), "RGBA")
+
+
+def to_png(c):
+    """Indexed colours as a paletted PNG, CLEAR transparent: the same pixels as
+    to_rgb(c, alpha=True), at about half the bytes."""
+    im = Image.fromarray(np.ascontiguousarray(c, np.uint8), "P")
+    im.putpalette(PALETTE.flatten().tolist())
+    im.info["transparency"] = CLEAR
+    return im
 
 
 def up(im, k):

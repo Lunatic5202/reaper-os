@@ -48,6 +48,21 @@ The graveyard gets its light.
 - **Carved panels:** the big panels have a bevelled stone rim, a rivet in each
   corner and iron straps top and bottom, and the bar ends in a stone ledge
   pinned with iron plates.
+- **Apps in the same colours:** GTK 3 and GTK 4 apps (libadwaita ones too)
+  and Qt apps take the graveyard palette, ember accents on ink. Your own
+  `gtk.css` and a theme you picked yourself are kept; Settings > Look turns
+  it off and puts back only what it changed (`reaper-apptheme`).
+- **Four seasons on the hill:** spring blossom, summer green, autumn rust and
+  a bare winter tree with snow, by the month, or one season of your choice in
+  Settings > Look. Petals drift in spring where leaves fall in autumn.
+- **Add-ons:** your own bar widgets and panels in plain QML, in
+  `~/.config/reaper-os/addons`. They get the desktop's fonts, colours and
+  pixel size, and Settings > Add-ons lists them with a switch each.
+  `reaper-addon new NAME` starts one from the moon example, which shows the
+  moon's phase in the bar and when it's next full.
+- **Each screen its own:** Settings > Screens can take the bar off a screen,
+  and keep a screen's graveyard at one hour or one season, so one monitor
+  can stay at dusk in winter while the other follows the clock.
 
 ## 0.3 Lanternwake
 

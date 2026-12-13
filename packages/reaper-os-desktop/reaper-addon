@@ -1,0 +1,63 @@
+#!/bin/sh
+# Add-ons: your own bar widgets and panels for the Reaper OS desktop, without
+# touching its files. Each add-on is a folder in ~/.config/reaper-os/addons:
+#
+#   ~/.config/reaper-os/addons/<name>/
+#       bar.qml        optional: a QML Item drawn in the top bar, left of the tray
+#       panel.qml      optional: a QML Item shown in a window over the desktop;
+#                      a click on the bar widget, or "reaper-addon open <name>", toggles it
+#       about          optional: one line saying what it does (Settings shows it)
+#
+#   reaper-addon list            name, has bar, has panel, on or off, about (tab separated)
+#   reaper-addon new <name>      start one from the example, ready to edit
+#   reaper-addon open <name>     show or hide its panel
+#   reaper-addon on|off <name>   turn one on or off without deleting it
+#   reaper-addon reload          load them all again after you change something
+#   reaper-addon dir             print the add-ons folder
+#
+# Add-ons run inside the desktop with your rights, like any program you run:
+# only add ones you wrote or trust. A broken one is skipped and logged to
+# ~/.local/state/reaper-os/shell.log; the rest of the desktop carries on.
+set -u
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os"
+dir="$cfg/addons"
+off="$cfg/addons-off"
+share="${REAPER_SHARE:-/usr/share/reaper-os}"
+ipc() { qs -p "$share/quickshell" ipc call addons "$@" >/dev/null 2>&1 || true; }
+valid() { printf '%s' "$1" | grep -qxE '[A-Za-z0-9][A-Za-z0-9_-]{0,39}'; }
+need() {
+  valid "${1:-}" || { echo "an add-on's name is letters, digits, - and _ (up to 40)" >&2; exit 2; }
+}
+
+case "${1:-list}" in
+  list)
+    [ -d "$dir" ] || exit 0
+    for d in "$dir"/*/; do
+      [ -d "$d" ] || continue
+      n="$(basename "$d")"
+      valid "$n" || continue
+      b=no; p=no; s=on
+      [ -f "$d/bar.qml" ] && b=yes
+      [ -f "$d/panel.qml" ] && p=yes
+      [ "$b$p" = nono ] && continue
+      grep -qxF "$n" "$off" 2>/dev/null && s=off
+      a="$(head -n1 "$d/about" 2>/dev/null | tr -d '\t\r' | cut -c1-120)"
+      printf '%s\t%s\t%s\t%s\t%s\n' "$n" "$b" "$p" "$s" "$a"
+    done ;;
+  new)
+    need "${2:-}"
+    [ -e "$dir/$2" ] && { echo "$dir/$2 is already there" >&2; exit 1; }
+    mkdir -p "$dir" && cp -r "$share/addons/example" "$dir/$2" && chmod -R u+w "$dir/$2"
+    echo "$dir/$2"
+    ipc reload ;;
+  open) need "${2:-}"; ipc toggle "$2" ;;
+  on|off)
+    need "${2:-}"
+    mkdir -p "$cfg"
+    { grep -vxF "$2" "$off" 2>/dev/null; [ "$1" = off ] && echo "$2"; } >"$off.new"
+    mv "$off.new" "$off"
+    ipc reload ;;
+  reload) ipc reload ;;
+  dir) echo "$dir" ;;
+  *) echo "usage: reaper-addon list|new NAME|open NAME|on NAME|off NAME|reload|dir" >&2; exit 2 ;;
+esac

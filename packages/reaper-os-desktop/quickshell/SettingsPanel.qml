@@ -45,12 +45,16 @@ FocusScope {
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
-    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false })
+    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto" })
     property var fontChoices: [["pixel", "Pixel", "Jersey 10"], ["blackletter", "Blackletter", "Jacquarda Bastarda 9"],
                                ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
                                ["terminal", "Terminal", "monospace"]]
     property var textSizes: [80, 90, 100, 115, 130, 150]
     property var cursorSizes: [24, 48, 64, 96]
+    property var seasonChoices: ["auto", "spring", "summer", "autumn", "winter"]
+    property var screenPrefs: ({})              // Look.screens: { name: { bar: false, time, season } }
+    property var timeChoices: ["auto", "night", "dawn", "day", "dusk"]
+    property var addons: []                    // reaper-addon list: { name, bar, panel, on, about }
 
     signal wifiRadioSet(bool on)
     signal wifiScan()
@@ -78,6 +82,11 @@ FocusScope {
     signal lookSet(string key, var value)
     signal lookReset()
     signal soundsSet(bool on)
+    signal addonSet(string name, bool on)
+    signal addonOpen(string name)
+    signal addonNew()
+    signal addonFolder()
+    signal addonReload()
     signal pageShown(string page)
     signal closeRequested()
 
@@ -97,7 +106,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3b3533"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["look", "Look"], ["access", "Access"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -289,9 +298,34 @@ FocusScope {
         const i = Math.max(0, Math.min(textSizes.length - 1, nearest(textSizes, look.size) + d))
         if (textSizes[i] !== look.size) lookSet("size", textSizes[i])
     }
+    readonly property int seasonIndex: Math.max(0, seasonChoices.indexOf(look.season || "auto"))
+    // The picked screen's own bar, hour and season (saved at once, no apply).
+    readonly property var screenPref: selScreen ? (screenPrefs[selScreen.name] || {}) : ({})
+    readonly property bool screenBarOn: screenPref.bar !== false
+    readonly property int screenTimeIndex: Math.max(0, timeChoices.indexOf(screenPref.time || "auto"))
+    readonly property int screenSeasonIndex: Math.max(0, seasonChoices.indexOf(screenPref.season || "auto"))
+    function screenPrefBy(key, d) {
+        if (!selScreen) return
+        const list = key === "time" ? timeChoices : seasonChoices
+        const at = key === "time" ? screenTimeIndex : screenSeasonIndex
+        lookSet("screen", [selScreen.name, key, list[(at + d + list.length) % list.length]])
+    }
+    function seasonBy(d) {
+        const i = (seasonIndex + d + seasonChoices.length) % seasonChoices.length
+        lookSet("season", seasonChoices[i])
+    }
     function cursorBy(d) {
         const i = Math.max(0, Math.min(cursorSizes.length - 1, nearest(cursorSizes, look.cursor) + d))
         if (cursorSizes[i] !== look.cursor) lookSet("cursor", cursorSizes[i])
+    }
+
+    // -- Add-ons -----------------------------------------------------------
+    property string addonSel: ""
+    readonly property int addonIndex: addons.findIndex(a => a.name === addonSel)
+    onAddonsChanged: if (addonIndex < 0 && addons.length) addonSel = addons[0].name
+    function addonHint(a) {
+        const has = (a.bar ? ["bar"] : []).concat(a.panel ? ["panel"] : []).join(" and ")
+        return a.on ? has : "off"
     }
 
     // -- Keyboard ----------------------------------------------------------
@@ -341,6 +375,8 @@ FocusScope {
             soundSel = soundAll[Math.max(0, Math.min(soundAll.length - 1, soundIndex + d))].id
         } else if (page === "keyboard") {
             kbSel = Math.max(0, Math.min(layouts.length - 1, kbSel + d))
+        } else if (page === "addons" && addons.length) {
+            addonSel = addons[Math.max(0, Math.min(addons.length - 1, addonIndex + d))].name
         }
     }
     function enter() {
@@ -348,6 +384,7 @@ FocusScope {
         else if (page === "bluetooth") btGo()
         else if (page === "screens") { if (screenState === "confirm") screenKeep(); else screenApply() }
         else if (page === "sound") soundGo()
+        else if (page === "addons" && addonIndex >= 0) addonSet(addonSel, !addons[addonIndex].on)
         else if (page === "about") { if (updState === "some") updateRun(); else if (updState !== "looking") updateCheck() }
     }
     focus: true
@@ -387,18 +424,18 @@ FocusScope {
                 id: tab
                 required property var modelData
                 readonly property bool current: modelData[0] === w.page
-                width: 72 * w.k; height: 13 * w.k
+                width: 72 * w.k; height: 12 * w.k
                 PixelFrame { k: w.k; steps: [2, 1]; fill: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent"); edge: tab.current ? w.seam : fill; lip: "transparent" }
                 Rectangle {
-                    x: 4 * w.k; y: 5 * w.k; width: 3 * w.k; height: 3 * w.k
+                    x: 4 * w.k; y: 4 * w.k + w.k / 2; width: 3 * w.k; height: 3 * w.k
                     color: tab.current ? w.ember : w.seam
                 }
                 Text {
                     x: 11 * w.k; anchors.verticalCenter: parent.verticalCenter
                     text: tab.modelData[1]
                     color: tab.current ? w.text1 : w.text2
-                    // Capped so nine tabs still fit above him at the biggest text.
-                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 12 * w.k); font.bold: w.fontBold && (tab.current)
+                    // Capped so ten tabs still fit above him at the biggest text.
+                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 11 * w.k); font.bold: w.fontBold && (tab.current)
                     renderType: Text.NativeRendering
                 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
@@ -810,7 +847,9 @@ FocusScope {
         // How the screens sit, drawn small. Click one to change it.
         Item {
             id: map
-            width: parent.width; height: 52 * w.k
+            // Big text makes the rows below taller; the drawing gives up the room.
+            readonly property int grow: Math.max(0, Math.round(13 * w.fontScale) + 6 - 13 * w.k)
+            width: parent.width; height: Math.max(24 * w.k, 52 * w.k - 6 * grow)
             visible: w.monitors.length > 0
             PixelFrame { k: w.k; steps: [2, 1]; fill: w.well; edge: w.seam; lip: "transparent" }
             readonly property var shown: w.monitors.filter(m => !m.disabled)
@@ -843,6 +882,7 @@ FocusScope {
                     PixelFrame { k: w.k; steps: [1]; fill: parent.current ? "#3a2219" : "#24262d"; edge: parent.current ? w.ember : w.seam; lip: "transparent" }
                     Text {
                         anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - 2 * w.k); elide: Text.ElideRight
                         text: mon.modelData.name
                         color: mon.current ? w.text1 : w.text2
                         font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale); font.bold: w.fontBold && (mon.current)
@@ -854,7 +894,7 @@ FocusScope {
             }
         }
         Column {
-            y: 56 * w.k
+            y: map.height + 4 * w.k
             spacing: 3 * w.k
             visible: w.selScreen !== null
             Text {
@@ -933,6 +973,32 @@ FocusScope {
                     text: "go back"
                     onClicked: w.screenUndo()
                 }
+                // This screen's own bar: saved as soon as you change it, like the hour and season below.
+                Text {
+                    y: w.k
+                    visible: w.screenState === ""
+                    text: "bar"; color: w.text3
+                    font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
+                    renderType: Text.NativeRendering
+                }
+                Toggle {
+                    objectName: "screen-bar-toggle"
+                    visible: w.screenState === ""
+                    on: w.screenBarOn
+                    onToggled: if (w.selScreen) w.lookSet("screen", [w.selScreen.name, "bar", !on])
+                }
+            }
+            Stepper {
+                objectName: "screen-time"
+                label: "hour"
+                text: w.screenTimeIndex === 0 ? "follows the clock" : "always " + w.timeChoices[w.screenTimeIndex]
+                onStep: d => w.screenPrefBy("time", d)
+            }
+            Stepper {
+                objectName: "screen-season"
+                label: "season"
+                text: w.screenSeasonIndex === 0 ? "like the rest" : w.seasonChoices[w.screenSeasonIndex]
+                onStep: d => w.screenPrefBy("season", d)
             }
         }
     }
@@ -1105,6 +1171,12 @@ FocusScope {
             text: w.look.size + "%"
             onStep: d => w.sizeBy(d)
         }
+        Stepper {
+            objectName: "season-stepper"
+            label: "season"
+            text: w.seasonIndex === 0 ? "by the month" : w.seasonChoices[w.seasonIndex]
+            onStep: d => w.seasonBy(d)
+        }
         Row {
             spacing: 8 * w.k
             Toggle {
@@ -1113,6 +1185,15 @@ FocusScope {
                 onToggled: w.lookSet("titles", on ? "plain" : "blackletter")
             }
             Label { text: "old script for titles" }
+        }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "apps-toggle"
+                on: w.look.apps !== false
+                onToggled: w.lookSet("apps", !on)
+            }
+            Label { text: "apps in the same colours" }
         }
         Label {
             width: w.tw * w.k
@@ -1175,6 +1256,76 @@ FocusScope {
             width: w.tw * w.k
             color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
             text: "Everything works from the keys: Tab changes page, arrows move, Enter picks, Esc closes. Super+/ lists every shortcut."
+        }
+    }
+
+    // -- Add-ons page --------------------------------------------------------
+    // Your own bar widgets and panels. They live in ~/.config/reaper-os/addons;
+    // reaper-addon makes a new one from the moon example.
+    Item {
+        objectName: "addons-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "addons"
+        Label {
+            id: addonsAbout
+            width: parent.width
+            text: w.addons.length
+                ? "Your own bar widgets and panels. They run with your rights, so add only ones you wrote or trust."
+                : "No add-ons yet. Start one from the moon example: it puts the moon's phase in the bar, and a click shows when it's next full. Then change it however you like."
+        }
+        ListView {
+            id: addonList
+            y: addonsAbout.height + 5 * w.k
+            width: parent.width; height: parent.height - y - addonLinks.height - 4 * w.k
+            clip: true
+            spacing: w.k
+            boundsBehavior: Flickable.StopAtBounds
+            model: w.page === "addons" ? w.addons : []
+            delegate: Row2 {
+                required property var modelData
+                objectName: "addon-row-" + modelData.name
+                name: modelData.name
+                hint: w.addonHint(modelData)
+                strong: modelData.on
+                current: modelData.name === w.addonSel
+                extraRows: modelData.about ? 26 : 13
+                onPicked: w.addonSel = modelData.name
+                Column {
+                    spacing: 2 * w.k
+                    Label {
+                        width: parent.parent.width
+                        visible: modelData.about.length > 0
+                        text: modelData.about
+                        elide: Text.ElideRight; wrapMode: Text.NoWrap
+                        color: w.text3
+                    }
+                    Row {
+                        spacing: 10 * w.k
+                        Toggle {
+                            objectName: "addon-toggle-" + modelData.name
+                            on: modelData.on
+                            onToggled: w.addonSet(modelData.name, !on)
+                        }
+                        LinkText {
+                            y: w.k
+                            visible: modelData.on && modelData.panel
+                            text: "show its panel"
+                            onClicked: w.addonOpen(modelData.name)
+                        }
+                    }
+                }
+            }
+            WheelHandler { onWheel: e => addonList.flick(0, e.angleDelta.y * 6) }
+        }
+        Flow {
+            id: addonLinks
+            anchors.bottom: parent.bottom
+            width: parent.width
+            spacing: 12 * w.k
+            LinkText { text: "start one from the example"; onClicked: w.addonNew() }
+            LinkText { text: "open the folder"; onClicked: w.addonFolder() }
+            LinkText { text: "load them again"; onClicked: w.addonReload() }
         }
     }
 

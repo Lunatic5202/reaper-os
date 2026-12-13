@@ -1,0 +1,64 @@
+#!/bin/sh
+# Paint GTK and Qt apps in the graveyard palette, or put them back.
+#
+#   reaper-apptheme on       apps follow Reaper OS (what a new install does)
+#   reaper-apptheme off      back to how they were before
+#   reaper-apptheme status   prints on or off
+#   reaper-apptheme init     "on" the first time, then nothing (each login runs it)
+#
+# It never overwrites what you made yourself: a gtk.css of your own, or a GTK
+# theme or colour scheme you picked, is left alone. What it changes it writes
+# down, so "off" undoes exactly that and nothing else.
+set -u
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+share="${REAPER_SHARE:-/usr/share/reaper-os}"
+state="$cfg/reaper-os/apptheme"
+mark="/* reaper-apptheme: made by Reaper OS. Delete this file to use your own. */"
+
+ours() { [ -f "$1" ] && [ "$(head -n1 "$1")" = "$mark" ]; }
+gs() { command -v gsettings >/dev/null 2>&1 && gsettings "$@" 2>/dev/null; }
+
+on() {
+  mkdir -p "$cfg/reaper-os"
+  : >"$state.tmp"
+  for v in 3 4; do
+    f="$cfg/gtk-$v.0/gtk.css"
+    if [ ! -e "$f" ] || ours "$f"; then
+      mkdir -p "${f%/*}"
+      printf '%s\n@import url("file://%s/gtk/gtk%s.css");\n' "$mark" "$share" "$v" >"$f"
+    else
+      echo "kept your own $f" >&2
+    fi
+  done
+  # GTK 3 apps need the adw-gtk3 theme to take the colours; only swap it in
+  # for the stock Adwaita, and remember that we did.
+  case "$(gs get org.gnome.desktop.interface gtk-theme)" in
+    "'Adwaita'"|"'Default'"|"''") gs set org.gnome.desktop.interface gtk-theme adw-gtk3-dark && echo "gtk-theme" >>"$state.tmp" ;;
+  esac
+  [ "$(gs get org.gnome.desktop.interface color-scheme)" = "'default'" ] \
+    && gs set org.gnome.desktop.interface color-scheme prefer-dark && echo "color-scheme" >>"$state.tmp"
+  # Keep what an earlier "on" changed, so "off" still finds it.
+  [ -f "$state" ] && grep -vxFf "$state.tmp" "$state" >>"$state.tmp" 2>/dev/null
+  printf 'on\n' >"$state.mode"
+  sort -u "$state.tmp" >"$state" && rm -f "$state.tmp"
+}
+
+off() {
+  for v in 3 4; do ours "$cfg/gtk-$v.0/gtk.css" && rm -f "$cfg/gtk-$v.0/gtk.css"; done
+  if [ -f "$state" ]; then
+    grep -qx gtk-theme "$state" && [ "$(gs get org.gnome.desktop.interface gtk-theme)" = "'adw-gtk3-dark'" ] \
+      && gs reset org.gnome.desktop.interface gtk-theme
+    grep -qx color-scheme "$state" && [ "$(gs get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'" ] \
+      && gs reset org.gnome.desktop.interface color-scheme
+    rm -f "$state"
+  fi
+  mkdir -p "$cfg/reaper-os" && printf 'off\n' >"$state.mode"
+}
+
+case "${1:-status}" in
+  on) on ;;
+  init) [ -f "$state.mode" ] || on ;;
+  off) off ;;
+  status) if [ "$(cat "$state.mode" 2>/dev/null)" = off ]; then echo off; else echo on; fi ;;
+  *) echo "usage: reaper-apptheme on|off|status|init" >&2; exit 2 ;;
+esac

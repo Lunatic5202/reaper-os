@@ -10,9 +10,9 @@ export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
 mkdir -p "$state" && : >"$state/shell.log" || state=""
 if [ -n "$state" ]; then
-  qs -p /usr/share/reaper-os/quickshell "$@" >>"$state/shell.log" 2>&1 && exit 0
+  env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/reaper-os/quickshell "$@" >>"$state/shell.log" 2>&1 && exit 0
 else
-  qs -p /usr/share/reaper-os/quickshell "$@" && exit 0
+  env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/reaper-os/quickshell "$@" && exit 0
 fi
 still=/usr/share/reaper-os/wallpaper.png
 [ "$(reaper-mode 2>/dev/null)" = day ] && still=/usr/share/reaper-os/wallpaper-day.png

@@ -13,6 +13,18 @@ import Quickshell.Io
 Scope {
     id: root
     property bool open: false
+    // Apps start from Hyprland, not from the shell, so they get the session's
+    // settings (like Qt following the graveyard palette) and live on if the
+    // shell restarts. Field codes (%U and the like) mean nothing here.
+    function launch(e) {
+        const raw = e.execString ? e.execString.replace(/%[fFuUdDnNickvm]/g, "").trim() : ""
+        if (!raw) { e.execute(); return }
+        const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'"
+        const cmd = (e.workingDirectory ? "cd " + q(e.workingDirectory) + " && " : "")
+            + (e.runInTerminal ? "reaper-terminal " : "") + raw
+        Quickshell.execDetached(["hyprctl", "dispatch", "exec", cmd])
+    }
+
     function toggle() { open = !open }
 
     property real reveal: open ? 1 : 0
@@ -185,7 +197,7 @@ Scope {
                 onLaunch: index => {
                     const e = root.entries[index]
                     root.open = false
-                    if (e) e.execute()
+                    if (e) root.launch(e)
                 }
                 TapHandler {}   // taps on the panel don't close it
             }

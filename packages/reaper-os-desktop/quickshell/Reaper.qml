@@ -29,11 +29,14 @@ Singleton {
     property bool locked: false        // the lock screen is up (LockScreen.qml)
     property bool busy: false          // the screen is being recorded (Capture.qml)
     property int hour: new Date().getHours()
-    // Snow on the hill from December to Twelfth Night.
-    property bool winter: false
-    function season() { const d = new Date(); winter = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6) }
-    Component.onCompleted: season()
-    onHourChanged: season()
+    // The graveyard's season follows the month (northern: spring from March,
+    // summer from June, autumn from September, winter from December) unless
+    // Settings > Look picks one. Snow falls on the hill all winter.
+    property int month: new Date().getMonth()
+    readonly property string season: Look.season !== "auto" ? Look.season
+        : month < 2 || month === 11 ? "winter" : month < 5 ? "spring" : month < 8 ? "summer" : "autumn"
+    readonly property bool winter: season === "winter"
+    onHourChanged: month = new Date().getMonth()
     readonly property bool keepingWatch: Bond.ready && !away && !locked && B.late(Bond.data, hour)
 
     readonly property string mood: (startled || flinched) ? "alert"

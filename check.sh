@@ -9,7 +9,7 @@ bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
 
 for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh profile/profiledef.sh packages/reaper-os-desktop/reaper-session \
          packages/reaper-os-desktop/reaper-overlay profile/airootfs/usr/local/bin/reaper-install install-rice.sh tests/test-installers.sh \
-         packages/reaper-os-desktop/reaper-update tests/test-update.sh packages/reaper-os-desktop/reaper-settings tests/test-settings.sh \
+         packages/reaper-os-desktop/reaper-update tests/test-update.sh packages/reaper-os-desktop/reaper-settings tests/test-settings.sh packages/reaper-os-desktop/reaper-apptheme tests/test-apptheme.sh packages/reaper-os-desktop/reaper-addon tests/test-addon.sh \
          packages/reaper-os-desktop/snapshot/reaper-snapshot packages/reaper-os-desktop/snapshot/reaper-snapshot-prompt \
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh; do
@@ -513,7 +513,7 @@ grep -qF 'hl.bind(key("Escape"), hl.dsp.global("reaper:session"))' packages/reap
 grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
     && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd { suppressed: settings.open }$' $q/shell.qml \
     && ok "volume and brightness popup wired" || bad "volume or brightness popup"
-grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'phase: Mode.phase' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
+grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'pinnedTime !== "auto" ? pinnedTime : Mode.phase' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
     && grep -q 'hyprlock-day.conf' packages/reaper-os-desktop/reaper-lock \
     && ok "day and night wired into wallpaper and lock" || bad "day and night wiring"
 # reaper-mode: the setting cycles auto, day, night, and "now" follows it.
@@ -561,6 +561,13 @@ done
     && grep -qF 'hl.bind(key("L"), hl.dsp.exec_cmd("reaper-lock"))' $d/hyprland.lua \
     && grep -qF 'hl.exec_cmd("reaper-idle")' $d/hyprland.lua \
     && ok "lock screen, idle and terminal theme wired up" || bad "lock screen, idle or terminal theme"
+if bash tests/test-apptheme.sh >/dev/null 2>&1; then ok "app colours: on at first login, your own gtk.css and theme kept, off undoes only its own changes (stubbed)"; else bad "reaper-apptheme test"; fi
+grep -qF 'hl.exec_cmd("reaper-apptheme init")' $d/hyprland.lua && grep -q 'QT_QPA_PLATFORMTHEME=gtk3' $d/reaper-session \
+    && grep -q 'hyprctl", "dispatch", "exec"' $d/quickshell/Launcher.qml \
+    && ok "apps get the palette at login, Qt through GTK, launched apps get the session's settings" || bad "app colours wiring"
+if bash tests/test-addon.sh >/dev/null 2>&1; then ok "add-ons: new copies the example, off and on keep the folder, bad names refused (stubbed)"; else bad "reaper-addon test"; fi
+grep -q 'addons: Addons.bars' $q/Bar.qml && grep -q 'target: "addons"' $q/Addons.qml && grep -q 'A.give(item, api)' $q/BarContent.qml \
+    && ok "add-ons load into the bar and answer reaper-addon" || bad "add-on wiring"
 grep -q '\[ -d /run/archiso \] && exit 0' $d/reaper-idle && ok "no idle lock on the live ISO" || bad "idle lock would lock the live user out"
 grep -q 'mask: Region { width: 0; height: 0 }' $q/Slash.qml && ok "slash never takes input" || bad "slash input mask"
 # The compiled shader must match its source, when a shader compiler is here to check.
@@ -685,6 +692,20 @@ for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk")
         layer_names = {L["name"] for L in s["layers"]}
         assert all(f["after"] in layer_names and f["size"] in (1, 2) and 0 <= f["col"] < 3
                    and -32 <= f["x0"] < s["width"] + 32 for f in s["snow"])
+    # The seasons: winter, spring and summer each swap the tree, the grass and what falls.
+    assert set(s["seasons"]) == {"winter", "spring", "summer"}, d
+    base = {L["name"]: L for L in s["layers"]}
+    for sn, sp in s["seasons"].items():
+        assert set(sp["layers"]) == {"tree", "ground", "front"}, (d, sn)
+        for part, L in sp["layers"].items():
+            im = Image.open(f"packages/reaper-os-desktop/{d}/{L['file']}.png")
+            assert im.size == (base[part]["w"] * base[part]["frames"], L["h"]), (d, sn, part)
+            names.add(L["file"])
+        if sp.get("leaf"):
+            names.add(sp["leaf"])
+            assert sp["leaves"]
+        else:
+            assert not sp["leaves"]
     assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
     # ...and the package lists exactly the files the scene uses.
     import subprocess
@@ -782,7 +803,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
-    && grep -q 'Hourglass.qml Bond.qml bond.js \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # Focus: the hourglass turned for focus holds notifications and sounds, sets the
@@ -859,9 +880,9 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
     && grep -q 'occasion: Bond.ready ? B.occasion(Bond.data, root.now)' $q/Dashboard.qml \
     && grep -q 'text: d.occasion.length > 0 ? d.occasion' $q/DashboardPanel.qml \
-    && grep -q 'snow: Reaper.winter' $q/Wallpaper.qml && grep -q 'snow: Reaper.winter' $q/LockScreen.qml \
+    && grep -q 'snow: win.season === "winter"' $q/Wallpaper.qml && grep -q 'snow: Reaper.winter' $q/LockScreen.qml \
     && grep -q 'snow: dn.snow' $q/DayNight.qml && grep -q 'snow: lv.snow' $q/LockView.qml \
-    && grep -q 'model: scene.snow && scene.meta && scene.meta.snow' $q/Scene.qml \
+    && grep -q 'model: scene.snow && scene.m && scene.m.snow' $q/Scene.qml \
     && ( for d in scene scene-day scene-dusk scene-dawn; do grep -q '"snow_colors"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
 # Speed: the zen kernel everywhere Reaper OS boots, the scx_lavd scheduler on

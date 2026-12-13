@@ -88,10 +88,20 @@ Item {{
         onForgetMe: note("forget")
         onLookSet: (k, val) => {{
             note("look " + k + " " + val)
+            if (k === "screen") {{
+                const all = Object.assign({{}}, screenPrefs), o = Object.assign({{}}, all[val[0]] || {{}})
+                if (val[2] === "auto" || val[2] === true) delete o[val[1]]; else o[val[1]] = val[2]
+                all[val[0]] = o; screenPrefs = all; return
+            }}
             const o = Object.assign({{}}, look)
             if (k === "motion") o.reduceMotion = val === "reduced"; else o[k] = val
             look = o
         }}
+        onAddonSet: (n, on) => {{ note("addon " + n + " " + on); addons = addons.map(a => a.name === n ? Object.assign({{}}, a, {{ on: on }}) : a) }}
+        onAddonOpen: n => note("addon open " + n)
+        onAddonNew: note("addon new")
+        onAddonFolder: note("addon folder")
+        onAddonReload: note("addon reload")
         onLookReset: {{ note("look reset"); look = {{ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: look.sounds }} }}
         onSoundsSet: on => {{ note("sounds " + on); look = Object.assign({{}}, look, {{ sounds: on }}) }}
         bond: "The reaper has known you for 41 days. He's glad when you come back."
@@ -279,6 +289,28 @@ w.setProperty("confirmLeft", 1)
 QTest.qWait(1150)
 want(last() == "undo", "it goes back by itself when nobody keeps it")
 w.setProperty("screenState", "")
+# Each screen's own bar, hour and season, saved at once.
+w.setProperty("screenSel", "HDMI-A-1")
+QTest.qWait(30)
+def press(name, x=None):
+    o = root.findChild(QObject, name)
+    want(o is not None and o.isVisible(), name + " is shown")
+    p_ = o.mapToScene(QPointF(o.width() - 13 if x is None else x, o.height() / 2))
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+    QTest.qWait(30)
+press("screen-bar-toggle", 4)
+want(last() == "look screen HDMI-A-1,bar,false", "the bar can leave a screen: " + last())
+want(not w.property("screenBarOn"), "and the switch shows it off")
+press("screen-time")
+want(last() == "look screen HDMI-A-1,time,night", "a screen can keep one hour: " + last())
+press("screen-time"); press("screen-time")
+want(last() == "look screen HDMI-A-1,time,day", "steps on to day: " + last())
+press("screen-season", (52 + 6) * w.property("k"))
+want(last() == "look screen HDMI-A-1,season,winter", "and its own season, stepping back from like the rest: " + last())
+shot("screens-own")
+w.setProperty("screenSel", "eDP-1")
+QTest.qWait(30)
+want(w.property("screenBarOn") and w.property("screenTimeIndex") == 0, "the other screen keeps its own")
 
 # -- Sound --
 key(Qt.Key_Tab)
@@ -377,6 +409,16 @@ p_ = titles.mapToScene(QPointF(4, titles.height() / 2))
 QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
 QTest.qWait(30)
 want(last() == "look titles plain", "the switch sets plain titles: " + last())
+sea = root.findChild(QObject, "season-stepper")
+p_ = sea.mapToScene(QPointF(sea.width() - 13, sea.height() / 2))
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+QTest.qWait(30)
+want(last() == "look season spring", "the season steps from by the month to spring: " + last())
+apps = root.findChild(QObject, "apps-toggle")
+p_ = apps.mapToScene(QPointF(4, apps.height() / 2))
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+QTest.qWait(30)
+want(last() == "look apps false", "the apps switch turns app colours off: " + last())
 shot("look-clear")
 want(click_text("back to how it came"), "back to how it came")
 want(last() == "look reset", "it goes back: " + last())
@@ -401,6 +443,38 @@ QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y()
 QTest.qWait(30)
 want(last() == "look cursor 48", "a bigger pointer: " + last())
 shot("access")
+
+# -- Add-ons --
+key(Qt.Key_Tab)
+want(w.property("page") == "addons", "Tab goes to Add-ons")
+QTest.qWait(30)
+shot("addons-none")
+want(click_text("start one from the example"), "start one from the example")
+want(last() == "addon new", "it asks for a new one: " + last())
+want(click_text("open the folder") and last() == "addon folder", "open the folder")
+w.setProperty("addons", [{"name": "moon", "bar": True, "panel": True, "on": True, "about": "The moon's phase in the bar; a click shows when it's next full."},
+                         {"name": "uptime", "bar": True, "panel": False, "on": False, "about": ""}])
+QTest.qWait(30)
+want(w.property("addonSel") == "moon", "the first add-on is picked")
+want(click_text("show its panel") and last() == "addon open moon", "show its panel")
+shot("addons")
+def item_named(o, name):
+    for c in o.childItems():
+        if c.objectName() == name:
+            return c
+        f = item_named(c, name)
+        if f is not None:
+            return f
+    return None
+t_ = item_named(w, "addon-toggle-moon")
+p_ = t_.mapToScene(QPointF(4, t_.height() / 2))
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+QTest.qWait(30)
+want(last() == "addon moon false", "its switch turns it off: " + last())
+key(Qt.Key_Down)
+want(w.property("addonSel") == "uptime", "Down picks the next")
+key(Qt.Key_Return)
+want(last() == "addon uptime true", "Enter turns it on: " + last())
 
 key(Qt.Key_Tab)
 want(w.property("page") == "about", "Tab goes to About")

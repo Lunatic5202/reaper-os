@@ -397,6 +397,50 @@ next to a small phone (rust when it runs low). A click on it opens KDE Connect
 for files and settings; `ring` in the launcher makes the phone ring when it is
 lost in the sofa. From a terminal: `reaper-phone send FILE`.
 
+### Your own colours and screens
+
+Settings > Look sets the season on the hill (by the month, or one you pick)
+and whether apps wear the graveyard palette. That is `reaper-apptheme on|off`:
+it points `~/.config/gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` at the palette in
+`/usr/share/reaper-os/gtk`, switches the GTK theme to adw-gtk3-dark only if
+it was still the default, and Qt apps follow through Qt's GTK platform theme
+(with `gtk3` installed). A `gtk.css` or theme of your own is left alone, and
+`off` undoes only what it did.
+
+Settings > Screens has, for the picked screen, a bar switch, the hour its
+graveyard keeps (follows the clock, or always night, dawn, day or dusk) and
+its season. They are saved as soon as you change them, as lines in
+`~/.config/reaper-os/look`:
+
+```
+screen HDMI-A-1 bar off
+screen HDMI-A-1 time dusk
+screen HDMI-A-1 season winter
+```
+
+### Add-ons
+
+An add-on is a folder in `~/.config/reaper-os/addons` with a `bar.qml` (a
+widget in the top bar, left of the tray), a `panel.qml` (shown over the
+desktop when its bar widget is clicked) or both, and an optional one-line
+`about`. Each is a plain QML `Item`; declare any of `fontFamily`,
+`titleFamily`, `fontScale`, `fontBold`, `pixel`, `barHeight`, `colors` and
+`animate` as properties and the desktop fills them in, so the add-on follows
+Settings > Look. A bar widget can have `signal panelRequested()` and a panel
+`signal closeRequested()`.
+
+```
+reaper-addon new clock2     # start one from the moon example and open it
+reaper-addon list           # name, bar, panel, on or off, about
+reaper-addon off clock2     # or on; Settings > Add-ons has the same switch
+reaper-addon reload         # after you edit one
+reaper-addon open clock2    # show or hide its panel
+```
+
+An add-on that fails to load is skipped and the rest carry on; the error is
+in `~/.local/state/reaper-os/shell.log`. Add-ons run inside the desktop with
+your rights, like any program, so add only ones you wrote or trust.
+
 ## Just the rice
 
 Already on Arch with your own setup? Clone this repo and run
@@ -630,6 +674,8 @@ stays crisp. Regenerate with:
 
 Written without access to Arch's package repos, so check on first build:
 
+- `adw-gtk-theme` in the PKGBUILD depends (the name of adw-gtk3 in [extra]),
+  and Qt's `gtk3` platform theme plugin picking up the palette.
 - Every name in the Reaper OS block of packages.x86_64 and in the PKGBUILD
   depends exists (quickshell, hyprpolkitagent, xdg-desktop-portal-hyprland in
   particular). makepkg or mkarchiso will name any that don't.

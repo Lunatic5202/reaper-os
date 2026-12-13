@@ -6,6 +6,7 @@
 // network and battery; tap network or battery for quick settings. Its lower edge hangs torn, like the reaper's cloak.
 // Pure QtQuick, fed by Bar.qml, so it can be previewed without Quickshell.
 import QtQuick
+import "addon.js" as A
 
 Item {
     id: bar
@@ -45,6 +46,7 @@ Item {
     property int phoneBattery: -1           // its charge in percent, -1 unknown
     property bool phoneCharging: false
     property string layout: ""              // the keyboard layout in use, "US", only when there is more than one
+    property var addons: []                 // [{ name, barUrl }]: your add-ons' bar widgets (Addons.qml)
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -58,6 +60,7 @@ Item {
     signal hourglassClicked()
     signal phoneClicked()
     signal layoutClicked()
+    signal addonClicked(string name)       // an add-on asked for its panel
     signal musicClicked(int button)         // left: play or pause; right: the next one
     signal trayClicked(int index, int button, real x, real y)   // x, y: where to open its menu, in the bar
 
@@ -71,6 +74,20 @@ Item {
     property real volWheel: 0
 
     readonly property int k: 2
+    // What an add-on's bar widget is given (addon.js binds the ones it declares).
+    QtObject {
+        id: api
+        readonly property string fontFamily: bar.fontFamily
+        readonly property string titleFamily: bar.titleFamily
+        readonly property real fontScale: bar.fontScale
+        readonly property bool fontBold: bar.fontBold
+        readonly property int pixel: bar.k
+        readonly property int barHeight: bar.bodyH
+        readonly property bool animate: bar.animate
+        readonly property var colors: ({ ink: "#0b0a0d", night: "#131217", stone: "#3b3533", slate: "#2f3641",
+                                          dim: "#ab9a8c", bone: "#cdb89c", cream: "#ebcfb1", ochre: "#bd8e59",
+                                          rust: "#c7582e", ember: "#e8803f" })
+    }
     readonly property int bodyH: 16 * k
     implicitHeight: bodyH + 4 * k
 
@@ -274,6 +291,27 @@ Item {
                 }
             }
             Rectangle { width: bar.k; height: 8 * bar.k; color: "#3a3a44"; anchors.verticalCenter: parent.verticalCenter }
+        }
+
+        Row {  // your add-ons, each in its own slot; one that fails to load just isn't shown
+            objectName: "addons"
+            visible: bar.addons.length > 0
+            height: bar.bodyH
+            spacing: 6 * bar.k
+            Repeater {
+                model: bar.addons
+                Loader {
+                    required property var modelData
+                    objectName: "addon-" + modelData.name
+                    height: bar.bodyH
+                    source: modelData.barUrl
+                    onLoaded: {
+                        A.give(item, api)
+                        A.on(item, "panelRequested", () => bar.addonClicked(modelData.name))
+                    }
+                    onStatusChanged: if (status === Loader.Error) console.warn("add-on bar widget failed:", modelData.name)
+                }
+            }
         }
 
         Text {  // the keyboard layout, with more than one set up; a click switches (Alt+Shift does too)

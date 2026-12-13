@@ -90,6 +90,7 @@ Scope {
         else if (page === "keyboard") kbRead.running = true
         else if (page === "mouse") pointerRead.running = true
         else if (page === "about") aboutRead.running = true
+        else if (page === "addons") Addons.reload()
     }
     Timer {
         interval: 4000; repeat: true
@@ -327,10 +328,24 @@ Scope {
                 updList: root.updList
                 pointer: root.pointer
                 look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
-                         cursor: Look.cursor, sounds: Sound.ui })
+                         cursor: Look.cursor, sounds: Sound.ui, apps: Look.apps, season: Look.season })
                 fontChoices: Look.fonts
                 textSizes: Look.sizes
                 cursorSizes: Look.cursors
+                seasonChoices: Look.seasons
+                screenPrefs: Look.screens
+                timeChoices: Look.times
+                addons: Addons.all
+                onAddonSet: (name, on) => Addons.set(name, on)
+                onAddonOpen: name => { root.hide(); Addons.toggle(name) }
+                onAddonReload: Addons.reload()
+                onAddonFolder: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && xdg-open "$1"', "sh", Addons.dir])
+                // A fresh one from the moon example, named my-addon, my-addon-2 and so on.
+                onAddonNew: {
+                    let n = "my-addon", i = 1
+                    while (Addons.all.some(a => a.name === n)) n = "my-addon-" + (++i)
+                    Quickshell.execDetached(["sh", "-c", 'reaper-addon new "$1" >/dev/null && xdg-open "$(reaper-addon dir)/$1"', "sh", n])
+                }
                 onLookSet: (key, value) => Look.set(key, value)
                 onLookReset: Look.reset()
                 onSoundsSet: on => Sound.set(on, Sound.ambience)

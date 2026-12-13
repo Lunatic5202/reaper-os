@@ -13,6 +13,12 @@ fi
 # Reaper OS's own defaults, like the reaper in fastfetch, only inside this
 # session and only where you have no config of your own: nothing system-wide.
 export XDG_CONFIG_DIRS="/usr/share/reaper-os/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# Qt apps take their colours from the GTK theme (so the graveyard palette
+# too), unless you set a platform theme yourself or turned app colours off.
+if [ -z "${QT_QPA_PLATFORMTHEME:-}" ] && [ "$(reaper-apptheme status 2>/dev/null)" != off ] \
+   && [ -e /usr/lib/qt6/plugins/platformthemes/libqgtk3.so ]; then
+  export QT_QPA_PLATFORMTHEME=gtk3
+fi
 # Its chatter goes to a log, not the screen the boot splash just left.
 log="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/session.log"
 mkdir -p "${log%/*}" && : >"$log" || log=/dev/null

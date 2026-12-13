@@ -37,6 +37,7 @@ Rectangle {{
         onHourglassClicked: log = log.concat(["hourglass"])
         onPhoneClicked: log = log.concat(["phone"])
         onMusicClicked: button => log = log.concat(["music " + button])
+        onAddonClicked: name => log = log.concat(["addon " + name])
     }}
 }}
 '''
@@ -130,4 +131,30 @@ assert got == [f"music {int(Qt.LeftButton.value)}", f"music {int(Qt.RightButton.
 bar.setProperty("tray", [])
 QTest.qWait(50)
 assert not tray.isVisible(), "empty tray still shown"
-print("bar tray, hourglass, focus, phone and music: ok")
+# Add-ons: the example moon widget loads beside the tray, takes the bar's
+# font and pixel, and a click on it asks for its panel; a broken one is skipped.
+ex = (pkg / "addons/example").as_uri()
+broken = Path("/tmp/test-bar-broken.qml")
+broken.write_text("import QtQuick\nItem { this is not qml }\n")
+bar.setProperty("fontScale", 1.5)
+bar.setProperty("addons", [{"name": "broken", "barUrl": broken.as_uri()}, {"name": "moon", "barUrl": ex + "/bar.qml"}])
+QTest.qWait(200)
+row = root.findChild(QQuickItem, "addons")
+assert row and row.isVisible(), "add-on row not shown"
+slots = {c.objectName(): c for c in row.childItems()}
+moon = slots.get("addon-moon")
+assert moon and moon.property("item") is not None, "the example add-on didn't load"
+item = moon.property("item")
+assert item.property("pixel") == 2 and abs(item.property("fontScale") - 1.5) < 1e-6, (item.property("pixel"), item.property("fontScale"))
+assert item.property("colors").toVariant()["cream"] == "#ebcfb1"
+assert 0 <= item.property("lit") <= 1
+assert moon.width() > 20, moon.width()
+if len(sys.argv) > 4:
+    v.grabWindow().save(sys.argv[4])
+click(moon, Qt.LeftButton)
+assert root.property("log").toVariant()[-1] == "addon moon", root.property("log").toVariant()[-1]
+assert slots["addon-broken"].property("item") is None, "a broken add-on should just fail"
+bar.setProperty("addons", [])
+QTest.qWait(50)
+assert not row.isVisible(), "empty add-on row still shown"
+print("bar tray, hourglass, focus, phone, music and add-ons: ok")

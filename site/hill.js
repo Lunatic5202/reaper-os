@@ -27,17 +27,28 @@ function phaseNow(d = new Date()) {
   return m >= 360 && m < 1080 ? "day" : "night";
 }
 const DIRS = { night: "scene", day: "scene-day", dusk: "scene-dusk", dawn: "scene-dawn" };
-const winter = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); })();
+// The hill keeps the desktop's seasons: by the month, as on Reaper OS.
+const season = (() => { const m = new Date().getMonth(); return m < 2 || m === 11 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn"; })();
+const winter = season === "winter";
 
 const scenes = {};
 async function loadScene(phase) {
   if (scenes[phase]) return scenes[phase];
   const dir = "assets/" + DIRS[phase] + "/";
   const meta = await (await fetch(dir + "scene.json")).json();
+  // Another season swaps in its own tree, grass and falling leaves.
+  const sp = meta.seasons && meta.seasons[season];
+  const file = {};
+  if (sp) {
+    meta.layers = meta.layers.map((l) => (sp.layers[l.name] ? Object.assign({}, l, sp.layers[l.name]) : l));
+    meta.leaves = sp.leaves;
+    if (sp.leaf) file.leaf = sp.leaf;
+  }
+  meta.layers.forEach((l) => { file[l.name] = l.file || l.name; });
   const names = new Set(meta.layers.map((l) => l.name));
   ["sparkle", "bird", "leaf", "lantern", "keepsake-flower", "fire-candle", "fire-candles", "fire-window"].forEach((n) => names.add(n));
   const img = {};
-  await Promise.all([...names].map(async (n) => { try { img[n] = await load(dir + n + ".png"); } catch (e) {} }));
+  await Promise.all([...names].map(async (n) => { try { img[n] = await load(dir + (file[n] || n) + ".png"); } catch (e) {} }));
   scenes[phase] = { meta, img };
   return scenes[phase];
 }

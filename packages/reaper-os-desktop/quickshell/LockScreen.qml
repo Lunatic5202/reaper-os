@@ -131,6 +131,7 @@ Scope {
                 flowers: Bond.flowers
                 keepsakeSeed: Bond.seed
                 snow: Reaper.winter
+                season: Reaper.season
                 phase: Mode.phase
                 auth: root.auth
                 notice: root.notice

@@ -21,6 +21,7 @@ Item {
     property int keepsakeSeed: 0
     property bool lantern: false
     property bool snow: false
+    property string season: "autumn"   // Scene.qml: the graveyard's season
     property bool day: false
     property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
@@ -103,6 +104,7 @@ Item {
                 keepsakeSeed: dn.keepsakeSeed
                 lantern: dn.lantern
                 snow: dn.snow
+                season: dn.season
                 ownClock: false
                 tick: dn.tick
                 layer.enabled: slot.isOver

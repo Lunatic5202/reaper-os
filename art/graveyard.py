@@ -26,7 +26,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pixkit import (CLEAR, C, PALETTE, PAL_HEX, bayer, despeckle, ellipse, line, neighbours4, poly,  # noqa: E402
+from pixkit import (CLEAR, C, PALETTE, PAL_HEX, to_png, bayer, despeckle, ellipse, line, neighbours4, poly,  # noqa: E402
                     ramp, shift, smooth_pts, stamp, to_rgb, up)
 import reaper_sprite  # noqa: E402
 
@@ -88,7 +88,8 @@ def outline(c, color="ink0", where=None):
 RAMPS = [["ink0", "ink1", "ink2", "ink3", "sl0", "sl1", "sl2", "sl3", "sl4", "sl5"],
          ["ck0", "ck1", "ck2", "ck3", "tp0", "tp1", "tp2", "cr0", "cr1", "cr2"],
          ["oc0", "oc1", "oc2", "oc3", "oc4", "cr1"],
-         ["ru0", "ru1", "ru2", "ru3", "ru4"]]
+         ["ru0", "ru1", "ru2", "ru3", "ru4"],
+         ["ol0", "ol1", "ol2", "ol3", "ol4", "cr1"]]
 
 
 def lift(arr, steps=1):
@@ -107,10 +108,12 @@ TWILIGHT = {
     "dusk": {"sl0": "ink2", "sl1": "ink3", "sl2": "sl0", "sl3": "tp0", "sl4": "tp1", "sl5": "tp2",
              "cr0": "oc3", "cr1": "oc4", "cr2": "ru4", "tp1": "tp0", "tp2": "tp1",
              "ck1": "ck0", "ck2": "ck1", "ck3": "ck2",
-             "oc1": "oc0", "oc2": "oc1", "oc3": "oc2", "oc4": "ru3"},
+             "oc1": "oc0", "oc2": "oc1", "oc3": "oc2", "oc4": "ru3",
+             "ol1": "ol0", "ol2": "ol1", "ol3": "ol2", "ol4": "oc3"},
     "dawn": {"sl0": "ink3", "sl1": "sl0", "sl2": "sl1", "sl3": "sl2", "sl4": "sl3", "sl5": "sl4",
              "cr0": "sl4", "cr1": "sl5", "cr2": "cr0", "tp0": "ck3", "tp1": "tp0", "tp2": "tp1",
-             "oc2": "oc1", "oc3": "oc2", "oc4": "tp2", "ru3": "ru2", "ru4": "ru3"},
+             "oc2": "oc1", "oc3": "oc2", "oc4": "tp2", "ru3": "ru2", "ru4": "ru3",
+             "ol2": "ol1", "ol3": "ol2", "ol4": "ol3"},
 }
 SUN_DUSK = (250.0, 124.0, 20.0)   # big and low, sinking toward the far fog
 SUN_DAWN = (214.0, 132.0, 12.0)   # small and pale, just up over the hill
@@ -133,7 +136,8 @@ WARM = {"ink0": "ck0", "ink1": "ck1", "ink2": "ck2", "ink3": "ck3", "sl0": "tp0"
         "sl2": "tp1", "sl3": "tp2", "sl4": "cr0", "sl5": "cr1",
         "ck0": "ck1", "ck1": "ck2", "ck2": "ck3", "ck3": "tp0", "tp0": "tp1", "tp1": "tp2",
         "oc0": "oc1", "oc1": "oc2", "oc2": "oc3", "oc3": "oc4",
-        "ru0": "ru1", "ru1": "ru2", "ru2": "ru3"}
+        "ru0": "ru1", "ru1": "ru2", "ru2": "ru3",
+        "ol0": "ol1", "ol1": "oc2", "ol2": "oc3", "ol3": "oc4"}
 # Candlelight is firelight, not daylight: it stops at the warm mid-tones and never
 # whitens anything (the lightest grass and the cream stay as they are).
 
@@ -179,7 +183,7 @@ def candlelight(arr, pools):
     # Right by the flame the ground takes a third step, solid, no dither.
     hit3 = solid & ~stone & ~ink & (f > 0.72)
     out[hit3] = warm(warm(one))[hit3]
-    dark = np.isin(arr, [C(n) for n in ("ink0", "ink1", "ink2", "ink3", "sl0", "sl1", "ck0", "ck1", "ck2", "oc0", "oc1")])
+    dark = np.isin(arr, [C(n) for n in ("ink0", "ink1", "ink2", "ink3", "sl0", "sl1", "ck0", "ck1", "ck2", "oc0", "oc1", "ol0", "ol1")])
     hit2 = solid & dark & ~stone & ~ink & ((f - 0.5) * 2.4 > B)
     out[hit2] = warm(one)[hit2]
     return out
@@ -736,9 +740,60 @@ class World:
         return self.yy >= slope(self.xx)[0][None, :] if False else self.yy >= slope(np.arange(SW))[None, :]
 
 
+# -- seasons -------------------------------------------------------------------------
+# The scene as drawn is autumn: rust leaves, ochre grass. The other three are
+# the same graveyard with the tree, the grass and what falls from the tree
+# changed; everything else (stones, ruins, sky, fire) stays. Only the layers
+# that change are written again, as tree-spring.png and so on.
+SEASONS = ("autumn", "winter", "spring", "summer")
+SEASON_LAYERS = ("tree", "ground", "front")
+GRASS_SWAP = {
+    "autumn": {},
+    # Frost-bitten: the grass bleaches to taupe and bone.
+    "winter": {"oc1": "ck2", "oc2": "tp0", "oc3": "tp1", "oc4": "tp2"},
+    # New grass, olive like moss, no gold left.
+    "spring": {"oc1": "ol1", "oc2": "ol2", "oc3": "ol3", "oc4": "ol4"},
+    # Full and green, the tips already drying in the sun.
+    "summer": {"oc1": "ol1", "oc2": "ol2", "oc3": "ol3", "oc4": "oc3"},
+}
+# What falls from the tree: (colours of the leaf sheet's two tones, how many).
+FALLING = {"autumn": (("ru1", "ru2"), 9), "winter": (None, 0),
+           "spring": (("cr0", "cr2"), 12), "summer": (("ol2", "ol3"), 4)}
+
+
+def swap_lut(pairs):
+    lut = np.arange(256, dtype=np.uint8)
+    for a, b in pairs.items():
+        lut[C(a)] = C(b)
+    return lut
+
+
+def season_tree(tree, season):
+    """The autumn tree's rust foliage in another season's colours."""
+    if season == "autumn":
+        return tree
+    out = tree.copy()
+    leaf = np.isin(tree, [C(n) for n in ("ru0", "ru1", "ru2", "ru3")])
+    h, w = tree.shape
+    if season == "winter":
+        # Bare, but for a few dead leaves that hang on into the cold.
+        rng = np.random.default_rng(23)
+        out[leaf & (rng.random((h, w)) > 0.015)] = CLEAR
+        out[(out != CLEAR) & leaf] = C("ru0")
+        return out
+    if season == "summer":
+        return swap_lut({"ru0": "ol0", "ru1": "ol1", "ru2": "ol2", "ru3": "ol3"})[tree]
+    # Spring: blossom in clumps, among fresh leaves.
+    n = periodic_noise(h, w, 24, 12, 2, 61)
+    blossom = leaf & (n > 0.4)
+    out[leaf] = swap_lut({"ru0": "ol0", "ru1": "ol1", "ru2": "ol2", "ru3": "ol3"})[tree][leaf]
+    out[blossom] = swap_lut({"ru0": "tp1", "ru1": "cr0", "ru2": "cr1", "ru3": "cr2"})[tree][blossom]
+    return out
+
+
 # -- layer assembly -------------------------------------------------------------------
 
-def grass_frame(world, blades, t, ymin, ymax, props=()):
+def grass_frame(world, blades, t, ymin, ymax, props=(), lut=None):
     """Draw the blades whose base lies in [ymin, ymax) for wind phase t (0..1),
     far to near, with props (base y, sprite) painted in their place."""
     c = np.full((SH, SW), CLEAR, np.uint8)
@@ -752,6 +807,8 @@ def grass_frame(world, blades, t, ymin, ymax, props=()):
                 continue
             draw_blade(d, b, t)
         g = np.asarray(im, np.uint8)
+        if lut is not None:
+            g = lut[g]
         c[g != CLEAR] = g[g != CLEAR]
         if k < len(cuts):
             spr = cuts[k][1]
@@ -789,10 +846,10 @@ def ground_fill(world, ymin, ymax):
     return c
 
 
-def build_layers(day=False, tod=None):
+def build_layers(day=False, tod=None, season="autumn"):
     tod = tod or ("day" if day else "night")
     if tod in ("dusk", "dawn"):
-        lay = build_layers(True)
+        lay = build_layers(True, season=season)
         w = World(day=True)
         L = {k: (twilight(v, tod) if v is not None else v) for k, v in lay["L"].items()}
         L["sky"] = w.twilight_sky(tod)
@@ -836,7 +893,7 @@ def build_layers(day=False, tod=None):
     L["clouds"] = w.clouds("high")
     L["streak"] = w.clouds("streak")
     L["scud"] = w.clouds("scud")
-    L["tree"] = w.tree()
+    L["tree"] = season_tree(w.tree(), season)
     if day:
         L["tree"] = lift(L["tree"])
 
@@ -845,6 +902,7 @@ def build_layers(day=False, tod=None):
     blades = w.grass_blades()
     stones = w.stones()
     back_static = ground_fill(w, 0, SH)
+    back_static = swap_lut({k: v for k, v in GRASS_SWAP[season].items() if k == "oc1"})[back_static]
     props = []
     for i, (kind, x, base, wd, hg, ivy) in enumerate(stones):
         spr = np.full((SH, SW), CLEAR, np.uint8)
@@ -854,10 +912,11 @@ def build_layers(day=False, tod=None):
     for f in range(GRASS_FRAMES):
         t = f / GRASS_FRAMES
         g = back_static.copy()
-        gb = grass_frame(w, blades, t, 0, feet, props)
+        grass = swap_lut(GRASS_SWAP[season])
+        gb = grass_frame(w, blades, t, 0, feet, props, grass)
         g[gb != CLEAR] = gb[gb != CLEAR]
         ground.append(g)
-        front.append(grass_frame(w, blades, t, feet, SH + 40, props))
+        front.append(grass_frame(w, blades, t, feet, SH + 40, props, grass))
     if day:
         ground = [lift(g) for g in ground]
         front = [lift(g) for g in front]
@@ -1137,8 +1196,9 @@ def crop_rows(frames):
 LEAF_SHEET = None
 
 
-def leaf_sheet():
-    """A falling leaf in four turns: broad, edge-on, broad flipped, edge-on."""
+def leaf_sheet(season="autumn"):
+    """A falling leaf (a petal in spring) in four turns: broad, edge-on, broad flipped, edge-on."""
+    tones = FALLING[season][0] or ("ru1", "ru2")
     a = [["0110", "1221", "0110"], ["0000", "1111", "0000"], ["0011", "0121", "1100"], ["0100", "0110", "0010"]]
     cells = []
     for g in a:
@@ -1146,9 +1206,9 @@ def leaf_sheet():
         for y, row in enumerate(g):
             for x, ch in enumerate(row):
                 if ch == "1":
-                    cell[y, x] = C("ru1")
+                    cell[y, x] = C(tones[0])
                 elif ch == "2":
-                    cell[y, x] = C("ru2")
+                    cell[y, x] = C(tones[1])
         cells.append(cell)
     return np.hstack(cells)
 
@@ -1227,14 +1287,15 @@ def leaf_pos(lf, frame):
 # -- composition: what the desktop draws, done here for stills, reels and other art -----
 
 class Composer:
-    def __init__(self, day=False, tod=None):
+    def __init__(self, day=False, tod=None, season="autumn"):
         self.tod = tod or ("day" if day else "night")
         self.day = self.tod != "night"
-        self.lay = build_layers(tod=self.tod)
+        self.season = season
+        self.lay = build_layers(tod=self.tod, season=season)
         self.bird = bird_sheet()
         self.sparkle = World.sparkle_sheet()
-        self.leaf = leaf_sheet()
-        self.leaves = leaves(self.lay["leaf_spots"])
+        self.leaf = leaf_sheet(season)
+        self.leaves = leaves(self.lay["leaf_spots"], FALLING[season][1])
         self.fire = flame_sheets()
         self.reaper = {m: [reaper_sprite.build(m, i) for i in range(n)] for m, (n, _) in reaper_sprite.MOODS.items()}
 
@@ -1335,7 +1396,7 @@ def write_layers(day=False, tod=None):
 
     def save(name, arr, depth_key, scroll=0.0, frames=1, fps=0):
         y0, (arr,) = crop_rows([arr]) if frames == 1 else (0, [arr])
-        to_rgb(arr, alpha=True).save(dest / f"{name}.png", optimize=True)
+        to_png(arr).save(dest / f"{name}.png", optimize=True)
         meta["layers"].append({"name": name, "y": y0, "w": int(arr.shape[1] // frames), "h": int(arr.shape[0]),
                                "depth": DEPTH[depth_key], "scroll": scroll, "frames": frames, "fps": fps})
 
@@ -1344,7 +1405,7 @@ def write_layers(day=False, tod=None):
     if tod in ("night", "dusk"):
         save("stars", L["stars"], "stars")
     meta["sparkles"] = lay["sparkles"]
-    to_rgb(comp.sparkle, alpha=True).save(dest / "sparkle.png")
+    to_png(comp.sparkle).save(dest / "sparkle.png")
     # Scroll speeds in art pixels per second.
     save("clouds", L["clouds"], "clouds", scroll=SCROLL["clouds"])
     save("sun" if day else "moon", L["moon"], "moon")
@@ -1352,45 +1413,61 @@ def write_layers(day=False, tod=None):
     save("scud", L["scud"], "scud", scroll=SCROLL["scud"])
     meta["birds"] = lay["birds"]
     meta["bird"] = {"w": BIRD_W, "h": BIRD_H, "frames": BIRD_FRAMES, "after": "streak", "depth": DEPTH["clouds"]}
-    to_rgb(comp.bird, alpha=True).save(dest / "bird.png")
+    to_png(comp.bird).save(dest / "bird.png")
     save("ruins", L["ruins"], "ruins")
     save("fog-far", L["fog_far"], "fog_far", scroll=SCROLL["fog_far"])
     save("pines-far", L["pines_far"], "pines_far")
     save("fog-mid", L["fog_mid"], "fog_mid", scroll=SCROLL["fog_mid"])
     save("pines-near", L["pines_near"], "pines_near")
     y0, g = crop_rows(lay["ground"])
-    to_rgb(np.hstack(g), alpha=True).save(dest / "ground.png", optimize=True)
+    to_png(np.hstack(g)).save(dest / "ground.png", optimize=True)
     meta["layers"].append({"name": "ground", "y": y0, "w": SW, "h": int(g[0].shape[0]), "depth": DEPTH["ground"],
                            "scroll": 0, "frames": GRASS_FRAMES, "fps": 8})
     meta["reaper"] = {"x": REAPER_X - reaper_sprite.BX, "y": round(lay["feet"]) - reaper_sprite.GROUND + 1,
                       "depth": DEPTH["reaper"]}
     save("tree", L["tree"], "tree")
     y0, fr = crop_rows(lay["front"])
-    to_rgb(np.hstack(fr), alpha=True).save(dest / "front.png", optimize=True)
+    to_png(np.hstack(fr)).save(dest / "front.png", optimize=True)
     meta["layers"].append({"name": "front", "y": y0, "w": SW, "h": int(fr[0].shape[0]), "depth": DEPTH["front"],
                            "scroll": 0, "frames": GRASS_FRAMES, "fps": 8})
-    to_rgb(comp.leaf, alpha=True).save(dest / "leaf.png")
+    to_png(comp.leaf).save(dest / "leaf.png")
     meta["leaves"] = comp.leaves
     meta["leaves_depth"] = DEPTH["leaves"]
     # Fire: sheets per kind, where each flame burns, and the embers.
     meta["fire"] = {}
     for kind, (sheet, w, h, n, seq) in comp.fire.items():
-        to_rgb(sheet, alpha=True).save(dest / f"fire-{kind}.png")
+        to_png(sheet).save(dest / f"fire-{kind}.png")
         meta["fire"][kind] = {"w": w, "h": h, "frames": n, "seq": seq}
     meta["flames"] = lay["flames"]
     meta["embers"] = lay["embers"]
     meta["keepsakes"] = keepsakes(lay["stones"], lay["flames"])
-    to_rgb(lantern_sheet(), alpha=True).save(dest / "lantern.png")
+    to_png(lantern_sheet()).save(dest / "lantern.png")
     meta["snow"] = snowfall()
     meta["snow_colors"] = [PAL_HEX[n] for n in (("sl4", "sl5", "cr0") if tod == "night" else ("tp2", "cr1", "cr2"))]
     lx = REAPER_X - 24
     meta["lantern"] = {"x": lx, "y": int(slope(lx + 2)) - 6, "w": 5, "h": 8, "frames": len(LANTERN_FLAMES),
                        "seq": LANTERN_SEQ, "after": "ground", "depth": DEPTH["reaper"]}
     sheet = flower_sheet()
-    to_rgb(twilight(sheet, tod) if tod in TWILIGHT else sheet, alpha=True).save(dest / "keepsake-flower.png")
+    to_png(twilight(sheet, tod) if tod in TWILIGHT else sheet).save(dest / "keepsake-flower.png")
     meta["ember_colors"] = [PAL_HEX[n] for n in EMBER_COLS]
     # Order: reaper goes after "ground"; the QML reads this.
     meta["reaper_after"] = "ground"
+    # The other seasons: only the tree, the grass and what falls change.
+    meta["seasons"] = {}
+    for season in SEASONS[1:]:
+        sl = build_layers(tod=tod, season=season)
+        spec = {"layers": {}, "leaves": leaves(lay["leaf_spots"], FALLING[season][1])}
+        y0, (arr,) = crop_rows([sl["L"]["tree"]])
+        to_png(arr).save(dest / f"tree-{season}.png", optimize=True)
+        spec["layers"]["tree"] = {"file": f"tree-{season}", "y": y0, "h": int(arr.shape[0])}
+        for part in ("ground", "front"):
+            y0, fr = crop_rows(sl[part])
+            to_png(np.hstack(fr)).save(dest / f"{part}-{season}.png", optimize=True)
+            spec["layers"][part] = {"file": f"{part}-{season}", "y": y0, "h": int(fr[0].shape[0])}
+        if FALLING[season][1]:
+            to_png(leaf_sheet(season)).save(dest / f"leaf-{season}.png")
+            spec["leaf"] = f"leaf-{season}"
+        meta["seasons"][season] = spec
     (dest / "scene.json").write_text(json.dumps(meta, indent=1) + "\n")
     # A flat still for anything that can't animate.
     if tod in ("night", "day"):
@@ -1412,6 +1489,13 @@ def main():
         up(to_rgb(comp.frame(int(t * FPS) % LOOP)), 4).save("/tmp/graveyard.png")
         up(to_rgb(comp.frame(int(t * FPS) % LOOP)), 2).save("/tmp/graveyard2.png")
         print("/tmp/graveyard.png")
+    elif what == "season":
+        # graveyard.py season spring [night|day|dusk|dawn] [t]
+        season, tod = sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "night")
+        t = float(sys.argv[4]) if len(sys.argv) > 4 else 4.0
+        comp = Composer(tod=tod, season=season)
+        up(to_rgb(comp.frame(int(t * FPS) % LOOP)), 2).save(f"/tmp/season-{season}-{tod}.png")
+        print(f"/tmp/season-{season}-{tod}.png")
     elif what == "frames":
         out = Path(sys.argv[2])
         out.mkdir(parents=True, exist_ok=True)

@@ -21,6 +21,13 @@ PanelWindow {
     id: win
 
     readonly property string share: "/usr/share/reaper-os"
+    // Settings > Screens can pin this screen to one hour or one season;
+    // otherwise it follows the clock and the month like the others.
+    readonly property string screenName: screen ? screen.name : ""
+    readonly property string pinnedTime: Look.screenTime(screenName)
+    readonly property string phase: pinnedTime !== "auto" ? pinnedTime : Mode.phase
+    readonly property bool day: pinnedTime !== "auto" ? pinnedTime === "day" : Mode.day
+    readonly property string season: Look.screenSeason(screenName) !== "auto" ? Look.screenSeason(screenName) : Reaper.season
     property bool lowBattery: false
 
     // Hyprland: which workspace this screen shows, and how covered it is.
@@ -85,7 +92,7 @@ PanelWindow {
 
     Image {
         anchors.fill: parent
-        source: "file://" + win.share + (Mode.day ? "/wallpaper-day.png" : "/wallpaper.png")
+        source: "file://" + win.share + (win.day ? "/wallpaper-day.png" : "/wallpaper.png")
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: false
@@ -101,8 +108,8 @@ PanelWindow {
         duskMeta: SceneFiles.dusk
         dawnMeta: SceneFiles.dawn
         sprites: SceneFiles.sprites
-        day: Mode.day
-        phase: Mode.phase
+        day: win.day
+        phase: win.phase
         duration: Motion.ms(3200)
         parallax: win.parallax
         // Nothing moves behind the lock screen; it runs its own graveyard.
@@ -115,6 +122,7 @@ PanelWindow {
         keepsakeSeed: Bond.seed
         // Up past your usual hour, he keeps watch by lantern light.
         lantern: Reaper.keepingWatch
-        snow: Reaper.winter
+        snow: win.season === "winter"
+        season: win.season
     }
 }

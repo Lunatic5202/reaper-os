@@ -21,6 +21,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("reaper-desktop")
     hl.exec_cmd("reaper-overlay")
     hl.exec_cmd("reaper-idle")
+    -- GTK and Qt apps in the graveyard palette, the first time only (Settings > Look turns it off).
+    hl.exec_cmd("reaper-apptheme init")
     -- Typing in other languages and the screen reader, when they are installed.
     hl.exec_cmd("reaper-assist")
     -- Your phone through KDE Connect, when the Phone choice installed it.

@@ -28,7 +28,22 @@ Item {
     property int flowers: 0
     property int keepsakeSeed: 0
     property bool lantern: false     // up past your usual hour: he keeps watch with you
-    property bool snow: false        // December and the first days of January
+    property bool snow: false        // winter (Reaper.season)
+    // The season the graveyard is in: autumn as it was drawn, or winter (bare
+    // tree, frost-bitten grass), spring (blossom, new grass, petals falling) or
+    // summer (green). Each season swaps in its own tree, grass and falling
+    // leaves from meta.seasons; everything else is shared.
+    property string season: "autumn"
+    readonly property var m: seasoned(meta, season)
+    function seasoned(base, s) {
+        if (!base || !base.seasons || !base.seasons[s]) return base
+        const sp = base.seasons[s]
+        const o = Object.assign({}, base)
+        o.layers = base.layers.map(l => sp.layers[l.name] ? Object.assign({}, l, sp.layers[l.name]) : l)
+        o.leaves = sp.leaves
+        o.leaf = sp.leaf || ""
+        return o
+    }
     readonly property var keeps: meta && meta.keepsakes ? meta.keepsakes : null
     function pick(slots, n) {
         const out = []
@@ -63,7 +78,7 @@ Item {
     Timer {
         interval: Math.round(1000 / scene.fps)
         repeat: true
-        running: scene.ownClock && scene.running && scene.visible && scene.meta !== null
+        running: scene.ownClock && scene.running && scene.visible && scene.m !== null
         onTriggered: scene.tick = (scene.tick + 1) % (scene.fps * 3600)
     }
 
@@ -75,7 +90,7 @@ Item {
         height: scene.artH * scene.k
 
         Repeater {
-            model: scene.meta ? scene.meta.layers : []
+            model: scene.m ? scene.m.layers : []
             delegate: Item {
                 id: layer
                 required property var modelData
@@ -93,7 +108,7 @@ Item {
                 clip: frames > 1 || spec.scroll !== 0
 
                 Image {
-                    source: scene.url(layer.spec.name)
+                    source: scene.url(layer.spec.file || layer.spec.name)
                     smooth: false
                     mipmap: false
                     cache: true
@@ -104,7 +119,7 @@ Item {
                 Image {
                     // The second copy of a scrolling strip, so it wraps.
                     visible: layer.spec.scroll !== 0
-                    source: visible ? scene.url(layer.spec.name) : ""
+                    source: visible ? scene.url(layer.spec.file || layer.spec.name) : ""
                     smooth: false
                     width: sourceSize.width * scene.k
                     height: sourceSize.height * scene.k
@@ -115,7 +130,7 @@ Item {
 
         // Four-point stars that twinkle in turn, behind the clouds.
         Repeater {
-            model: scene.meta ? scene.meta.sparkles : []
+            model: scene.m ? scene.m.sparkles : []
             delegate: Item {
                 required property var modelData
                 readonly property int step: Math.floor((scene.seconds / 8 + modelData.phase) * 10) % 10
@@ -138,7 +153,7 @@ Item {
         // The reaper in the grass, between the slope and the near grass.
         Item {
             id: reaper
-            readonly property var place: scene.meta ? scene.meta.reaper : null
+            readonly property var place: scene.m ? scene.m.reaper : null
             readonly property var anim: scene.sprites && scene.sprites.moods ? scene.sprites.moods[scene.mood] : null
             readonly property int cw: scene.sprites ? scene.sprites.cell[0] : 72
             readonly property int ch: scene.sprites ? scene.sprites.cell[1] : 60
@@ -147,7 +162,7 @@ Item {
             x: (place ? place.x : 0) * scene.k + scene.shiftFor(place ? place.depth : 0)
             y: (place ? place.y : 0) * scene.k
             // Just above the ground layer, below the tree and the near grass.
-            z: scene.meta ? scene.meta.layers.findIndex(l => l.name === scene.meta.reaper_after) * 10 + 5 : 0
+            z: scene.m ? scene.m.layers.findIndex(l => l.name === scene.m.reaper_after) * 10 + 5 : 0
             width: cw * scene.k
             height: ch * scene.k
             clip: true
@@ -162,12 +177,12 @@ Item {
 
         // Crows crossing the sky by day: flap, glide, flap.
         Repeater {
-            model: scene.meta && scene.meta.birds ? scene.meta.birds : []
+            model: scene.m && scene.m.birds ? scene.m.birds : []
             delegate: Item {
                 id: bird
                 required property var modelData
-                readonly property var spec: scene.meta.bird
-                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property var spec: scene.m.bird
+                readonly property real loop: scene.m.loop / scene.fps
                 readonly property real t: (scene.seconds / loop + modelData.phase) % 1
                 readonly property real ax: modelData.x0 + modelData.dx * t
                 readonly property real px: modelData.left ? scene.artW - ax : ax
@@ -176,7 +191,7 @@ Item {
                 visible: px > -spec.w && px < scene.artW
                 x: Math.round(px) * scene.k + scene.shiftFor(spec.depth)
                 y: Math.round(modelData.y0 + modelData.dy * t + modelData.bob * Math.sin(2 * Math.PI * t * 5)) * scene.k
-                z: scene.meta.layers.findIndex(l => l.name === spec.after) * 10 + 5
+                z: scene.m.layers.findIndex(l => l.name === spec.after) * 10 + 5
                 width: spec.w * scene.k
                 height: spec.h * scene.k
                 clip: true
@@ -195,15 +210,15 @@ Item {
         // flame steps through its kind's flicker sequence, out of step with
         // the others by its phase.
         Repeater {
-            model: scene.meta && scene.meta.flames ? scene.meta.flames : []
+            model: scene.m && scene.m.flames ? scene.m.flames : []
             delegate: Item {
                 id: flame
                 required property var modelData
-                readonly property var kind: scene.meta.fire[modelData.kind]
+                readonly property var kind: scene.m.fire[modelData.kind]
                 readonly property int look: kind.seq[(scene.tick + modelData.phase) % kind.seq.length]
                 x: modelData.x * scene.k + scene.shiftFor(modelData.depth)
                 y: modelData.y * scene.k
-                z: scene.meta.layers.findIndex(l => l.name === modelData.after) * 10 + 6
+                z: scene.m.layers.findIndex(l => l.name === modelData.after) * 10 + 6
                 width: kind.w * scene.k
                 height: kind.h * scene.k
                 clip: true
@@ -219,12 +234,12 @@ Item {
         // His lantern, set down by his feet.
         Item {
             id: lamp
-            readonly property var spec: scene.meta && scene.meta.lantern ? scene.meta.lantern : null
+            readonly property var spec: scene.m && scene.m.lantern ? scene.m.lantern : null
             readonly property int look: spec ? spec.seq[scene.tick % spec.seq.length] : 0
             visible: spec !== null && scene.lantern
             x: (spec ? spec.x : 0) * scene.k + scene.shiftFor(spec ? spec.depth : 0)
             y: (spec ? spec.y : 0) * scene.k
-            z: spec ? scene.meta.layers.findIndex(l => l.name === spec.after) * 10 + 6 : 0
+            z: spec ? scene.m.layers.findIndex(l => l.name === spec.after) * 10 + 6 : 0
             width: (spec ? spec.w : 0) * scene.k
             height: (spec ? spec.h : 0) * scene.k
             clip: true
@@ -246,7 +261,7 @@ Item {
                 readonly property var spec: scene.keeps.flower
                 x: modelData.x * scene.k + scene.shiftFor(scene.keeps.depth)
                 y: modelData.y * scene.k
-                z: scene.meta.layers.findIndex(l => l.name === scene.keeps.after) * 10 + 6
+                z: scene.m.layers.findIndex(l => l.name === scene.keeps.after) * 10 + 6
                 width: spec.w * scene.k
                 height: spec.h * scene.k
                 clip: true
@@ -264,11 +279,11 @@ Item {
             delegate: Item {
                 id: lit
                 required property var modelData
-                readonly property var kind: scene.meta.fire.candle
+                readonly property var kind: scene.m.fire.candle
                 readonly property int look: kind.seq[(scene.tick + modelData.look) % kind.seq.length]
                 x: modelData.x * scene.k + scene.shiftFor(scene.keeps.depth)
                 y: modelData.y * scene.k
-                z: scene.meta.layers.findIndex(l => l.name === scene.keeps.after) * 10 + 6
+                z: scene.m.layers.findIndex(l => l.name === scene.keeps.after) * 10 + 6
                 width: kind.w * scene.k
                 height: kind.h * scene.k
                 clip: true
@@ -283,58 +298,58 @@ Item {
         }
         // Embers lifting off the candles, cooling from gold to rust as they rise.
         Repeater {
-            model: scene.meta && scene.meta.embers ? scene.meta.embers : []
+            model: scene.m && scene.m.embers ? scene.m.embers : []
             delegate: Rectangle {
                 required property var modelData
-                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property real loop: scene.m.loop / scene.fps
                 readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
                 readonly property real u: t / 0.7
                 visible: t < 0.7
                 x: Math.round(modelData.x0 + modelData.sway * Math.sin(2 * Math.PI * (u * 1.5 + modelData.phase))) * scene.k
                    + scene.shiftFor(modelData.depth)
                 y: Math.round(modelData.y0 - modelData.rise * u) * scene.k
-                z: scene.meta.layers.findIndex(l => l.name === modelData.after) * 10 + 7
+                z: scene.m.layers.findIndex(l => l.name === modelData.after) * 10 + 7
                 width: scene.k
                 height: scene.k
-                color: scene.meta.ember_colors[u < 0.35 ? 0 : u < 0.7 ? 1 : 2]
+                color: scene.m.ember_colors[u < 0.35 ? 0 : u < 0.7 ? 1 : 2]
             }
         }
 
         // Snow, drifting down in three depths; nothing at all outside winter.
         Repeater {
-            model: scene.snow && scene.meta && scene.meta.snow ? scene.meta.snow : []
+            model: scene.snow && scene.m && scene.m.snow ? scene.m.snow : []
             delegate: Rectangle {
                 required property var modelData
-                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property real loop: scene.m.loop / scene.fps
                 readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
                 x: Math.round(modelData.x0 + modelData.drift * t + modelData.sway * Math.sin(2 * Math.PI * (t * 4 + modelData.phase))) * scene.k
                    + scene.shiftFor(modelData.depth)
                 y: Math.round(-4 + (scene.artH + 8) * t) * scene.k
-                z: modelData.after === "front" ? 1001 : scene.meta.layers.findIndex(l => l.name === modelData.after) * 10 + 8
+                z: modelData.after === "front" ? 1001 : scene.m.layers.findIndex(l => l.name === modelData.after) * 10 + 8
                 width: modelData.size * scene.k
                 height: modelData.size * scene.k
-                color: scene.meta.snow_colors[modelData.col]
+                color: scene.m.snow_colors[modelData.col]
             }
         }
         // Leaves blowing off the tree, turning as they fall.
         Repeater {
-            model: scene.meta ? scene.meta.leaves : []
+            model: scene.m ? scene.m.leaves : []
             delegate: Item {
                 id: leaf
                 required property var modelData
-                readonly property real loop: scene.meta.loop / scene.fps
+                readonly property real loop: scene.m.loop / scene.fps
                 readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
                 readonly property int turn: Math.floor(t * modelData.spin * 16) % 4
                 visible: t < 0.97
                 x: Math.round(modelData.x0 + modelData.drift * t + modelData.sway * Math.sin(2 * Math.PI * t * 3)) * scene.k
-                   + scene.shiftFor(scene.meta.leaves_depth)
+                   + scene.shiftFor(scene.m.leaves_depth)
                 y: Math.round(modelData.y0 + modelData.fall * t + 4 * Math.sin(2 * Math.PI * t * 2)) * scene.k
                 z: 1000
                 width: 4 * scene.k
                 height: 3 * scene.k
                 clip: true
                 Image {
-                    source: scene.url("leaf")
+                    source: scene.url(scene.m.leaf || "leaf")
                     smooth: false
                     width: sourceSize.width * scene.k
                     height: sourceSize.height * scene.k

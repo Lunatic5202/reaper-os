@@ -41,6 +41,7 @@ Item {{
         candles: {int(kc)}; flowers: {int(kf)}; keepsakeSeed: {int(ks)}
         lantern: {"true" if os.environ.get("LANTERN") else "false"}
         snow: {"true" if os.environ.get("SNOW") else "false"}
+        season: "{os.environ.get("SEASON", "autumn")}"
     }}
 }}
 '''

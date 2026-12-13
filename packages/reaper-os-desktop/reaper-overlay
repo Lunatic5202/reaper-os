@@ -9,4 +9,4 @@ export DEATHREAPER_RENDERER="${DEATHREAPER_RENDERER:-pixel}"
 export DEATHREAPER_PIXEL_DIR="${DEATHREAPER_PIXEL_DIR:-/usr/share/reaper-os/companion}"
 # Without deathreaper (it's optional for the rice) there's no companion.
 [ -d /usr/share/deathreaper/quickshell ] || exit 0
-exec qs -p /usr/share/deathreaper/quickshell "$@"
+exec env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/deathreaper/quickshell "$@"

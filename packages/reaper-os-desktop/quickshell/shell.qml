@@ -29,6 +29,8 @@ ShellRoot {
         Bar {
             required property var modelData
             screen: modelData
+            // Settings > Screens can leave a screen without the bar.
+            visible: Look.screenBar(modelData.name)
             onLauncherRequested: launcher.toggle()
             onSessionRequested: session.toggle()
             onSettingsRequested: settings.toggle()
