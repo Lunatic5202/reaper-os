@@ -1,8 +1,8 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.26.0
+pkgver=0.27.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music and past notifications, clipboard history, an emoji picker, screenshots and screen recording, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
+pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music and past notifications, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
 backup=('etc/pam.d/reaper-lock' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
@@ -48,7 +48,7 @@ _files=('reaper-session' 'reaper-shot' 'reaper-os.desktop' 'reaper-overlay' 'rea
         'quickshell/SettingsWindow.qml' 'quickshell/SettingsPanel.qml'
         'quickshell/Dashboard.qml' 'quickshell/DashboardPanel.qml' 'quickshell/History.qml'
         'quickshell/PickerPanel.qml' 'quickshell/Clipboard.qml' 'quickshell/Emoji.qml' 'emoji.json'
-        'quickshell/Capture.qml' 'quickshell/CapturePanel.qml'
+        'quickshell/Capture.qml' 'quickshell/CapturePanel.qml' 'quickshell/Overview.qml' 'quickshell/OverviewPanel.qml'
         'snapshot/reaper-snapshot' 'snapshot/reaper-snapshot-prompt' 'snapshot/initcpio-install' 'snapshot/initcpio-hook'
         'snapshot/reaper-snapshot.hook'
         'pam-reaper-lock' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
@@ -120,7 +120,7 @@ package() {
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
     Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
-    Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml \
+    Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Overview.qml OverviewPanel.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # The lock screen's pixel clock, font, password box and shade, and its PAM service.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/lock" lock.json clock.png font.png entry.png bullet.png shade.png
