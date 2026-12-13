@@ -1,0 +1,70 @@
+#!/bin/sh
+# Game mode for the Reaper OS desktop. When a game fills the screen, the desktop
+# gets out of its way: no blur and no window animations, and GameMode (from the
+# Gaming choice in the installer) works for the game. The shell (GameMode.qml)
+# also holds notifications and desktop sounds and lets the reaper sleep.
+# Leaving the game, or leaving fullscreen, puts it all back.
+#   reaper-game check   print "on CLASS" when the focused window is a fullscreen game, else "off"
+#   reaper-game on      take the effects off and ask GameMode to work for the game
+#   reaper-game off     put the effects back as they were
+# A game is a window whose class is steam_app_*, gamescope or a Windows .exe
+# (Wine, Proton, Lutris, Heroic, Bottles), or a class listed in
+# ~/.config/reaper-os/games, one per line (# starts a comment).
+# REAPER_GAME_MODE=0 turns game mode off; REAPER_GAME_MODE=all treats every
+# fullscreen window as a game.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
+saved="$state/game-effects"
+list="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/games"
+
+field() { # the value of "NAME": in hyprctl's JSON, unquoted
+    sed -n "s/^[[:space:]]*\"$1\":[[:space:]]*\"\{0,1\}\([^\",]*\)\"\{0,1\},\{0,1\}[[:space:]]*\$/\1/p" | head -n1
+}
+
+is_game() {
+    [ "${REAPER_GAME_MODE:-}" = all ] && return 0
+    case "$1" in
+        steam_app_[0-9]*|gamescope|*.exe|*.EXE) return 0 ;;
+    esac
+    [ -f "$list" ] && sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//' "$list" | grep -qxF -- "$1"
+}
+
+# Whether a Hyprland option is on now: 1 or 0, 1 when Hyprland won't say.
+option() {
+    v=$(hyprctl -j getoption "$1" 2>/dev/null | field int)
+    case "$v" in 0|1) echo "$v" ;; *) echo 1 ;; esac
+}
+
+case "${1:-check}" in
+check)
+    [ "${REAPER_GAME_MODE:-}" = 0 ] && { echo off; exit 0; }
+    win=$(hyprctl -j activewindow 2>/dev/null)
+    fs=$(printf '%s\n' "$win" | field fullscreen)
+    class=$(printf '%s\n' "$win" | field class)
+    case "$fs" in 2|3|true) ;; *) echo off; exit 0 ;; esac
+    if [ -n "$class" ] && is_game "$class"; then echo "on $class"; else echo off; fi
+    ;;
+on)
+    mkdir -p "$state"
+    # Remember how they were, once, so a second "on" can't save the stripped state.
+    [ -f "$saved" ] || printf 'blur %s\nanimations %s\n' \
+        "$(option decoration:blur:enabled)" "$(option animations:enabled)" > "$saved"
+    hyprctl eval 'hl.config({ decoration = { blur = { enabled = false } }, animations = { enabled = false } })' >/dev/null 2>&1
+    pid=$(hyprctl -j activewindow 2>/dev/null | field pid)
+    if command -v gamemoded >/dev/null && [ -n "$pid" ] && [ "$pid" -gt 0 ] 2>/dev/null; then
+        # Steam's launch options may have asked already; asking twice would turn it off.
+        gamemoded -s"$pid" 2>/dev/null | grep -q "is registered" || gamemoded -r"$pid" >/dev/null 2>&1
+    fi
+    ;;
+off)
+    blur=1; anim=1
+    if [ -f "$saved" ]; then
+        blur=$(awk '$1 == "blur" { print $2 }' "$saved"); anim=$(awk '$1 == "animations" { print $2 }' "$saved")
+        rm -f "$saved"
+    fi
+    b=$([ "$blur" = 0 ] && echo false || echo true); a=$([ "$anim" = 0 ] && echo false || echo true)
+    hyprctl eval "hl.config({ decoration = { blur = { enabled = $b } }, animations = { enabled = $a } })" >/dev/null 2>&1
+    # GameMode lets go by itself once the game's process ends.
+    ;;
+*)
+    sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

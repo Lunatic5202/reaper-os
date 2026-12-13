@@ -37,7 +37,7 @@ Singleton {
     }
     // force: a critical notification still sounds during quiet hours.
     function play(name, force) {
-        if (!ui || (Quiet.on && !force)) return
+        if (!ui || (Quiet.active && !force)) return
         Quickshell.execDetached(["pw-play", "--volume", String(volume), dir + "/" + name + ".wav"])
     }
 
@@ -45,7 +45,7 @@ Singleton {
     // when the scene is skipped.
     function scene(name) {
         cut.running = false
-        if (!ui || Quiet.on) return
+        if (!ui || Quiet.active) return
         cut.name = name
         cut.running = true
     }
@@ -65,7 +65,7 @@ Singleton {
     }
 
     // -- ambience --
-    readonly property bool wanted: ambience && !Reaper.locked && !Reaper.away && !Quiet.on
+    readonly property bool wanted: ambience && !Reaper.locked && !Reaper.away && !Quiet.active
     readonly property string loop: dir + "/" + (Mode.day ? "ambience-day" : "ambience-night") + ".wav"
     onWantedChanged: player.running = wanted
     onLoopChanged: if (player.running) { player.running = false; again.restart() }

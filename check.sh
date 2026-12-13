@@ -82,7 +82,7 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
 ( grep -A1 'QuickSettings {' packages/reaper-os-desktop/quickshell/shell.qml | grep -q 'id: settings' \
   && grep -qF 'hl.bind(key("A"), hl.dsp.global("reaper:settings"))' packages/reaper-os-desktop/hyprland.lua \
   && grep -qF 'hl.dsp.global("reaper:playpause")' packages/reaper-os-desktop/hyprland.lua \
-  && grep -q 'Quiet.on' packages/reaper-os-desktop/quickshell/Notifications.qml \
+  && grep -q 'Quiet.active' packages/reaper-os-desktop/quickshell/Notifications.qml \
   && grep -q "'bluez-utils'" packages/reaper-os-desktop/PKGBUILD \
   && grep -q "'networkmanager'" packages/reaper-os-desktop/PKGBUILD ) \
   && ok "quick settings wired: Super+A, media keys, quiet, radios" || bad "quick settings wiring"
@@ -847,6 +847,26 @@ grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland
     && grep -q '^HOLD_HYPRLAND=1' packages/reaper-os-desktop/update.conf \
     && ! grep -qE '^\s*sudo pacman( --config "\$work/pacman.conf")? -Syu$' packages/reaper-os-desktop/reaper-update \
     && ok "updates: Hyprland and Quickshell wait for a passing build on Reaper OS, never a broken partial update" || bad "hyprland hold"
+# Game mode: a fullscreen game turns the effects off and GameMode on, holds
+# sounds and notifications, puts the reaper to sleep, and plays its cut-in once.
+gm=$(mktemp -d); d=packages/reaper-os-desktop; q=$d/quickshell
+printf '#!/bin/sh\necho "$*" >> %s/log\ncase "$*" in *activewindow*) cat %s/win.json ;; esac\n' "$gm" "$gm" > "$gm/hyprctl"; chmod +x "$gm/hyprctl"
+gwin() { printf '{\n    "class": "%s",\n    "pid": 4242,\n    "fullscreen": %s,\n}\n' "$1" "$2" > "$gm/win.json"; HOME=$gm PATH=$gm:$PATH sh $d/reaper-game check; }
+( [[ $(gwin steam_app_570 2) == "on steam_app_570" ]] && [[ $(gwin steam_app_570 0) == off ]] \
+  && [[ $(gwin firefox 2) == off ]] && [[ $(gwin hades.exe 2) == "on hades.exe" ]] \
+  && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game off \
+  && grep -q 'blur = { enabled = false } }, animations = { enabled = false }' "$gm/log" \
+  && grep -q 'blur = { enabled = true } }, animations = { enabled = true }' "$gm/log" \
+  && grep -q 'readonly property bool active: on || GameMode.on' $q/Quiet.qml \
+  && grep -q 'Quiet.active && root.urgencyOf' $q/Notifications.qml && grep -q 'Quiet.active && !force' $q/Sound.qml \
+  && grep -q 'away || GameMode.on' $q/Reaper.qml && grep -q 'GameCutIn {}' $q/shell.qml \
+  && grep -q 'mask: Region {}' $q/GameCutIn.qml \
+  && python3 -c "import json,sys; m=json.load(open('$d/gamemode/gamemode.json')); sys.exit(not (m['cell']==[136,66] and m['frames']==32 and m['fps']==12))" \
+  && grep -q 'readonly property int frames: 32' $q/GameCutIn.qml \
+  && grep -q "'reaper-game'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-game' $d/PKGBUILD \
+  && for f in GameMode GameCutIn; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD && grep -q " $f.qml" $d/PKGBUILD || exit 1; done ) \
+  && ok "game mode: games found, effects off and back, sounds and notices held, the reaper sleeps, the cut-in" || bad "game mode"
+rm -rf "$gm"
 # The website shows the desktop's own art, and its script parses.
 same=1
 for d in scene scene-day scene-dusk scene-dawn; do

@@ -30,6 +30,11 @@ The reaper keeps more of your days, and winter comes to the hill.
   and stone drawn in the same greys, now runs from a cool blue-black in the
   shadows to a warm brown where the light falls, instead of one violet grey.
   His cape and body read apart, and nothing on screen leans purple.
+- **Game mode:** when a game fills the screen, blur and window animations
+  go off, GameMode works for the game if you installed Gaming, desktop sounds
+  and all but critical notifications wait, and the reaper goes to sleep.
+  A small plate in the corner shows him snuffing out his lantern and wishing
+  you good hunting. Leaving the game puts it all back.
 - **His eyes follow you on the website:** the new site opens on the living
   hill, and the reaper follows the page down and across as you scroll.
 

@@ -3,7 +3,7 @@
 // battery runs low, perks up when you plug in, a new Reaper OS is out or you
 // take a screenshot, gets to work while the screen is being recorded, dozes when you've been away
 // for two minutes (hypridle tells the shell) and sleeps through the small
-// hours. The strongest feeling wins:
+// hours, and while you play a game (GameMode.qml). The strongest feeling wins:
 //   alert > concerned > excited > working > curious > sleeping > idle
 // Quiet hours keep him calm too: only critical notifications reach him.
 // He gets to know you (Bond.qml): in the first week any notification makes
@@ -41,12 +41,12 @@ Singleton {
                                  : cheered ? "excited"
                                  : busy ? "working"
                                  : noticing ? "curious"
-                                 : (away || (hour >= 1 && hour < 6 && !keepingWatch)) ? "sleeping"
+                                 : (away || GameMode.on || (hour >= 1 && hour < 6 && !keepingWatch)) ? "sleeping"
                                  : "idle"
 
     function notice(urgency) {
         if (urgency >= 2) { startled = true; startledFor.restart() }
-        else if (!Quiet.on) {
+        else if (!Quiet.active) {
             noticing = true; noticingFor.restart()
             if (Bond.ready && Bond.stage === 0) { flinched = true; flinchedFor.restart() }
         }

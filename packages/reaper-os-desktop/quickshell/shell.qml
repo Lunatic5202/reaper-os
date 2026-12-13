@@ -95,6 +95,9 @@ ShellRoot {
 
     Osd { suppressed: settings.open }
 
+    // A game went fullscreen: the reaper wishes you good hunting (GameMode.qml).
+    GameCutIn {}
+
     Notifications {}
 
     Variants {

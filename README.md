@@ -355,6 +355,21 @@ the first zen build (1169 MiB used at the desktop, Hyprland 226 MiB in a VM
 without a GPU). The rice on your own Arch changes none of this: the
 scheduler's unit is shipped but left off.
 
+### Game mode
+
+When the focused window goes fullscreen and is a game (a Steam game, gamescope,
+a Windows `.exe` under Wine, Proton, Lutris, Heroic or Bottles, or a window
+class you list in `~/.config/reaper-os/games`, one per line), `reaper-game`
+turns Hyprland's blur and window animations off and asks GameMode to work for
+the game when it's installed (the Gaming choice). The shell holds desktop
+sounds and all but critical notifications, which stay in the dashboard's list,
+and the reaper sleeps. Once, as it starts, a plate in the top right corner
+plays the reaper snuffing out his lantern (`art/gamemode_art.py`); it takes no
+clicks or keys and is gone in under three seconds. Leaving the game, or
+leaving fullscreen, puts blur and animations back as they were.
+`REAPER_GAME_MODE=0` turns it off, `REAPER_GAME_MODE=all` counts every
+fullscreen window, and `REAPER_GAME_CUTIN=0` keeps the plate away.
+
 ## Just the rice
 
 Already on Arch with your own setup? Clone this repo and run
