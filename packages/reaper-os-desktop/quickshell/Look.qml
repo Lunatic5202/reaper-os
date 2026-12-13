@@ -31,6 +31,8 @@ Singleton {
     property int cursor: 24
     property bool apps: true
     property string season: "auto"
+    // The weather outside in the graveyard, once a town is named on the dashboard.
+    property bool weatherScene: true
     readonly property var seasons: ["auto", "spring", "summer", "autumn", "winter"]
     // Each screen's own choices, by its name: { bar: false, time: "dusk", season: "winter" }.
     // Only what differs from the default is kept.
@@ -81,6 +83,7 @@ Singleton {
         else if (key === "size") size = Math.max(80, Math.min(160, value))
         else if (key === "titles") titles = value
         else if (key === "season") season = seasons.indexOf(value) >= 0 ? value : "auto"
+        else if (key === "weather") weatherScene = !!value
         else if (key === "screen") { setScreen(value[0], value[1], value[2]); return }
         else if (key === "motion") { reduceMotion = value === "reduced"; applyMotion() }
         else if (key === "cursor") { cursor = value; applyCursor() }
@@ -96,7 +99,7 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'hyprctl setcursor "${XCURSOR_THEME:-Reaper}" "$1" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-size "$1" 2>/dev/null', "sh", String(cursor)])
     }
     function reset() {
-        font = "pixel"; size = 100; titles = "blackletter"; season = "auto"; screens = ({})
+        font = "pixel"; size = 100; titles = "blackletter"; season = "auto"; weatherScene = true; screens = ({})
         if (reduceMotion) { reduceMotion = false; applyMotion() }
         set("cursor", 24)
         if (!apps) set("apps", true)
@@ -104,7 +107,7 @@ Singleton {
     function save() {
         const out = ["font " + font, "size " + size, "titles " + titles,
                      "motion " + (reduceMotion ? "reduced" : "full"), "cursor " + cursor,
-                     "season " + season]
+                     "season " + season, "weather " + (weatherScene ? "on" : "off")]
         for (const n in screens) {
             const o = screens[n]
             if (o.bar === false) out.push("screen " + n + " bar off")
@@ -141,6 +144,7 @@ Singleton {
                 else if (k === "size" && +v >= 80 && +v <= 160) look.size = +v
                 else if (k === "titles" && (v === "blackletter" || v === "plain")) look.titles = v
                 else if (k === "season" && look.seasons.indexOf(v) >= 0) look.season = v
+                else if (k === "weather") look.weatherScene = v !== "off"
                 else if (k === "motion") look.reduceMotion = v === "reduced"
                 else if (k === "cursor" && look.cursors.indexOf(+v) >= 0) look.cursor = +v
             }

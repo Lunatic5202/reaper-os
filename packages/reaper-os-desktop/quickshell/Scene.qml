@@ -34,6 +34,24 @@ Item {
     // summer (green). Each season swaps in its own tree, grass and falling
     // leaves from meta.seasons; everything else is shared.
     property string season: "autumn"
+    // The weather outside (Weather.qml): "" for none, or rain, storm, snow or
+    // fog, and how much of it falls, 0 to 1. Storms flash unless motion is
+    // turned down.
+    property string weather: ""
+    property real weatherAmount: 1
+    property bool flashes: true
+    readonly property bool wet: weather === "rain" || weather === "storm"
+    // Lightning in a storm: the sky behind the ruins lit for a frame, twice,
+    // every eleven seconds or so. Never more than two flashes a second, and
+    // none at all with motion turned down.
+    readonly property bool lightning: weather === "storm" && flashes && (tick % 137 === 0 || tick % 137 === 3)
+    readonly property string overcast: weather === "" ? "" : lightning ? "flash"
+        : (weather === "fog" || weather === "storm" || weatherAmount >= 0.75) ? "heavy" : "light"
+    readonly property bool clouded: overcast === "heavy" || overcast === "flash"
+    readonly property var hiddenByCloud: ["moon", "sun", "stars", "sparkle"]
+    function layerZ(name) { return m ? m.layers.findIndex(l => l.name === name) * 10 : 0 }
+    // A drop or flake shows when it's within the amount, spread evenly over the bands.
+    function within(i, amount) { return ((i * 37) % 100) / 100 < amount }
     readonly property var m: seasoned(meta, season)
     function seasoned(base, s) {
         if (!base || !base.seasons || !base.seasons[s]) return base
@@ -100,6 +118,8 @@ Item {
                 readonly property int frame: frames > 1 ? Math.floor(scene.seconds * spec.fps) % frames : 0
                 // Scrolling strips step a whole art pixel at a time.
                 readonly property int drift: spec.scroll ? ((Math.floor(scene.seconds * spec.scroll) % spec.w) + spec.w) % spec.w : 0
+                // Heavy cloud hides the moon, the sun and the stars.
+                visible: !(scene.clouded && scene.hiddenByCloud.indexOf(spec.name) >= 0)
                 x: scene.shiftFor(spec.depth)
                 y: spec.y * scene.k
                 z: index * 10
@@ -130,7 +150,7 @@ Item {
 
         // Four-point stars that twinkle in turn, behind the clouds.
         Repeater {
-            model: scene.m ? scene.m.sparkles : []
+            model: scene.m && !scene.clouded ? scene.m.sparkles : []
             delegate: Item {
                 required property var modelData
                 readonly property int step: Math.floor((scene.seconds / 8 + modelData.phase) * 10) % 10
@@ -177,7 +197,8 @@ Item {
 
         // Crows crossing the sky by day: flap, glide, flap.
         Repeater {
-            model: scene.m && scene.m.birds ? scene.m.birds : []
+            // Crows keep to the trees in the rain.
+            model: scene.m && scene.m.birds && !scene.wet ? scene.m.birds : []
             delegate: Item {
                 id: bird
                 required property var modelData
@@ -320,6 +341,8 @@ Item {
             model: scene.snow && scene.m && scene.m.snow ? scene.m.snow : []
             delegate: Rectangle {
                 required property var modelData
+                required property int index
+                visible: scene.within(index, scene.weather === "snow" ? scene.weatherAmount : 1)
                 readonly property real loop: scene.m.loop / scene.fps
                 readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
                 x: Math.round(modelData.x0 + modelData.drift * t + modelData.sway * Math.sin(2 * Math.PI * (t * 4 + modelData.phase))) * scene.k
@@ -329,6 +352,98 @@ Item {
                 width: modelData.size * scene.k
                 height: modelData.size * scene.k
                 color: scene.m.snow_colors[modelData.col]
+            }
+        }
+        // The overcast: an ordered-dither veil over the sky, behind the ruins,
+        // in the palette's own ink, an eighth or a quarter covered; in a pale ink
+        // when lightning lights it.
+        Item {
+            visible: scene.overcast !== "" && scene.m !== null && scene.m.veil !== undefined
+            z: visible ? scene.layerZ(scene.m.veil.under) - 1 : 0
+            width: scene.artW
+            height: scene.artH
+            scale: scene.k
+            transformOrigin: Item.TopLeft
+            Image {
+                anchors.fill: parent
+                fillMode: Image.Tile
+                smooth: false
+                source: parent.visible ? scene.url(scene.m.veil[scene.overcast]) : ""
+            }
+        }
+        // Fog rolling in low over the graves: a second bank of the mid fog,
+        // down the hill and in front of the ground.
+        Item {
+            id: lowFog
+            readonly property var spec: scene.m ? scene.m.layers.find(l => l.name === "fog-mid") : null
+            readonly property int w: spec ? spec.w || 1024 : 1024
+            readonly property int drift: ((Math.floor(scene.seconds * 5) % w) + w) % w
+            visible: scene.weather === "fog" && spec !== null && spec !== undefined
+            x: scene.shiftFor(26)
+            y: visible ? (spec.y + 36) * scene.k : 0
+            z: scene.layerZ("ground") + 5
+            width: scene.artW * scene.k
+            height: visible ? spec.h * scene.k : 0
+            clip: true
+            Image {
+                source: lowFog.visible ? scene.url("fog-mid") : ""
+                smooth: false
+                width: sourceSize.width * scene.k
+                height: sourceSize.height * scene.k
+                x: -lowFog.drift * scene.k
+            }
+            Image {
+                source: lowFog.visible ? scene.url("fog-mid") : ""
+                smooth: false
+                width: sourceSize.width * scene.k
+                height: sourceSize.height * scene.k
+                x: (lowFog.w - lowFog.drift) * scene.k
+            }
+        }
+        // Rain: slanted streaks in three depths. The middle band lands on the
+        // ridge and splashes; the near band falls past the glass.
+        Repeater {
+            model: scene.wet && scene.m && scene.m.rain ? scene.m.rain : []
+            delegate: Item {
+                id: drop
+                required property var modelData
+                required property int index
+                readonly property real loop: scene.m.loop / scene.fps
+                readonly property real t: ((scene.seconds / loop) * modelData.cycles + modelData.phase) % 1
+                readonly property bool splashing: modelData.lands && t >= 0.88
+                readonly property real fall: Math.min(1, modelData.lands ? t / 0.88 : t)
+                readonly property real fy: -12 + (modelData.land + 12) * fall
+                readonly property int len: modelData.len
+                readonly property int k: scene.k
+                visible: scene.within(index, scene.weatherAmount)
+                x: Math.round(modelData.x0 + scene.m.rain_wind * (fy + 12)) * k + scene.shiftFor(modelData.depth)
+                y: Math.round(fy) * k
+                z: modelData.after === "front" ? 1001 : scene.layerZ(modelData.after) + 8
+                // The streak, a pixel further along the wind for its lower half.
+                Rectangle {
+                    visible: !drop.splashing
+                    x: -drop.k; y: -drop.len * drop.k
+                    width: drop.k; height: Math.ceil(drop.len / 2) * drop.k
+                    color: scene.m.rain_colors[drop.modelData.col]
+                }
+                Rectangle {
+                    visible: !drop.splashing
+                    x: 0; y: -Math.floor(drop.len / 2) * drop.k
+                    width: drop.k; height: Math.floor(drop.len / 2) * drop.k
+                    color: scene.m.rain_colors[drop.modelData.col]
+                }
+                // The splash: two drops thrown up and out, then wider and lower.
+                Repeater {
+                    model: drop.splashing ? [-1, 1] : []
+                    delegate: Rectangle {
+                        required property int modelData
+                        readonly property bool late: drop.t >= 0.94
+                        x: modelData * (late ? 2 : 1) * drop.k
+                        y: (late ? -1 : -2) * drop.k
+                        width: drop.k; height: drop.k
+                        color: scene.m.rain_colors[2]
+                    }
+                }
             }
         }
         // Leaves blowing off the tree, turning as they fall.

@@ -122,7 +122,11 @@ PanelWindow {
         keepsakeSeed: Bond.seed
         // Up past your usual hour, he keeps watch by lantern light.
         lantern: Reaper.keepingWatch
-        snow: win.season === "winter"
+        // The weather outside, once a town is named; the season's own snow otherwise.
+        snow: Weather.shown ? Weather.sky === "snow" : win.season === "winter"
         season: win.season
+        weather: Weather.sky
+        weatherAmount: Weather.amount
+        flashes: !Motion.reduced
     }
 }

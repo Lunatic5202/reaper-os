@@ -31,7 +31,8 @@ QtObject {{
         nowBad: W.now('{{"error": true}}'),
         kinds: [[0, true], [0, false], [2, true], [2, false], [3, true], [45, true], [61, true], [81, true],
                 [73, true], [86, true], [95, true], [51, false]].map(a => W.kind(a[0], a[1])),
-        words: [0, 63, 99, 1234].map(W.word)
+        words: [0, 63, 99, 1234].map(W.word),
+        skies: [0, 3, 45, 51, 63, 65, 82, 73, 86, 95, 99].map(c => W.sky(c))
     }})
 }}
 '''
@@ -62,7 +63,10 @@ want(out["nowBad"] is None, "a broken forecast is nothing")
 want(out["kinds"] == ["sun", "moon", "partly", "cloud", "cloud", "fog", "rain", "rain", "snow", "snow", "storm", "rain"],
      "the pictures")
 want(out["words"] == ["clear", "rain", "storm and hail", "weather"], "the words")
+sk = [(x["sky"], round(x["amount"], 2)) for x in out["skies"]]
+want(sk == [("", 0), ("", 0), ("fog", 1), ("rain", 0.3), ("rain", 0.75), ("rain", 1), ("rain", 1),
+            ("snow", 0.75), ("snow", 1), ("storm", 0.85), ("storm", 1)], "what the graveyard shows")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("weather: addresses, answers, pictures and words")
+print("weather: addresses, answers, pictures, words and the graveyard's sky")

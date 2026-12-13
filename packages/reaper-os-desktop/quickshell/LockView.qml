@@ -22,6 +22,9 @@ FocusScope {
     property int keepsakeSeed: 0
     property bool snow: false
     property string season: "autumn"   // Scene.qml: the graveyard's season
+    property string weather: ""          // Scene.qml: the weather outside
+    property real weatherAmount: 1
+    property bool flashes: true
     property string phase: "night"
     property string auth: "idle"        // idle | checking | failed | accepted
     property string notice: ""          // a line from the system, like too many tries
@@ -115,6 +118,9 @@ FocusScope {
         keepsakeSeed: lv.keepsakeSeed
         snow: lv.snow
         season: lv.season
+        weather: lv.weather
+        weatherAmount: lv.weatherAmount
+        flashes: lv.flashes
     }
 
     // Night presses in from the top and the bottom, in ordered-dither steps.

@@ -57,3 +57,16 @@ function word(code) {
                     95: "thunderstorm", 96: "storm and hail", 99: "storm and hail" }
     return words[code] || "weather"
 }
+// What the graveyard shows for the weather outside: { sky, amount } where
+// sky is "" (nothing to show), rain, storm, snow or fog, and amount, 0 to 1,
+// how much of it falls.
+function sky(code) {
+    const rain = { 51: 0.3, 53: 0.45, 55: 0.6, 56: 0.4, 57: 0.6, 61: 0.5, 63: 0.75, 65: 1, 66: 0.5, 67: 0.9,
+                   80: 0.5, 81: 0.75, 82: 1 }
+    const snow = { 71: 0.45, 73: 0.75, 75: 1, 77: 0.35, 85: 0.6, 86: 1 }
+    if (code === 45 || code === 48) return { sky: "fog", amount: 1 }
+    if (code >= 95) return { sky: "storm", amount: code === 95 ? 0.85 : 1 }
+    if (code in rain) return { sky: "rain", amount: rain[code] }
+    if (code in snow) return { sky: "snow", amount: snow[code] }
+    return { sky: "", amount: 0 }
+}

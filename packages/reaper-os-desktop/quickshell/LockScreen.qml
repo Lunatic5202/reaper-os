@@ -130,8 +130,11 @@ Scope {
                 candles: Bond.candles
                 flowers: Bond.flowers
                 keepsakeSeed: Bond.seed
-                snow: Reaper.winter
+                snow: Weather.shown ? Weather.sky === "snow" : Reaper.winter
                 season: Reaper.season
+                weather: Weather.sky
+                weatherAmount: Weather.amount
+                flashes: !Motion.reduced
                 phase: Mode.phase
                 auth: root.auth
                 notice: root.notice

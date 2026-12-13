@@ -1136,6 +1136,48 @@ def snowfall():
     return flakes
 
 
+# Rain, only when the real weather says so (Weather.qml): slanted streaks in
+# three depths, longer and faster the nearer they are, the way a drop smears
+# across one frame. The middle band lands on the ridge and splashes; the near
+# band falls past the glass. Each drop falls a whole number of times a loop.
+RAIN_BANDS = [  # (count, after, depth, speed px/s, length, colour index, lands)
+    (110, "pines-far", DEPTH["pines_far"], 110, 3, 0, False),
+    (70, "tree", DEPTH["tree"], 160, 5, 1, True),
+    (24, "front", DEPTH["front"], 230, 8, 2, False),
+]
+RAIN_WIND = 0.22   # sideways per pixel fallen
+BAYER4_RAW = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
+
+
+def rainfall():
+    rng = np.random.default_rng(131)
+    loop_s = LOOP / FPS
+    drops = []
+    for count, after, depth, speed, length, col, lands in RAIN_BANDS:
+        for _ in range(count):
+            x0 = float(rng.uniform(-40, SW))
+            land = float(slope(x0 + RAIN_WIND * 150)) if lands else SH + 10
+            cycles = max(1, int(round(loop_s * speed * rng.uniform(0.85, 1.15) / (land + 12))))
+            drops.append({"x0": x0, "land": round(land, 1), "cycles": cycles, "phase": float(rng.uniform(0, 1)),
+                          "after": after, "depth": depth, "len": length, "col": col, "lands": lands})
+    return drops
+
+
+# The overcast: an ordered-dither veil laid over the sky when it rains, snows
+# or fogs, one 4x4 tile in the palette's own ink, an eighth or a quarter
+# covered. No blending, so the sky keeps to the palette.
+VEIL_INK = {"night": "ink1", "day": "sl2", "dusk": "ink3", "dawn": "sl1"}
+# Lightning lights the sky behind everything for a frame: the same dither in a
+# pale ink, so the ruins and the pines stand black against it.
+FLASH_INK = {"night": "sl4", "day": "cr2", "dusk": "cr1", "dawn": "cr2"}
+
+
+def veil_tile(cover, tod, ink=None):
+    t = np.full((4, 4), CLEAR, np.uint8)
+    t[BAYER4_RAW < cover * 16] = C((ink or VEIL_INK)[tod])
+    return t
+
+
 def keepsakes(stones, flames):
     """Where candles and flowers can go: at the feet of the graves on the
     slope and in the grass between them, clear of the reaper and of the
@@ -1444,6 +1486,13 @@ def write_layers(day=False, tod=None):
     to_png(lantern_sheet()).save(dest / "lantern.png")
     meta["snow"] = snowfall()
     meta["snow_colors"] = [PAL_HEX[n] for n in (("sl4", "sl5", "cr0") if tod == "night" else ("tp2", "cr1", "cr2"))]
+    meta["rain"] = rainfall()
+    meta["rain_wind"] = RAIN_WIND
+    for name, cover in (("light", 2 / 16), ("heavy", 4 / 16)):
+        to_png(veil_tile(cover, tod)).save(dest / f"veil-{name}.png")
+    to_png(veil_tile(0.5, tod, FLASH_INK)).save(dest / "flash.png")
+    meta["veil"] = {"light": "veil-light", "heavy": "veil-heavy", "flash": "flash", "under": "ruins"}
+    meta["rain_colors"] = [PAL_HEX[n] for n in (("sl2", "sl3", "sl5") if tod == "night" else ("sl1", "sl1", "cr0"))]
     lx = REAPER_X - 24
     meta["lantern"] = {"x": lx, "y": int(slope(lx + 2)) - 6, "w": 5, "h": 8, "frames": len(LANTERN_FLAMES),
                        "seq": LANTERN_SEQ, "after": "ground", "depth": DEPTH["reaper"]}

@@ -45,7 +45,7 @@ FocusScope {
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
-    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto" })
+    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true })
     property var fontChoices: [["pixel", "Pixel", "Jersey 10"], ["blackletter", "Blackletter", "Jacquarda Bastarda 9"],
                                ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
                                ["terminal", "Terminal", "monospace"]]
@@ -1158,7 +1158,7 @@ FocusScope {
         objectName: "look-page"
         x: w.tx * w.k; y: w.cy * w.k
         width: w.tw * w.k
-        spacing: 5 * w.k
+        spacing: (w.look.size >= 130 ? 3 : 5) * w.k
         visible: w.page === "look"
         Stepper {
             objectName: "font-stepper"
@@ -1195,6 +1195,15 @@ FocusScope {
             }
             Label { text: "apps in the same colours" }
         }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "weather-toggle"
+                on: w.look.weather !== false
+                onToggled: w.lookSet("weather", !on)
+            }
+            Label { text: "the real weather in the graveyard" }
+        }
         Label {
             width: w.tw * w.k
             color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
@@ -1207,7 +1216,7 @@ FocusScope {
         Label {
             width: w.tw * w.k
             color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
-            text: "Left and Right change the font. It changes everywhere at once."
+            text: "Left and Right change the font. The weather comes once you name your town on the dashboard."
         }
         LinkText {
             objectName: "look-reset"

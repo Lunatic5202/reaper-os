@@ -3,6 +3,11 @@
 // (Open-Meteo's geocoder) and kept in ~/.config/reaper-os/weather.json; the
 // weather is fetched when the dashboard opens and the last look is more than
 // 30 minutes old. Fahrenheit where the system's locale uses it.
+//
+// With a town named, the graveyard shows the weather too (Settings > Look,
+// "weather in the graveyard"): rain, storms, fog and snow when it's like that
+// outside. Then it's looked at every 30 minutes while the session runs, one
+// small request, and never on a draining battery's still desktop.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -24,6 +29,20 @@ Singleton {
     readonly property bool fahrenheit: Qt.locale().measurementSystem === Locale.ImperialUSSystem
     readonly property string kind: code >= 0 ? W.kind(code, isDay) : ""
     readonly property string word: code >= 0 ? W.word(code) : ""
+    // For the graveyard: rain, storm, snow, fog or "" and how much of it.
+    // An old look (no network for hours) stops showing, rather than rain forever.
+    property bool stale: false
+    readonly property bool shown: Look.weatherScene && town.length > 0 && code >= 0 && !stale
+    readonly property var outside: shown ? W.sky(code) : ({ sky: "", amount: 0 })
+    readonly property string sky: outside.sky
+    readonly property real amount: outside.amount
+    Timer {
+        interval: 10 * 60 * 1000
+        repeat: true
+        triggeredOnStart: true
+        running: Look.weatherScene && wx.town.length > 0
+        onTriggered: wx.refresh(false)
+    }
 
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/reaper-os"
     FileView {
@@ -78,7 +97,8 @@ Singleton {
         state = "looking"
         get(W.forecastUrl(lat, lon, fahrenheit), t => {
             const n = t === null ? null : W.now(t)
-            if (!n) { state = "failed"; return }
+            if (!n) { state = "failed"; stale = Date.now() - lookedAt > 3 * 3600 * 1000; return }
+            stale = false
             temp = n.temp; code = n.code; isDay = n.isDay; hi = n.hi; lo = n.lo
             lookedAt = Date.now()
             state = "ok"

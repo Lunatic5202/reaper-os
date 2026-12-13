@@ -397,6 +397,23 @@ next to a small phone (rust when it runs low). A click on it opens KDE Connect
 for files and settings; `ring` in the launcher makes the phone ring when it is
 lost in the sofa. From a terminal: `reaper-phone send FILE`.
 
+### The weather in the graveyard
+
+Name your town on the dashboard and the graveyard takes the weather from
+outside: rain in three depths that splashes on the ridge, storms with
+lightning lighting the sky behind the ruins, fog rolling low over the graves,
+snow in any season it actually snows, and an overcast that hides the moon and
+the sun. The crows keep to the trees in the rain. Lightning is off when motion
+is turned down in Settings > Access, and it never flashes more than twice in
+a second.
+
+With a town named the weather is looked up every 30 minutes, one small request
+to Open-Meteo with the place rounded to about a kilometre and no account. If
+it can't be reached for three hours the graveyard goes back to clear rather
+than raining forever. Without a town nothing is asked and winter snow follows
+the season as before. Settings > Look, "the real weather in the graveyard",
+turns it off (the line `weather off` in `~/.config/reaper-os/look`).
+
 ### Your own colours and screens
 
 Settings > Look sets the season on the hill (by the month, or one you pick)

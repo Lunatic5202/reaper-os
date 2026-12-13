@@ -3,7 +3,8 @@
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-scene.py OUTDIR [W H PARALLAX TICK MOOD SCENEDIR]
 
-KEEPSAKES="candles flowers seed" in the environment shows the hill's keepsakes.
+KEEPSAKES="candles flowers seed" in the environment shows the hill's keepsakes;
+WEATHER=rain|storm|snow|fog (and WEATHER_AMOUNT=0..1) the weather outside.
 
 Reads the art straight from the package folders, not /usr/share."""
 import json
@@ -42,6 +43,8 @@ Item {{
         lantern: {"true" if os.environ.get("LANTERN") else "false"}
         snow: {"true" if os.environ.get("SNOW") else "false"}
         season: "{os.environ.get("SEASON", "autumn")}"
+        weather: "{os.environ.get("WEATHER", "")}"
+        weatherAmount: {float(os.environ.get("WEATHER_AMOUNT", "1"))}
     }}
 }}
 '''

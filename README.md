@@ -15,7 +15,7 @@
 An Arch Linux desktop on Hyprland with a pixel-art reaper who lives on your
 screen. He keeps your days, reacts to the machine and stays out of the way.
 
-- **A living wallpaper:** a parallax graveyard that follows your clock and the seasons, a different one on each screen if you like.
+- **A living wallpaper:** a parallax graveyard that follows your clock, the seasons and the weather outside, a different one on each screen if you like.
 - **A reaper who remembers:** seven hand-drawn moods, and a candle on the hill for every focus session.
 - **Out of your way:** game mode, a focus timer, your phone's notifications on the desktop.
 - **Yours to set:** pixel, blackletter or easy-to-read fonts, text and pointer size, less movement, apps in the same colours, and add-ons you write yourself.

@@ -22,6 +22,9 @@ Item {
     property bool lantern: false
     property bool snow: false
     property string season: "autumn"   // Scene.qml: the graveyard's season
+    property string weather: ""          // Scene.qml: the weather outside
+    property real weatherAmount: 1
+    property bool flashes: true
     property bool day: false
     property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
@@ -105,6 +108,9 @@ Item {
                 lantern: dn.lantern
                 snow: dn.snow
                 season: dn.season
+                weather: dn.weather
+                weatherAmount: dn.weatherAmount
+                flashes: dn.flashes
                 ownClock: false
                 tick: dn.tick
                 layer.enabled: slot.isOver

@@ -706,6 +706,17 @@ for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk")
             assert sp["leaves"]
         else:
             assert not sp["leaves"]
+    # The weather: the overcast and lightning tiles (4x4, a few pixels set),
+    # rain in layers the scene has with three colours, landing drops on the ridge.
+    v = s["veil"]
+    for key in ("light", "heavy", "flash"):
+        im = Image.open(f"packages/reaper-os-desktop/{d}/{v[key]}.png")
+        assert im.size == (4, 4) and im.mode == "P", (d, key)
+        names.add(v[key])
+    assert v["under"] in {l["name"] for l in s["layers"]}
+    assert len(s["rain_colors"]) == 3 and 0 < s["rain_wind"] < 1
+    assert s["rain"] and all(r["after"] in {l["name"] for l in s["layers"]} and r["cycles"] >= 1 and 1 <= r["len"] <= 10
+                             and (not r["lands"] or 140 <= r["land"] <= 260) for r in s["rain"]), d
     assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
     # ...and the package lists exactly the files the scene uses.
     import subprocess
@@ -876,14 +887,21 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && grep -q 'Hourglass.qml Bond.qml bond.js' packages/reaper-os-desktop/PKGBUILD \
     && ( for d in scene scene-day scene-dusk scene-dawn; do [[ -f packages/reaper-os-desktop/$d/keepsake-flower.png ]] \
          && grep -q '"keepsakes"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
-    && [[ "$(grep -c 'fire-window keepsake-flower lantern)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
+    && [[ "$(grep -c 'fire-window keepsake-flower lantern veil-light veil-heavy flash)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
     && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
     && grep -q 'occasion: Bond.ready ? B.occasion(Bond.data, root.now)' $q/Dashboard.qml \
     && grep -q 'text: d.occasion.length > 0 ? d.occasion' $q/DashboardPanel.qml \
-    && grep -q 'snow: win.season === "winter"' $q/Wallpaper.qml && grep -q 'snow: Reaper.winter' $q/LockScreen.qml \
+    && grep -q 'snow: Weather.shown ? Weather.sky === "snow" : win.season === "winter"' $q/Wallpaper.qml \
+    && grep -q 'snow: Weather.shown ? Weather.sky === "snow" : Reaper.winter' $q/LockScreen.qml \
     && grep -q 'snow: dn.snow' $q/DayNight.qml && grep -q 'snow: lv.snow' $q/LockView.qml \
     && grep -q 'model: scene.snow && scene.m && scene.m.snow' $q/Scene.qml \
     && ( for d in scene scene-day scene-dusk scene-dawn; do grep -q '"snow_colors"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
+    && grep -q 'weather: Weather.sky' $q/Wallpaper.qml && grep -q 'weather: Weather.sky' $q/LockScreen.qml \
+    && grep -q 'weather: dn.weather' $q/DayNight.qml && grep -q 'weather: lv.weather' $q/LockView.qml \
+    && grep -q 'flashes: !Motion.reduced' $q/Wallpaper.qml && grep -q 'flashes: !Motion.reduced' $q/LockScreen.qml \
+    && grep -q 'model: scene.wet && scene.m && scene.m.rain' $q/Scene.qml \
+    && grep -q 'running: Look.weatherScene && wx.town.length > 0' $q/Weather.qml \
+    && grep -q 'objectName: "weather-toggle"' $q/SettingsPanel.qml \
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
 # Speed: the zen kernel everywhere Reaper OS boots, the scx_lavd scheduler on
 # Reaper OS only, and memory tuned for zram the same way live and installed.
