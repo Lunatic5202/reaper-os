@@ -45,6 +45,15 @@ Item {{
         words: [1, 5, 59, 90, 900].map(B.known),
         standing: [3, 10, 31].map(B.standing),
         slots: [0, 1, 2, 3, 4, 5].map(i => B.slot(i, 6, 3)),
+        stopNew: B.usualStop(b4),
+        owl: (() => {{ const b = B.fresh(at(2026, 12, 1, 9)); b.days = 10
+                      for (const h of [10, 11, 14, 22, 23, 0]) b.hours[h] = 8
+                      b.hours[1] = 2; b.hours[6] = 1
+                      return [B.usualStop(b), B.late(b, 1), B.late(b, 23), B.late(b, 0), B.late(b, 15),
+                              B.early(b, 6), B.early(b, 10), B.early(b, 13)] }})(),
+        lark: (() => {{ const b = B.fresh(at(2026, 12, 1, 9)); b.days = 10
+                       for (const h of [7, 8, 9, 17, 18, 19]) b.hours[h] = 9
+                       return [B.usualStop(b), B.late(b, 21), B.late(b, 19), B.late(b, 3)] }})(),
         slots16: Array.from({{ length: 16 }}, (_, i) => B.slot(i, 16, 7)).sort((a, c) => a - c)
     }})
     Scene {{
@@ -53,7 +62,7 @@ Item {{
         running: false
         dir: "{pkg / 'scene'}"; companionDir: "{pkg / 'companion'}"
         meta: {json.dumps(meta)}
-        candles: 5; flowers: 40; keepsakeSeed: 11
+        candles: 5; flowers: 40; keepsakeSeed: 11; lantern: true
     }}
     Scene {{
         id: other
@@ -68,7 +77,8 @@ Item {{
         room: [scene.keeps.candles.length, scene.keeps.flowers.length],
         firstHere: scene.litCandles[0].x + "," + scene.litCandles[0].y,
         firstThere: other.litCandles[0].x + "," + other.litCandles[0].y,
-        none: other.grownFlowers.length
+        none: other.grownFlowers.length,
+        lamp: scene.meta.lantern ? scene.meta.lantern.x : -1
     }})
 }}
 '''
@@ -112,8 +122,13 @@ want(out["standing"][0].startswith("He's still") and "used to you" in out["stand
 want(sorted(out["slots"]) == list(range(6)) and out["slots16"] == list(range(16)), "every slot once, in a shuffled order")
 want(hill["lit"] == 5 and hill["grown"] == hill["room"][1] and hill["none"] == 0, "the hill shows what's earned", hill)
 want(hill["room"][0] >= 12 and hill["room"][1] >= 12, "room for at least a dozen of each", hill)
+want(out["stopNew"] == -1, "no hours learned in the first week")
+want(out["owl"] == [0, True, False, False, False, True, False, False],
+     "a night owl: stops at midnight, the lantern at 1 a.m. only, surprised at 6 but not at 10")
+want(out["lark"] == [19, True, False, True], "an early one: stops at 7 p.m., the lantern after that")
+want(hill["lamp"] > 0, "the lantern has its place", hill)
 want(hill["firstHere"] != hill["firstThere"], "another computer, another order", hill)
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("bond: days, hours, stages, greeting, file, words; hill keepsakes: ok")
+print("bond: days, hours, stages, greeting, file, words, your usual hours; hill keepsakes and lantern: ok")

@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.37.0
+pkgver=0.38.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -21,10 +21,10 @@ optdepends=('deathreaper: the reaper companion in the corner and the system feed
             'kitty: used instead of foot when you have a kitty.conf of your own'
             'btrfs-progs: a snapshot before each update, bootable from the boot menu (Reaper OS disk layout)')
 
-_scene=(sky stars sparkle clouds moon streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window keepsake-flower)
-_scene_dusk=(sky stars clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window keepsake-flower)
-_scene_dawn=(sky clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window keepsake-flower)
-_scene_day=(sky sparkle clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window keepsake-flower)
+_scene=(sky stars sparkle clouds moon streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window keepsake-flower lantern)
+_scene_dusk=(sky stars clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window keepsake-flower lantern)
+_scene_dawn=(sky clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird sparkle fire-candle fire-candles fire-window keepsake-flower lantern)
+_scene_day=(sky sparkle clouds sun streak scud ruins fog-far pines-far fog-mid pines-near ground tree front leaf bird fire-candle fire-candles fire-window keepsake-flower lantern)
 _stones=(lock logout restart poweroff)
 _moods=(idle sleeping curious working excited concerned alert)
 _icons=(16 22 24 32 48 64 128 256 512)

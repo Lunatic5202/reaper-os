@@ -17,6 +17,10 @@ who gets to know you.
   graves every few days, placed in an order that's your computer's own. It
   all stays in one small file on your computer; Settings > About can make
   him forget you.
+- **He learns your hours:** after a week he knows when your day usually
+  ends. Up past it at night, he sets a lantern down by his feet and keeps you
+  company instead of falling asleep; in at an hour you hardly ever are, he's
+  surprised to see you.
 - **Settings:** an About page with the release and a look for updates; a
   Sound page to pick the speakers, headphones or mic and nudge or mute each
   (a right click on the speaker in quick settings opens it); a Mouse page for

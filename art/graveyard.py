@@ -856,6 +856,45 @@ def flower_sheet():
     return np.hstack(cells)
 
 
+# The lantern he lights when you're up past your usual hour: an iron frame
+# and a small flame behind the glass, set in the grass by his feet.
+LANTERN = [
+    "..k..",
+    ".k.k.",
+    "kkkkk",
+    "k...k",
+    "k...k",
+    "k...k",
+    "kkkkk",
+    ".kkk.",
+]
+LANTERN_FLAMES = [
+    ["...", ".b.", "bcb", "cdc"],
+    [".a.", ".b.", "bcb", "cdc"],
+    ["...", "..b", ".cb", "cdc"],
+    ["...", ".b.", "bcb", "ccc"],
+    ["...", "b..", "bc.", "cdc"],
+]
+LANTERN_SEQ = [0, 0, 1, 0, 2, 0, 0, 3, 1, 0, 4, 0, 0, 1, 3, 0, 2, 0, 0, 4, 1, 0, 3, 0]
+
+
+def lantern_sheet():
+    cells = []
+    for rows in LANTERN_FLAMES:
+        cell = np.full((8, 5), CLEAR, np.uint8)
+        for y, row in enumerate(LANTERN):
+            for x, ch in enumerate(row):
+                if ch == "k":
+                    cell[y, x] = C("ink0")
+        cell[2, 1:4] = C("ink3")                  # the lid's worn edge
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    cell[y + 3, x + 1] = C(FLAME_KEY[ch])
+        cells.append(cell)
+    return np.hstack(cells)
+
+
 def keepsakes(stones, flames):
     """Where candles and flowers can go: at the feet of the graves on the
     slope and in the grass between them, clear of the reaper and of the
@@ -1159,6 +1198,10 @@ def write_layers(day=False, tod=None):
     meta["flames"] = lay["flames"]
     meta["embers"] = lay["embers"]
     meta["keepsakes"] = keepsakes(lay["stones"], lay["flames"])
+    to_rgb(lantern_sheet(), alpha=True).save(dest / "lantern.png")
+    lx = REAPER_X - 24
+    meta["lantern"] = {"x": lx, "y": int(slope(lx + 2)) - 6, "w": 5, "h": 8, "frames": len(LANTERN_FLAMES),
+                       "seq": LANTERN_SEQ, "after": "ground", "depth": DEPTH["reaper"]}
     sheet = flower_sheet()
     to_rgb(twilight(sheet, tod) if tod in TWILIGHT else sheet, alpha=True).save(dest / "keepsake-flower.png")
     meta["ember_colors"] = [PAL_HEX[n] for n in EMBER_COLS]

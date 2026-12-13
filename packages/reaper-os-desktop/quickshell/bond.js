@@ -78,3 +78,25 @@ function slot(n, count, seed) {
     return (n * step + seed) % count
 }
 function gcd(a, b) { return b === 0 ? a : gcd(b, a % b) }
+
+// Your hours, once he's known you a week. The day runs from 5 in the morning
+// to 5 the next, so a night owl's 1 a.m. comes after their 11 p.m.
+function order(h) { return (h + 19) % 24 }          // 5 -> 0 ... 4 -> 23
+function learned(b) { return !!b && b.days >= 7 }
+// The last hour you're usually still here, or -1 before he knows.
+function usualStop(b) {
+    if (!learned(b)) return -1
+    let stop = -1
+    for (let h = 0; h < 24; h++)
+        if (b.hours[h] / b.days >= 0.35 && (stop < 0 || order(h) > order(stop))) stop = h
+    return stop
+}
+// Up past your usual hour, at night: he lights a lantern and keeps you company.
+function late(b, hour) {
+    const stop = usualStop(b)
+    return stop >= 0 && order(hour) > order(stop) && (hour >= 20 || hour < 5)
+}
+// Here in the morning at an hour you hardly ever are: he's surprised to see you.
+function early(b, hour) {
+    return learned(b) && hour >= 4 && hour < 12 && b.hours[hour] / b.days < 0.15
+}

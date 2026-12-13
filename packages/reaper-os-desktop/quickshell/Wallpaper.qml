@@ -103,5 +103,7 @@ PanelWindow {
         candles: Bond.candles
         flowers: Bond.flowers
         keepsakeSeed: Bond.seed
+        // Up past your usual hour, he keeps watch by lantern light.
+        lantern: Reaper.keepingWatch
     }
 }
