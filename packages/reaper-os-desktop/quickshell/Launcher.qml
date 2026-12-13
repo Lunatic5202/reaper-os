@@ -51,7 +51,16 @@ Scope {
         { id: "welcome", name: "Welcome again", hint: "the first-boot tour", keywords: ["tour", "intro", "help", "start"] },
         { id: "sound", name: "Sound on or off", hint: "clicks for panels, notifications, the lock", keywords: ["audio", "clicks", "mute"] },
         { id: "ambience", name: "Graveyard ambience", hint: "wind and candles, very low", keywords: ["sound", "wind", "ambient", "music"] },
-        { id: "power", name: "Power", hint: "log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off"] }
+        { id: "power", name: "Power", hint: "log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off"] },
+        { id: "dashboard", name: "Dashboard", hint: "calendar, music, notices; Super+D", keywords: ["calendar", "date", "music", "notifications", "cpu", "memory"] },
+        { id: "overview", name: "Every window", hint: "the overview; Super+Tab", keywords: ["windows", "overview", "expose", "workspaces"] },
+        { id: "clipboard", name: "Clipboard history", hint: "what you copied; Super+V", keywords: ["copy", "paste", "history"] },
+        { id: "emoji", name: "Emoji", hint: "type a name, Enter copies it; Super+.", keywords: ["emoticon", "smiley", "symbol"] },
+        { id: "shot-region", name: "Screenshot a region", hint: "saved and copied; Print", keywords: ["screenshot", "capture", "grab", "snip"] },
+        { id: "shot-screen", name: "Screenshot the screen", hint: "saved and copied; Shift+Print", keywords: ["screenshot", "capture", "grab"] },
+        { id: "record", name: "Record the screen", hint: "or stop recording; Super+Shift+R", keywords: ["video", "screencast", "capture", "recording"] },
+        { id: "nightlight", name: "Night light", hint: "off, at night, or always", keywords: ["warm", "blue", "sunset", "eyes"] },
+        { id: "awake", name: "Keep awake", hint: "no dimming, lock or sleep", keywords: ["caffeine", "inhibit", "idle", "sleep"] }
     ])
     signal sessionRequested()
     signal keysRequested()
@@ -72,6 +81,15 @@ Scope {
         else if (id === "sound") Sound.set(!Sound.ui, Sound.ambience)
         else if (id === "ambience") Sound.set(Sound.ui, !Sound.ambience)
         else if (id === "power") sessionRequested()
+        else if (id === "nightlight") NightLight.cycle()
+        else if (id === "awake") Awake.toggle()
+        else {
+            const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"],
+                           emoji: ["emoji", "toggle"], "shot-region": ["capture", "region"], "shot-screen": ["capture", "screen"],
+                           record: ["capture", "record"] }[id]
+            // After a moment, so the launcher has faded before a screenshot.
+            if (call) Quickshell.execDetached(["sh", "-c", 'sleep 0.2; exec qs -p /usr/share/reaper-os/quickshell ipc call "$@"', "sh"].concat(call))
+        }
     }
 
     LazyLoader {
