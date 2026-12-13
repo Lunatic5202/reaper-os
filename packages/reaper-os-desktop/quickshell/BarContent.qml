@@ -28,6 +28,8 @@ Item {
     property bool recording: false          // the screen is being recorded
     property int recordSecs: 0
     property var tray: []                   // [{ icon, title }]: apps that sit in the tray
+    property string music: ""               // "title · artist" of the player that's on, "" for none
+    property bool musicPlaying: false
     property int hourglassLeft: -1          // seconds left on the hourglass, -1 when it isn't running
     property real hourglassProgress: 0      // 0 just turned .. 1 run out
     signal workspaceClicked(int id)
@@ -41,6 +43,7 @@ Item {
     signal clockClicked()
     signal recordClicked()
     signal hourglassClicked()
+    signal musicClicked(int button)         // left: play or pause; right: the next one
     signal trayClicked(int index, int button, real x, real y)   // x, y: where to open its menu, in the bar
 
     // Wheels and touchpads send many small steps; act once per notch.
@@ -82,6 +85,7 @@ Item {
 
     // -- left: the reaper and the candles --
     Row {
+        id: leftRow
         x: 4 * bar.k
         height: bar.bodyH
         spacing: 3 * bar.k
@@ -132,6 +136,36 @@ Item {
                         if (r.n !== 0) bar.workspaceScrolled(r.n)
                     }
                 }
+            }
+        }
+        Item { width: 4 * bar.k; height: 1; visible: musicRow.visible }
+        Row {  // what's playing: a note and the song, dim while paused
+            id: musicRow
+            objectName: "music"
+            // Room up to the clock; on a narrow screen the song steps aside.
+            readonly property real room: clockRow.x - leftRow.x - x - 22 * bar.k
+            visible: bar.music.length > 0 && room > 40 * bar.k
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3 * bar.k
+            opacity: bar.musicPlaying ? 1 : 0.55
+            HoverHandler { id: musicHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.musicClicked(Qt.LeftButton) }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: bar.musicClicked(Qt.RightButton) }
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/note.png"
+                smooth: false
+                width: 7 * bar.k; height: 8 * bar.k
+            }
+            Text {
+                objectName: "music-text"
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, Math.min(implicitWidth, 110 * bar.k, musicRow.room))
+                elide: Text.ElideRight
+                text: bar.music
+                color: musicHover.hovered ? "#ebcfb1" : "#87776d"
+                font.family: "monospace"; font.pixelSize: 11
+                renderType: Text.NativeRendering
             }
         }
     }

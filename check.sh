@@ -753,4 +753,10 @@ grep -q 'onTimer: seconds => { Hourglass.start(seconds); root.open = false }' $q
     && grep -q 'Hourglass.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
+# What's playing in the bar: shown from the media players, plays/pauses and skips.
+q=packages/reaper-os-desktop/quickshell
+grep -q 'import Quickshell.Services.Mpris' $q/Bar.qml && grep -q 'readonly property var player' $q/Bar.qml \
+    && grep -q 'onMusicClicked: button =>' $q/Bar.qml && grep -q 'objectName: "music"' $q/BarContent.qml \
+    && grep -q 'musicRow.room' $q/BarContent.qml \
+    && ok "bar: what's playing shows by the candles, a click plays or pauses, a right click skips" || bad "bar music"
 exit $fail

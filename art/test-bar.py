@@ -1,10 +1,11 @@
 """Use the bar's tray offscreen: two apps sit in it, a left, middle and right
 click each reach the bar's signal with the right button and a spot under the
 bar for the menu, and an empty tray takes no room. The hourglass shows only
-while it runs, with the time left, and a click on it stops it. With a path, also save a
+while it runs, with the time left, and a click on it stops it. What's playing
+shows after the candles; a click plays or pauses, a right click skips. With a path, also save a
 picture of the bar.
 
-    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-bar.py [shot.png]
+    QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-bar.py [shot.png [music.png]]
 """
 import sys
 from pathlib import Path
@@ -34,6 +35,7 @@ Rectangle {{
         tray: [{{ icon: "{icons[0]}", title: "one" }}, {{ icon: "{icons[1]}", title: "two" }}]
         onTrayClicked: (i, button, x, y) => log = log.concat([i + ":" + button + ":" + (y === b.bodyH) + ":" + (x > b.width / 2)])
         onHourglassClicked: log = log.concat(["hourglass"])
+        onMusicClicked: button => log = log.concat(["music " + button])
     }}
 }}
 '''
@@ -88,7 +90,20 @@ QTest.qWait(20)
 assert left.property("text") == "1h30", left.property("text")
 click(hg, Qt.LeftButton)
 assert root.property("log").toVariant()[-1] == "hourglass", "a click on the hourglass stops it"
+# What's playing: hidden with nothing on; a click plays or pauses, a right click skips.
+music = root.findChild(QQuickItem, "music")
+assert music and not music.isVisible(), "music shown with nothing playing"
+bar.setProperty("music", "Hymn for the Hollow \u00b7 Candle Choir")
+bar.setProperty("musicPlaying", True)
+QTest.qWait(50)
+assert music.isVisible(), "the song isn't shown"
+if len(sys.argv) > 2:
+    v.grabWindow().save(sys.argv[2])
+click(music, Qt.LeftButton)
+click(music, Qt.RightButton)
+got = root.property("log").toVariant()[-2:]
+assert got == [f"music {int(Qt.LeftButton.value)}", f"music {int(Qt.RightButton.value)}"], got
 bar.setProperty("tray", [])
 QTest.qWait(50)
 assert not tray.isVisible(), "empty tray still shown"
-print("bar tray and hourglass: ok")
+print("bar tray, hourglass and music: ok")

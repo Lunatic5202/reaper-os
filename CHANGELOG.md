@@ -21,7 +21,8 @@ The first release: a whole desktop, built around the reaper.
   the machine's vitals and the weather once you name your town, and a window
   overview on Super+Tab.
 - **Tools:** an hourglass timer from the launcher ("timer 25") with the sand
-  running down in the bar, clipboard history on Super+V, an emoji picker on Super+.,
+  running down in the bar, what's playing beside the candles (a click
+  plays or pauses, a right click skips), clipboard history on Super+V, an emoji picker on Super+.,
   screenshots and screen recording, a key sheet, and a settings window for
   Wi-Fi, Bluetooth, screens and keyboard, with an About page that looks for
   updates.
