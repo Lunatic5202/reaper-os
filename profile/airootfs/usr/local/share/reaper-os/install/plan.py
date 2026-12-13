@@ -58,7 +58,9 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
         drv += ["vulkan-radeon"]
         drv32 += ["lib32-vulkan-radeon"]
     if gpu == "nvidia":
-        drv += ["nvidia-open", "nvidia-utils", "libva-nvidia-driver"]
+        # The zen kernel has no prebuilt NVIDIA module: DKMS builds it at
+        # install time and again on each kernel update.
+        drv += ["linux-zen-headers", "nvidia-open-dkms", "nvidia-utils", "libva-nvidia-driver"]
         drv32 += ["lib32-nvidia-utils"]
     elif gpu == "nouveau":
         drv += ["vulkan-nouveau"]

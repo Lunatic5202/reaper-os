@@ -64,6 +64,9 @@ pacman --root "$live" --dbpath "$live/var/lib/pacman" -Q hyprland aquamarine hyp
     hyprcursor hyprwayland-scanner hyprland-qtutils hyprland-guiutils xdg-desktop-portal-hyprland \
     hyprlock hypridle quickshell 2>/dev/null > out/repo/tested.txt || true
 echo "== Tested with"; cat out/repo/tested.txt
+# The faster kernel and its scheduler are on the live medium.
+ls "$live"/usr/lib/modules | grep -q -- '-zen' || { echo "::error::No zen kernel on the live medium"; exit 1; }
+[[ -x $live/usr/bin/scx_lavd ]] || { echo "::error::scx_lavd is not on the live medium; check scx-scheds"; exit 1; }
 grep -q '^hyprland ' out/repo/tested.txt || { echo "::error::No Hyprland on the live medium to list"; exit 1; }
 
 # What takes the room on the live medium, biggest first, so the ISO stays lean.

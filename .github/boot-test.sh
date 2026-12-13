@@ -24,9 +24,9 @@ fi
 # -- 1. serial: does it reach the login? --
 uuid=$(blkid -p -s UUID -o value "$iso")
 echo "medium: $iso ($uuid)"
-bsdtar -xf "$iso" -C "$work" arch/boot/x86_64/vmlinuz-linux arch/boot/x86_64/initramfs-linux.img
+bsdtar -xf "$iso" -C "$work" arch/boot/x86_64/vmlinuz-linux-zen arch/boot/x86_64/initramfs-linux-zen.img
 qemu-system-x86_64 "${base[@]}" -cdrom "$iso" \
-  -kernel "$work/arch/boot/x86_64/vmlinuz-linux" -initrd "$work/arch/boot/x86_64/initramfs-linux.img" \
+  -kernel "$work/arch/boot/x86_64/vmlinuz-linux-zen" -initrd "$work/arch/boot/x86_64/initramfs-linux-zen.img" \
   -append "archisobasedir=arch archisosearchuuid=$uuid console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1 systemd.journald.forward_to_console=1" \
   -display none -vga std -serial "file:$work/serial.log" &
 vm=$!
@@ -41,10 +41,14 @@ done
 # Give the session time to start, and the live medium's desktop report
 # (reaper-vmreport, about 130 s in) time to arrive.
 if [[ $result == "reached the login" ]]; then
-  for _ in $(seq 1 50); do grep -qa 'VMREPORT: ipc targets' "$work/serial.log" && { sleep 5; break; }; sleep 3; done
+  # The speed lines come last, about 25 s after the rest.
+  for _ in $(seq 1 75); do grep -qa 'VMREPORT: speed: slowest' "$work/serial.log" && { sleep 3; break; }; sleep 3; done
 fi
 kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
 echo "serial boot: $result"
+# How light it is, with nothing open: shown on the run's summary page too.
+grep -a 'VMREPORT: speed:' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: speed: //' | awk '!seen[$0]++' \
+  | while read -r line; do echo "::notice title=Speed::$line"; done
 grep -aE 'FAILED|Failed to start' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | while read -r line; do
   echo "::warning::$line"
 done

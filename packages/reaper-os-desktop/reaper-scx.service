@@ -1,0 +1,20 @@
+# Reaper OS: the scx_lavd CPU scheduler (from scx-scheds), which keeps the
+# desktop and games smooth while every core is busy. It runs in the kernel
+# through sched_ext; if it stops or crashes, the kernel goes straight back to
+# its own scheduler, so nothing is lost. Enabled on Reaper OS installs and the
+# live medium only: the rice on your own Arch leaves it off.
+[Unit]
+Description=Reaper OS: the scx_lavd scheduler, for a desktop that stays smooth under load
+ConditionPathExists=/sys/kernel/sched_ext
+ConditionPathExists=/usr/bin/scx_lavd
+Conflicts=scx.service scx_loader.service
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+ExecStart=/usr/bin/scx_lavd
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

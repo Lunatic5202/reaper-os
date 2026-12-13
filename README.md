@@ -269,8 +269,9 @@ The whole OS first asks three things, then opens archinstall:
 
 1. **Graphics**: it lists the cards it finds. AMD and Intel get their
    open-source drivers (Intel with video decoding); for NVIDIA you pick
-   NVIDIA's own driver (`nvidia-open`, RTX and GTX 16 series or newer) or the
-   open-source one for older cards.
+   NVIDIA's own driver (`nvidia-open-dkms`, RTX and GTX 16 series or newer,
+   built for the zen kernel during the install) or the open-source one for
+   older cards.
 2. **What it's for**, any of: Everyday (Firefox, LibreOffice, mpv, Thunar),
    Coding (Code - OSS, Neovim, base-devel, git, GitHub CLI, Node, pipx),
    Gaming (multilib, Steam, the 32-bit drivers for your card, GameMode,
@@ -299,6 +300,20 @@ reaper-os-desktop come from the copy of the [reaperos] repo on the ISO. The
 installed system doesn't keep that repo in its pacman.conf (the path only
 exists on the ISO), so until there's a hosted repo, update those two by
 rebuilding the packages and running `sudo pacman -U` on them.
+
+## Speed
+
+Reaper OS boots Arch's `linux-zen` kernel, live and installed, and runs the
+`scx_lavd` CPU scheduler from `scx-scheds` through sched_ext
+(`reaper-scx.service`), so the desktop and games stay smooth while every core
+is busy; if the scheduler stops, the kernel goes back to its own. Memory has
+compressed swap in RAM (zram, zstd) with `vm.swappiness = 180` and
+`vm.page-cluster = 0` (`/etc/sysctl.d/99-reaper-os.conf`), so a full memory
+slows down instead of freezing. The wallpaper stops moving under a
+fullscreen window, a tiled one or two windows. Each GitHub build's boot test
+writes the boot time, memory used, the shell's and Hyprland's idle use and
+the scheduler on the run's summary page. The rice on your own Arch changes
+none of this: the scheduler's unit is shipped but left off.
 
 ## Just the rice
 
@@ -572,7 +587,7 @@ Written without access to Arch's package repos, so check on first build:
   update notification's category. WelcomePanel.qml and KeysPanel.qml were
   clicked through offscreen; the sounds were never heard on speakers.
 - Snapshots on real hardware: a big update's snapshot and the boot
-  partition's room for three kernel copies (1 GiB is plenty for the stock
+  partition's room for three kernel copies (1 GiB is plenty for the zen
   kernel, tighter with NVIDIA's initramfs), and the keep prompt's `pkexec`
   through hyprpolkitagent.
 - reaper-update against the real GitHub repo (sign-in for a private repo),

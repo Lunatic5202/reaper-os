@@ -11,7 +11,7 @@
   },
   "hostname": "reaper",
   "kernels": [
-    "linux"
+    "linux-zen"
   ],
   "locale_config": {
     "kb_layout": "us",
@@ -46,7 +46,8 @@
     "fakeroot",
     "git",
     "noto-fonts",
-    "nano"
+    "nano",
+    "scx-scheds"
   ],
   "profile_config": {
     "profile": {
@@ -57,7 +58,8 @@
   "services": [
     "greetd",
     "bluetooth",
-    "power-profiles-daemon"
+    "power-profiles-daemon",
+    "reaper-scx"
   ],
   "swap": {
     "enabled": true,
@@ -66,6 +68,7 @@
   "timezone": "Asia/Kolkata",
   "custom_commands": [
     "systemctl set-default graphical.target",
+    "install -Dm644 /dev/stdin /etc/sysctl.d/99-reaper-os.conf <<'SYSCTL'\n# Reaper OS: memory tuned for compressed swap in RAM (zram), so a full\n# memory slows down gently instead of freezing the desktop.\nvm.swappiness = 180\nvm.page-cluster = 0\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\nSYSCTL",
     "install -Dm644 /dev/stdin /etc/greetd/config.toml <<'GREETD'\n# Reaper OS login: tuigreet starts the Reaper Hyprland session.\n[terminal]\nvt = 1\n\n[default_session]\ncommand = \"tuigreet --time --remember --asterisks --greeting 'The reaper is waiting.' --cmd reaper-session\"\nuser = \"greeter\"\nGREETD",
     "sed -i '/^\\[reaperos\\]$/,/^Server = file:\\/\\/\\/opt\\/reaper-os\\/repo$/d' /etc/pacman.conf",
     "# The Reaper OS package repo, if it answers (it does once the repository is public).\nif curl -fsIL --max-time 20 https://github.com/Lunatic5202/reaper-os/releases/download/repo/reaperos.db >/dev/null 2>&1; then printf '\\n[reaperos]\\nSigLevel = Optional TrustAll\\nServer = https://github.com/Lunatic5202/reaper-os/releases/download/repo\\n' >> /etc/pacman.conf; fi",

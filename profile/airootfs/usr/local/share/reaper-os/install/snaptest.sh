@@ -17,7 +17,7 @@ case $stage in
     say "take: $(reaper-snapshot take test 2>&1)"
     say "list: $(reaper-snapshot list | tr '\t\n' ' ;')"
     say "entry: $(grep -h '^options' /boot/loader/entries/reaper-snapshot-1.conf 2>&1 | grep -o 'rootflags=[^ ]*\|reaper_snapshot=[^ ]*' | tr '\n' ' ')"
-    say "initramfs hook: $(lsinitcpio /boot/initramfs-linux.img 2>/dev/null | grep -c 'hooks/reaper-snapshot\|overlay.ko') files"
+    say "initramfs hook: $(lsinitcpio /boot/initramfs-linux-zen.img 2>/dev/null | grep -c 'hooks/reaper-snapshot\|overlay.ko') files"
     say "loader.conf: $(grep -v '^#' /boot/loader/loader.conf | tr '\n' ';')"
     echo B > /etc/reaper-snaptest
     sed -n 's/^default[[:space:]]*//p' /boot/loader/loader.conf > /boot/reaper-snaptest-default

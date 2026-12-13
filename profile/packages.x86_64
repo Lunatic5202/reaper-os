@@ -4,7 +4,7 @@
 # full linux-firmware, fonts and tools from the network as usual, plus the
 # drivers, apps and languages picked in reaper-install.
 base
-linux
+linux-zen
 mkinitcpio
 mkinitcpio-archiso
 syslinux
@@ -58,3 +58,5 @@ pipewire-pulse
 wireplumber
 python
 upower
+scx-scheds
+zram-generator

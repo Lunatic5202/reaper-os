@@ -61,7 +61,7 @@ assert repos == [{"name": "reaperos", "url": "file:///opt/reaper-os/repo",
                   "sign_check": "Optional", "sign_option": "TrustAll"}], repos
 for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet"):
     assert p in c["packages"], p
-assert c["services"] == ["greetd", "bluetooth", "power-profiles-daemon"]
+assert c["services"] == ["greetd", "bluetooth", "power-profiles-daemon", "reaper-scx"]
 assert c["profile_config"]["profile"]["main"] == "Minimal"
 assert c["bootloader_config"]["bootloader"] == "Systemd-boot"
 assert c["audio_config"]["audio"] == "pipewire"
@@ -309,7 +309,7 @@ def run(**env):
     return c, "\n".join(c["custom_commands"])
 c, cmds = run(GPU="nvidia", INTEL="1", USES="everyday gaming accessibility", LOC="hi_IN", UI="1")
 assert not {"vulkan-intel", "vulkan-radeon"} & set(c["packages"])
-assert "nvidia-open" in cmds and "vulkan-intel" in cmds and "kms" in cmds
+assert "nvidia-open-dkms" in cmds and "linux-zen-headers" in cmds and "vulkan-intel" in cmds and "kms" in cmds
 assert "multilib" in cmds and "steam" in cmds and "lib32-nvidia-utils" in cmds
 assert cmds.index("multilib") < cmds.index("steam")
 assert "firefox" in cmds and "orca" in cmds and "/etc/reaper-os/screen-reader" in cmds
@@ -821,6 +821,25 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && grep -q 'model: scene.snow && scene.meta && scene.meta.snow' $q/Scene.qml \
     && ( for d in scene scene-day scene-dusk scene-dawn; do grep -q '"snow_colors"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
+# Speed: the zen kernel everywhere Reaper OS boots, the scx_lavd scheduler on
+# Reaper OS only, and memory tuned for zram the same way live and installed.
+inst=profile/airootfs/usr/local/share/reaper-os/install
+grep -qx 'linux-zen' profile/packages.x86_64 && ! grep -qx 'linux' profile/packages.x86_64 \
+    && grep -qx 'scx-scheds' profile/packages.x86_64 && grep -qx 'zram-generator' profile/packages.x86_64 \
+    && ! grep -rqE 'vmlinuz-linux([^-]|$)|initramfs-linux\.img' profile/efiboot profile/syslinux profile/grub .github/boot-test.sh .github/install-test.sh \
+    && python3 -c "import json,sys; c=json.load(open('$inst/user_configuration.json')); sys.exit(not (c['kernels']==['linux-zen'] and 'scx-scheds' in c['packages'] and 'reaper-scx' in c['services'] and c['swap']['enabled']))" \
+    && python3 -c "import json,sys; c=json.load(open('$inst/user_configuration.json')); t=[x for x in c['custom_commands'] if '99-reaper-os.conf' in x][0]; sys.exit(t.split(\"<<'SYSCTL'\\n\")[1].rsplit('SYSCTL',1)[0] != open('profile/airootfs/etc/sysctl.d/99-reaper-os.conf').read())" \
+    && [[ $(readlink profile/airootfs/etc/systemd/system/multi-user.target.wants/reaper-scx.service) == /usr/lib/systemd/system/reaper-scx.service ]] \
+    && grep -q '^ExecStart=/usr/bin/scx_lavd$' packages/reaper-os-desktop/reaper-scx.service \
+    && grep -q '^ConditionPathExists=/sys/kernel/sched_ext$' packages/reaper-os-desktop/reaper-scx.service \
+    && grep -q 'install -Dm644 -t "$pkgdir/usr/lib/systemd/system" reaper-scx.service' packages/reaper-os-desktop/PKGBUILD \
+    && ! grep -rq 'reaper-scx' packages/reaper-os-desktop/install-rice.sh 2>/dev/null \
+    && grep -q 'zram-size' profile/airootfs/etc/systemd/zram-generator.conf \
+    && grep -q 'vmlinuz-linux\\(-zen\\)' packages/reaper-os-desktop/snapshot/reaper-snapshot \
+    && grep -q 'speed: kernel' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Speed' .github/boot-test.sh \
+    && grep -q 'scx_lavd is not on the live medium' .github/ci-build.sh \
+    && grep -q 'o.floating === false' packages/reaper-os-desktop/quickshell/Wallpaper.qml \
+    && ok "speed: zen kernel, scx_lavd on Reaper OS only, zram tuned, measured on every build" || bad "speed setup"
 # Hyprland and Quickshell wait on Reaper OS until a build passes with them.
 grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland . out/repo/tested.txt' .github/ci-build.sh \
     && grep -q 'curl -fsSL --max-time 20 -o "$work/tested.txt" "$PKG_URL/tested.txt"' packages/reaper-os-desktop/reaper-update \
