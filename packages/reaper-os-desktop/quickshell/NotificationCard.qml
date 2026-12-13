@@ -9,6 +9,14 @@ import QtQuick
 
 Item {
     id: card
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string summary: ""
     property string body: ""
     property string appName: ""
@@ -94,8 +102,8 @@ Item {
             text: card.appName.toUpperCase()
             visible: text.length > 0
             color: card.hi
-            font.family: "monospace"
-            font.pixelSize: 10
+            font.family: card.fontFamily
+            font.pixelSize: Math.round(10 * card.fontScale)
             font.letterSpacing: 1
             elide: Text.ElideRight
             renderType: Text.NativeRendering
@@ -104,9 +112,9 @@ Item {
             width: parent.width
             text: card.summary
             color: "#ebcfb1"
-            font.family: "monospace"
-            font.pixelSize: 13
-            font.bold: true
+            font.family: card.fontFamily
+            font.pixelSize: Math.round(13 * card.fontScale)
+            font.bold: card.fontBold
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -117,8 +125,8 @@ Item {
             text: card.body
             visible: text.length > 0
             color: "#ab9a8c"
-            font.family: "monospace"
-            font.pixelSize: 12
+            font.family: card.fontFamily
+            font.pixelSize: Math.round(12 * card.fontScale)
             wrapMode: Text.Wrap
             maximumLineCount: 4
             elide: Text.ElideRight
@@ -147,8 +155,8 @@ Item {
                     anchors.centerIn: parent
                     text: modelData.text
                     color: "#ebcfb1"
-                    font.family: "monospace"
-                    font.pixelSize: 11
+                    font.family: card.fontFamily
+                    font.pixelSize: Math.round(11 * card.fontScale)
                     renderType: Text.NativeRendering
                 }
                 HoverHandler { id: hover }

@@ -151,6 +151,8 @@ Scope {
             TapHandler { onTapped: root.open = false }
 
             DashboardPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 x: Math.round((win.width - width) / 2)
                 y: 8
                 reveal: root.reveal

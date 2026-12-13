@@ -301,6 +301,8 @@ Scope {
             Item { id: clickArea; width: root.open ? win.width : 0; height: root.open ? win.height : 0 }
 
             SettingsPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 id: panel
                 x: Math.round((win.width - width) / 2)
                 y: Math.round((win.height - height) / 2)
@@ -324,6 +326,14 @@ Scope {
                 updState: root.updState
                 updList: root.updList
                 pointer: root.pointer
+                look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
+                         cursor: Look.cursor, sounds: Sound.ui })
+                fontChoices: Look.fonts
+                textSizes: Look.sizes
+                cursorSizes: Look.cursors
+                onLookSet: (key, value) => Look.set(key, value)
+                onLookReset: Look.reset()
+                onSoundsSet: on => Sound.set(on, Sound.ambience)
                 onPointerSet: (speed, natural, tap) => root.run(["pointer", String(speed), natural ? "1" : "0", tap ? "1" : "0", "save"],
                     "Changing the pointer...", "Done.", "Couldn't change the pointer",
                     ok => { if (ok) root.pointer = { speed: speed, natural: natural, tap: tap, touchpad: root.pointer.touchpad } })

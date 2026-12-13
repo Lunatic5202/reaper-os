@@ -186,6 +186,8 @@ Scope {
             TapHandler { onTapped: root.open = false }
 
             QuickPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 id: panel
                 x: win.width - width - 12
                 y: 8

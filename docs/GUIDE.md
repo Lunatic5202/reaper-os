@@ -511,6 +511,17 @@ stays crisp. Regenerate with:
   keyboard are kept in `~/.config/reaper-os/settings.lua`, which the Hyprland
   config reads at login. Until you pick a layout, the desktop uses the one
   chosen at install.
+- **Look and Access** (two pages of Settings): pick the font every panel
+  uses (Pixel, Jersey 10, set on the same grid as the art; Blackletter,
+  Jacquarda Bastarda 9; Clear, Atkinson Hyperlegible, made for low vision;
+  Easy reading, Lexend; or your terminal's monospace), the text size from
+  80% to 150%, and whether titles are set in Jacquard 12's old script. Access
+  holds the text size again, the pointer size (24 to 64), less movement
+  (panels, the login slash and Hyprland's own animations just appear) and
+  sound effects. Changes show everywhere at once and are kept as plain
+  `key value` lines in `~/.config/reaper-os/look` (font, size, titles, motion,
+  cursor), which Look.qml reads. The fonts are installed to
+  `/usr/share/fonts/reaper-os`, all under the SIL Open Font License.
 - **Companion**: deathreaper's corner overlay runs its pixel renderer, so the
   reaper on your desktop is the same sprite, and his mood follows the system
   through reaperd's feed: alert when a service has failed, concerned on heat,

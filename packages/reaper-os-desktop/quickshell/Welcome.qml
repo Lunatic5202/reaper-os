@@ -52,6 +52,8 @@ Scope {
             Item { id: clickArea; width: root.open ? win.width : 0; height: root.open ? win.height : 0 }
 
             WelcomePanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 x: Math.round((win.width - width) / 2)
                 y: Math.round((win.height - height) / 2)
                 reveal: root.reveal

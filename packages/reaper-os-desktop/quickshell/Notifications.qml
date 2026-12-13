@@ -72,6 +72,8 @@ Scope {
             Repeater {
                 model: server.trackedNotifications
                 NotificationCard {
+                    fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                    titleFamily: Look.titleFamily; titleScale: Look.titleScale
                     required property var modelData
                     required property int index
                     visible: index >= server.trackedNotifications.values.length - root.maxShown

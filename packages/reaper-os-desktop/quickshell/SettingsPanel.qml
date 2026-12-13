@@ -1,5 +1,5 @@
-// The Settings window's insides: Wi-Fi, Bluetooth, screens, sound, the mouse and the keyboard,
-// in the desktop's look, the reaper on the left reacting to what happens.
+// The Settings window's insides: Wi-Fi, Bluetooth, screens, sound, the mouse, the keyboard,
+// how the desktop reads (Look) and what makes it easier to use (Access), in the desktop's look, the reaper on the left reacting to what happens.
 // Up and Down move through a list, Enter does the obvious thing, Tab and
 // Shift+Tab change page, Esc closes. Screens ask "keep these?" and go back by
 // themselves after 15 seconds, so a screen that goes black fixes itself.
@@ -9,6 +9,14 @@ import QtQuick
 
 FocusScope {
     id: w
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string share: "/usr/share/reaper-os"
     property var reaperMeta: ({ cell: [72, 60], moods: { idle: { frames: 16, fps: 6 } } })
     property real reveal: 1
@@ -36,6 +44,13 @@ FocusScope {
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
+    // How the desktop reads, from Look.qml and Sound.qml.
+    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false })
+    property var fontChoices: [["pixel", "Pixel", "Jersey 10"], ["blackletter", "Blackletter", "Jacquarda Bastarda 9"],
+                               ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
+                               ["terminal", "Terminal", "monospace"]]
+    property var textSizes: [80, 90, 100, 115, 130, 150]
+    property var cursorSizes: [24, 32, 48, 64]
 
     signal wifiRadioSet(bool on)
     signal wifiScan()
@@ -60,6 +75,9 @@ FocusScope {
     signal updateCheck()
     signal updateRun()
     signal forgetMe()
+    signal lookSet(string key, var value)
+    signal lookReset()
+    signal soundsSet(bool on)
     signal pageShown(string page)
     signal closeRequested()
 
@@ -79,7 +97,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3b3533"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["look", "Look"], ["access", "Access"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -255,6 +273,27 @@ FocusScope {
         if (i !== speedStep) pointerSet(i / 4 - 1, pointer.natural, pointer.tap)
     }
 
+    // -- Look and Access ---------------------------------------------------
+    // Each change is applied everywhere at once and kept.
+    readonly property int fontIndex: Math.max(0, fontChoices.findIndex(f => f[0] === look.font))
+    function fontBy(d) {
+        const i = (fontIndex + d + fontChoices.length) % fontChoices.length
+        lookSet("font", fontChoices[i][0])
+    }
+    function nearest(list, v) {
+        let best = 0
+        for (let i = 0; i < list.length; i++) if (Math.abs(list[i] - v) < Math.abs(list[best] - v)) best = i
+        return best
+    }
+    function sizeBy(d) {
+        const i = Math.max(0, Math.min(textSizes.length - 1, nearest(textSizes, look.size) + d))
+        if (textSizes[i] !== look.size) lookSet("size", textSizes[i])
+    }
+    function cursorBy(d) {
+        const i = Math.max(0, Math.min(cursorSizes.length - 1, nearest(cursorSizes, look.cursor) + d))
+        if (cursorSizes[i] !== look.cursor) lookSet("cursor", cursorSizes[i])
+    }
+
     // -- Keyboard ----------------------------------------------------------
     property int kbSel: 0
     property string layoutFilter: ""
@@ -322,6 +361,10 @@ FocusScope {
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) enter()
         else if (page === "mouse" && key === Qt.Key_Left) speedBy(-1)
         else if (page === "mouse" && key === Qt.Key_Right) speedBy(1)
+        else if (page === "look" && key === Qt.Key_Left) fontBy(-1)
+        else if (page === "look" && key === Qt.Key_Right) fontBy(1)
+        else if (page === "access" && key === Qt.Key_Left) sizeBy(-1)
+        else if (page === "access" && key === Qt.Key_Right) sizeBy(1)
         else return
         event.accepted = true
     }
@@ -344,17 +387,18 @@ FocusScope {
                 id: tab
                 required property var modelData
                 readonly property bool current: modelData[0] === w.page
-                width: 72 * w.k; height: 15 * w.k
+                width: 72 * w.k; height: 13 * w.k
                 PixelFrame { k: w.k; steps: [2, 1]; fill: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent"); edge: tab.current ? w.seam : fill; lip: "transparent" }
                 Rectangle {
-                    x: 4 * w.k; y: 6 * w.k; width: 3 * w.k; height: 3 * w.k
+                    x: 4 * w.k; y: 5 * w.k; width: 3 * w.k; height: 3 * w.k
                     color: tab.current ? w.ember : w.seam
                 }
                 Text {
                     x: 11 * w.k; anchors.verticalCenter: parent.verticalCenter
                     text: tab.modelData[1]
                     color: tab.current ? w.text1 : w.text2
-                    font.family: "monospace"; font.pixelSize: 13; font.bold: tab.current
+                    // Capped so nine tabs still fit above him at the biggest text.
+                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 12 * w.k); font.bold: w.fontBold && (tab.current)
                     renderType: Text.NativeRendering
                 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
@@ -387,7 +431,7 @@ FocusScope {
 
     component Label: Text {
         color: w.text2
-        font.family: "monospace"; font.pixelSize: 13
+        font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
         renderType: Text.NativeRendering
         wrapMode: Text.WordWrap
     }
@@ -396,7 +440,7 @@ FocusScope {
         signal clicked()
         property bool usable: true
         color: !usable ? w.text3 : lh.hovered ? w.text1 : w.ochre
-        font.family: "monospace"; font.pixelSize: 12; font.underline: lh.hovered && usable
+        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.underline: lh.hovered && usable
         renderType: Text.NativeRendering
         HoverHandler { id: lh; cursorShape: lt.usable ? Qt.PointingHandCursor : Qt.ArrowCursor }
         TapHandler { enabled: lt.usable; onTapped: lt.clicked() }
@@ -421,7 +465,7 @@ FocusScope {
             x: 19 * w.k; anchors.verticalCenter: parent.verticalCenter
             text: tg.on ? "on" : "off"
             color: tg.on ? w.text1 : w.text3
-            font.family: "monospace"; font.pixelSize: 12; font.bold: true
+            font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.bold: w.fontBold
             renderType: Text.NativeRendering
         }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -461,7 +505,7 @@ FocusScope {
             width: parent.width - 80 * w.k; elide: Text.ElideRight
             text: r.name
             color: r.current || r.strong ? w.text1 : w.text2
-            font.family: "monospace"; font.pixelSize: 14; font.bold: r.current || r.strong
+            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold && (r.current || r.strong)
             renderType: Text.NativeRendering
         }
         Text {
@@ -469,7 +513,7 @@ FocusScope {
             y: 5 * w.k
             text: r.hint
             color: r.strong ? w.ochre : w.text3
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
             renderType: Text.NativeRendering
         }
         HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
@@ -499,7 +543,7 @@ FocusScope {
                 visible: !input.text.length
                 text: f.label
                 color: w.text3
-                font.family: "monospace"; font.pixelSize: 12
+                font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
                 renderType: Text.NativeRendering
             }
             TextInput {
@@ -511,7 +555,7 @@ FocusScope {
                 selectionColor: "#8f3c29"
                 echoMode: f.secret ? TextInput.Password : TextInput.Normal
                 passwordCharacter: "*"
-                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale); font.bold: w.fontBold
                 renderType: Text.NativeRendering
                 cursorDelegate: Rectangle { width: 2 * w.k; color: "#e8803f"; visible: input.activeFocus }
                 onTextChanged: f.edited(text)
@@ -528,12 +572,12 @@ FocusScope {
         property string text
         property bool usable: true
         signal step(int d)
-        width: w.tw * w.k; height: 13 * w.k
+        width: w.tw * w.k; height: Math.max(13 * w.k, Math.round(13 * w.fontScale) + 6)
         opacity: usable ? 1 : 0.45
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: st.label; color: w.text3
-            font.family: "monospace"; font.pixelSize: 12
+            font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
             renderType: Text.NativeRendering
         }
         Rectangle {
@@ -543,7 +587,7 @@ FocusScope {
             Text {
                 x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
                 text: "<"; color: sl.hovered && st.usable ? w.text1 : w.ochre
-                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale); font.bold: w.fontBold
                 renderType: Text.NativeRendering
                 HoverHandler { id: sl; cursorShape: Qt.PointingHandCursor }
                 TapHandler { enabled: st.usable; onTapped: st.step(-1) }
@@ -551,14 +595,14 @@ FocusScope {
             Text {
                 anchors.centerIn: parent
                 text: st.text; color: w.text1
-                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale); font.bold: w.fontBold
                 renderType: Text.NativeRendering
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: 4 * w.k
                 anchors.verticalCenter: parent.verticalCenter
                 text: ">"; color: sr.hovered && st.usable ? w.text1 : w.ochre
-                font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale); font.bold: w.fontBold
                 renderType: Text.NativeRendering
                 HoverHandler { id: sr; cursorShape: Qt.PointingHandCursor }
                 TapHandler { enabled: st.usable; onTapped: st.step(1) }
@@ -571,7 +615,7 @@ FocusScope {
         x: w.tx * w.k; y: 9 * w.k
         text: w.pages[Math.max(0, w.pageNo)][1]
         color: w.text1
-        font.family: "monospace"; font.pixelSize: 18; font.bold: true
+        font.family: w.titleFamily; font.pixelSize: Math.round(18 * w.titleScale); font.bold: w.fontBold && (w.titleFamily === w.fontFamily)
         renderType: Text.NativeRendering
     }
     Row {
@@ -801,7 +845,7 @@ FocusScope {
                         anchors.centerIn: parent
                         text: mon.modelData.name
                         color: mon.current ? w.text1 : w.text2
-                        font.family: "monospace"; font.pixelSize: 11; font.bold: mon.current
+                        font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale); font.bold: w.fontBold && (mon.current)
                         renderType: Text.NativeRendering
                     }
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -817,7 +861,7 @@ FocusScope {
                 width: scr.width; elide: Text.ElideRight
                 text: w.selScreen ? w.selScreen.name + (w.selScreen.description ? "  " + w.selScreen.description : "") : ""
                 color: w.text2
-                font.family: "monospace"; font.pixelSize: 11
+                font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
                 renderType: Text.NativeRendering
             }
             Stepper {
@@ -874,7 +918,7 @@ FocusScope {
                     visible: w.screenState === "confirm"
                     text: "Keep these? Going back in " + w.confirmLeft + "s"
                     color: w.text1
-                    font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                    font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.bold: w.fontBold
                     renderType: Text.NativeRendering
                 }
                 LinkText {
@@ -927,11 +971,11 @@ FocusScope {
             Column {
                 id: soundCol
                 spacing: w.k
-                Label { text: "Speakers and headphones"; color: w.text3; font.pixelSize: 12 }
+                Label { text: "Speakers and headphones"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
                 Label { visible: !w.outputs.length; text: "Nothing to play sound on."; width: w.tw * w.k }
                 Repeater { model: w.page === "sound" ? w.outputs : []; SoundRow {} }
                 Item { width: 1; height: 4 * w.k }
-                Label { text: "Microphones"; color: w.text3; font.pixelSize: 12 }
+                Label { text: "Microphones"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
                 Label { visible: !w.inputs.length; text: "No microphone found."; width: w.tw * w.k }
                 Repeater { model: w.page === "sound" ? w.inputs : []; SoundRow {} }
             }
@@ -952,9 +996,9 @@ FocusScope {
             usable: !w.busy.length
             onStep: d => w.speedBy(d)
         }
-        Label { text: "Left and Right change it too."; color: w.text3; font.pixelSize: 12 }
+        Label { text: "Left and Right change it too."; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
         Item { width: 1; height: 3 * w.k }
-        Label { text: "Touchpad"; color: w.text3; font.pixelSize: 12 }
+        Label { text: "Touchpad"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
         Label {
             visible: !w.pointer.touchpad
             width: w.tw * w.k
@@ -1043,6 +1087,97 @@ FocusScope {
         }
     }
 
+    // -- Look page -----------------------------------------------------------
+    Column {
+        objectName: "look-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k
+        spacing: 5 * w.k
+        visible: w.page === "look"
+        Stepper {
+            objectName: "font-stepper"
+            label: "font"
+            text: w.fontChoices[w.fontIndex][1]
+            onStep: d => w.fontBy(d)
+        }
+        Stepper {
+            label: "text size"
+            text: w.look.size + "%"
+            onStep: d => w.sizeBy(d)
+        }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "titles-toggle"
+                on: w.look.titles === "blackletter"
+                onToggled: w.lookSet("titles", on ? "plain" : "blackletter")
+            }
+            Label { text: "old script for titles" }
+        }
+        Label {
+            width: w.tw * w.k
+            color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
+            text: w.look.font === "pixel" ? "Pixel is Jersey 10, drawn on the same grid as the art."
+                : w.look.font === "blackletter" ? "Blackletter is Jacquarda Bastarda 9. Lovely, slower to read."
+                : w.look.font === "clear" ? "Clear is Atkinson Hyperlegible, made so letters can't be mistaken for each other."
+                : w.look.font === "reading" ? "Easy reading is Lexend, spaced to be easier on tired or dyslexic eyes."
+                : "Terminal is your system's monospace font."
+        }
+        Label {
+            width: w.tw * w.k
+            color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
+            text: "Left and Right change the font. It changes everywhere at once."
+        }
+        LinkText {
+            objectName: "look-reset"
+            text: "back to how it came"
+            onClicked: w.lookReset()
+        }
+    }
+
+    // -- Access page ---------------------------------------------------------
+    Column {
+        objectName: "access-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k
+        spacing: 5 * w.k
+        visible: w.page === "access"
+        Stepper {
+            label: "text size"
+            text: w.look.size + "%"
+            onStep: d => w.sizeBy(d)
+        }
+        Stepper {
+            objectName: "cursor-stepper"
+            label: "pointer"
+            text: w.look.cursor + " px"
+            onStep: d => w.cursorBy(d)
+        }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "motion-toggle"
+                on: w.look.reduceMotion
+                onToggled: w.lookSet("motion", on ? "full" : "reduced")
+            }
+            Label { text: "less movement: no sway, no slashes, things just appear" }
+        }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "sounds-toggle"
+                on: w.look.sounds
+                onToggled: w.soundsSet(!on)
+            }
+            Label { text: "sound effects" }
+        }
+        Label {
+            width: w.tw * w.k
+            color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
+            text: "Everything works from the keys: Tab changes page, arrows move, Enter picks, Esc closes. Super+/ lists every shortcut."
+        }
+    }
+
     // -- About page ----------------------------------------------------------
     // What this is: Reaper OS and its release name, or the rice on another
     // system; then the parts underneath, and whether a newer one is out.
@@ -1080,7 +1215,7 @@ FocusScope {
                         width: (w.tw - 46) * w.k; elide: Text.ElideRight
                         text: modelData[1]
                         color: w.text1
-                        font.family: "monospace"; font.pixelSize: 13
+                        font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
                         renderType: Text.NativeRendering
                     }
                 }
@@ -1151,7 +1286,7 @@ FocusScope {
         width: (w.tw - 24) * w.k; elide: Text.ElideRight
         text: w.busy.length ? w.busy : w.message
         color: w.busy.length ? w.text1 : (w.messageBad ? w.ember : w.ochre)
-        font.family: "monospace"; font.pixelSize: 12; font.bold: w.busy.length > 0
+        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.bold: w.fontBold && (w.busy.length > 0)
         renderType: Text.NativeRendering
         opacity: w.busy.length ? (blink.on ? 1 : 0.55) : 1
         Timer { id: blink; property bool on: true; interval: 500; repeat: true; running: w.busy.length > 0 && w.animate; onTriggered: on = !on }
@@ -1161,7 +1296,7 @@ FocusScope {
         y: 6 * w.k
         text: "esc"
         color: xh.hovered ? w.text1 : w.text3
-        font.family: "monospace"; font.pixelSize: 11
+        font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
         renderType: Text.NativeRendering
         HoverHandler { id: xh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: w.closeRequested() }

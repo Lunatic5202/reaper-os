@@ -24,6 +24,12 @@ The graveyard gets its light.
 - **A moonlit reaper:** cold light on the top of his hood and shoulders, the
   ember rim on his right, a shadowed far side and a glint that runs along
   the scythe's edge.
+- **Fonts that fit:** every panel is set in Jersey 10, a pixel font drawn on
+  the same grid as the art, with titles in Jacquard 12 blackletter.
+- **Look and Access in Settings:** choose Pixel, Blackletter, Clear (Atkinson
+  Hyperlegible), Easy reading (Lexend) or Terminal for every panel at once,
+  text from 80% to 150%, plain or blackletter titles, a pointer from 24 to 64
+  pixels, less movement and sound effects. Kept in `~/.config/reaper-os/look`.
 - **Carved panels:** the big panels have a bevelled stone rim, a rivet in each
   corner and iron straps top and bottom, and the bar ends in a stone ledge
   pinned with iron plates.

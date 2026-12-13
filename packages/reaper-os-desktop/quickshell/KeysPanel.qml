@@ -6,6 +6,14 @@ import QtQuick
 
 FocusScope {
     id: s
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property real reveal: 1
     signal closed()
 
@@ -68,7 +76,7 @@ FocusScope {
         x: s.pad * s.k; y: s.pad * s.k
         text: "keys"
         color: "#87776d"
-        font.family: "monospace"; font.pixelSize: 12; font.bold: true; font.letterSpacing: 2
+        font.family: s.fontFamily; font.pixelSize: Math.round(12 * s.fontScale); font.bold: s.fontBold; font.letterSpacing: 2
         renderType: Text.NativeRendering
     }
     Text {
@@ -76,7 +84,7 @@ FocusScope {
         y: s.pad * s.k
         text: "esc to close"
         color: "#6b5f59"
-        font.family: "monospace"; font.pixelSize: 11
+        font.family: s.fontFamily; font.pixelSize: Math.round(11 * s.fontScale)
         renderType: Text.NativeRendering
     }
 
@@ -89,7 +97,7 @@ FocusScope {
             verticalAlignment: Text.AlignVCenter
             text: g.group.name
             color: "#c7582e"
-            font.family: "monospace"; font.pixelSize: 12; font.bold: true
+            font.family: s.fontFamily; font.pixelSize: Math.round(12 * s.fontScale); font.bold: s.fontBold
             renderType: Text.NativeRendering
         }
         Repeater {
@@ -107,7 +115,7 @@ FocusScope {
                         anchors.centerIn: parent
                         text: modelData[0]
                         color: "#bd8e59"
-                        font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                        font.family: s.fontFamily; font.pixelSize: Math.round(12 * s.fontScale); font.bold: s.fontBold
                         renderType: Text.NativeRendering
                     }
                 }
@@ -118,7 +126,7 @@ FocusScope {
                     elide: Text.ElideRight
                     text: modelData[1]
                     color: "#ebcfb1"
-                    font.family: "monospace"; font.pixelSize: 12
+                    font.family: s.fontFamily; font.pixelSize: Math.round(12 * s.fontScale)
                     renderType: Text.NativeRendering
                 }
             }

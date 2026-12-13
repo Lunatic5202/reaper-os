@@ -9,6 +9,14 @@ import QtQuick
 
 Item {
     id: bar
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string dir: "/usr/share/reaper-os/bar"
     property string iconDir: "/usr/share/icons/hicolor/16x16/apps"
     property int workspaceCount: 5
@@ -184,7 +192,7 @@ Item {
                 elide: Text.ElideRight
                 text: bar.music
                 color: musicHover.hovered ? "#ebcfb1" : "#87776d"
-                font.family: "monospace"; font.pixelSize: 11
+                font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale)
                 renderType: Text.NativeRendering
             }
         }
@@ -203,14 +211,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(bar.now, "ddd d MMM").toUpperCase()
             color: "#87776d"
-            font.family: "monospace"; font.pixelSize: 11; font.letterSpacing: 1
+            font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.letterSpacing: 1
             renderType: Text.NativeRendering
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(bar.now, "hh:mm")
             color: "#ebcfb1"
-            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            font.family: bar.fontFamily; font.pixelSize: Math.round(14 * bar.fontScale); font.bold: bar.fontBold
             renderType: Text.NativeRendering
         }
         Rectangle {
@@ -286,7 +294,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.floor(bar.recordSecs / 60) + ":" + String(bar.recordSecs % 60).padStart(2, "0")
                 color: "#e8803f"
-                font.family: "monospace"; font.pixelSize: 11; font.bold: true
+                font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
                 renderType: Text.NativeRendering
             }
         }
@@ -311,7 +319,7 @@ Item {
                 text: phHover.hovered ? bar.phoneName
                     : bar.phoneBattery + "%" + (bar.phoneCharging ? "+" : "")
                 color: !phHover.hovered && bar.phoneBattery >= 0 && bar.phoneBattery < 20 && !bar.phoneCharging ? "#e8803f" : "#dcb57e"
-                font.family: "monospace"; font.pixelSize: 11; font.bold: true
+                font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
                 renderType: Text.NativeRendering
             }
         }
@@ -338,7 +346,7 @@ Item {
                     : s >= 3600 ? Math.floor(s / 3600) + "h" + String(Math.floor(s % 3600 / 60)).padStart(2, "0")
                     : s >= 60 ? Math.ceil(s / 60) + "m" : s + "s"
                 color: hgHover.hovered ? "#e8803f" : "#dcb57e"
-                font.family: "monospace"; font.pixelSize: 11; font.bold: true
+                font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
                 renderType: Text.NativeRendering
             }
         }
@@ -374,7 +382,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: bar.updates
                 color: "#bd8e59"
-                font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                font.family: bar.fontFamily; font.pixelSize: Math.round(12 * bar.fontScale); font.bold: bar.fontBold
                 renderType: Text.NativeRendering
             }
         }
@@ -484,7 +492,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.round(bar.battery) + "%"
                 color: bar.battery < 20 && !bar.charging ? "#c7582e" : "#ab9a8c"
-                font.family: "monospace"; font.pixelSize: 11
+                font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale)
                 renderType: Text.NativeRendering
             }
             TapHandler { onTapped: bar.settingsClicked() }

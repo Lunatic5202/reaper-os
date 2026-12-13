@@ -6,7 +6,8 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property bool reduced: Quickshell.env("REAPER_REDUCED_MOTION") === "1"
+    // Also when it's turned on in Settings > Access (Look.qml).
+    readonly property bool reduced: Quickshell.env("REAPER_REDUCED_MOTION") === "1" || Look.reduceMotion
     // A duration in ms, or 0 when motion is reduced.
     function ms(n) { return reduced ? 0 : n }
     // The curve Hyprland's own windows use ("ash" in hyprland.lua), so the

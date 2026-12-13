@@ -164,6 +164,8 @@ Scope {
             TapHandler { onTapped: root.open = false }
 
             LauncherPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 id: panel
                 x: Math.round((win.width - width) / 2 / panel.k) * panel.k
                 y: Math.round(win.height * 0.22 / panel.k) * panel.k

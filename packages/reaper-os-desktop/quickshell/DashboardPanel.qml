@@ -12,6 +12,14 @@ import QtQuick
 
 Item {
     id: d
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string share: "/usr/share/reaper-os"
     property real reveal: 1
     property bool animate: true
@@ -101,7 +109,7 @@ Item {
 
     component Small: Text {
         color: d.text2
-        font.family: "monospace"; font.pixelSize: 11
+        font.family: d.fontFamily; font.pixelSize: Math.round(11 * d.fontScale)
         renderType: Text.NativeRendering
     }
 
@@ -118,7 +126,7 @@ Item {
         Text {
             text: Qt.formatDateTime(d.now, "dddd").toLowerCase()
             color: d.text1
-            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            font.family: d.fontFamily; font.pixelSize: Math.round(14 * d.fontScale); font.bold: d.fontBold
             renderType: Text.NativeRendering
         }
         Small {
@@ -161,7 +169,7 @@ Item {
             objectName: "weather-text"
             anchors.verticalCenter: parent.verticalCenter
             color: wh.hovered ? d.text1 : wxRow.shows ? d.text1 : d.text2
-            font.family: "monospace"; font.pixelSize: 11; font.underline: wh.hovered
+            font.family: d.fontFamily; font.pixelSize: Math.round(11 * d.fontScale); font.underline: wh.hovered
             renderType: Text.NativeRendering
             text: wxRow.shows
                 ? d.weatherTemp + "\u00b0 " + d.weatherWord
@@ -188,7 +196,7 @@ Item {
             x: 4 * d.k; width: parent.width - 8 * d.k
             anchors.verticalCenter: parent.verticalCenter
             color: d.text1; selectionColor: "#8f3c29"; selectedTextColor: d.text1
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: d.fontFamily; font.pixelSize: Math.round(11 * d.fontScale)
             maximumLength: 60
             clip: true
             Keys.onReturnPressed: d.doneTown(true)
@@ -239,7 +247,7 @@ Item {
                 anchors.centerIn: parent
                 text: parent.glyph
                 color: a.hovered ? d.gold : d.text2
-                font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                font.family: d.fontFamily; font.pixelSize: Math.round(12 * d.fontScale); font.bold: d.fontBold
                 renderType: Text.NativeRendering
             }
             HoverHandler { id: a }
@@ -254,7 +262,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: Qt.formatDateTime(d.shown, "MMMM yyyy").toLowerCase()
             color: d.month === 0 ? d.text1 : d.gold
-            font.family: "monospace"; font.pixelSize: 12; font.bold: true
+            font.family: d.fontFamily; font.pixelSize: Math.round(12 * d.fontScale); font.bold: d.fontBold
             renderType: Text.NativeRendering
             TapHandler { onTapped: d.month = 0 }
         }
@@ -291,7 +299,7 @@ Item {
                     anchors.centerIn: parent
                     text: parent.day.getDate()
                     color: parent.today ? "#f7e6cc" : parent.inMonth ? (index % 7 >= 5 ? "#bd8e59" : d.text1) : "#3a3a44"
-                    font.bold: parent.today
+                    font.bold: d.fontBold && (parent.today)
                 }
             }
         }
@@ -361,7 +369,7 @@ Item {
                 text: d.hasPlayer ? (d.title || "untitled") : "nothing playing"
                 elide: Text.ElideRight
                 color: d.hasPlayer ? d.text1 : d.text2
-                font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                font.family: d.fontFamily; font.pixelSize: Math.round(12 * d.fontScale); font.bold: d.fontBold
                 renderType: Text.NativeRendering
             }
             Small {
@@ -416,7 +424,7 @@ Item {
             y: 30 * d.k
             visible: d.hasPlayer && d.length > 0
             text: d.clock(d.position) + " / " + d.clock(d.length)
-            font.pixelSize: 10
+            font.pixelSize: Math.round(10 * d.fontScale)
         }
     }
 
@@ -431,7 +439,7 @@ Item {
             height: 10 * d.k
             verticalAlignment: Text.AlignVCenter
             text: "notices" + (d.notes.length > 0 ? "  " + d.notes.length : "")
-            font.bold: true; font.letterSpacing: 1
+            font.bold: d.fontBold; font.letterSpacing: 1
         }
         Small {
             objectName: "clearAll"
@@ -474,7 +482,7 @@ Item {
                     text: (modelData.app ? modelData.app.toLowerCase() + "  " : "") + modelData.summary
                     elide: Text.ElideRight
                     color: d.text1
-                    font.family: "monospace"; font.pixelSize: 11
+                    font.family: d.fontFamily; font.pixelSize: Math.round(11 * d.fontScale)
                     renderType: Text.NativeRendering
                 }
                 Small {
@@ -482,7 +490,7 @@ Item {
                     height: parent.height
                     verticalAlignment: Text.AlignVCenter
                     text: Qt.formatDateTime(modelData.at, "hh:mm")
-                    font.pixelSize: 10
+                    font.pixelSize: Math.round(10 * d.fontScale)
                 }
                 HoverHandler { id: r }
                 TapHandler { onTapped: d.noteCleared(index) }
@@ -515,7 +523,7 @@ Item {
                     width: 14 * d.k; height: parent.height
                     verticalAlignment: Text.AlignVCenter
                     text: g.modelData.name
-                    font.pixelSize: 10
+                    font.pixelSize: Math.round(10 * d.fontScale)
                 }
                 Row {
                     x: 15 * d.k; y: 2 * d.k
@@ -537,7 +545,7 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     text: g.modelData.text
                     color: g.modelData.v >= 0.85 ? "#e8803f" : d.text2
-                    font.pixelSize: 10
+                    font.pixelSize: Math.round(10 * d.fontScale)
                 }
             }
         }

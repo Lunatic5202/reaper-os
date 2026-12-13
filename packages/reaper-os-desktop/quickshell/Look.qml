@@ -1,0 +1,95 @@
+// How the desktop reads, in one place, and how to change it. Settings > Look
+// and Settings > Access write here; every panel takes its fonts and text
+// sizes from it, so a change shows everywhere at once and stays after a
+// restart. The choices live in ~/.config/reaper-os/look as plain lines,
+// "key value", so a script or you can set them too.
+//
+//   font      pixel | blackletter | clear | reading | terminal
+//   size      text size in percent, 80 to 160
+//   titles    blackletter | plain       how panel titles are set
+//   motion    full | reduced            reduced: animations finish at once
+//   cursor    24 | 32 | 48 | 64         the pointer's size
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: look
+
+    property string font: "pixel"
+    property int size: 100
+    property string titles: "blackletter"
+    property bool reduceMotion: false
+    property int cursor: 24
+
+    // The fonts on offer, in the order Settings shows them: id, name, family,
+    // how big it has to be set to match the old monospace at the same number
+    // (pixel fonts are drawn small on their em, so they need more), and
+    // whether it has a real bold (a made-up bold smears a pixel font).
+    readonly property var fonts: [
+        ["pixel", "Pixel", "Jersey 10", 1.45, false],
+        ["blackletter", "Blackletter", "Jacquarda Bastarda 9", 1.5, false],
+        ["clear", "Clear", "Atkinson Hyperlegible", 1.08, true],
+        ["reading", "Easy reading", "Lexend", 1.0, true],
+        ["terminal", "Terminal", "monospace", 1.0, true]
+    ]
+    readonly property var current: fonts.find(f => f[0] === font) || fonts[0]
+    readonly property string family: current[2]
+    readonly property bool bold: current[4]
+    readonly property string titleFamily: titles === "blackletter" && font !== "terminal" ? "Jacquard 12" : family
+    readonly property real scale: current[3] * size / 100
+    // Jacquard 12 is drawn on a 21 pixel grid: titles stay sharp at 21 and 42
+    // (the titles ask for 18).
+    readonly property real titleScale: titleFamily === "Jacquard 12" ? (size >= 130 ? 42 : 21) / 18 : scale
+    readonly property var sizes: [80, 90, 100, 115, 130, 150]
+    readonly property var cursors: [24, 32, 48, 64]
+
+    readonly property string confDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/reaper-os"
+
+    function set(key, value) {
+        if (key === "font") font = value
+        else if (key === "size") size = Math.max(80, Math.min(160, value))
+        else if (key === "titles") titles = value
+        else if (key === "motion") { reduceMotion = value === "reduced"; applyMotion() }
+        else if (key === "cursor") { cursor = value; applyCursor() }
+        save()
+    }
+    // Windows open and move without Hyprland's animations too.
+    function applyMotion() {
+        Quickshell.execDetached(["hyprctl", "keyword", "animations:enabled", reduceMotion ? "false" : "true"])
+    }
+    // Hyprland starts the pointer at 24; a bigger one is put back each login.
+    function applyCursor() {
+        Quickshell.execDetached(["sh", "-c", 'hyprctl setcursor "${XCURSOR_THEME:-Adwaita}" "$1" >/dev/null 2>&1', "sh", String(cursor)])
+    }
+    function reset() {
+        font = "pixel"; size = 100; titles = "blackletter"
+        if (reduceMotion) { reduceMotion = false; applyMotion() }
+        set("cursor", 24)
+    }
+    function save() {
+        const lines = ["font " + font, "size " + size, "titles " + titles,
+                       "motion " + (reduceMotion ? "reduced" : "full"), "cursor " + cursor].join("\n") + "\n"
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/look"', "sh", confDir, lines])
+    }
+
+    FileView {
+        path: look.confDir + "/look"
+        printErrors: false
+        onLoaded: {
+            for (const line of text().split("\n")) {
+                const m = line.trim().match(/^(\w+)\s+(\S+)$/)
+                if (!m) continue
+                const k = m[1], v = m[2]
+                if (k === "font" && look.fonts.some(f => f[0] === v)) look.font = v
+                else if (k === "size" && +v >= 80 && +v <= 160) look.size = +v
+                else if (k === "titles" && (v === "blackletter" || v === "plain")) look.titles = v
+                else if (k === "motion") look.reduceMotion = v === "reduced"
+                else if (k === "cursor" && look.cursors.indexOf(+v) >= 0) look.cursor = +v
+            }
+            if (look.cursor !== 24) look.applyCursor()
+            if (look.reduceMotion) look.applyMotion()
+        }
+    }
+}

@@ -12,6 +12,14 @@ import QtQuick
 
 FocusScope {
     id: panel
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property var apps: []              // [{ name, generic, keywords, icon }]
     property var actions: []           // [{ id, name, hint, keywords }]
     property var files: []             // [paths] found for the query after /, newest first
@@ -200,7 +208,7 @@ FocusScope {
             y: 2 * panel.k
             text: "SEEK"
             color: "#87776d"
-            font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
+            font.family: panel.fontFamily; font.pixelSize: Math.round(10 * panel.fontScale); font.letterSpacing: 1
             renderType: Text.NativeRendering
         }
         Rectangle {   // the well the text sits in
@@ -217,7 +225,7 @@ FocusScope {
             focus: true
             color: "#ebcfb1"
             selectionColor: "#8f3c29"
-            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            font.family: panel.fontFamily; font.pixelSize: Math.round(14 * panel.fontScale); font.bold: panel.fontBold
             renderType: Text.NativeRendering
             cursorDelegate: Rectangle {
                 width: 2 * panel.k
@@ -300,7 +308,7 @@ FocusScope {
                     text: row.app.name + (row.app.hint ? "  <font color=\"#5d534f\">" + row.app.hint + "</font>" : "")
                     textFormat: row.app.hint ? Text.StyledText : Text.PlainText
                     color: row.app.kind === "sum" ? "#dcb57e" : row.current ? "#f7e6cc" : "#ab9a8c"
-                    font.family: "monospace"; font.pixelSize: 13; font.bold: row.current
+                    font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold && (row.current)
                     elide: Text.ElideRight
                     renderType: Text.NativeRendering
                 }
@@ -326,7 +334,7 @@ FocusScope {
                     visible: row.app.kind !== "app" && row.app.kind !== "timer"
                     text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : ">"
                     color: "#c7582e"
-                    font.family: "monospace"; font.pixelSize: 13; font.bold: true
+                    font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold
                     renderType: Text.NativeRendering
                 }
             }
@@ -338,7 +346,7 @@ FocusScope {
             verticalAlignment: Text.AlignVCenter
             text: "nothing by that name"
             color: "#5d534f"
-            font.family: "monospace"; font.pixelSize: 12
+            font.family: panel.fontFamily; font.pixelSize: Math.round(12 * panel.fontScale)
             renderType: Text.NativeRendering
         }
     }
@@ -350,7 +358,7 @@ FocusScope {
         visible: panel.height >= panel.fullHeight - panel.rowH
         text: ">  actions     /  files     2+2  sums     timer 25"
         color: "#514741"
-        font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
+        font.family: panel.fontFamily; font.pixelSize: Math.round(10 * panel.fontScale); font.letterSpacing: 1
         renderType: Text.NativeRendering
     }
 }

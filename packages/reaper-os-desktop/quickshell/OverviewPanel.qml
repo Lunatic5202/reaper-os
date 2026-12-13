@@ -8,6 +8,14 @@ import QtQuick
 
 FocusScope {
     id: p
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     // [{ title, cls, ws, x, y, w, h, focused }]: x..h are fractions of the
     // screen, or -1 when Hyprland didn't say (then they're laid out in a grid).
     property var windows: []
@@ -85,7 +93,7 @@ FocusScope {
         x: p.pad * p.k; y: (p.pad - 1) * p.k
         text: "WINDOWS"
         color: "#87776d"
-        font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
+        font.family: p.fontFamily; font.pixelSize: Math.round(10 * p.fontScale); font.letterSpacing: 1
         renderType: Text.NativeRendering
     }
 
@@ -156,7 +164,7 @@ FocusScope {
                             elide: Text.ElideRight
                             text: win.w.cls || win.w.title
                             color: win.sel ? "#ebcfb1" : "#87776d"
-                            font.family: "monospace"; font.pixelSize: 9
+                            font.family: p.fontFamily; font.pixelSize: Math.round(9 * p.fontScale)
                             renderType: Text.NativeRendering
                             style: Text.Outline; styleColor: "#0b0a0d"
                         }
@@ -173,7 +181,7 @@ FocusScope {
                 y: (p.cardH + 1) * p.k
                 text: card.ws + (card.mine.length > 0 ? "  " + card.mine.length + (card.mine.length === 1 ? " window" : " windows") : "  empty")
                 color: card.ws === p.activeWorkspace ? "#dcb57e" : "#5d534f"
-                font.family: "monospace"; font.pixelSize: 9
+                font.family: p.fontFamily; font.pixelSize: Math.round(9 * p.fontScale)
                 renderType: Text.NativeRendering
             }
         }
@@ -187,7 +195,7 @@ FocusScope {
             ? (p.windows[p.current].title || p.windows[p.current].cls) + "   enter goes there, delete closes it"
             : "no windows open; a number goes to that workspace"
         color: "#5d534f"
-        font.family: "monospace"; font.pixelSize: 10
+        font.family: p.fontFamily; font.pixelSize: Math.round(10 * p.fontScale)
         renderType: Text.NativeRendering
     }
 }

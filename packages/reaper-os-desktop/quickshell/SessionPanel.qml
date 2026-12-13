@@ -8,6 +8,14 @@ import QtQuick
 
 FocusScope {
     id: panel
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string dir: "/usr/share/reaper-os/session"
     property string barDir: "/usr/share/reaper-os/bar"
     property bool animate: true
@@ -93,7 +101,7 @@ FocusScope {
                     y: (14 + 32 + 2) * panel.k
                     text: slot.modelData.name
                     color: slot.current ? "#f7e6cc" : "#87776d"
-                    font.family: "monospace"; font.pixelSize: 14; font.bold: slot.current
+                    font.family: panel.fontFamily; font.pixelSize: Math.round(14 * panel.fontScale); font.bold: panel.fontBold && (slot.current)
                     renderType: Text.NativeRendering
                     visible: panel.risen(slot.index) >= 1
                 }

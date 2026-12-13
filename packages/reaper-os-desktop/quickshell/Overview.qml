@@ -91,6 +91,8 @@ Scope {
             TapHandler { onTapped: root.open = false }
 
             OverviewPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 id: panel
                 x: Math.round((win.width - width) / 2)
                 y: Math.round(win.height * 0.16)

@@ -2,7 +2,9 @@
 locked network, forget a saved one, the switch), Bluetooth (pair, connect,
 forget), screens (change the size and zoom, apply, keep or let it go back by
 itself), sound (pick the speakers or the mic, louder, quieter, mute), the mouse
-(speed, natural scrolling, tap to click), the keyboard (add a layout by searching, make it first, remove) and About (the release, looking for updates, just the rice).
+(speed, natural scrolling, tap to click), the keyboard (add a layout by searching, make it first, remove), Look (font,
+text size, blackletter titles, back to how it came), Access (pointer size,
+less movement, sound effects) and About (the release, looking for updates, just the rice).
 With --shots DIR it saves a picture of every page.
 
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-settings.py [--shots DIR]
@@ -84,6 +86,14 @@ Item {{
         onUpdateCheck: note("check")
         onUpdateRun: note("update")
         onForgetMe: note("forget")
+        onLookSet: (k, val) => {{
+            note("look " + k + " " + val)
+            const o = Object.assign({{}}, look)
+            if (k === "motion") o.reduceMotion = val === "reduced"; else o[k] = val
+            look = o
+        }}
+        onLookReset: {{ note("look reset"); look = {{ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: look.sounds }} }}
+        onSoundsSet: on => {{ note("sounds " + on); look = Object.assign({{}}, look, {{ sounds: on }}) }}
         bond: "The reaper has known you for 41 days. He's glad when you come back."
         about: ({{ name: "Reaper OS", version: "0.1 Ashfall", kind: "os", kernel: "6.18.2-arch1-1",
                    desktop: "Hyprland 0.57.1", shell: "0.32.0-1", up: "2 hours, 14 minutes" }})
@@ -349,6 +359,49 @@ want(last() == "kb de,us,in", "German first: " + last())
 shot("keyboard-three")
 want(click_text("remove"), "remove")
 want(last() == "kb us,in", "the first one removed: " + last())
+# -- Look --
+key(Qt.Key_Tab)
+want(w.property("page") == "look", "Tab goes to Look")
+shot("look")
+key(Qt.Key_Right)
+want(last() == "look font blackletter", "Right picks the next font: " + last())
+key(Qt.Key_Left)
+key(Qt.Key_Left)
+want(last() == "look font terminal", "Left goes round to the last font: " + last())
+key(Qt.Key_Right)
+key(Qt.Key_Right)
+key(Qt.Key_Right)
+want(last() == "look font clear", "three along is Clear: " + last())
+titles = [c for c in [root.findChild(QObject, "titles-toggle")] if c][0]
+p_ = titles.mapToScene(QPointF(4, titles.height() / 2))
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+QTest.qWait(30)
+want(last() == "look titles plain", "the switch sets plain titles: " + last())
+shot("look-clear")
+want(click_text("back to how it came"), "back to how it came")
+want(last() == "look reset", "it goes back: " + last())
+
+# -- Access --
+key(Qt.Key_Tab)
+want(w.property("page") == "access", "Tab goes to Access")
+key(Qt.Key_Right)
+want(last() == "look size 115", "Right makes the text bigger: " + last())
+key(Qt.Key_Left)
+key(Qt.Key_Left)
+want(last() == "look size 90", "Left makes it smaller: " + last())
+for name, want_note in (("motion-toggle", "look motion reduced"), ("sounds-toggle", "sounds true")):
+    t_ = root.findChild(QObject, name)
+    p_ = t_.mapToScene(QPointF(4, t_.height() / 2))
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+    QTest.qWait(30)
+    want(last() == want_note, name + ": " + last())
+cur = root.findChild(QObject, "cursor-stepper")
+p_ = cur.mapToScene(QPointF(cur.width() - 13, cur.height() / 2))
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+QTest.qWait(30)
+want(last() == "look cursor 32", "a bigger pointer: " + last())
+shot("access")
+
 key(Qt.Key_Tab)
 want(w.property("page") == "about", "Tab goes to About")
 shot("about")
@@ -404,4 +457,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove; about, updates and the reaper's bond")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove; look and access; about, updates and the reaper's bond")

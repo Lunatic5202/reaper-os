@@ -18,6 +18,7 @@ screen. He keeps your days, reacts to the machine and stays out of the way.
 - **A living wallpaper:** a parallax graveyard that follows your clock, with snow in December.
 - **A reaper who remembers:** seven hand-drawn moods, and a candle on the hill for every focus session.
 - **Out of your way:** game mode, a focus timer, your phone's notifications on the desktop.
+- **Yours to set:** pixel, blackletter or easy-to-read fonts, text and pointer size, less movement, all in Settings.
 - **Light:** a 1.04 GB ISO, the zen kernel and compressed swap.
 - **Updates that don't break:** a Btrfs snapshot before every upgrade.
 

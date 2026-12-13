@@ -88,6 +88,8 @@ PanelWindow {
     }
 
     BarContent {
+        fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+        titleFamily: Look.titleFamily; titleScale: Look.titleScale
         id: content
         width: win.width
         dir: win.share + "/bar"

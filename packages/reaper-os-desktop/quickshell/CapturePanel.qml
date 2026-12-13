@@ -7,6 +7,14 @@ import QtQuick
 
 FocusScope {
     id: p
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string barDir: "/usr/share/reaper-os/bar"
     property bool canRecord: true      // wf-recorder is installed
     property bool recording: false
@@ -72,7 +80,7 @@ FocusScope {
         x: p.pad * p.k; y: (p.pad - 1) * p.k
         text: p.recording ? "CAPTURE  ·  RECORDING " + p.clock(p.recordSecs) : "CAPTURE"
         color: p.recording ? "#c7582e" : "#87776d"
-        font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
+        font.family: p.fontFamily; font.pixelSize: Math.round(10 * p.fontScale); font.letterSpacing: 1
         renderType: Text.NativeRendering
     }
 
@@ -111,14 +119,14 @@ FocusScope {
                 y: (p.tileH - 12) * p.k
                 text: tile.modelData.name
                 color: tile.off ? "#514741" : tile.sel ? "#ebcfb1" : "#87776d"
-                font.family: "monospace"; font.pixelSize: 10
+                font.family: p.fontFamily; font.pixelSize: Math.round(10 * p.fontScale)
                 renderType: Text.NativeRendering
             }
             Text {  // the number key
                 x: 3 * p.k; y: 2 * p.k
                 text: String(tile.index + 1)
                 color: "#514741"
-                font.family: "monospace"; font.pixelSize: 9
+                font.family: p.fontFamily; font.pixelSize: Math.round(9 * p.fontScale)
                 renderType: Text.NativeRendering
             }
             HoverHandler { onHoveredChanged: if (hovered) p.selected = tile.index }
@@ -130,7 +138,7 @@ FocusScope {
         x: p.pad * p.k; y: (p.artH - p.pad - 10) * p.k
         text: p.hint
         color: "#5d534f"
-        font.family: "monospace"; font.pixelSize: 10
+        font.family: p.fontFamily; font.pixelSize: Math.round(10 * p.fontScale)
         renderType: Text.NativeRendering
     }
 }

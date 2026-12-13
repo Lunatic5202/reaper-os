@@ -134,6 +134,8 @@ Scope {
             Item { id: clickArea; width: root.open ? win.width : 0; height: root.open ? win.height : 0 }
 
             InstallerPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 id: panel
                 x: Math.round((win.width - width) / 2)
                 y: Math.round((win.height - height) / 2)

@@ -86,6 +86,8 @@ Scope {
             TapHandler { onTapped: root.open = false }
 
             PickerPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 x: Math.round((win.width - width) / 2)
                 y: Math.round(win.height * 0.18)
                 label: "emoji"

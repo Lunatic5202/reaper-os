@@ -8,6 +8,14 @@ import QtQuick
 
 FocusScope {
     id: w
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string share: "/usr/share/reaper-os"
     property var reaperMeta: ({ cell: [72, 60], moods: { idle: { frames: 16, fps: 6 } } })
     property real reveal: 1
@@ -118,7 +126,7 @@ FocusScope {
         width: w.textW * w.k
         text: ["He's been waiting for you.", "Day or night?", "The keys that matter", "Do you want sound?"][w.page]
         color: w.text1
-        font.family: "monospace"; font.pixelSize: 18; font.bold: true
+        font.family: w.titleFamily; font.pixelSize: Math.round(18 * w.titleScale); font.bold: w.fontBold && (w.titleFamily === w.fontFamily)
         renderType: Text.NativeRendering
     }
     Text {
@@ -131,7 +139,7 @@ FocusScope {
             + "he looks up when something needs you, worries when the battery runs low, "
             + "and falls asleep when you leave.\n\nA few quick choices and the graveyard is yours."
         color: w.text2
-        font.family: "monospace"; font.pixelSize: 13
+        font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
         renderType: Text.NativeRendering
     }
 
@@ -154,14 +162,14 @@ FocusScope {
             x: 12 * w.k; y: 3 * w.k
             text: c.name
             color: c.current ? w.text1 : w.text2
-            font.family: "monospace"; font.pixelSize: 14; font.bold: c.current
+            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold && (c.current)
             renderType: Text.NativeRendering
         }
         Text {
             x: 12 * w.k; y: 12 * w.k
             text: c.hint
             color: "#6b5f59"
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
             renderType: Text.NativeRendering
         }
         TapHandler { onTapped: c.picked() }
@@ -200,7 +208,7 @@ FocusScope {
                         anchors.centerIn: parent
                         text: modelData[0]
                         color: w.ochre
-                        font.family: "monospace"; font.pixelSize: 12; font.bold: true
+                        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.bold: w.fontBold
                         renderType: Text.NativeRendering
                     }
                 }
@@ -209,7 +217,7 @@ FocusScope {
                     verticalAlignment: Text.AlignVCenter
                     text: modelData[1]
                     color: w.text2
-                    font.family: "monospace"; font.pixelSize: 13
+                    font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
                     renderType: Text.NativeRendering
                 }
             }
@@ -254,7 +262,7 @@ FocusScope {
         y: (w.artH - 16) * w.k
         text: w.page === w.pages - 1 ? "begin  >" : "enter  >"
         color: w.page === w.pages - 1 ? w.ember : w.text1
-        font.family: "monospace"; font.pixelSize: 14; font.bold: true
+        font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold
         renderType: Text.NativeRendering
         TapHandler { onTapped: w.next() }
     }
@@ -264,7 +272,7 @@ FocusScope {
         visible: w.page < w.pages - 1
         text: "esc  skip"
         color: "#6b5f59"
-        font.family: "monospace"; font.pixelSize: 12
+        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
         renderType: Text.NativeRendering
         TapHandler { onTapped: w.finished() }
     }

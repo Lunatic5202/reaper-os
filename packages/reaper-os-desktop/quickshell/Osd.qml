@@ -64,6 +64,8 @@ Scope {
             WlrLayershell.namespace: "reaper-osd"
             mask: Region {}
             OsdPanel {
+                fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
+                titleFamily: Look.titleFamily; titleScale: Look.titleScale
                 id: panel
                 kind: root.kind
                 value: root.value

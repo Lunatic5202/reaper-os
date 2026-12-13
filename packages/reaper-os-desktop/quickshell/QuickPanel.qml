@@ -11,6 +11,14 @@ import QtQuick
 
 Item {
     id: q
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string barDir: "/usr/share/reaper-os/bar"
     property real reveal: 1
     property bool animate: true
@@ -110,7 +118,7 @@ Item {
         verticalAlignment: Text.AlignVCenter
         text: "vigil"
         color: q.text2
-        font.family: "monospace"; font.pixelSize: 12; font.bold: true; font.letterSpacing: 2
+        font.family: q.fontFamily; font.pixelSize: Math.round(12 * q.fontScale); font.bold: q.fontBold; font.letterSpacing: 2
         renderType: Text.NativeRendering
     }
     Text {
@@ -121,7 +129,7 @@ Item {
         visible: q.battery >= 0
         text: Math.round(q.battery) + "%" + (q.charging ? "  charging" : "")
         color: q.battery < 20 && !q.charging ? "#c7582e" : q.text2
-        font.family: "monospace"; font.pixelSize: 11
+        font.family: q.fontFamily; font.pixelSize: Math.round(11 * q.fontScale)
         renderType: Text.NativeRendering
     }
     Rectangle { x: q.pad * q.k; y: (q.pad + q.headH + 1) * q.k; width: (q.artW - 2 * q.pad) * q.k; height: q.k; color: "#1b1b21" }
@@ -172,7 +180,7 @@ Item {
             text: tile.label
             elide: Text.ElideRight
             color: tile.on ? q.text1 : "#ab9a8c"
-            font.family: "monospace"; font.pixelSize: 12; font.bold: true
+            font.family: q.fontFamily; font.pixelSize: Math.round(12 * q.fontScale); font.bold: q.fontBold
             renderType: Text.NativeRendering
         }
         Text {
@@ -181,7 +189,7 @@ Item {
             text: tile.sub
             elide: Text.ElideRight
             color: tile.on ? "#bd8e59" : "#5d534f"
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: q.fontFamily; font.pixelSize: Math.round(11 * q.fontScale)
             renderType: Text.NativeRendering
         }
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
@@ -344,7 +352,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: sl.readout
             color: sl.dim ? "#c7582e" : q.text1
-            font.family: "monospace"; font.pixelSize: 11; font.bold: true
+            font.family: q.fontFamily; font.pixelSize: Math.round(11 * q.fontScale); font.bold: q.fontBold
             renderType: Text.NativeRendering
         }
     }
@@ -383,7 +391,7 @@ Item {
             text: q.title.length ? q.title : "something is playing"
             elide: Text.ElideRight
             color: q.text1
-            font.family: "monospace"; font.pixelSize: 12; font.bold: true
+            font.family: q.fontFamily; font.pixelSize: Math.round(12 * q.fontScale); font.bold: q.fontBold
             renderType: Text.NativeRendering
         }
         Text {
@@ -392,7 +400,7 @@ Item {
             text: q.artist
             elide: Text.ElideRight
             color: q.text2
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: q.fontFamily; font.pixelSize: Math.round(11 * q.fontScale)
             renderType: Text.NativeRendering
         }
         Row {

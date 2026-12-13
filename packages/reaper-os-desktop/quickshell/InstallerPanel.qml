@@ -9,6 +9,14 @@ import QtQuick
 
 FocusScope {
     id: w
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string share: "/usr/share/reaper-os"
     property var reaperMeta: ({ cell: [72, 60], moods: { idle: { frames: 16, fps: 6 } } })
     property real reveal: 1
@@ -254,7 +262,7 @@ FocusScope {
 
     component Label: Text {
         color: w.text2
-        font.family: "monospace"; font.pixelSize: 13
+        font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
         renderType: Text.NativeRendering
         wrapMode: Text.WordWrap
     }
@@ -273,7 +281,7 @@ FocusScope {
             end: w.result === 0 ? "He has a new home." : "That didn't work."
         })[w.page] || ""
         color: w.text1
-        font.family: "monospace"; font.pixelSize: 18; font.bold: true
+        font.family: w.titleFamily; font.pixelSize: Math.round(18 * w.titleScale); font.bold: w.fontBold && (w.titleFamily === w.fontFamily)
         renderType: Text.NativeRendering
     }
 
@@ -302,7 +310,7 @@ FocusScope {
             width: parent.width - 16 * w.k; elide: Text.ElideRight
             text: c.name
             color: c.current ? w.text1 : w.text2
-            font.family: "monospace"; font.pixelSize: 14; font.bold: c.current
+            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold && (c.current)
             renderType: Text.NativeRendering
         }
         Text {
@@ -311,7 +319,7 @@ FocusScope {
             visible: c.hint.length > 0
             text: c.hint
             color: w.text3
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
             renderType: Text.NativeRendering
         }
         HoverHandler { id: hov; cursorShape: c.usable ? Qt.PointingHandCursor : Qt.ArrowCursor }
@@ -335,7 +343,7 @@ FocusScope {
         Text {
             text: f.label
             color: w.text3
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
             renderType: Text.NativeRendering
         }
         Rectangle {
@@ -351,7 +359,7 @@ FocusScope {
                 selectionColor: "#8f3c29"
                 echoMode: f.secret ? TextInput.Password : TextInput.Normal
                 passwordCharacter: "*"
-                font.family: "monospace"; font.pixelSize: 14; font.bold: true
+                font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold
                 renderType: Text.NativeRendering
                 cursorDelegate: Rectangle { width: 2 * w.k; color: "#e8803f"; visible: input.activeFocus }
                 Keys.onTabPressed: event => {
@@ -422,7 +430,7 @@ FocusScope {
         id: lt
         signal clicked()
         color: lh.hovered ? w.text1 : w.ochre
-        font.family: "monospace"; font.pixelSize: 12; font.underline: lh.hovered
+        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.underline: lh.hovered
         renderType: Text.NativeRendering
         HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: lt.clicked() }
@@ -537,7 +545,7 @@ FocusScope {
                 width: w.tw * w.k; elide: Text.ElideRight
                 text: modelData.replace(/ \[[0-9a-f]{4}:[0-9a-f]{4}\]/g, "").replace(/ \(rev [0-9a-f]+\)/, "")
                 color: w.text3
-                font.family: "monospace"; font.pixelSize: 11
+                font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
                 renderType: Text.NativeRendering
             }
         }
@@ -560,7 +568,7 @@ FocusScope {
         }
         Label {
             width: w.tw * w.k
-            color: w.text3; font.pixelSize: 11
+            color: w.text3; font.pixelSize: Math.round(11 * w.fontScale)
             text: w.uses.length ? "They download during the install, not from this USB." : "Just the desktop, then."
         }
     }
@@ -588,7 +596,7 @@ FocusScope {
                         width: parent.width - 10 * w.k; elide: Text.ElideRight
                         text: modelData[0]
                         color: parent.on ? w.text1 : w.text2
-                        font.family: "monospace"; font.pixelSize: 12; font.bold: parent.on
+                        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.bold: w.fontBold && (parent.on)
                         renderType: Text.NativeRendering
                     }
                     HoverHandler { id: lh2; cursorShape: Qt.PointingHandCursor }
@@ -608,7 +616,7 @@ FocusScope {
         Label {
             y: 99 * w.k
             width: w.tw * w.k
-            color: w.text3; font.pixelSize: 11
+            color: w.text3; font.pixelSize: Math.round(11 * w.fontScale)
             text: "Reaper's own screens stay in English for now."
         }
     }
@@ -622,7 +630,7 @@ FocusScope {
         Text {
             text: "keyboard"
             color: w.text3
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
             renderType: Text.NativeRendering
         }
         Stepper {
@@ -662,7 +670,7 @@ FocusScope {
             width: w.tw * w.k; elide: Text.ElideRight
             text: "set to " + w.zone.replace(/_/g, " ")
             color: w.ochre
-            font.family: "monospace"; font.pixelSize: 13; font.bold: true
+            font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale); font.bold: w.fontBold
             renderType: Text.NativeRendering
         }
     }
@@ -676,7 +684,7 @@ FocusScope {
         Text {
             x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
             text: "<"; color: sl.hovered ? w.text1 : w.ochre
-            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold
             renderType: Text.NativeRendering
             HoverHandler { id: sl; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: st.step(-1) }
@@ -684,14 +692,14 @@ FocusScope {
         Text {
             anchors.centerIn: parent
             text: st.text; color: w.text1
-            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold
             renderType: Text.NativeRendering
         }
         Text {
             anchors.right: parent.right; anchors.rightMargin: 4 * w.k
             anchors.verticalCenter: parent.verticalCenter
             text: ">"; color: sr.hovered ? w.text1 : w.ochre
-            font.family: "monospace"; font.pixelSize: 14; font.bold: true
+            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold
             renderType: Text.NativeRendering
             HoverHandler { id: sr; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: st.step(1) }
@@ -722,7 +730,7 @@ FocusScope {
         Label {
             width: w.tw * w.k
             visible: w.roots.length > 0
-            color: w.text3; font.pixelSize: 11
+            color: w.text3; font.pixelSize: Math.round(11 * w.fontScale)
             text: "It's brought up to date first, as Arch needs, then gets a Reaper OS session at its login screen."
         }
     }
@@ -752,14 +760,14 @@ FocusScope {
                     width: 34 * w.k
                     text: modelData[0]
                     color: w.text3
-                    font.family: "monospace"; font.pixelSize: 12
+                    font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
                     renderType: Text.NativeRendering
                 }
                 Text {
                     width: (w.tw - 38) * w.k; elide: Text.ElideRight
                     text: modelData[1]
                     color: modelData[0] === "disk" ? w.ochre : w.text1
-                    font.family: "monospace"; font.pixelSize: 13
+                    font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
                     renderType: Text.NativeRendering
                 }
             }
@@ -784,7 +792,7 @@ FocusScope {
             anchors.centerIn: parent
             text: w.hold > 0 ? "keep holding..." : (w.way === "rice" ? "hold to add the rice" : "hold to erase " + (w.disk ? w.disk.path : "") + " and install")
             color: w.text1
-            font.family: "monospace"; font.pixelSize: 13; font.bold: true
+            font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale); font.bold: w.fontBold
             renderType: Text.NativeRendering
         }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -804,7 +812,7 @@ FocusScope {
         x: w.tx * w.k; y: (w.artH - 28) * w.k
         text: "press and hold, or hold Enter"
         color: w.text3
-        font.family: "monospace"; font.pixelSize: 11
+        font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
         renderType: Text.NativeRendering
     }
 
@@ -832,7 +840,7 @@ FocusScope {
                 Text {
                     text: modelData[1] + (parent.now && n === 5 && w.picksTotal > 0 ? "  " + w.picks + " of " + w.picksTotal : "")
                     color: parent.now || parent.failed ? w.text1 : parent.done ? w.text2 : w.text3
-                    font.family: "monospace"; font.pixelSize: 13; font.bold: parent.now
+                    font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale); font.bold: w.fontBold && (parent.now)
                     renderType: Text.NativeRendering
                 }
             }
@@ -860,7 +868,7 @@ FocusScope {
             width: parent.width; elide: Text.ElideRight
             text: w.lastLine
             color: w.text3
-            font.family: "monospace"; font.pixelSize: 11
+            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
             renderType: Text.NativeRendering
         }
     }
@@ -909,7 +917,7 @@ FocusScope {
         readonly property bool ok: w.page === "end" || w.canGo()
         text: w.page === "end" ? (w.result === 0 ? "restart  >" : "show the log  >") : "next  >"
         color: !ok ? w.seam : (w.page === "end" && w.result === 0 ? w.ember : (gh.hovered ? w.ember : w.text1))
-        font.family: "monospace"; font.pixelSize: 14; font.bold: true
+        font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold
         renderType: Text.NativeRendering
         HoverHandler { id: gh; cursorShape: go.ok ? Qt.PointingHandCursor : Qt.ArrowCursor }
         TapHandler {
@@ -926,7 +934,7 @@ FocusScope {
         visible: w.page !== "work" && !(w.page === "end" && w.result === 0) && (w.pageNo > 0 || w.page === "end")
         text: w.page === "end" ? "<  try again" : "<  back"
         color: bh.hovered ? w.text1 : w.text3
-        font.family: "monospace"; font.pixelSize: 13
+        font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
         renderType: Text.NativeRendering
         HoverHandler { id: bh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: w.back() }
@@ -936,7 +944,7 @@ FocusScope {
         y: 6 * w.k
         text: w.running ? "esc  hide" : "esc"
         color: xh.hovered ? w.text1 : w.text3
-        font.family: "monospace"; font.pixelSize: 11
+        font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
         renderType: Text.NativeRendering
         HoverHandler { id: xh; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: w.closeRequested() }

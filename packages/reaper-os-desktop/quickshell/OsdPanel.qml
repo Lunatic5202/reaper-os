@@ -7,6 +7,14 @@ import QtQuick
 
 Item {
     id: osd
+    // Fonts and text size from Look.qml, through the window that holds
+    // this; plain monospace when it is shown on its own.
+    property string fontFamily: "monospace"
+    property real fontScale: 1
+    property string titleFamily: fontFamily
+    property real titleScale: fontScale
+    // Pixel fonts have no bold, and a made-up one smears them.
+    property bool fontBold: true
     property string kind: "volume"     // volume | brightness
     property real value: 0.5           // 0..1.5
     property bool muted: false
@@ -64,7 +72,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: osd.muted ? "mute" : Math.round(osd.value * 100)
         color: osd.muted ? "#c7582e" : osd.value > 1 ? "#e8803f" : "#ebcfb1"
-        font.family: "monospace"; font.pixelSize: 12; font.bold: true
+        font.family: osd.fontFamily; font.pixelSize: Math.round(12 * osd.fontScale); font.bold: osd.fontBold
         renderType: Text.NativeRendering
     }
 }

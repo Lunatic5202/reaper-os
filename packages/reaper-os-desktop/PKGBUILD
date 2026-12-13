@@ -1,8 +1,8 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.49.0
+pkgver=0.50.0
 pkgrel=1
-pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
+pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens, keyboard, fonts, text size and accessibility, pixel and blackletter fonts, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
 backup=('etc/pam.d/reaper-lock' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
@@ -10,7 +10,7 @@ depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quick
          'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
          'libnotify' 'ttf-dejavu' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
          'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config' 'cliphist' 'xdg-user-dirs' 'hyprsunset'
-         'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch')
+         'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch' 'fontconfig')
 optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
             'git: reaper-update, which rebuilds Reaper OS from its source'
@@ -30,6 +30,9 @@ _scene_day=(sky sparkle clouds sun streak scud ruins fog-far pines-far fog-mid p
 _stones=(lock logout restart poweroff)
 _moods=(idle sleeping curious working excited concerned alert)
 _icons=(16 22 24 32 48 64 128 256 512)
+# The desktop's fonts, all under the SIL Open Font License.
+_fonts=(Jersey10-Regular Jacquard12-Regular JacquardaBastarda9-Regular AtkinsonHyperlegible-Regular AtkinsonHyperlegible-Bold Lexend-Variable)
+_fontlicenses=(Jersey10 Jacquard12 JacquardaBastarda9 AtkinsonHyperlegible Lexend)
 _sounds=(open close notify critical lock unlock wrong ambience-night ambience-day
          cutin-slash cutin-stage cutin-banner cutin-fight cutin-battle shutter record)
 _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3 phone)
@@ -48,7 +51,7 @@ _files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find
         'quickshell/SceneFiles.qml' 'quickshell/PixelText.qml' 'quickshell/LockView.qml' 'quickshell/LockScreen.qml'
         'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/KeySheet.qml' 'quickshell/PixelFrame.qml' 'quickshell/LockCutIn.qml' 'quickshell/KeysPanel.qml'
         'quickshell/ReaperSprite.qml' 'quickshell/Installer.qml' 'quickshell/InstallerPanel.qml'
-        'quickshell/SettingsWindow.qml' 'quickshell/SettingsPanel.qml'
+        'quickshell/SettingsWindow.qml' 'quickshell/SettingsPanel.qml' 'quickshell/Look.qml'
         'quickshell/Dashboard.qml' 'quickshell/DashboardPanel.qml' 'quickshell/History.qml'
         'quickshell/PickerPanel.qml' 'quickshell/Clipboard.qml' 'quickshell/Emoji.qml' 'emoji.json'
         'quickshell/Capture.qml' 'quickshell/CapturePanel.qml' 'quickshell/Overview.qml' 'quickshell/OverviewPanel.qml'
@@ -77,6 +80,8 @@ _files+=('fastfetch-logo.txt::fastfetch/logo.txt' 'fastfetch.jsonc::fastfetch/co
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done
 for _b in "${_bar[@]}"; do _files+=("bar/$_b.png"); done
 for _s in "${_sounds[@]}"; do _files+=("sound/$_s.wav"); done
+for _f in "${_fonts[@]}"; do _files+=("fonts/$_f.ttf"); done
+for _f in "${_fontlicenses[@]}"; do _files+=("fonts/OFL-$_f.txt"); done
 # The files come from this folder and its subfolders. makepkg only takes local
 # sources that sit right next to the PKGBUILD, so they're listed in _files
 # instead (same "name::path" renames) and laid out flat in $srcdir here,
@@ -139,9 +144,12 @@ package() {
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Phone.qml BatterySaver.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
-    Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
+    Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml Look.qml \
     Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
+  # Fonts: Jersey 10 for text, Jacquard 12 for titles, and the readable choices in Settings > Look.
+  install -Dm644 -t "$pkgdir/usr/share/fonts/reaper-os" "${_fonts[@]/%/.ttf}"
+  for _f in "${_fontlicenses[@]}"; do install -Dm644 "OFL-$_f.txt" "$pkgdir/usr/share/licenses/$pkgname/fonts/OFL-$_f.txt"; done
   # The lock screen's pixel clock, font, password box and shade, and its PAM service.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/lock" lock.json clock.png font.png entry.png bullet.png shade.png
   install -Dm644 cutin.json "$pkgdir/usr/share/reaper-os/lock/cutin/cutin.json"
