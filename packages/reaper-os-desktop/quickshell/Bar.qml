@@ -10,6 +10,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
+import Quickshell.Services.Mpris
 
 PanelWindow {
     id: win
@@ -56,6 +57,12 @@ PanelWindow {
     property real battery: -1
     property bool charging: false
     property bool online: true
+    // The player that's on, as the dashboard picks it: the one playing, else the first.
+    readonly property var player: {
+        const list = Mpris.players ? Mpris.players.values : []
+        for (const p of list) if (p && p.isPlaying) return p
+        return list.length > 0 ? list[0] : null
+    }
     property int updates: 0
     FileView {
         id: feed
@@ -114,6 +121,18 @@ PanelWindow {
         hourglassLeft: Hourglass.running ? Hourglass.left : -1
         hourglassProgress: Hourglass.progress
         onHourglassClicked: Hourglass.stop()
+        music: {
+            const p = win.player
+            if (!p || !p.trackTitle) return ""
+            return p.trackTitle + (p.trackArtist ? " \u00b7 " + p.trackArtist : "")
+        }
+        musicPlaying: win.player ? win.player.isPlaying : false
+        onMusicClicked: button => {
+            const p = win.player
+            if (!p) return
+            if (button === Qt.RightButton) { if (p.canGoNext) p.next() }
+            else p.togglePlaying()
+        }
         // The tray: a left click does the app's main thing (or opens its menu
         // if that's all it has), middle its second thing, right its menu.
         tray: SystemTray.items.values.map(i => ({ icon: i.icon, title: i.tooltipTitle || i.title || i.id }))
