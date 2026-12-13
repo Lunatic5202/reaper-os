@@ -65,16 +65,24 @@ async function loadReaper() {
         const [r, gg, b, a] = data.data.slice(i, i + 4);
         if (a > 0 && r === 232 && gg === 128 && b === 63) found.push([x, y]);
       }
-      // Only a frame with exactly two eyes side by side gets moving eyes;
-      // the hood between them gives the colour to paint over the old spots.
+      // Each eye is a 2x2 ember: three rust pixels and a bright one at the
+      // lower right. Only a frame with exactly two of them side by side gets
+      // moving eyes; the hood between them is the colour that fills the gap.
       if (found.length === 2 && found[0][1] === found[1][1]) {
+        const px = (x, y) => { const i = (y * c.width + f * cw + x) * 4; return [data.data[i], data.data[i + 1], data.data[i + 2], data.data[i + 3]]; };
         const [a, b] = found;
-        const mid = (a[1] * c.width + f * cw + ((a[0] + b[0]) >> 1)) * 4;
-        const hood = `rgba(${data.data[mid]},${data.data[mid + 1]},${data.data[mid + 2]},${data.data[mid + 3] / 255})`;
-        g.fillStyle = hood;
-        g.fillRect(f * cw + a[0], a[1], 1, 1);
-        g.fillRect(f * cw + b[0], b[1], 1, 1);
-        eyes.push(found);
+        const hood = px((a[0] + b[0]) >> 1, a[1]);
+        const both = [a, b].map(([hx, hy]) => {
+          const cells = [];
+          for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) {
+            const p = px(hx + dx, hy + dy);
+            if (p[0] > 150 && p[3] > 0) cells.push([dx, dy, `rgb(${p[0]},${p[1]},${p[2]})`]);
+          }
+          return { x: hx, y: hy, cells };
+        });
+        g.fillStyle = `rgba(${hood[0]},${hood[1]},${hood[2]},${hood[3] / 255})`;
+        for (const e of both) for (const [dx, dy] of e.cells) g.fillRect(f * cw + e.x + dx, e.y + dy, 1, 1);
+        eyes.push(both);
       } else eyes.push(null);
     }
     reaper.sheets[m] = c;
@@ -89,9 +97,9 @@ function drawReaper(g, mood, seconds, x, y, look) {
   const f = Math.floor(seconds * anim.fps) % anim.frames;
   g.drawImage(sheet, f * cw, 0, cw, ch, x, y, cw, ch);
   const eyes = (reaper.eyes[mood] || [])[f];
-  if (eyes) {
-    g.fillStyle = "#e8803f";
-    for (const [ex, ey] of eyes) g.fillRect(x + ex + look[0], y + ey + look[1], 1, 1);
+  if (eyes) for (const e of eyes) for (const [dx, dy, col] of e.cells) {
+    g.fillStyle = col;
+    g.fillRect(x + e.x + dx + look[0], y + e.y + dy + look[1], 1, 1);
   }
 }
 

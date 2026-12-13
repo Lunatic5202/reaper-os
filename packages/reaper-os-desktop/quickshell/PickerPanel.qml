@@ -87,7 +87,7 @@ Item {
         x: p.pad * p.k; y: (p.pad + 9) * p.k
         width: (p.artW - 2 * p.pad) * p.k; height: 14 * p.k
         color: "#0b0a0d"
-        Rectangle { y: parent.height - p.k; width: parent.width; height: p.k; color: "#3a3236" }
+        Rectangle { y: parent.height - p.k; width: parent.width; height: p.k; color: "#3b3533" }
         TextInput {
             id: input
             objectName: "input"
@@ -123,7 +123,7 @@ Item {
             x: input.x; anchors.verticalCenter: parent.verticalCenter
             visible: input.text.length === 0
             text: p.placeholder
-            color: "#4d4347"
+            color: "#514741"
             font: input.font
             renderType: Text.NativeRendering
         }

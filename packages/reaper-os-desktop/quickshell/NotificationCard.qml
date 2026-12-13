@@ -141,7 +141,7 @@ Item {
                 required property var modelData
                 width: label.implicitWidth + 8 * k
                 height: 11 * k
-                PixelFrame { k: card.k; steps: [1]; fill: hover.hovered ? "#3a3236" : "#24262d"; edge: fill; lip: "#5d534f"; lipRow: 0 }
+                PixelFrame { k: card.k; steps: [1]; fill: hover.hovered ? "#3b3533" : "#24262d"; edge: fill; lip: "#5d534f"; lipRow: 0 }
                 Text {
                     id: label
                     anchors.centerIn: parent

@@ -26,6 +26,12 @@ The reaper keeps more of your days, and winter comes to the hill.
 - **Snow in December:** from the first of December to the sixth of January,
   slow flakes drift down over the hill in three depths, behind the far pines,
   the tree and right in front of you, pale at night and warm by day.
+- **A cloak with no purple in it:** the reaper's cloak, and every panel
+  and stone drawn in the same greys, now runs from a cool blue-black in the
+  shadows to a warm brown where the light falls, instead of one violet grey.
+  His cape and body read apart, and nothing on screen leans purple.
+- **His eyes follow you on the website:** the new site opens on the living
+  hill, and the reaper follows the page down and across as you scroll.
 
 ## 0.2 Embertide
 

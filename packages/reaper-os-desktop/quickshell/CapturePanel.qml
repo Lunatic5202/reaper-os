@@ -110,14 +110,14 @@ FocusScope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: (p.tileH - 12) * p.k
                 text: tile.modelData.name
-                color: tile.off ? "#4d4347" : tile.sel ? "#ebcfb1" : "#87776d"
+                color: tile.off ? "#514741" : tile.sel ? "#ebcfb1" : "#87776d"
                 font.family: "monospace"; font.pixelSize: 10
                 renderType: Text.NativeRendering
             }
             Text {  // the number key
                 x: 3 * p.k; y: 2 * p.k
                 text: String(tile.index + 1)
-                color: "#4d4347"
+                color: "#514741"
                 font.family: "monospace"; font.pixelSize: 9
                 renderType: Text.NativeRendering
             }

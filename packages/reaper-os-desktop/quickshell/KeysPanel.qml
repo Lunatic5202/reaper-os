@@ -100,7 +100,7 @@ FocusScope {
                     y: s.k
                     width: cap.implicitWidth + 8 * s.k; height: (s.rowH - 2) * s.k
                     color: "transparent"
-                    PixelFrame { k: s.k; steps: [1]; fill: "#1f1d22"; edge: "#3a3236"; lip: "transparent" }
+                    PixelFrame { k: s.k; steps: [1]; fill: "#1f1d22"; edge: "#3b3533"; lip: "transparent" }
                     Text {
                         id: cap
                         anchors.centerIn: parent
