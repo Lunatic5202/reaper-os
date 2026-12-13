@@ -38,18 +38,24 @@ Item {
     width: artW * k
     height: artH * k
 
-    // What matches, as indexes into items, in order.
+    // What matches, as indexes into items, best first: the name itself, then
+    // names that start with what you typed, then a word in them that does
+    // ("moon" before "moon cake" before "full moon" before "honeymoon").
     readonly property var rows: {
         const q = query.trim().toLowerCase()
-        const out = []
+        if (q.length === 0) return items.map((it, i) => i)
+        const words = q.split(/\s+/)
+        const found = []
         for (let i = 0; i < items.length; i++) {
-            if (q.length === 0) { out.push(i); continue }
             const it = items[i]
-            const words = q.split(/\s+/)
             const hay = ((it.text || "") + " " + (it.hint || "")).toLowerCase()
-            if (words.every(w => hay.indexOf(w) >= 0)) out.push(i)
+            if (!words.every(w => hay.indexOf(w) >= 0)) continue
+            const name = (it.hint || it.text || "").toLowerCase()
+            const score = name === q ? 0 : name.startsWith(q) ? 1 : (" " + name).indexOf(" " + words[0]) >= 0 ? 2 : 3
+            found.push([score, i])
         }
-        return out
+        found.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+        return found.map(f => f[1])
     }
     onRowsChanged: selected = Math.min(selected, Math.max(0, rows.length - 1))
     onQueryChanged: selected = 0
