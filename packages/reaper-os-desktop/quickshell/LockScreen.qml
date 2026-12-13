@@ -15,7 +15,7 @@ Scope {
     property string notice: ""
     property string pending: ""
     // The scene that plays as it opens: never the same one twice running.
-    readonly property var cutins: ["slash", "stage", "banner", "fight", "dialog"]
+    readonly property var cutins: ["slash", "stage", "banner", "fight", "battle"]
     property string cutin: ""
     function pickCutin() {
         const rest = cutins.filter(c => c !== cutin)
@@ -63,10 +63,12 @@ Scope {
     }
     Timer { id: settle; interval: 1600; onTriggered: if (root.auth === "failed") root.auth = "idle" }
     // He wakes, the clock and box dither away and the cut-in plays, then the
-    // desktop returns. A key or a click skips straight to it.
+    // desktop returns. A key or a click skips straight to it. The timer only
+    // lets go if the cut-in never reports its end; with reduced motion there
+    // is no cut-in and it lets go at once.
     Timer {
         id: release
-        interval: Motion.ms(1500)
+        interval: Motion.ms(4000)
         onTriggered: root.letGo()
     }
     function letGo() {
@@ -95,6 +97,7 @@ Scope {
                 cutin: root.cutin
                 onSubmitted: password => root.check(password)
                 onSkipped: if (root.auth === "accepted") root.letGo()
+                onCutinDone: if (root.auth === "accepted") root.letGo()
             }
         }
     }

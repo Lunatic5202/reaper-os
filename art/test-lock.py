@@ -118,7 +118,7 @@ expect("wakes glad", lv.property("mood"), "excited")
 ci = v.rootObject().findChild(QObject, "cutin")
 expect("no cut-in with reduced motion", ci.property("playing"), False)
 lv.setProperty("reduced", False)
-for name in ("slash", "stage", "banner", "fight", "dialog"):
+for name in ("slash", "stage", "banner", "fight", "battle"):
     lv.setProperty("auth", "idle")
     lv.setProperty("cutin", name)
     lv.setProperty("auth", "accepted")

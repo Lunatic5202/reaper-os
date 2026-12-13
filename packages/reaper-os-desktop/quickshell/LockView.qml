@@ -25,6 +25,7 @@ FocusScope {
     property string cutin: ""           // the scene to play when it opens (LockCutIn)
     signal submitted(string password)
     signal skipped()                    // a key or a click during the cut-in
+    signal cutinDone()                  // the cut-in played to its end
 
     // The same whole-number scale as the scene, so text and art share pixels.
     readonly property int k: Math.max(1, Math.ceil(Math.max(width / 480, height / 270)))
@@ -254,6 +255,8 @@ FocusScope {
     // When it opens, one short game-style scene with the reaper in the lead.
     LockCutIn {
         objectName: "cutin"
+        backdrop: scenes
+        onFinished: lv.cutinDone()
         anchors.fill: parent
         share: lv.share
         k: lv.k
