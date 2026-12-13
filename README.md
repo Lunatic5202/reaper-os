@@ -1,14 +1,52 @@
+<p align="center">
+  <img src="docs/banner.gif" width="960" alt="Reaper OS: the reaper on his hill at night, with candles, snow and the moon behind the ruins">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/base-Arch_Linux-c7582e?style=flat-square&labelColor=131217" alt="Arch Linux">
+  <img src="https://img.shields.io/badge/desktop-Hyprland_+_Quickshell-bd8e59?style=flat-square&labelColor=131217" alt="Hyprland and Quickshell">
+  <img src="https://img.shields.io/badge/release-0.2_Embertide-e8803f?style=flat-square&labelColor=131217" alt="Release 0.2 Embertide">
+  <img src="https://img.shields.io/badge/ISO-1.04_GB-7a7c81?style=flat-square&labelColor=131217" alt="ISO 1.04 GB">
+  <a href="../../actions/workflows/build.yml"><img src="../../actions/workflows/build.yml/badge.svg" alt="Build"></a>
+</p>
+
 # Reaper OS
 
 Arch Linux, built with archiso, running Hyprland, where deathreaper's reaper is
-the desktop's own character. It sits in a corner in Ember form and reacts to
-the machine: brighter under CPU load, flickering when hot, dimmer as the
-battery drains, and it speaks (from a fixed phrasebook) only when something
-needs you.
+the desktop's own character. He lives on a living pixel-art hill, reacts to the
+machine (brighter under load, flickering when hot, dimmer as the battery
+drains), gets to know you over the weeks, and speaks from a fixed phrasebook
+only when something needs you.
+
+<p align="center">
+  <img src="docs/moods.gif" width="756" alt="The reaper's seven moods: idle, curious, working, excited, concerned, alert and asleep">
+</p>
+
+- **A living wallpaper:** fourteen parallax layers at 12 fps on one fixed
+  palette. Dawn, day, dusk and night follow your clock; snow falls in December.
+  It holds still behind a tiled window or a game.
+- **A reaper who remembers:** the day you met, the hours you keep, a candle on
+  the hill for every hourglass you finish.
+- **Light:** a 1.04 GB ISO, the zen kernel with the scx_lavd scheduler, and
+  compressed swap so a full memory slows down instead of freezing.
+- **Updates that don't break:** a Btrfs snapshot before every upgrade, and
+  Hyprland held back until the desktop has been tested against it.
+- **Your way in:** the whole OS from the ISO, or [just the rice](#just-the-rice)
+  on an Arch you already have, with a way back out.
+
+| | |
+| --- | --- |
+| ![The desktop at night](site/shots/desktop-gothic-night.png) | ![The desktop by day](site/shots/desktop-day.png) |
+| ![The launcher](site/shots/desktop-launcher.png) | ![The lock screen](site/shots/lock-night.png) |
+| ![The dashboard](site/shots/dashboard-dec13.png) | ![Quick settings](site/shots/quick-settings-dec13.png) |
+
+There's a website too, in [`site/`](site): the hill itself, with the reaper
+following you down the page. See [Website](#website).
 
 This repo holds everything OS-specific. Deathreaper stays the companion; its
 `reaperd` system feed and the Quickshell overlay live in the deathreaper repo
 (branch `reaper/system-feed`) and are packaged from there.
+
 
 ## Status
 
