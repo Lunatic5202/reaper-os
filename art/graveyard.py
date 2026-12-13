@@ -97,7 +97,7 @@ def lift(arr, steps=1):
     for r in RAMPS:
         idx = [C(n) for n in r]
         for i, c in enumerate(idx):
-            lut[c] = idx[min(len(idx) - 1, i + steps)]
+            lut[c] = idx[max(0, min(len(idx) - 1, i + steps))]
     return lut[arr]
 
 
@@ -150,9 +150,9 @@ def light_pools(flames, strength=1.0):
     pools = []
     for f in flames:
         if f["kind"] == "candles":
-            pools.append((f["x"] + 6.5, f["y"] + 11.0, 30.0 * strength, 13.0 * strength))
+            pools.append((f["x"] + 6.5, f["y"] + 11.0, 46.0 * strength, 19.0 * strength))
         elif f["kind"] == "candle":
-            pools.append((f["x"] + 2.5, f["y"] + 8.0, 15.0 * strength, 7.0 * strength))
+            pools.append((f["x"] + 2.5, f["y"] + 8.0, 24.0 * strength, 10.0 * strength))
     return pools
 
 
@@ -169,29 +169,51 @@ def candlelight(arr, pools):
     solid = arr != CLEAR
     one = warm(arr)
     out = arr.copy()
-    hit1 = solid & (f * 1.6 > B)
+    # Stone takes the light in clean steps; grass and earth take it through
+    # the dither, which reads as light caught on blades.
+    stone = np.isin(arr, [C(n) for n in ("sl0", "sl1", "sl2", "sl3", "sl4", "sl5", "st0")])
+    ink = np.isin(arr, [C(n) for n in ("ink0", "ink1", "ink2", "ink3")])
+    hit1 = solid & ~stone & ~ink & (f * 1.9 > B)
     out[hit1] = one[hit1]
+    out[stone & (f > 0.3)] = one[stone & (f > 0.3)]
+    # Right by the flame the ground takes a third step, solid, no dither.
+    hit3 = solid & ~stone & ~ink & (f > 0.72)
+    out[hit3] = warm(warm(one))[hit3]
     dark = np.isin(arr, [C(n) for n in ("ink0", "ink1", "ink2", "ink3", "sl0", "sl1", "ck0", "ck1", "ck2", "oc0", "oc1")])
-    hit2 = solid & dark & ((f - 0.5) * 2.4 > B)
+    hit2 = solid & dark & ~stone & ~ink & ((f - 0.5) * 2.4 > B)
     out[hit2] = warm(one)[hit2]
     return out
 
 
 def moonlit(arr, moon=None, reach=1.0):
-    """One step lighter on every top edge that faces the moon (up and to the right),
-    strongest nearest it, fading off with a dither toward the far side."""
+    """Moonlight on a layer, strong enough to see: every top edge that faces
+    the moon (up and to the right) is lit two pixels deep, two steps on the
+    side toward the moon and one on the far side; and the body of the layer
+    sinks into shadow the further it lies from its lit edge and from the
+    moon, so the light reads by contrast and not by glow."""
     solid = arr != CLEAR
+    h, w = arr.shape
     above = np.zeros_like(solid)
     above[1:] = solid[:-1]
     up_right = np.zeros_like(solid)
     up_right[1:, :-1] = solid[:-1, 1:]
     edge = solid & ~above & ~up_right
+    edge2 = solid & ~edge & np.vstack([np.zeros((1, w), bool), edge[:-1]])
     mx = (moon or MOON)[0]
-    xx = np.arange(arr.shape[1], dtype=np.float32)[None, :]
-    lit = np.clip(0.45 + (xx - 0) / mx * 0.55, 0, 1) * reach
-    hit = edge & (np.broadcast_to(lit, arr.shape) > bayer(*arr.shape))
+    xx = np.broadcast_to(np.arange(w, dtype=np.float32)[None, :], arr.shape)
+    near = np.clip(1 - np.abs(xx - mx) / (w * 0.75), 0, 1) * reach
+    B = bayer(h, w)
     out = arr.copy()
-    out[hit] = lift(arr)[hit]
+    one, two, down = lift(arr, 1), lift(arr, 2), lift(arr, -1)
+    # Depth below the lit surface, counted per column.
+    depth = np.cumsum(solid, axis=0).astype(np.float32)
+    stone = np.isin(arr, [C(n) for n in ("sl0", "sl1", "sl2", "sl3", "sl4", "sl5", "st0")])
+    shade = solid & ~stone & (np.clip((depth - 6) / 40, 0, 1) * (1.15 - near) > B)
+    out[shade] = down[shade]
+    out[edge] = one[edge]
+    strong = edge & (near > 0.35 + 0.4 * B)
+    out[strong] = two[strong]
+    out[edge2 & (near > B)] = one[edge2 & (near > B)]
     return out
 
 

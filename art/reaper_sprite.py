@@ -68,6 +68,8 @@ def pose_for(mood, i, n):
              cape_amp=1.6, body_w=0, eyes="open", eye_dx=0, scythe="hold", angle=6, hand=(BX + 9, 35),
              sit=False, sparks=0, jitter=0, hood_droop=0)
     if mood == "idle":
+        # A steady night breeze: the cloak drifts back and ripples.
+        p.update(cape_lift=0.55, cape_len=18, cape_amp=1.8)
         p["bob"] = 1 if i % 8 in (3, 4, 5) else 0
         p["eyes"] = "half" if i in (11, 13) else "shut" if i == 12 else "open"
         p["tip"] = 1 if i % 8 in (4, 5, 6) else 0
@@ -126,6 +128,62 @@ def tatter(pts_a, pts_b, teeth, depth, phase, w, h):
     return out
 
 
+def cape_ribbons(p, bx, sh_y, hem, w, h):
+    """The cloak's back, moved the way cloth moves in wind: it is pinned down
+    the spine like a flag on its pole, and every wave starts there, small,
+    and runs out to the torn free edge, growing as it goes. Lower rows lag a
+    little behind the rows above them, so the wave sweeps across the cloak
+    at an angle instead of in lockstep. Each bit of cloth is shaded by which
+    way the wave tilts it: lit where it faces up toward the moon, dark where
+    it turns away, so the folds themselves are seen travelling outward.
+
+    Returns the cape mask and the lit and shadowed parts of it."""
+    L, lift, amp, wave = p["cape_len"], p["cape_lift"], p["cape_amp"], p["cape_wave"]
+    cape = np.zeros((h, w), bool)
+    lit = np.zeros((h, w), bool)
+    dark = np.zeros((h, w), bool)
+    crest = np.zeros((h, w), bool)
+    deep = np.zeros((h, w), bool)
+    x0, y0, x1, y1 = bx - 3, sh_y + 1, bx - 5, hem - 1
+    th0 = math.radians(78 - 66 * lift)          # hanging, or lifted toward level
+    bend = math.radians(14 * (1 - lift) + 4)     # gravity curls the free edge down
+    pole = max(1.0, math.hypot(x1 - x0, y1 - y0))
+    for vi in range(int(pole * 3) + 1):
+        v = vi / (pole * 3)
+        px, py = x0 + (x1 - x0) * v, y0 + (y1 - y0) * v
+        # Shorter at the shoulders, longest mid-back; the free edge is torn,
+        # and the tears stay the same from frame to frame.
+        lv = L * (0.5 + 0.6 * math.sin(math.pi * (0.25 + 0.6 * v))) + 2
+        # Tears end in points: a sawtooth of uneven teeth along the edge.
+        tooth = (v * 6.5 + 0.35 * math.sin(v * 11.0)) % 1.0
+        lv *= 1 - (0.10 + 0.08 * math.sin(v * 23.0)) * abs(tooth * 2 - 1) * 2.2
+        lam = 0.9 * L + 6
+        x, y = px, py
+        u = 0.0
+        while u <= lv:
+            f = u / lv
+            th = th0 + bend * f * f
+            ph = 2 * math.pi * (wave - u / lam) - v * 1.3
+            off = amp * 1.7 * (u / (L + 2)) ** 1.15 * math.sin(ph)
+            nx, ny = -math.sin(th), -math.cos(th)
+            qx, qy = int(round(x + nx * off)), int(round(y + ny * off))
+            if 0 <= qx < w and 0 <= qy < h:
+                cape[qy, qx] = True
+                tilt = math.cos(ph) * min(1.0, amp * 0.6) * min(1.0, f * 2.5)
+                if tilt > 0.4:
+                    lit[qy, qx] = True
+                    if tilt > 0.8:
+                        crest[qy, qx] = True
+                elif tilt < -0.4:
+                    dark[qy, qx] = True
+                    if tilt < -0.8:
+                        deep[qy, qx] = True
+            x -= math.cos(th) * 0.4
+            y += math.sin(th) * 0.4
+            u += 0.4
+    return cape, (lit & ~dark, crest & ~dark), (dark, deep)
+
+
 def build(mood, i):
     n = MOODS[mood][0]
     p = pose_for(mood, i, n)
@@ -141,37 +199,14 @@ def build(mood, i):
     # Cape: four tapered, torn ribbons streaming back from the shoulders.
     L, lift, amp = p["cape_len"], p["cape_lift"], p["cape_amp"]
     cape = np.zeros((h, w), bool)
+    cape_back = np.zeros((h, w), bool)
+    cape_turn = np.zeros((h, w), bool)
     sh_y = hy + 8
     if p["sit"]:
         cape |= poly([(bx - 5, sh_y), (bx - 9, sh_y + 6), (bx - 14, hem - 2), (bx - 17, hem + 2),
                       (bx - 12, hem + 1), (bx - 9, hem + 2), (bx - 4, hem)], w, h)
     else:
-        # One torn sheet: a curved top edge from the shoulder to a pointed tail,
-        # then long tatters hanging back toward the hem.
-        top_pts = []
-        for j in range(8):
-            f = j / 7
-            wave = amp * math.sin(2 * math.pi * (p["cape_wave"] + f * 0.8)) * f
-            x = bx - 3 - L * f
-            y = sh_y + 1 - lift * 10 * f ** 1.3 + (1 - lift) * 9 * f ** 1.6 + wave
-            top_pts.append((x, y))
-        tail = top_pts[-1]
-        edge = []
-        teeth = 6
-        for k in range(teeth + 1):
-            f = k / teeth                       # 0 at the tail, 1 at the hem
-            x = tail[0] + (bx - 6 - tail[0]) * f
-            y = tail[1] + (hem - 1 - tail[1]) * f ** 0.8 + 2
-            wave = amp * 0.6 * math.sin(2 * math.pi * (p["cape_wave"] + (1 - f) * 0.8 + 0.2)) * (1 - f)
-            edge.append((x, y + wave))
-            if k < teeth:
-                fm = (k + 0.5) / teeth
-                d = 2.5 + 3.0 * abs(math.sin(k * 1.9 + 0.7)) + amp * 0.4 * math.sin(2 * math.pi * p["cape_wave"] + k)
-                xm = tail[0] + (bx - 6 - tail[0]) * fm
-                ym = tail[1] + (hem - 1 - tail[1]) * fm ** 0.8 + 2
-                edge.append((xm - 1.5 - lift * 2, ym + d * (1 - 0.5 * lift)))
-        cape |= poly(smooth_pts(top_pts, 3) + edge + [(bx - 4, hem), (bx - 2, sh_y + 4)], w, h)
-
+        cape, cape_back, cape_turn = cape_ribbons(p, bx, sh_y, hem, w, h)
     # Body: a bell of cloth, narrow under the hood, wide and torn at the hem.
     bw = 12 + p["body_w"] + (4 if p["sit"] else 0)
     neck = 4 + p["body_w"] // 2
@@ -277,6 +312,15 @@ def build(mood, i):
 
     silhouette = cape | body | hood | feet | sleeve | hand | shaft | blade
     cape_m = shade_cloth(cape & ~body, C("ck1"), C("ck0"), C("ck2"), C("ru1"), None, cape | body, side_rim=False, moon=C("sl2"))
+    # The folds: cloth tilted toward the moon a step lighter, cloth turned
+    # away a step darker. Edges keep the rim light drawn above.
+    if isinstance(cape_back, tuple):
+        (lit_m, crest_m), (dark_m, deep_m) = cape_back, cape_turn
+        base = cape_m & (c == C("ck1"))
+        c[base & lit_m] = C("ck2")
+        c[base & crest_m] = C("ck3")
+        c[base & dark_m] = C("ck0")
+        c[base & deep_m] = C("ink1")
     if p["sit"]:
         c[feet & ~body] = C("ck1")
     else:
