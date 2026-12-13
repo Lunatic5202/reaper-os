@@ -35,7 +35,7 @@ if (work / "shots/112.png").exists():
     Image.open(work / "shots/112.png").save(work / "settings-frame.png", optimize=True)
 # The tour: one picture of each panel the test opened, on one sheet.
 tour = [(72, "launcher"), (78, "key sheet"), (84, "quick settings"), (90, "power menu"),
-        (112, "settings"), (int(dumps[-1].stem) if dumps else 0, "installer")]
+        (96, "dashboard"), (112, "settings"), (int(dumps[-1].stem) if dumps else 0, "installer")]
 tour = [(sec, name, Image.open(work / f"shots/{sec:03d}.png")) for sec, name in tour
         if (work / f"shots/{sec:03d}.png").exists()]
 if tour:

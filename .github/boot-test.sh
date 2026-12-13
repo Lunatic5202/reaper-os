@@ -93,7 +93,7 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
     # Late on, press keys the way a person would. Esc closes the welcome, then
     # a tour, each pictured two seconds after it opens and closed with Esc:
     # the launcher (72 s), the key sheet (78), quick settings (84) and the
-    # power menu (90). Then Super+comma and Tab twice for the Settings
+    # power menu (90) and the dashboard (96). Then Super+comma and Tab twice for the Settings
     # window's screens page (112 s), Esc, and Super+I, so the last pictures
     # show the installer window.
     (( t == 66 )) && monitor "sendkey esc"
@@ -101,7 +101,8 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
     (( t == 76 )) && monitor "sendkey meta_l-slash"
     (( t == 82 )) && monitor "sendkey meta_l-a"
     (( t == 88 )) && monitor "sendkey meta_l-esc"
-    (( t == 74 || t == 80 || t == 86 || t == 92 )) && monitor "sendkey esc"
+    (( t == 94 )) && monitor "sendkey meta_l-d"
+    (( t == 74 || t == 80 || t == 86 || t == 92 || t == 98 )) && monitor "sendkey esc"
     (( t == 100 )) && monitor "sendkey meta_l-comma"
     (( t == 104 || t == 106 )) && monitor "sendkey tab"
     (( t == 114 )) && monitor "sendkey esc"

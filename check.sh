@@ -121,6 +121,19 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   grep -q 'lv.auth === "accepted" && !lv.reduced ? lv.cutin' $q/LockView.qml
   grep -q "'quickshell/LockCutIn.qml'" $d/PKGBUILD ) \
   && ok "unlock cut-ins: five game-style scenes with the reaper and their own sounds, packaged, skippable, off with reduced motion" || bad "unlock cut-ins"
+# The dashboard: Super+D or a click on the bar's clock; notifications are kept
+# for it in memory only.
+( set -e
+  d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  grep -q 'hl.dsp.global("reaper:dashboard")' $d/hyprland.lua
+  grep -q 'name: "dashboard"' $q/Dashboard.qml
+  grep -q 'onDashboardRequested: dashboard.toggle()' $q/shell.qml
+  grep -q 'onClockClicked: win.dashboardRequested()' $q/Bar.qml
+  grep -q 'History.add(n.appName, n.summary, n.body' $q/Notifications.qml
+  ! grep -q 'FileView\|execDetached\|Process' $q/History.qml
+  for f in Dashboard DashboardPanel History; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
+  grep -q '"Super D", "dashboard"' $q/KeysPanel.qml ) \
+  && ok "dashboard: Super+D or the clock, notices kept in memory only, packaged, on the key sheet" || bad "dashboard wiring"
 
 inst=profile/airootfs/usr/local/bin/reaper-install
 d=packages/reaper-os-desktop
@@ -463,6 +476,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "installer window walks through the whole OS, the rice, a failure and offline" || bad "installer window test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-settings.py >/dev/null 2>&1 \
         && ok "settings window: Wi-Fi, Bluetooth, screens with keep or go back, keyboard layouts" || bad "settings window test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-dashboard.py >/dev/null 2>&1 \
+        && ok "dashboard: calendar months, music buttons and seek, notices cleared one or all, keys" || bad "dashboard test"
 else
     echo "SKIP panel and lock tests (need PySide6 and xvfb-run)"
 fi
