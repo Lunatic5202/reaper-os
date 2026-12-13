@@ -81,7 +81,18 @@ Item {
     readonly property real seconds: tick / fps
     // The whole-number scale that covers the screen; the art is centred and cropped.
     readonly property int k: Math.max(1, Math.ceil(Math.max(width / visibleW, height / artH)))
-    readonly property int ox: Math.round((width - artW * k) / 2)
+    // On a screen narrower than the hill (a monitor turned upright, a tall
+    // window) a centred crop would cut the reaper out, so the crop slides to
+    // keep him a little left of the middle, looking into the scene, and never
+    // past either edge of the art.
+    readonly property int ox: {
+        const centred = Math.round((width - artW * k) / 2)
+        const p = m ? m.reaper : null
+        if (!p || width >= visibleW * k) return centred
+        const cw = sprites && sprites.cell ? sprites.cell[0] : 72
+        const want = Math.round(width * 0.42 - (p.x + cw / 2) * k)
+        return Math.max(Math.round(width - artW * k), Math.min(0, want))
+    }
     readonly property int oy: Math.round((height - artH * k) / 2)
 
     function shiftFor(depth) {

@@ -18,6 +18,11 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **The reaper feels the weather:** two new moods. In the rain he hunches,
+  his cloak soaked dark and dripping from the hood, hem and blade; in the
+  snow it settles on his hood and scythe, his breath shows, and now and then
+  he shakes it off. The first strike of a storm makes him jump. On the
+  website too.
 - **The website glides:** the page scrolls smoothly, and the reaper drifts
   after you every frame on a spring, lifting a little as he crosses from one
   side to the other instead of jumping. The rice install types itself out in

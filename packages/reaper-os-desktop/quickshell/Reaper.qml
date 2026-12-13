@@ -3,8 +3,12 @@
 // battery runs low, perks up when you plug in, a new Reaper OS is out or you
 // take a screenshot, gets to work while the screen is being recorded, dozes when you've been away
 // for two minutes (hypridle tells the shell) and sleeps through the small
-// hours, and while you play a game (GameMode.qml). The strongest feeling wins:
-//   alert > concerned > excited > working > curious > sleeping > idle
+// hours, and while you play a game (GameMode.qml). When he has nothing else to
+// feel, the weather reaches him: he hunches against the rain, his breath
+// shows in the snow and he shakes it off now and then, and the first crack
+// of a storm (and one a minute after that at most) makes him flinch.
+// The strongest feeling wins:
+//   alert > concerned > excited > working > curious > sleeping > rain/snow > idle
 // Quiet hours keep him calm too: only critical notifications reach him.
 // He gets to know you (Bond.qml): in the first week any notification makes
 // him flinch for a moment; after a month he's glad to see you once a day,
@@ -39,12 +43,19 @@ Singleton {
     onHourChanged: month = new Date().getMonth()
     readonly property bool keepingWatch: Bond.ready && !away && !locked && B.late(Bond.data, hour)
 
-    readonly property string mood: (startled || flinched) ? "alert"
+    // The weather on the hill: Weather.qml once a town is named, the season's
+    // snow otherwise (the same rule the wallpaper uses).
+    readonly property bool rainy: Weather.sky === "rain" || Weather.sky === "storm"
+    readonly property bool snowy: Weather.shown ? Weather.sky === "snow" : winter
+    property bool thundered: false     // a lightning strike, for a moment
+    readonly property string mood: (startled || flinched || thundered) ? "alert"
                                  : lowPower ? "concerned"
                                  : cheered ? "excited"
                                  : (busy || Hourglass.focus) ? "working"
                                  : noticing ? "curious"
                                  : (away || GameMode.on || (hour >= 1 && hour < 6 && !keepingWatch)) ? "sleeping"
+                                 : rainy ? "rain"
+                                 : snowy ? "snow"
                                  : "idle"
 
     function notice(urgency) {
@@ -64,6 +75,16 @@ Singleton {
     }
     // Good news for him too, like a new Reaper OS being out.
     function cheer() { cheered = true; cheeredFor.restart() }
+    // Lightning over the hill (DayNight.qml). He jumps at the first strike of
+    // a storm, then only once a minute: he gets used to it.
+    property double lastThunder: 0
+    function thunder() {
+        if (away || locked || GameMode.on) return
+        const now = Date.now()
+        if (now - lastThunder < 60000) return
+        lastThunder = now
+        thundered = true; thunderedFor.restart()
+    }
     // An old friend waves when you're back: once a day, at login or unlock.
     property string surprisedOn: ""
     function welcome() {
@@ -85,6 +106,7 @@ Singleton {
 
     Timer { id: startledFor; interval: 5000; onTriggered: reaper.startled = false }
     Timer { id: flinchedFor; interval: 1200; onTriggered: reaper.flinched = false }
+    Timer { id: thunderedFor; interval: 900; onTriggered: reaper.thundered = false }
     Timer { id: noticingFor; interval: 4000; onTriggered: reaper.noticing = false }
     Timer { id: cheeredFor; interval: 3500; onTriggered: reaper.cheered = false }
     Timer {

@@ -64,14 +64,30 @@ Singleton {
         save.running = true
     }
 
+    // One request at a time. A network that half works (a captive portal, a
+    // dropped Wi-Fi) can leave a request hanging with no answer; after 20
+    // seconds it's given up as failed, so the next look still happens.
+    property var pending: null
     function get(url, then) {
+        if (pending) pending.abort()
         const x = new XMLHttpRequest()
+        let done = false
+        const finish = t => { if (done) return; done = true; if (wx.pending === x) { wx.pending = null; giveUp.stop() } then(t) }
         x.onreadystatechange = () => {
             if (x.readyState !== XMLHttpRequest.DONE) return
-            then(x.status === 200 ? x.responseText : null)
+            finish(x.status === 200 ? x.responseText : null)
         }
+        pending = x
+        giveUp.finish = finish
+        giveUp.restart()
         x.open("GET", url)
         x.send()
+    }
+    Timer {
+        id: giveUp
+        property var finish: null
+        interval: 20000
+        onTriggered: { const f = finish; const x = wx.pending; finish = null; if (f) f(null); if (x) x.abort() }
     }
 
     // A new town, or "" to stop showing the weather.

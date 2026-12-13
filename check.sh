@@ -742,7 +742,7 @@ for n in ("sun", "moon"):
     assert Image.open(f"packages/reaper-os-desktop/bar/{n}.png").size == (7, 7)
 r = json.load(open("packages/reaper-os-desktop/companion/reaper.json"))
 cw, ch = r["cell"]
-assert set(r["moods"]) == {"idle", "sleeping", "curious", "working", "excited", "concerned", "alert"}
+assert set(r["moods"]) == {"idle", "sleeping", "curious", "working", "excited", "concerned", "alert", "rain", "snow"}
 for m, spec in r["moods"].items():
     assert Image.open(f"packages/reaper-os-desktop/companion/reaper-{m}.png").size == (cw * spec["frames"], ch), m
 for n in ("normal", "low", "critical", "curious"):
@@ -914,6 +914,23 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && grep -q 'running: Look.weatherScene && wx.town.length > 0' $q/Weather.qml \
     && grep -q 'objectName: "weather-toggle"' $q/SettingsPanel.qml \
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
+# The reaper feels the weather when nothing else is on his mind, and jumps at
+# the first strike of a storm.
+grep -q ': rainy ? "rain"' $q/Reaper.qml && grep -q ': snowy ? "snow"' $q/Reaper.qml \
+    && grep -q 'readonly property bool snowy: Weather.shown ? Weather.sky === "snow" : winter' $q/Reaper.qml \
+    && grep -q 'if (now - lastThunder < 60000) return' $q/Reaper.qml \
+    && grep -q 'onStruck: Reaper.thunder()' $q/Wallpaper.qml && grep -q 'onStrikingChanged: if (striking) struck()' $q/DayNight.qml \
+    && grep -q 'outside()) : mood;' site/hill.js \
+    && ok "weather moods: hunched in the rain, breath in the snow, a jump at the thunder" || bad "weather moods"
+# Worst cases: an upright screen keeps the reaper in view, a half-working
+# network can't leave the weather waiting forever, and a stray line in the
+# look file can't touch every screen at once.
+grep -q 'if (!p || width >= visibleW \* k) return centred' $q/Scene.qml \
+    && grep -q 'return Math.max(Math.round(width - artW \* k), Math.min(0, want))' $q/Scene.qml \
+    && grep -q 'interval: 20000' $q/Weather.qml && grep -q 'if (pending) pending.abort()' $q/Weather.qml \
+    && grep -q '"__proto__", "constructor", "prototype"' $q/Look.qml && grep -q 'if (!look.screenName(sm\[1\])) continue' $q/Look.qml \
+    && grep -q 'cp -f "$1/bond.json" "$1/bond.json.broken"' $q/Bond.qml && grep -q 'if (save.running) { again = true; return }' $q/Bond.qml \
+    && ok "worst cases: upright screens, a hanging network, a broken look file, a broken bond kept aside" || bad "worst cases"
 # Speed: the zen kernel everywhere Reaper OS boots, the scx_lavd scheduler on
 # Reaper OS only, and memory tuned for zram the same way live and installed.
 inst=profile/airootfs/usr/local/share/reaper-os/install

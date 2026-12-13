@@ -33,6 +33,8 @@ const winter = season === "winter";
 // The weather on the hill: on Reaper OS it comes from outside; here you pick it.
 let weather = "";   // "" | rain | storm | fog | snow
 const wet = () => weather === "rain" || weather === "storm";
+// At rest he feels the weather: hunched in the rain, breath showing in the snow.
+const outside = () => wet() ? "rain" : (weather ? weather === "snow" : winter) ? "snow" : "idle";
 
 const scenes = {};
 async function loadScene(phase) {
@@ -400,7 +402,7 @@ function stepReaper(dt) {
     }
   }
   if (Date.now() < hero.poked) mood = "excited";
-  hero.mood = ease < 0.02 ? (Date.now() < hero.poked ? "excited" : "idle") : mood;
+  hero.mood = ease < 0.02 ? (Date.now() < hero.poked ? "excited" : outside()) : mood;
   // He glides: a spring with no bounce, so he eases off, travels and settles
   // instead of jumping, and crossing the page he lifts into a low arc.
   // It runs every screen frame; only his drawing keeps the art's 12 a second.

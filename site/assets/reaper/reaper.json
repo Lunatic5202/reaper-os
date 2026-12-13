@@ -33,6 +33,14 @@
     "alert": {
       "frames": 8,
       "fps": 8
+    },
+    "rain": {
+      "frames": 12,
+      "fps": 6
+    },
+    "snow": {
+      "frames": 16,
+      "fps": 6
     }
   }
 }

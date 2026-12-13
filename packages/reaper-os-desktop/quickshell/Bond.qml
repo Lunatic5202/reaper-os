@@ -30,21 +30,28 @@ Singleton {
         path: bond.dir + "/bond.json"
         printErrors: false
         blockLoading: false
-        onLoaded: bond.begin(B.read(text()))
-        onLoadFailed: bond.begin(null)
+        // A file that's there but can't be read (cut short by a power cut, or
+        // edited by hand) is kept aside as bond.json.broken before he starts
+        // over, so the time you've had together can still be put back.
+        onLoaded: { const t = text(); const b = B.read(t); bond.begin(b, !b && t.trim().length > 0) }
+        onLoadFailed: bond.begin(null, false)
     }
     property bool begun: false
-    function begin(b) {
+    function begin(b, broken) {
         if (begun) return
         begun = true
         data = B.visit(b || B.fresh(new Date()), new Date())
-        keep()
+        keep(broken === true)
         arrived()
     }
-    Process { id: save }
-    function keep() {
-        save.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/bond.json.new" && mv "$1/bond.json.new" "$1/bond.json"',
-                        "sh", dir, JSON.stringify(data)]
+    // One write at a time; a change made while one is under way is written
+    // straight after it, so a quick greet after login isn't lost.
+    property bool again: false
+    Process { id: save; onExited: if (bond.again) { bond.again = false; bond.keep(false) } }
+    function keep(broken) {
+        if (save.running) { again = true; return }
+        save.command = ["sh", "-c", '{ [ "$3" != 1 ] || cp -f "$1/bond.json" "$1/bond.json.broken"; } 2>/dev/null; mkdir -p "$1" && printf "%s\\n" "$2" > "$1/bond.json.new" && mv "$1/bond.json.new" "$1/bond.json"',
+                        "sh", dir, JSON.stringify(data), broken === true ? "1" : "0"]
         save.running = true
     }
 

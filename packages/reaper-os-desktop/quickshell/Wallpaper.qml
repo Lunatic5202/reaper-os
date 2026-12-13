@@ -128,5 +128,7 @@ PanelWindow {
         weather: Weather.sky
         weatherAmount: Weather.amount
         flashes: !Motion.reduced
+        // He jumps at the thunder (Reaper.qml keeps it to once a minute).
+        onStruck: Reaper.thunder()
     }
 }

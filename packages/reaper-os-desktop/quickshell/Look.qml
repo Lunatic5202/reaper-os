@@ -38,13 +38,20 @@ Singleton {
     // Only what differs from the default is kept.
     property var screens: ({})
     readonly property var times: ["auto", "night", "dawn", "day", "dusk"]
-    function screenBar(name) { const o = screens[name]; return !o || o.bar !== false }
-    function screenTime(name) { const o = screens[name]; return o && o.time ? o.time : "auto" }
-    function screenSeason(name) { const o = screens[name]; return o && o.season ? o.season : "auto" }
+    // A screen's name as Hyprland gives it (DP-1, HDMI-A-1, eDP-1). Names that
+    // are also the built-in parts of a JavaScript object are refused, so a
+    // stray line in the file can't change every screen at once.
+    function screenName(name) {
+        return /^[A-Za-z0-9_.-]{1,40}$/.test(name) && ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty"].indexOf(name) < 0
+    }
+    function own(name) { return Object.prototype.hasOwnProperty.call(screens, name) ? screens[name] : null }
+    function screenBar(name) { const o = own(name); return !o || o.bar !== false }
+    function screenTime(name) { const o = own(name); return o && o.time ? o.time : "auto" }
+    function screenSeason(name) { const o = own(name); return o && o.season ? o.season : "auto" }
     function setScreen(name, key, value) {
-        if (!/^[A-Za-z0-9_.-]{1,40}$/.test(name)) return
+        if (!look.screenName(name)) return
         const all = Object.assign({}, screens)
-        const o = Object.assign({}, all[name] || {})
+        const o = Object.assign({}, own(name) || {})
         if (key === "bar") { if (value) delete o.bar; else o.bar = false }
         else if (key === "time") { if (times.indexOf(value) > 0) o.time = value; else delete o.time }
         else if (key === "season") { if (seasons.indexOf(value) > 0) o.season = value; else delete o.season }
@@ -131,6 +138,7 @@ Singleton {
             for (const line of text().split("\n")) {
                 const sm = line.trim().match(/^screen\s+([A-Za-z0-9_.-]{1,40})\s+(bar|time|season)\s+(\S+)$/)
                 if (sm) {
+                    if (!look.screenName(sm[1])) continue
                     const o = scr[sm[1]] || (scr[sm[1]] = {})
                     if (sm[2] === "bar" && sm[3] === "off") o.bar = false
                     else if (sm[2] === "time" && look.times.indexOf(sm[3]) > 0) o.time = sm[3]

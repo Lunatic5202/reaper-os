@@ -11,6 +11,10 @@ and the scythe:
     excited    hops, cape flaring wide, scythe raised
     concerned  hunched and wrapped tight, eyes drooping, a small tremble
     alert      stands tall, cape snapping up, scythe ready, eyes wide
+    rain       hood pulled low, cloak wrapped tight, water dripping off the
+               brim, the hem and the blade
+    snow       snow settled on his hood, shoulders and blade; his breath
+               clouds, and now and then he shakes it off
 
     python3 art/reaper_sprite.py            # sheets + JSON into the overlay and desktop
     python3 art/reaper_sprite.py preview    # /tmp/reaper-moods.png, every frame at 4x
@@ -42,6 +46,8 @@ MOODS = {
     "excited": (8, 10),
     "concerned": (12, 6),
     "alert": (8, 8),
+    "rain": (12, 6),
+    "snow": (16, 6),
 }
 
 # Eye glyphs, left eye then right eye, rows top to bottom. 1 = ember, 2 = bright
@@ -66,7 +72,7 @@ def pose_for(mood, i, n):
     t = i / n
     p = dict(bob=0, lean=0, head_dy=0, crouch=0, tip=0, cape_lift=0.35, cape_len=17, cape_wave=t,
              cape_amp=1.6, body_w=0, eyes="open", eye_dx=0, scythe="hold", angle=6, hand=(BX + 9, 35),
-             sit=False, sparks=0, jitter=0, hood_droop=0)
+             sit=False, sparks=0, jitter=0, hood_droop=0, wet=False, snowcap=0, flakes=0, breath=0)
     if mood == "idle":
         # A steady night breeze: the cloak drifts back and ripples.
         p.update(cape_lift=0.55, cape_len=18, cape_amp=1.8)
@@ -110,6 +116,29 @@ def pose_for(mood, i, n):
         p["bob"] = [-2, -1, 0, 0, 0, 0, 0, 0][i]
         if i in (5,):
             p["eyes"] = "wide"
+    elif mood == "rain":
+        # Hunched against it, hood down over his eyes, cloak clutched shut.
+        p.update(crouch=1, head_dy=1, hood_droop=2, cape_lift=0.1, cape_len=13, cape_amp=0.7, body_w=-1,
+                 angle=2, hand=(BX + 8, 34), eyes="half", wet=True, cape_wave=t)
+        p["bob"] = 1 if i in (5, 6) else 0
+        if i == 9:
+            p["eyes"] = "shut"
+    elif mood == "snow":
+        # Still in the cold, snow gathering on him; his breath clouds; at the
+        # end of the loop a shiver throws the snow off, and it settles again.
+        p.update(cape_lift=0.25, cape_len=15, cape_amp=0.9, body_w=-1, hood_droop=1, cape_wave=t * 0.6,
+                 snowcap=2, angle=4)
+        p["breath"] = {2: 1, 3: 2, 4: 3, 8: 1, 9: 2, 10: 3}.get(i, 0)
+        if i in (11, 12, 13):
+            p["jitter"] = [1, -1, 1][i - 11]
+            p["tip"] = [1, -1, 1][i - 11]
+            p["eyes"] = "shut"
+            p["snowcap"] = 1
+            p["flakes"] = i - 10
+        elif i in (14, 15):
+            p["snowcap"] = 1
+        if i == 6:
+            p["eyes"] = "half"
     return p
 
 
@@ -411,10 +440,72 @@ def build(mood, i):
             if 0 <= sx < w and 0 <= sy < h and c[sy, sx] == CLEAR:
                 c[sy, sx] = C("ru3") if rng.random() < 0.5 else C("ru2")
 
+    # Snow settled on everything that faces up: the hood, the shoulders, the
+    # blade. Deeper on the crown of the hood; thinner just after he shakes.
+    if p["snowcap"]:
+        solid = c != CLEAR
+        open_up = solid & shift(~solid, 0, 1)
+        caps = open_up & (hood | blade | shaft | (body & (np.arange(h)[:, None] < top + 4)) | sleeve) & ~face
+        c[caps] = C("cr1")
+        if p["snowcap"] >= 2:
+            deep = shift(caps, 0, 1) & hood & ~face & (c != CLEAR)
+            c[deep & (B < 0.6)] = C("cr0")
+            c[shift(caps, 0, 1) & ~hood & solid & (B < 0.25)] = C("cr0")
+
+    # Soaked: the ember rim on the cloth goes cold, wet cloth catching the
+    # grey of the sky instead, and the folds run dark.
+    if p["wet"]:
+        cloth = (hood | body | cape | sleeve) & ~face
+        c[cloth & (c == C("ru1"))] = C("sl2")
+        c[cloth & (c == C("ru2"))] = C("sl3")
+        c[cloth & (c == C("ck3"))] = C("ck2")
+
     # One-pixel dark outline round the whole figure.
     solid = c != CLEAR
     outline = neighbours4(solid) & ~solid
     c[outline] = C("ink0")
+
+    # Loose pixels drawn after the outline: water, flakes, breath.
+    def dot(x, y, ink):
+        x, y = int(round(x)), int(round(y))
+        if 0 <= x < w and 0 <= y < h and c[y, x] in (CLEAR, C("ink0")):
+            c[y, x] = ink
+    if p["wet"]:
+        # Drops gather and fall from the brim of the hood, the hem and the
+        # blade's point, each on its own count, two pixels long as they fall.
+        hc = np.nonzero(hood.any(axis=0))[0]
+        brim_x = int(hc.max()) if len(hc) else int(hx + 8)
+        brim_y = int(np.nonzero(hood[:, brim_x])[0].max()) + 1 if len(hc) else int(hy + 5)
+        hem_l, hem_r = bx - bw + 2, bx + bw - 3
+        tip = None
+        if blade.any():
+            ys_, xs_ = np.nonzero(blade)
+            k = np.argmax(ys_ - xs_ * 0.2) if p["scythe"] != "ground" else np.argmax(xs_)
+            tip = (xs_[k], ys_[k] + 1)
+        for (x0, y0), off, fall in (((brim_x, brim_y), 0, 8), ((hem_l, hem + 1), 4, 4),
+                                    ((hem_r, hem + 1), 8, 4), (tip, 2, 10)):
+            if x0 is None or (x0, y0) == (None, None):
+                continue
+            ph = (i + off) % 12
+            if ph < 4:          # a bead swelling at the edge
+                dot(x0, y0, C("sl4") if ph < 2 else C("sl5"))
+            elif ph < 8:        # falling
+                d = (ph - 4) * fall / 3
+                dot(x0, y0 + d, C("sl5"))
+                dot(x0, y0 + d - 1, C("sl3"))
+    if p["breath"]:
+        # A little cloud of breath out of the hood, drifting and thinning.
+        fx, fy = hx + 9 + p["breath"], hy + 4 - p["breath"] // 2
+        puff = {1: [(0, 0), (1, 0)], 2: [(0, 0), (1, 0), (1, -1), (2, 0)], 3: [(1, -1), (3, 0), (2, -2)]}[p["breath"]]
+        for dx, dy in puff:
+            dot(fx + dx, fy + dy, C("sl4") if p["breath"] < 3 else C("sl3"))
+    if p["flakes"]:
+        rng = np.random.default_rng(170 + i)
+        for _ in range(5 + 3 * p["flakes"]):
+            ang = rng.uniform(-math.pi * 0.95, -math.pi * 0.05)
+            r = 7 + p["flakes"] * 3 + rng.uniform(0, 4)
+            dot(hx + math.cos(ang) * r * 1.2, hy + 2 + math.sin(ang) * r * 0.7 + p["flakes"] * 2,
+                C("cr1") if rng.random() < 0.6 else C("cr0"))
     return c
 
 

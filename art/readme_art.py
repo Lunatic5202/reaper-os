@@ -25,7 +25,7 @@ def gif(frames, path, colors):
 
 def moods():
     info = json.loads((pkg / "companion/reaper.json").read_text())
-    names = ["idle", "curious", "working", "excited", "concerned", "alert", "sleeping"]
+    names = ["idle", "curious", "working", "excited", "concerned", "alert", "sleeping", "rain", "snow"]
     sheets = {m: Image.open(pkg / f"companion/reaper-{m}.png").convert("RGBA") for m in names}
     cw, ch = info["cell"]
     k = 3

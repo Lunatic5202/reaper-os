@@ -77,6 +77,10 @@ Item {
 
     // One 12 fps clock for every scene, so nothing jumps mid-change.
     property int tick: 0
+    // A strike of lightning, the same frame Scene.qml lights the sky.
+    signal struck()
+    readonly property bool striking: weather === "storm" && flashes && running && tick % 137 === 0
+    onStrikingChanged: if (striking) struck()
     Timer {
         interval: Math.round(1000 / 12)
         repeat: true
