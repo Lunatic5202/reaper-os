@@ -22,6 +22,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("reaper-idle")
     -- Typing in other languages and the screen reader, when they are installed.
     hl.exec_cmd("reaper-assist")
+    -- Your phone through KDE Connect, when the Phone choice installed it.
+    hl.exec_cmd("reaper-phone start")
     -- Booted a snapshot from the boot menu? Ask once whether to keep it.
     hl.exec_cmd("reaper-snapshot-prompt")
 end)

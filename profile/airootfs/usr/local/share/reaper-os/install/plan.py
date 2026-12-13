@@ -32,6 +32,8 @@ PACKS = {
     "gaming": ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud"],
     "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity", "wf-recorder"],
     "accessibility": ["orca", "espeak-ng"],
+    # KDE Connect: your phone's notifications, clipboard and files on the desktop.
+    "phone": ["kdeconnect"],
 }
 # Input methods by locale; the Indic languages and the rest use m17n's keyboards.
 IME = {"ja_JP": ["fcitx5-mozc"], "zh_CN": ["fcitx5-chinese-addons"], "ko_KR": ["fcitx5-hangul"]}
@@ -72,7 +74,7 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
         # Keep nouveau out of the early boot so NVIDIA's driver gets the card.
         cmds.append("sed -i -E '/^HOOKS=/ s/ kms( |\\))/\\1/' /etc/mkinitcpio.conf && mkinitcpio -P")
 
-    for use in ("everyday", "coding", "gaming", "creative", "accessibility"):
+    for use in ("everyday", "coding", "gaming", "creative", "accessibility", "phone"):
         if use not in uses:
             continue
         if use == "gaming":

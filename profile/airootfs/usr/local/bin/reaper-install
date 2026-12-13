@@ -95,12 +95,13 @@ purposes() {
     say "${bone}3${off}  Gaming         ${stone}Steam with 32-bit drivers, GameMode, MangoHud${off}"
     say "${bone}4${off}  Creative       ${stone}GIMP, Krita, Inkscape, Blender, OBS Studio, Audacity${off}"
     say "${bone}5${off}  Accessibility  ${stone}the Orca screen reader, on from the first login${off}"
+    say "${bone}6${off}  Phone          ${stone}KDE Connect: your phone's notifications, clipboard and files${off}"
     note "Pick any. Type 0 for just the desktop."
     a="$(ask "Type the numbers, like 1 3 [$d]:" "$d")"
     for n in ${a//,/ }; do
         case $n in
             1) uses+=(everyday) ;; 2) uses+=(coding) ;; 3) uses+=(gaming) ;;
-            4) uses+=(creative) ;; 5) uses+=(accessibility) ;;
+            4) uses+=(creative) ;; 5) uses+=(accessibility) ;; 6) uses+=(phone) ;;
         esac
     done
     return 0

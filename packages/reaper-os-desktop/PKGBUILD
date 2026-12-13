@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.46.0
+pkgver=0.47.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -16,6 +16,7 @@ optdepends=('deathreaper: the reaper companion in the corner and the system feed
             'git: reaper-update, which rebuilds Reaper OS from its source'
             'noto-fonts: Noto Sans Mono for the lock screen and terminal, and text in more scripts'
             'fcitx5: typing in other languages, started with the session'
+            'kdeconnect: your phone on the desktop, its notifications, clipboard and battery'
             'orca: the screen reader, on Super+Alt+S'
             'wf-recorder: screen recording, on Super+Shift+R'
             'kitty: used instead of foot when you have a kitty.conf of your own'
@@ -30,8 +31,8 @@ _moods=(idle sleeping curious working excited concerned alert)
 _icons=(16 22 24 32 48 64 128 256 512)
 _sounds=(open close notify critical lock unlock wrong ambience-night ambience-day
          cutin-slash cutin-stage cutin-banner cutin-fight cutin-battle shutter record)
-_bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3)
-_files=('reaper-session' 'reaper-shot' 'reaper-game' 'gamemode/gamemode.png' 'gamemode/gamemode.json' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
+_bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3 phone)
+_files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'gamemode/gamemode.png' 'gamemode/gamemode.json' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-settings' 'reaper-assist' 'reaper-update' 'update.conf'
         'reaper-update-check.service' 'reaper-update-check.timer' 'reaper-scx.service'
         'hyprland.lua' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf' 'foot/reaper-os.ini'
@@ -42,7 +43,7 @@ _files=('reaper-session' 'reaper-shot' 'reaper-game' 'gamemode/gamemode.png' 'ga
         'quickshell/Mode.qml' 'quickshell/Motion.qml' 'quickshell/DayNight.qml' 'quickshell/DitherEffect.qml' 'quickshell/dither.frag' 'quickshell/dither.frag.qsb'
         'quickshell/SessionMenu.qml' 'quickshell/SessionPanel.qml' 'quickshell/Osd.qml' 'quickshell/OsdPanel.qml'
         'day-scene.json::scene-day/scene.json' 'dusk-scene.json::scene-dusk/scene.json' 'dawn-scene.json::scene-dawn/scene.json'
-        'quickshell/Quiet.qml' 'quickshell/GameMode.qml' 'quickshell/GameCutIn.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
+        'quickshell/Quiet.qml' 'quickshell/GameMode.qml' 'quickshell/GameCutIn.qml' 'quickshell/Phone.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
         'quickshell/SceneFiles.qml' 'quickshell/PixelText.qml' 'quickshell/LockView.qml' 'quickshell/LockScreen.qml'
         'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/KeySheet.qml' 'quickshell/PixelFrame.qml' 'quickshell/LockCutIn.qml' 'quickshell/KeysPanel.qml'
         'quickshell/ReaperSprite.qml' 'quickshell/Installer.qml' 'quickshell/InstallerPanel.qml'
@@ -101,6 +102,8 @@ package() {
   install -Dm755 reaper-shot "$pkgdir/usr/bin/reaper-shot"
   # Game mode: effects off and GameMode on while a game is fullscreen, and its cut-in.
   install -Dm755 reaper-game "$pkgdir/usr/bin/reaper-game"
+  # The phone link (KDE Connect, when installed).
+  install -Dm755 reaper-phone "$pkgdir/usr/bin/reaper-phone"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/gamemode" gamemode.png gamemode.json
   install -Dm755 reaper-settings "$pkgdir/usr/bin/reaper-settings"
   install -Dm755 reaper-assist "$pkgdir/usr/bin/reaper-assist"
@@ -131,7 +134,7 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
     shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml \
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
-    SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
+    SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Phone.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
     Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
     Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js \

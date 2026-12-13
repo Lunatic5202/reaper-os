@@ -74,7 +74,8 @@ FocusScope {
         { id: "coding", name: "Coding", hint: "Code - OSS, Neovim, compilers, git, GitHub CLI, Node" },
         { id: "gaming", name: "Gaming", hint: "Steam with 32-bit drivers, GameMode, MangoHud" },
         { id: "creative", name: "Creative", hint: "GIMP, Krita, Inkscape, Blender, OBS, Audacity" },
-        { id: "accessibility", name: "Accessibility", hint: "the Orca screen reader, on from the first login" }
+        { id: "accessibility", name: "Accessibility", hint: "the Orca screen reader, on from the first login" },
+        { id: "phone", name: "Phone", hint: "KDE Connect: your phone's notices, clipboard and files" }
     ]
     readonly property var langs: [
         ["English", "en_US"], ["Hindi", "hi_IN"], ["Bengali", "bn_IN"], ["Marathi", "mr_IN"],

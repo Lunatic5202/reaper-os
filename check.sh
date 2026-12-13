@@ -786,6 +786,16 @@ grep -q 'readonly property bool active: on || GameMode.on || Hourglass.focus' $q
     && grep -q 'focus-0 focus-1 focus-2 focus-3' packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/focus-$i.png ]] || exit 1; done ) \
     && ok "focus: notifications and sounds wait, the reaper works, a lantern burns down, the count at the end" || bad "focus wiring"
+# The phone link: KDE Connect as an installer pack, the bar's battery, the launcher's ring.
+q=packages/reaper-os-desktop/quickshell
+d=packages/reaper-os-desktop
+sh -n $d/reaper-phone && [ -x $d/reaper-phone ] && [ -f $d/bar/phone.png ] \
+    && grep -q 'install -Dm755 reaper-phone' $d/PKGBUILD && grep -q "'quickshell/Phone.qml'" $d/PKGBUILD \
+    && grep -q '"phone": \["kdeconnect"\]' profile/airootfs/usr/local/share/reaper-os/install/plan.py && grep -q '6) uses+=(phone)' profile/airootfs/usr/local/bin/reaper-install \
+    && grep -q 'hl.exec_cmd("reaper-phone start")' $d/hyprland.lua \
+    && grep -q 'onPhoneClicked: Phone.open()' $q/Bar.qml && grep -q 'Phone.ring()' $q/Launcher.qml \
+    && [ "$($d/reaper-phone status 2>/dev/null)" = none ] \
+    && ok "phone: KDE Connect in the installer, its battery in the bar, ring it from the launcher" || bad "phone link"
 # What's playing in the bar: shown from the media players, plays/pauses and skips.
 q=packages/reaper-os-desktop/quickshell
 grep -q 'import Quickshell.Services.Mpris' $q/Bar.qml && grep -q 'readonly property var player' $q/Bar.qml \

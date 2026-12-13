@@ -382,6 +382,16 @@ leaving fullscreen, puts blur and animations back as they were.
 `REAPER_GAME_MODE=0` turns it off, `REAPER_GAME_MODE=all` counts every
 fullscreen window, and `REAPER_GAME_CUTIN=0` keeps the plate away.
 
+### Phone
+
+Pick Phone in the installer (or `sudo pacman -S kdeconnect`), install the KDE
+Connect app on your phone, be on the same network, and pair once from `phone`
+in the launcher. After that the phone's notifications arrive as desktop
+notifications, the clipboard is shared both ways, and the bar shows its battery
+next to a small phone (rust when it runs low). A click on it opens KDE Connect
+for files and settings; `ring` in the launcher makes the phone ring when it is
+lost in the sofa. From a terminal: `reaper-phone send FILE`.
+
 ## Just the rice
 
 Already on Arch with your own setup? Clone this repo and run

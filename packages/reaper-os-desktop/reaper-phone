@@ -1,0 +1,56 @@
+#!/bin/sh
+# Your phone on the Reaper OS desktop, through KDE Connect (the Phone choice in
+# the installer, or: sudo pacman -S kdeconnect). Install the KDE Connect app on
+# the phone, be on the same network, and pair once from "> phone" in the launcher.
+# Its notifications then arrive as desktop notifications, the clipboard is
+# shared both ways, and the bar shows its battery.
+#   reaper-phone start         run KDE Connect's service for this session
+#   reaper-phone status        "none" without KDE Connect, "off" with no paired phone
+#                              in reach, else NAME<tab>BATTERY<tab>CHARGING (-1 if unknown)
+#   reaper-phone open          KDE Connect's window: pair, send files, settings
+#   reaper-phone ring          make the phone ring, to find it
+#   reaper-phone send FILE...  send files to the phone
+daemon() {
+    for d in /usr/bin/kdeconnectd /usr/lib/kdeconnectd /usr/lib/x86_64-linux-gnu/libexec/kdeconnectd; do
+        [ -x "$d" ] && { echo "$d"; return 0; }
+    done
+    return 1
+}
+# The first paired phone in reach: its id, a space, its name.
+phone() { kdeconnect-cli -a --id-name-only 2>/dev/null | head -n1; }
+
+case "${1:-status}" in
+start)
+    d=$(daemon) || exit 0
+    pgrep -u "$(id -u)" -x kdeconnectd >/dev/null && exit 0
+    exec "$d"
+    ;;
+status)
+    command -v kdeconnect-cli >/dev/null && daemon >/dev/null || { echo none; exit 0; }
+    p=$(phone)
+    [ -n "$p" ] || { echo off; exit 0; }
+    id=${p%% *}; name=${p#* }
+    path="/modules/kdeconnect/devices/$id/battery"
+    charge=$(busctl --user get-property org.kde.kdeconnect "$path" org.kde.kdeconnect.device.battery charge 2>/dev/null | awk '{ print $2 }')
+    charging=$(busctl --user get-property org.kde.kdeconnect "$path" org.kde.kdeconnect.device.battery isCharging 2>/dev/null | awk '{ print $2 }')
+    printf '%s\t%s\t%s\n' "$name" "${charge:--1}" "${charging:-false}"
+    ;;
+open)
+    command -v kdeconnect-app >/dev/null || { notify-send --app-name "Reaper OS" --icon reaper-os "No phone link yet" "Install KDE Connect: sudo pacman -S kdeconnect"; exit 1; }
+    exec kdeconnect-app
+    ;;
+ring|send)
+    p=$(phone)
+    if [ -z "$p" ]; then
+        notify-send --app-name "Reaper OS" --icon reaper-os "No phone in reach" "Pair your phone from > phone in the launcher, on the same network."
+        exit 1
+    fi
+    id=${p%% *}
+    if [ "$1" = ring ]; then exec kdeconnect-cli -d "$id" --ring; fi
+    shift
+    [ $# -gt 0 ] || { echo "reaper-phone send FILE..." >&2; exit 2; }
+    for f in "$@"; do kdeconnect-cli -d "$id" --share "$f" || exit 1; done
+    ;;
+*)
+    sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

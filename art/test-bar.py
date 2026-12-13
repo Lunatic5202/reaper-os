@@ -35,6 +35,7 @@ Rectangle {{
         tray: [{{ icon: "{icons[0]}", title: "one" }}, {{ icon: "{icons[1]}", title: "two" }}]
         onTrayClicked: (i, button, x, y) => log = log.concat([i + ":" + button + ":" + (y === b.bodyH) + ":" + (x > b.width / 2)])
         onHourglassClicked: log = log.concat(["hourglass"])
+        onPhoneClicked: log = log.concat(["phone"])
         onMusicClicked: button => log = log.concat(["music " + button])
     }}
 }}
@@ -90,6 +91,29 @@ QTest.qWait(20)
 assert left.property("text") == "1h30", left.property("text")
 click(hg, Qt.LeftButton)
 assert root.property("log").toVariant()[-1] == "hourglass", "a click on the hourglass stops it"
+# Focus: the same hourglass draws a lantern burning down.
+img = [c for c in hg.childItems() if c.property("source") is not None][0]
+assert "/hourglass-1.png" in img.property("source").toString(), img.property("source").toString()
+bar.setProperty("hourglassFocus", True)
+QTest.qWait(20)
+assert "/focus-1.png" in img.property("source").toString(), img.property("source").toString()
+bar.setProperty("hourglassFocus", False)
+# The phone: hidden with none in reach, then its battery; low and not charging warns.
+ph = root.findChild(QQuickItem, "phone")
+assert ph and not ph.isVisible(), "phone shown with none in reach"
+bar.setProperty("phoneName", "Pixel 9")
+bar.setProperty("phoneBattery", 81)
+bar.setProperty("phoneCharging", True)
+QTest.qWait(50)
+pb = root.findChild(QQuickItem, "phone-battery")
+assert ph.isVisible() and pb.property("text") == "81%+", pb.property("text")
+if len(sys.argv) > 3:
+    v.grabWindow().save(sys.argv[3])
+click(ph, Qt.LeftButton)
+assert root.property("log").toVariant()[-1] == "phone", "a click on the phone opens KDE Connect"
+bar.setProperty("phoneName", "")
+QTest.qWait(20)
+assert not ph.isVisible(), "the phone stays after it left"
 # What's playing: hidden with nothing on; a click plays or pauses, a right click skips.
 music = root.findChild(QQuickItem, "music")
 assert music and not music.isVisible(), "music shown with nothing playing"
@@ -106,4 +130,4 @@ assert got == [f"music {int(Qt.LeftButton.value)}", f"music {int(Qt.RightButton.
 bar.setProperty("tray", [])
 QTest.qWait(50)
 assert not tray.isVisible(), "empty tray still shown"
-print("bar tray, hourglass and music: ok")
+print("bar tray, hourglass, focus, phone and music: ok")

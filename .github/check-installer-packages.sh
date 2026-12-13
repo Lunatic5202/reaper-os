@@ -16,7 +16,7 @@ pacman --config "$conf" -Sy --noconfirm | { grep -i multilib || true; }
 names=()
 while read -r n; do names+=("$n"); done < <(
     for combo in "GPU=nvidia INTEL=1 AMD=1 LOC=ja_JP" "GPU=nouveau LOC=zh_CN" "GPU= LOC=ko_KR" "GPU= INTEL=1 LOC=hi_IN UI=1"; do
-        env $combo USES="everyday coding gaming creative accessibility" \
+        env $combo USES="everyday coding gaming creative accessibility phone" \
             python3 "$inst/plan.py" "$inst/user_configuration.json" /tmp/plan.json
         python3 - /tmp/plan.json <<'PY'
 import json, re, sys

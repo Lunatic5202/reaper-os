@@ -68,6 +68,8 @@ Scope {
         Hourglass.running
             ? null
             : { id: "focus", name: "Focus", hint: "25 minutes, notifications wait; or type focus 50", keywords: ["pomodoro", "concentrate", "study", "work", "deep"] }
+        Phone.installed ? { id: "phone", name: "Phone", hint: "pair, send files, settings; KDE Connect", keywords: ["kdeconnect", "android", "iphone", "pair", "mobile"] } : null,
+        Phone.here ? { id: "phone-ring", name: "Ring your phone", hint: "to find " + Phone.name, keywords: ["find", "lost", "kdeconnect", "mobile"] } : null
     ]).filter(a => a !== null)
     signal sessionRequested()
     signal keysRequested()
@@ -94,6 +96,8 @@ Scope {
         else if (id === "awake") Awake.toggle()
         else if (id === "hourglass-stop") Hourglass.stop()
         else if (id === "focus") Hourglass.start(25 * 60, true)
+        else if (id === "phone") Phone.open()
+        else if (id === "phone-ring") Phone.ring()
         else {
             const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"],
                            emoji: ["emoji", "toggle"], "shot-region": ["capture", "region"], "shot-screen": ["capture", "screen"],

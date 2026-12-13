@@ -122,6 +122,10 @@ PanelWindow {
         hourglassProgress: Hourglass.progress
         hourglassFocus: Hourglass.focus
         onHourglassClicked: Hourglass.stop()
+        phoneName: Phone.name
+        phoneBattery: Phone.battery
+        phoneCharging: Phone.charging
+        onPhoneClicked: Phone.open()
         music: {
             const p = win.player
             if (!p || !p.trackTitle) return ""

@@ -246,6 +246,8 @@ def bar_sprites():
         "rec": ["..222..", ".23332.", "2334332", "2345432", "2334332", ".23332.", "..222.."],
         # Night light: a hanging lantern. Keep awake: an open eye.
         "lantern": ["...L...", "..LLL..", ".L...L.", ".L.W.L.", ".L.W.L.", ".L...L.", "..LLL..", "...L..."],
+        # The phone in reach (KDE Connect): a handset, its screen dark.
+        "phone": ["LLLLL", "LiiiL", "LiiiL", "LiiiL", "LiiiL", "LiiiL", "LLWLL", "LLLLL"],
         "eye": [".........", "..LLLLL..", ".L..W..L.", "L..WWW..L", ".L..W..L.", "..LLLLL..", "........."],
         # Power mode: a candle flame. The microphone: a capsule on a stand.
         "flame": ["..L....", "..LL...", "..LWL.L", ".LWWLL.", ".LWWWL.", "LWWWWWL", ".LWWWL.", "..LLL.."],

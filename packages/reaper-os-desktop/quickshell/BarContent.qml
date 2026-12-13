@@ -33,6 +33,9 @@ Item {
     property int hourglassLeft: -1          // seconds left on the hourglass, -1 when it isn't running
     property real hourglassProgress: 0      // 0 just turned .. 1 run out
     property bool hourglassFocus: false     // turned for focus: a lantern burning down instead
+    property string phoneName: ""           // the paired phone in reach (KDE Connect), "" for none
+    property int phoneBattery: -1           // its charge in percent, -1 unknown
+    property bool phoneCharging: false
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -44,6 +47,7 @@ Item {
     signal clockClicked()
     signal recordClicked()
     signal hourglassClicked()
+    signal phoneClicked()
     signal musicClicked(int button)         // left: play or pause; right: the next one
     signal trayClicked(int index, int button, real x, real y)   // x, y: where to open its menu, in the bar
 
@@ -267,6 +271,31 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.floor(bar.recordSecs / 60) + ":" + String(bar.recordSecs % 60).padStart(2, "0")
                 color: "#e8803f"
+                font.family: "monospace"; font.pixelSize: 11; font.bold: true
+                renderType: Text.NativeRendering
+            }
+        }
+
+        Row {  // the phone in reach: a handset and its battery; hover shows its name, a click opens KDE Connect
+            objectName: "phone"
+            visible: bar.phoneName.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3 * bar.k
+            HoverHandler { id: phHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.phoneClicked() }
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/phone.png"
+                smooth: false
+                width: 5 * bar.k; height: 8 * bar.k
+            }
+            Text {
+                objectName: "phone-battery"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: phHover.hovered || bar.phoneBattery >= 0
+                text: phHover.hovered ? bar.phoneName
+                    : bar.phoneBattery + "%" + (bar.phoneCharging ? "+" : "")
+                color: !phHover.hovered && bar.phoneBattery >= 0 && bar.phoneBattery < 20 && !bar.phoneCharging ? "#e8803f" : "#dcb57e"
                 font.family: "monospace"; font.pixelSize: 11; font.bold: true
                 renderType: Text.NativeRendering
             }
