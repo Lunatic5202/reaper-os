@@ -90,7 +90,8 @@ jobs:
         if: steps.changed.outputs.build == 'true'
         timeout-minutes: 20
         run: |
-          sudo apt-get update -q
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          sudo apt-get update -q || true
           sudo apt-get install -yq qemu-system-x86 qemu-utils ovmf libarchive-tools python3-pil
           # Let this user open /dev/kvm.
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
