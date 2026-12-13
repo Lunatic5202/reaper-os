@@ -537,7 +537,10 @@ a huge moon and a ruined cathedral behind him, mist and pines below, an old
 tree dropping rust-red leaves. One 32-colour palette taken from the moodboard
 (ink, slate, taupe, cream, ochre, rust; no purple), Bayer ordered dithering,
 rim light on the moon side, and whole-number scaling only so every pixel
-stays crisp. Regenerate with:
+stays crisp. With fractional scaling (125%, 150%) the graveyard is drawn in
+the screen's real pixels and shrunk back, so an art pixel is still a whole
+number of them instead of alternating 4 and 5 (art/test-scaling.py).
+Regenerate with:
 
     python3 art/reaper_sprite.py      # companion sprite sheets
     python3 art/graveyard.py layers   # both scenes' parallax layers, wallpaper.png and wallpaper-day.png
@@ -750,6 +753,10 @@ Written without access to Arch's package repos, so check on first build:
 - The wallpaper's Hyprland hooks: `Hyprland.monitorFor`, a workspace's
   `toplevels` and `hasFullscreen` (used to pause when the desktop is covered).
   Scene.qml itself renders identically to the Python composer offscreen.
+- Fractional scaling read from the window's `devicePixelRatio` under
+  Hyprland's fractional-scale protocol (tested here with Qt's own scale
+  factor). The bar's and panels' pixel art still scales by whole logical
+  pixels, so at 125% their edges can be a pixel uneven.
 - The notification server (Quickshell.Services.Notifications) and the
   companion's pixel renderer inside Quickshell; both were previewed only as
   plain Qt Quick.

@@ -36,7 +36,8 @@ The graveyard gets its light.
 - **Sturdier:** on a screen turned upright the graveyard slides to keep the
   reaper in view; the weather gives up on a network that never answers
   instead of waiting forever; an unreadable bond file is kept aside as
-  bond.json.broken instead of being lost.
+  bond.json.broken instead of being lost; with fractional scaling (125%,
+  150%) the graveyard's pixels stay whole and even instead of striped.
 - **The website glides:** the page scrolls smoothly, and the reaper drifts
   after you every frame on a spring, lifting a little as he crosses from one
   side to the other instead of jumping. The rice install types itself out in

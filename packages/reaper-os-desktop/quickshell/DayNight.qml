@@ -28,6 +28,15 @@ Item {
     property bool day: false
     property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
+    // Real pixels per logical pixel: 1.5 with fractional scaling at 150%.
+    // The window's own figure first; on Wayland the screen may report 2 for
+    // a 1.5 scale. Read again when the window moves to another screen.
+    property real dpr: {
+        const s = Screen.devicePixelRatio
+        const w = dn.Window.window
+        const r = w && w.devicePixelRatio > 0 ? w.devicePixelRatio : s
+        return Math.max(1, r || 1)
+    }
 
     readonly property var dirs: ({ night: "/scene", day: "/scene-day", dusk: "/scene-dusk", dawn: "/scene-dawn" })
     function metaOf(p) {
@@ -97,8 +106,16 @@ Item {
             anchors.fill: parent
             active: dn.metaOf(modelData) !== null && (modelData === dn.under || isOver)
             z: isOver ? 1 : 0
-            sourceComponent: Scene {
+            // Drawn in the screen's own pixels and shrunk back, so with
+            // fractional scaling (1.25, 1.5) every art pixel still covers a
+            // whole number of real pixels instead of alternating 4 and 5.
+            sourceComponent: Item {
+              Scene {
                 id: scene
+                width: parent.width * dn.dpr
+                height: parent.height * dn.dpr
+                scale: 1 / dn.dpr
+                transformOrigin: Item.TopLeft
                 dir: dn.share + dn.dirs[slot.modelData]
                 companionDir: dn.share + "/companion"
                 meta: dn.metaOf(slot.modelData)
@@ -118,12 +135,14 @@ Item {
                 ownClock: false
                 tick: dn.tick
                 layer.enabled: slot.isOver
+                layer.textureSize: Qt.size(scene.width, scene.height)
                 layer.effect: DitherEffect {
                     progress: dn.amount
                     cell: scene.k
                     origin: Qt.point(scene.ox, scene.oy)
                     axis: Qt.point(0.5, 0)
                 }
+              }
             }
         }
     }
