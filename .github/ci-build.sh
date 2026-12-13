@@ -53,6 +53,9 @@ bash /src/.github/check-installer-packages.sh
 sudo -u builder env DEATHREAPER_SRC=/home/builder/deathreaper REAPEROS_NO_COMPANION=$nc ./build.sh packages
 sudo -u builder env REAPEROS_WORK=/tmp/reaperos-work REAPEROS_KEEP_WORK=1 ./build.sh iso
 echo "companion=$companion" > out/build-info
+# The packages, for the Reaper OS package repo (put up once the tests pass).
+mkdir -p out/repo
+cp -L repo/*.pkg.tar.zst repo/reaperos.db repo/reaperos.files out/repo/
 
 # What takes the room on the live medium, biggest first, so the ISO stays lean.
 # A report only: head closing its pipe early must not fail the build.

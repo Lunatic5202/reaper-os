@@ -129,3 +129,21 @@ jobs:
           else line="The unattended install test did not get to the installed system's login; see install-report.txt and the build log."; fi
           notes=$(gh release view latest-build --json body --jq .body)
           gh release edit latest-build --notes "$notes $line"
+      - name: Put the packages up in the Reaper OS package repo
+        # Only packages from a build that booted and installed in the VM.
+        if: steps.install.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh out/repo
+          if ! gh release view repo >/dev/null 2>&1; then
+            gh release create repo --title "Reaper OS package repo" --latest=false \
+              --notes "The Reaper OS package repo: pacman reads reaperos.db here. Server = https://github.com/${{ github.repository }}/releases/download/repo"
+          fi
+          # Swap in the new set, then drop packages that are no longer in it.
+          gh release upload repo out/repo/* --clobber
+          keep=$(cd out/repo && ls)
+          gh release view repo --json assets --jq '.assets[].name' | while read -r a; do
+            grep -qxF "$a" <<<"$keep" || gh release delete-asset repo "$a" --yes
+          done
+          gh release edit repo --notes "The Reaper OS package repo: pacman reads reaperos.db here. Server = https://github.com/${{ github.repository }}/releases/download/repo. Last put up from ${GITHUB_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC')."
