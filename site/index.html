@@ -3,9 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reaper OS</title>
+<title>Reaper OS: a pixel-art Arch Linux desktop with a reaper who lives on it</title>
 <meta name="description" content="An Arch Linux desktop with a pixel-art reaper who lives on your screen, keeps your days and stays out of the way.">
 <meta name="theme-color" content="#0b0a0d">
+<meta name="robots" content="index, follow">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reaper OS">
+<meta name="twitter:description" content="A living graveyard for a desktop, and a reaper who gets to know you.">
+<meta name="twitter:image" content="shots/desktop-gothic-night.png">
+<meta property="og:type" content="website">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Reaper OS",
+ "applicationCategory": "OperatingSystem", "operatingSystem": "Linux",
+ "description": "An Arch Linux desktop on Hyprland with a pixel-art reaper who lives on your screen, a living parallax wallpaper, game mode, focus and a phone link.",
+ "image": "shots/desktop-gothic-night.png", "softwareVersion": "0.3",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "codeRepository": "https://github.com/Lunatic5202/reaper-os"}
+</script>
 <meta property="og:title" content="Reaper OS">
 <meta property="og:description" content="A living graveyard for a desktop, and a reaper who gets to know you.">
 <meta property="og:image" content="shots/desktop-gothic-night.png">
@@ -20,13 +34,14 @@
 
 <main>
   <header class="hero" data-mood="idle">
-    <canvas class="title" data-pixel="REAPER OS" data-row="0" data-k="12"></canvas>
+    <h1 class="ph"><span class="sr">Reaper OS</span><canvas class="title" data-pixel="REAPER OS" data-row="0" data-k="12"></canvas></h1>
     <div class="plate">
       <p class="tag">An Arch Linux desktop with a reaper who lives on your hill.</p>
       <p class="sub">He keeps your days, lights a candle for your work, and never gets in the way.</p>
       <nav class="cta">
         <a class="btn" href="#rice">Get Reaper OS</a>
         <a class="btn quiet" href="#walk">See the desktop</a>
+        <a class="btn quiet" href="https://github.com/Lunatic5202/reaper-os">Source on GitHub</a>
       </nav>
       <p class="hint">The hill follows your clock. Click the grass to leave a candle.</p>
     </div>
@@ -34,7 +49,7 @@
   </header>
 
   <section class="panel" data-mood="curious" data-side="right">
-    <canvas class="h" data-pixel="HE GETS TO KNOW YOU" data-row="3" data-k="5"></canvas>
+    <h2 class="ph"><span class="sr">He gets to know you</span><canvas class="h" data-pixel="HE GETS TO KNOW YOU" data-row="3" data-k="5"></canvas></h2>
     <p>The reaper isn't a mascot pasted in a corner. He watches the machine and the way you use it, and he changes with you.</p>
     <ul>
       <li><b>Moods:</b> idle, curious, working, excited, concerned, alert and asleep, each drawn by hand.</li>
@@ -46,7 +61,7 @@
   </section>
 
   <section class="panel phases" data-mood="excited" data-side="left">
-    <canvas class="h" data-pixel="A LIVING GRAVEYARD" data-row="3" data-k="5"></canvas>
+    <h2 class="ph"><span class="sr">A living graveyard</span><canvas class="h" data-pixel="A LIVING GRAVEYARD" data-row="3" data-k="5"></canvas></h2>
     <p>The wallpaper is a parallax scene in fourteen layers, drawn at 12 frames a second on a fixed palette. Clouds drift, grass moves, candles flicker, crows cross the sky by day and snow falls in December. It follows the clock through four times of day. Try them on the hill behind this page:</p>
     <div class="pick" role="group" aria-label="Time of day">
       <button data-phase-pick="dawn">Dawn</button>
@@ -58,7 +73,7 @@
   </section>
 
   <section class="panel" data-mood="working" data-side="right">
-    <canvas class="h" data-pixel="LIGHT AS A LANTERN" data-row="3" data-k="5"></canvas>
+    <h2 class="ph"><span class="sr">Light as a lantern</span><canvas class="h" data-pixel="LIGHT AS A LANTERN" data-row="3" data-k="5"></canvas></h2>
     <p>Built so the art never costs you speed.</p>
     <div class="stats">
       <div><strong>1.04 GB</strong><span>the live ISO, cut down from 1.6</span></div>
@@ -69,9 +84,22 @@
     <p class="small">Every build on GitHub boots in a VM and reports its boot time and memory.</p>
   </section>
 
+  <section class="panel" data-mood="alert" data-side="left">
+    <h2 class="ph"><span class="sr">When you play, when you work</span><canvas class="h" data-pixel="WHEN YOU PLAY, WHEN YOU WORK" data-row="3" data-k="5"></canvas></h2>
+    <p>The desktop notices what you're doing and steps aside.</p>
+    <ul>
+      <li><b>Game mode:</b> start a game full screen and blur and animations switch off, notifications wait and the reaper snuffs his lantern and sleeps.</li>
+      <li><b>Focus:</b> type <code>focus</code> in the launcher for 25 minutes. A lantern burns down in the bar and everything else waits.</li>
+      <li><b>Your phone:</b> its notifications on the desktop, a shared clipboard, its battery in the bar, and <code>ring</code> to find it.</li>
+      <li><b>Files:</b> start with <code>/</code> in the launcher to find anything in your home folder.</li>
+      <li><b>Battery:</b> power saver at 20% on its own, a warning at 10%, your old mode back when you plug in.</li>
+    </ul>
+    <figure><img class="px" src="shots/game-mode.gif" alt="The good hunting cut-in as game mode starts: the reaper snuffs his lantern and falls asleep" loading="lazy"></figure>
+  </section>
+
   <section id="walk" class="walk" data-mood="curious" data-follow="x">
     <div class="stick">
-      <canvas class="h walk-h" data-pixel="THE GRAVEYARD WALK" data-row="3" data-k="5"></canvas>
+      <h2 class="ph"><span class="sr">The graveyard walk</span><canvas class="h walk-h" data-pixel="THE GRAVEYARD WALK" data-row="3" data-k="5"></canvas></h2>
       <p class="walk-sub">Keep scrolling. Every grave is something on the desktop.</p>
       <div class="track">
         <article class="grave" data-mood="curious"><figure><img src="shots/desktop-launcher.png" alt="The launcher" loading="lazy"></figure><div class="stone"><canvas data-pixel="LAUNCHER" data-row="1" data-k="3"></canvas><p>Apps, sums, files and actions under one key.</p></div></article>
@@ -91,7 +119,7 @@
   </section>
 
   <section class="panel" data-mood="concerned" data-side="left">
-    <canvas class="h" data-pixel="UPDATES THAT DON'T BREAK" data-row="3" data-k="5"></canvas>
+    <h2 class="ph"><span class="sr">Updates that don't break</span><canvas class="h" data-pixel="UPDATES THAT DON'T BREAK" data-row="3" data-k="5"></canvas></h2>
     <p>A rolling distro should not wake up broken.</p>
     <ul>
       <li><b>Snapshots:</b> a Btrfs snapshot before every upgrade, bootable from the boot menu.</li>
@@ -102,22 +130,23 @@
   </section>
 
   <section id="rice" class="panel" data-mood="excited" data-side="right">
-    <canvas class="h" data-pixel="THE WHOLE OS OR JUST THE RICE" data-row="3" data-k="5"></canvas>
+    <h2 class="ph"><span class="sr">The whole OS or just the rice</span><canvas class="h" data-pixel="THE WHOLE OS OR JUST THE RICE" data-row="3" data-k="5"></canvas></h2>
     <p>Start from the ISO and the installer asks about your graphics card, what the machine is for and your language. Or keep your Arch and add only the desktop, with one script and a clean way back out.</p>
     <div class="two">
       <div><b>Whole OS</b><span>Boot the ISO, run the installer, pick NVIDIA, AMD or Intel, coding, gaming or everyday, and one of 20 languages.</span></div>
-      <div><b>Just the rice</b><span>On an Arch you already have: <code>./install-rice.sh</code>, and <code>--remove</code> to undo it.</span></div>
+      <div><b>Just the rice</b><span>On an Arch you already have: <code>git clone https://github.com/Lunatic5202/reaper-os</code>, then <code>./install-rice.sh</code> inside it, and <code>--remove</code> to undo it.</span></div>
     </div>
     <figure><img src="shots/installer-menu.png" alt="The installer menu" loading="lazy"></figure>
   </section>
 
   <footer class="panel foot" data-mood="sleeping" data-side="left">
-    <canvas class="h" data-pixel="RELEASES" data-row="3" data-k="5"></canvas>
+    <h2 class="ph"><span class="sr">Releases</span><canvas class="h" data-pixel="RELEASES" data-row="3" data-k="5"></canvas></h2>
     <ol class="rel">
       <li><b>0.1 Ashfall</b> the first live ISO</li>
       <li><b>0.2 Embertide</b> the bond, he learns your hours, updates that wait for a tested Hyprland</li>
-      <li><b>0.3 Lanternwake</b> winter on the hill, the zen kernel, coming next</li>
+      <li><b>0.3 Lanternwake</b> winter on the hill, the zen kernel, game mode, focus, your phone on the desktop, coming next</li>
     </ol>
+    <p><a class="btn quiet" href="https://github.com/Lunatic5202/reaper-os/releases">All releases on GitHub</a></p>
     <p class="small">Reaper OS is built on Arch Linux and isn't affiliated with it. The art is our own, drawn pixel by pixel.</p>
   </footer>
 </main>

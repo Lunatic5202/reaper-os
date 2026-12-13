@@ -175,8 +175,8 @@ Contents access to just the deathreaper repo, and add it to this repo's
 secrets as `DEATHREAPER_TOKEN` (Settings, Secrets and variables, Actions).
 Without it the build still runs and says so in the release notes.
 
-A private repo gets 2,000 free Actions minutes a month; one ISO build takes
-roughly 20 to 35 of them with the boot test.
+Actions minutes are free on a public repo. A private one gets 2,000 a month,
+and one ISO build takes roughly 20 to 35 of them with the boot test.
 
 ## Releases
 
@@ -205,9 +205,9 @@ packages you have installed and installs them. With a deathreaper checkout at
 
 Once a day (`reaper-update-check.timer`, started by the session) it looks,
 and the first time it sees a new version it sends a notification. The reaper
-perks up at that one instead of looking worried. While the repo is private,
-git on your machine has to be able to sign in to it (an SSH key or `gh auth
-setup-git`), or the daily look quietly finds nothing.
+perks up at that one instead of looking worried. If you build from a private
+fork, git on your machine has to be able to sign in to it (an SSH key or `gh
+auth setup-git`), or the daily look quietly finds nothing.
 
 **Hyprland waits until it's tested.** A new Hyprland can break configs, so
 on Reaper OS `reaper-update` holds back Hyprland, its own libraries,

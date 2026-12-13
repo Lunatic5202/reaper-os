@@ -92,7 +92,8 @@ canvas[data-pixel] { image-rendering: pixelated; display: block; max-width: 100%
 .small { font-size: 14px; color: var(--sl5); }
 figure { margin: 18px 0 0; background: var(--ink0); padding: 8px; }
 figure img { display: block; width: 100%; height: auto; }
-code { background: var(--ink3); color: var(--oc4); padding: 1px 6px; }
+figure img.px { image-rendering: pixelated; }
+code { background: var(--ink3); color: var(--oc4); padding: 1px 6px; overflow-wrap: anywhere; }
 
 .pick { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
 .pick button {
@@ -152,3 +153,7 @@ code { background: var(--ink3); color: var(--oc4); padding: 1px 6px; }
 @media (prefers-reduced-motion: reduce) {
   .grave figure { transition: none; opacity: 1; transform: none; }
 }
+
+/* Headings: the pixel canvas is what you see, the text is what search engines and screen readers get. */
+.ph { display: contents; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
