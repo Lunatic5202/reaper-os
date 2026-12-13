@@ -14,6 +14,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
+import Quickshell.Services.UPower
 
 Scope {
     id: root
@@ -139,7 +140,17 @@ Scope {
 
     // -- sound --
     readonly property var sink: Pipewire.defaultAudioSink
-    PwObjectTracker { objects: root.sink ? [root.sink] : [] }
+    readonly property var source: Pipewire.defaultAudioSource
+    PwObjectTracker { objects: [root.sink, root.source].filter(n => n) }
+    // Power mode, from power-profiles-daemon: saving, balanced, full fire.
+    readonly property string power: PowerProfiles.profile === PowerProfile.PowerSaver ? "saver"
+        : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"
+    function cyclePower() {
+        const p = PowerProfiles.profile
+        PowerProfiles.profile = p === PowerProfile.PowerSaver ? PowerProfile.Balanced
+            : p === PowerProfile.Balanced && PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance
+            : PowerProfile.PowerSaver
+    }
 
     // -- music: the one playing, else the first one there --
     readonly property var player: {
@@ -221,6 +232,11 @@ Scope {
                 onAmbienceToggled: Sound.set(Sound.ui, !Sound.ambience)
                 onNightLightClicked: NightLight.cycle()
                 onAwakeToggled: Awake.toggle()
+                power: root.power
+                onPowerClicked: root.cyclePower()
+                hasMic: !!(root.source && root.source.audio)
+                micMuted: root.source && root.source.audio ? root.source.audio.muted : false
+                onMicToggled: if (root.source && root.source.audio) root.source.audio.muted = !root.source.audio.muted
                 onVolumeSet: v => { if (root.sink && root.sink.audio) { root.sink.audio.muted = false; root.sink.audio.volume = v } }
                 onMuteToggled: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
                 onBrightnessSet: v => root.setBrightness(v)

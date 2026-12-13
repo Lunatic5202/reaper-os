@@ -1,5 +1,5 @@
 """Click through the panels the way a person would, offscreen, and check that
-each answers: quick settings tiles (sound, night light and keep awake too), sliders, music buttons and Esc.
+each answers: quick settings tiles (sound, night light, keep awake, power mode and the microphone too), sliders, music buttons and Esc.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-panels.py
 """
@@ -16,7 +16,7 @@ qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Item {{
-    width: 400; height: 400
+    width: 400; height: 460
     property var log: []
     function note(s) {{ log = log.concat([s]) }}
     QuickPanel {{
@@ -33,6 +33,9 @@ Item {{
         onAmbienceToggled: note("ambience")
         onNightLightClicked: note("nightlight")
         onAwakeToggled: note("awake")
+        onPowerClicked: note("power")
+        onMicToggled: note("mic")
+        power: "balanced"; hasMic: true
         onVolumeSet: v => note("vol " + v.toFixed(2))
         onBrightnessSet: v => note("light " + v.toFixed(2))
         onMuteToggled: note("mute")
@@ -52,7 +55,7 @@ if v.errors():
     for e in v.errors():
         print(e.toString())
     sys.exit(1)
-v.resize(QSize(400, 400))
+v.resize(QSize(400, 460))
 v.show()
 v.requestActivate()
 QTest.qWaitForWindowExposed(v)
@@ -77,12 +80,14 @@ click(pad * k + tw / 2, tile_y + 2 * (th + 4 * k) + th / 2)               # soun
 click(pad * k + tw + 4 * k + tw / 2, tile_y + 2 * (th + 4 * k) + th / 2)  # ambience
 click(pad * k + tw / 2, tile_y + 3 * (th + 4 * k) + th / 2)               # night light
 click(pad * k + tw + 4 * k + tw / 2, tile_y + 3 * (th + 4 * k) + th / 2)  # keep awake
-sl_y = tile_y + (4 * 22 + 3 * 4 + 5) * k
+click(pad * k + tw / 2, tile_y + 4 * (th + 4 * k) + th / 2)               # power mode
+click(pad * k + tw + 4 * k + tw / 2, tile_y + 4 * (th + 4 * k) + th / 2)  # microphone
+sl_y = tile_y + (5 * 22 + 4 * 4 + 5) * k
 track_x, track_w = pad * k + 11 * k, (26 * 4 - 1) * k
 click(track_x + track_w * 0.5, sl_y + 6 * k)                              # volume to half
 click(track_x + track_w * 0.25, sl_y + 13 * k + 6 * k)                    # brightness to a quarter
 click(pad * k + 3 * k, sl_y + 6 * k)                                      # speaker: mute
-art_h = pad + head + 3 + 22 * 4 + 3 * 4 + 5 + 13 * 2 + 4 + 27 + pad
+art_h = pad + head + 3 + 22 * 5 + 4 * 4 + 5 + 13 * 2 + 4 + 27 + pad
 media_y = (art_h - pad - 27) * k
 right = (152 - pad) * k
 click(right - 9 * k - 2 * k - 9 * k / 2, media_y + 3 * k + 9 * k / 2)    # play or pause
@@ -90,7 +95,7 @@ click(right - 9 * k / 2, media_y + 3 * k + 9 * k / 2)                    # next
 QTest.keyClick(v, Qt.Key_Escape)
 QTest.qWait(30)
 got = root.property("log").toVariant()
-want = ["wifi", "wifi-more", "bt", "mode", "quiet", "sounds", "ambience", "nightlight", "awake", "vol 0.50", "light 0.23", "mute", "play", "next", "close"]
+want = ["wifi", "wifi-more", "bt", "mode", "quiet", "sounds", "ambience", "nightlight", "awake", "power", "mic", "vol 0.50", "light 0.23", "mute", "play", "next", "close"]
 if got != want:
     print("got ", got)
     print("want", want)

@@ -56,7 +56,8 @@
   },
   "services": [
     "greetd",
-    "bluetooth"
+    "bluetooth",
+    "power-profiles-daemon"
   ],
   "swap": {
     "enabled": true,

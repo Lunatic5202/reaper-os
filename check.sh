@@ -61,7 +61,7 @@ assert repos == [{"name": "reaperos", "url": "file:///opt/reaper-os/repo",
                   "sign_check": "Optional", "sign_option": "TrustAll"}], repos
 for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet"):
     assert p in c["packages"], p
-assert c["services"] == ["greetd", "bluetooth"]
+assert c["services"] == ["greetd", "bluetooth", "power-profiles-daemon"]
 assert c["profile_config"]["profile"]["main"] == "Minimal"
 assert c["bootloader_config"]["bootloader"] == "Systemd-boot"
 assert c["audio_config"]["audio"] == "pipewire"
@@ -186,6 +186,16 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   for f in Overview OverviewPanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
   grep -q '"Super Tab", "every open window"' $q/KeysPanel.qml ) \
   && ok "window overview: Super+Tab, still pictures only while open, packaged, on the key sheet" || bad "overview wiring"
+# Power mode (power-profiles-daemon) and the microphone in quick settings.
+( set -e
+  d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
+  grep -q "'power-profiles-daemon'" $d/PKGBUILD
+  grep -q '"power-profiles-daemon"' profile/airootfs/usr/local/share/reaper-os/install/user_configuration.json
+  test -L profile/airootfs/etc/systemd/system/multi-user.target.wants/power-profiles-daemon.service
+  grep -q 'onPowerClicked: root.cyclePower()' $q/QuickSettings.qml
+  grep -q 'Pipewire.defaultAudioSource' $q/QuickSettings.qml
+  for i in flame mic; do test -f $d/bar/$i.png; grep -q " $i" <<<"$(grep -x '_bar=(.*)' $d/PKGBUILD)"; done ) \
+  && ok "quick settings: power mode and microphone tiles, the daemon on live and installed" || bad "power and microphone wiring"
 # The tray: apps that sit in it show on the bar and answer all three buttons.
 ( set -e
   q=packages/reaper-os-desktop/quickshell
@@ -199,7 +209,7 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
 missing=$(cd packages/reaper-os-desktop/quickshell && for f in *.qml; do
   for pair in IpcHandler:Quickshell.Io Process:Quickshell.Io FileView:Quickshell.Io \
       StdioCollector:Quickshell.Io SplitParser:Quickshell.Io GlobalShortcut:Quickshell.Hyprland \
-      SystemTray:Quickshell.Services.SystemTray Pipewire:Quickshell.Services.Pipewire \
+      SystemTray:Quickshell.Services.SystemTray Pipewire:Quickshell.Services.Pipewire PowerProfiles:Quickshell.Services.UPower \
       'Hyprland\.:Quickshell.Hyprland' WlrLayershell:Quickshell.Wayland ScreencopyView:Quickshell.Wayland \
       PanelWindow:Quickshell LazyLoader:Quickshell Singleton:Quickshell Scope:Quickshell; do
     t=${pair%%:*} m=${pair#*:}
