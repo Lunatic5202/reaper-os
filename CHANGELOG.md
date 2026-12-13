@@ -5,6 +5,23 @@ made on GitHub, with its ISO, the first time a build of it boots and
 installs in the VM test. Between releases, the latest build is still put up
 as a pre-release.
 
+## Next
+
+The graveyard gets its light.
+
+- **Moon and candles:** at night the moon catches the right-hand edge of
+  every ridge, blade of grass and branch, and each candle warms the ground
+  around it in a soft dithered pool, at dusk and dawn too.
+- **Stone by day:** the ruins are coursed stone, lit on the sun's side with
+  deep window reveals and moss at their foot, the hill under them shaded and
+  dotted with scrub, and the clouds lit on top and grey underneath.
+- **A moonlit reaper:** cold light on the top of his hood and shoulders, the
+  ember rim on his right, a shadowed far side, robe folds that swing in the
+  wind and a glint that runs along the scythe's edge.
+- **Carved panels:** the big panels have a bevelled stone rim, a rivet in each
+  corner and iron straps top and bottom, and the bar ends in a stone ledge
+  pinned with iron plates.
+
 ## 0.3 Lanternwake
 
 The reaper keeps more of your days, and winter comes to the hill.

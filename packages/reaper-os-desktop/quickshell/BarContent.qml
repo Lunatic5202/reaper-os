@@ -64,9 +64,24 @@ Item {
     readonly property int bodyH: 16 * k
     implicitHeight: bodyH + 4 * k
 
-    // Body and hem.
+    // Body and hem. The body ends in a ledge of dark stone, and iron plates
+    // with two rivets each pin the ledge at even spaces, under the cloth.
     Rectangle { width: parent.width; height: bar.bodyH; color: "#131217" }
+    Rectangle { y: bar.bodyH - 2 * bar.k; width: parent.width; height: bar.k; color: "#3b3533" }
     Rectangle { y: bar.bodyH - bar.k; width: parent.width; height: bar.k; color: "#1b1b21" }
+    Repeater {
+        model: Math.ceil(bar.width / (160 * bar.k))
+        Item {
+            required property int index
+            x: (index * 160 + 48) * bar.k; y: bar.bodyH - 3 * bar.k
+            width: 6 * bar.k; height: 3 * bar.k
+            Rectangle { anchors.fill: parent; color: "#2f3641" }
+            Rectangle { width: bar.k; height: parent.height; color: "#4d535d" }
+            Rectangle { x: 5 * bar.k; width: bar.k; height: parent.height; color: "#1b1b21" }
+            Rectangle { x: bar.k; y: bar.k; width: bar.k; height: bar.k; color: "#7a7c81" }
+            Rectangle { x: 4 * bar.k; y: bar.k; width: bar.k; height: bar.k; color: "#7a7c81" }
+        }
+    }
     Row {
         y: bar.bodyH
         Repeater {
