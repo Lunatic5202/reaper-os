@@ -27,6 +27,7 @@ FocusScope {
             ["Super /", "this sheet"] ] },
         { name: "windows", keys: [
             ["Super Tab", "every open window"],
+            ["Alt Tab", "the next window"],
             ["Super Q", "close"],
             ["Super F", "fullscreen"],
             ["Super T", "float or tile"],

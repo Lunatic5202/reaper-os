@@ -38,6 +38,7 @@ The reaper keeps more of your days, and winter comes to the hill.
 - **Focus:** type `focus` in the launcher for 25 minutes, or `focus 50`.
 - **Phone link:** a Phone choice in the installer brings KDE Connect: your phone's notifications on the desktop, a shared clipboard, its battery in the bar, and `ring` in the launcher.
 - **Finding files:** `/` in the launcher finds files in your home folder by name, newest first, and opens them.
+- **Alt+Tab:** goes to the next window on the screen and brings it up, as on other desktops. Super+Tab still shows every window.
   A lantern burns down in the bar, notifications and sounds wait, the
   reaper works beside you, and at the end he says how many came in.
 - **A faster live USB:** it no longer waits two minutes for a network
