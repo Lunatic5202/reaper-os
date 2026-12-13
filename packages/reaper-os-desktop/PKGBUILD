@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.21.0
+pkgver=0.22.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -60,7 +60,7 @@ for _f in "${_scene_dawn[@]}"; do _files+=("dawn-$_f.png::scene-dawn/$_f.png"); 
 for _s in "${_stones[@]}"; do _files+=("session/stone-$_s.png"); done
 for _m in "${_moods[@]}"; do _files+=("companion/reaper-$_m.png"); done
 # The unlock cut-ins' sheets, renamed so their short names can't clash.
-_cutin=(mid big slash portrait band speed arrow)
+_cutin=(mid big huge band speed arrow portrait eyes cutline padlock padlock-big sparks vs platform streak)
 for _c in "${_cutin[@]}"; do _files+=("cutin-$_c.png::lock/cutin/$_c.png"); done
 _files+=('cutin.json::lock/cutin/cutin.json')
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done

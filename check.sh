@@ -107,12 +107,14 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
 # skipped by a key or a click, and none at all with reduced motion.
 ( set -e
   d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
-  grep -qx '_cutin=(mid big slash portrait band speed arrow)' $d/PKGBUILD
-  for f in mid big slash portrait band speed arrow; do [[ -s $d/lock/cutin/$f.png ]]; done
+  grep -qx '_cutin=(mid big huge band speed arrow portrait eyes cutline padlock padlock-big sparks vs platform streak)' $d/PKGBUILD
+  for f in mid big huge band speed arrow portrait eyes cutline padlock padlock-big sparks vs platform streak; do [[ -s $d/lock/cutin/$f.png ]]; done
   [[ -s $d/lock/cutin/cutin.json ]]
-  for sc in slash stage banner fight dialog; do grep -q "ci.scene === \"$sc\"" $q/LockCutIn.qml; grep -q "\"$sc\"" $q/LockScreen.qml; done
+  for sc in slash stage banner fight battle; do grep -q "ci.scene === \"$sc\"" $q/LockCutIn.qml; grep -q "\"$sc\"" $q/LockScreen.qml; done
   grep -q 'filter(c => c !== cutin)' $q/LockScreen.qml
   grep -q 'onSkipped: if (root.auth === "accepted") root.letGo()' $q/LockScreen.qml
+  grep -q 'onCutinDone: if (root.auth === "accepted") root.letGo()' $q/LockScreen.qml
+  for f in $(grep -o '"[a-z-]*\.png"' $q/LockCutIn.qml | tr -d '"'); do grep -q "${f%.png}" <<<"$(grep -x '_cutin=(.*)' $d/PKGBUILD)"; done
   grep -q 'lv.auth === "accepted" && !lv.reduced ? lv.cutin' $q/LockView.qml
   grep -q "'quickshell/LockCutIn.qml'" $d/PKGBUILD ) \
   && ok "unlock cut-ins: five game-style scenes with the reaper, packaged, skippable, off with reduced motion" || bad "unlock cut-ins"
