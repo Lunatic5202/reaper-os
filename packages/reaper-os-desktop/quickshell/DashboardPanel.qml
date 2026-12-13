@@ -32,6 +32,13 @@ Item {
 
     // How long the machine has been up, in seconds (-1 unknown).
     property real uptime: -1
+    // The machine's vitals, each 0..1 (-1 unknown), and the heat in degrees C.
+    property real cpu: -1
+    property real mem: -1
+    property string memText: ""
+    property real disk: -1
+    property string diskText: ""
+    property real temp: -1
 
     // The notifications: [{ app, summary, body, urgency, at }], newest first.
     property var notes: []
@@ -51,7 +58,8 @@ Item {
     readonly property int headH: 17
     readonly property int bodyY: pad + headH + 6
     readonly property int bodyH: 112
-    readonly property int artH: bodyY + bodyH + pad
+    readonly property int vitalsH: 14
+    readonly property int artH: bodyY + bodyH + 4 + vitalsH + pad
     width: artW * k
     height: artH * k
 
@@ -392,6 +400,59 @@ Item {
                 }
                 HoverHandler { id: r }
                 TapHandler { onTapped: d.noteCleared(index) }
+            }
+        }
+    }
+
+    // -- the vitals: four ember gauges across the bottom --
+    Rectangle { x: d.pad * d.k; y: (d.bodyY + d.bodyH + 1) * d.k; width: (d.artW - 2 * d.pad) * d.k; height: d.k; color: "#1b1b21" }
+    Row {
+        objectName: "vitals"
+        x: d.pad * d.k; y: (d.bodyY + d.bodyH + 5) * d.k
+        spacing: 6 * d.k
+        Repeater {
+            model: [
+                { name: "cpu", v: d.cpu, text: d.cpu >= 0 ? Math.round(d.cpu * 100) + "%" : "-" },
+                { name: "mem", v: d.mem, text: d.memText || (d.mem >= 0 ? Math.round(d.mem * 100) + "%" : "-") },
+                { name: "disk", v: d.disk, text: d.diskText || (d.disk >= 0 ? Math.round(d.disk * 100) + "%" : "-") },
+                { name: "heat", v: d.temp >= 0 ? Math.min(1, Math.max(0, (d.temp - 30) / 65)) : -1, text: d.temp >= 0 ? Math.round(d.temp) + "\u00b0" : "-" }
+            ]
+            delegate: Item {
+                id: g
+                required property var modelData
+                objectName: "vital-" + modelData.name
+                width: ((d.artW - 2 * d.pad - 18) / 4) * d.k
+                height: 9 * d.k
+                readonly property int cells: 8
+                readonly property int lit: modelData.v >= 0 ? Math.round(modelData.v * cells) : 0
+                Small {
+                    width: 14 * d.k; height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: g.modelData.name
+                    font.pixelSize: 10
+                }
+                Row {
+                    x: 15 * d.k; y: 2 * d.k
+                    spacing: d.k
+                    Repeater {
+                        model: g.cells
+                        Rectangle {
+                            required property int index
+                            width: 2 * d.k; height: 5 * d.k
+                            color: index >= g.lit ? "#24262d"
+                                 : g.modelData.v >= 0.85 && index >= g.cells - 2 ? "#e8803f"
+                                 : index >= 5 ? d.ember : "#8f3c29"
+                        }
+                    }
+                }
+                Small {
+                    anchors.right: parent.right
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: g.modelData.text
+                    color: g.modelData.v >= 0.85 ? "#e8803f" : d.text2
+                    font.pixelSize: 10
+                }
             }
         }
     }

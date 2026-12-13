@@ -132,8 +132,10 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   grep -q 'History.add(n.appName, n.summary, n.body' $q/Notifications.qml
   ! grep -q 'FileView\|execDetached\|Process' $q/History.qml
   for f in Dashboard DashboardPanel History; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
-  grep -q '"Super D", "dashboard"' $q/KeysPanel.qml ) \
-  && ok "dashboard: Super+D or the clock, notices kept in memory only, packaged, on the key sheet" || bad "dashboard wiring"
+  grep -q '"Super D", "dashboard"' $q/KeysPanel.qml
+  grep -q 'path: "/proc/stat"' $q/Dashboard.qml; grep -q 'objectName: "vitals"' $q/DashboardPanel.qml
+  grep -B4 'onTriggered: { stat.reload(); meminfo.reload()' $q/Dashboard.qml | grep -q 'running: root.open' ) \
+  && ok "dashboard: Super+D or the clock, notices kept in memory only, vitals read only while open, packaged, on the key sheet" || bad "dashboard wiring"
 # Clipboard history (cliphist) on Super+V and the emoji picker on Super+period;
 # window float moved to Super+T so V is free.
 ( set -e
