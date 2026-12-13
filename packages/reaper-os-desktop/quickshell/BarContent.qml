@@ -25,6 +25,8 @@ Item {
     property bool day: false
     property string modeSetting: "auto"  // auto | day | night
     property int unseen: 0                  // notifications since the dashboard was opened
+    property bool recording: false          // the screen is being recorded
+    property int recordSecs: 0
     signal workspaceClicked(int id)
     signal modeClicked()
     signal launcherClicked()
@@ -34,6 +36,7 @@ Item {
     signal muteClicked()
     signal settingsClicked()
     signal clockClicked()
+    signal recordClicked()
 
     // Wheels and touchpads send many small steps; act once per notch.
     function notches(acc, delta) {
@@ -165,6 +168,31 @@ Item {
         anchors.rightMargin: 5 * bar.k
         height: bar.bodyH
         spacing: 6 * bar.k
+
+        Row {  // recording: a blinking ember dot and how long; a click stops it
+            id: recRow
+            objectName: "recording"
+            visible: bar.recording
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3 * bar.k
+            property bool on: true
+            Timer { running: bar.animate && bar.recording; repeat: true; interval: 500; onTriggered: recRow.on = !recRow.on }
+            TapHandler { onTapped: bar.recordClicked() }
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/rec.png"
+                smooth: false
+                width: 7 * bar.k; height: 7 * bar.k
+                opacity: recRow.on ? 1 : 0.35
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.floor(bar.recordSecs / 60) + ":" + String(bar.recordSecs % 60).padStart(2, "0")
+                color: "#e8803f"
+                font.family: "monospace"; font.pixelSize: 11; font.bold: true
+                renderType: Text.NativeRendering
+            }
+        }
 
         Item {  // day or night: the sun or the moon; a short line under it when it's pinned, not following the clock
             anchors.verticalCenter: parent.verticalCenter

@@ -38,6 +38,9 @@ FocusScope {
         { name: "and the rest", keys: [
             ["Super Shift D", "show or hide him"],
             ["Print", "screenshot a region"],
+            ["Shift Print", "screenshot the screen"],
+            ["Super Shift S", "capture panel"],
+            ["Super Shift R", "record or stop"],
             ["Super Alt S", "screen reader on or off"],
             ["Super Shift E", "leave Hyprland"] ] }
     ]

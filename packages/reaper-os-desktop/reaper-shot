@@ -1,0 +1,52 @@
+#!/bin/sh
+# Screenshots and screen recordings for Reaper OS.
+#   reaper-shot region|window|screen   take a screenshot
+#   reaper-shot record region|screen   record the screen until stopped
+#   reaper-shot stop                   stop a recording
+# Screenshots go to Screenshots in your Pictures folder and are copied, ready
+# for Ctrl+V; recordings go to Recordings in your Videos folder. The saved
+# file's path is printed. Esc while picking a region cancels, saving nothing.
+set -u
+
+folder() { # folder PICTURES|VIDEOS Fallback Sub
+    d=$(xdg-user-dir "$1" 2>/dev/null) || d=
+    { [ -z "$d" ] || [ "$d" = "$HOME" ]; } && d="$HOME/$2"
+    mkdir -p "$d/$3" && printf '%s/%s' "$d" "$3"
+}
+stamp() { date +%Y-%m-%d_%H-%M-%S; }
+pick() { slurp -d -b '#131217aa' -c '#dcb57eff' -s '#00000000' -w 2 -B '#c7582e44'; }
+focused() { hyprctl monitors | awk '/^Monitor/ { n = $2 } /focused: yes/ { print n; exit }'; }
+window() {
+    hyprctl activewindow | awk '
+        $1 == "at:" { split($2, a, ",") }
+        $1 == "size:" { split($2, b, ",") }
+        END { if (a[1] != "" && b[1] > 0) printf "%d,%d %dx%d", a[1], a[2], b[1], b[2] }'
+}
+
+case "${1:-}" in
+region | window | screen)
+    file="$(folder PICTURES Pictures Screenshots)/$(stamp).png" || exit 1
+    case "$1" in
+    region) geo=$(pick) || exit 1; grim -g "$geo" "$file" ;;
+    window) geo=$(window); [ -n "$geo" ] || { echo "no window to take" >&2; exit 1; }; grim -g "$geo" "$file" ;;
+    screen) out=$(focused); grim ${out:+-o "$out"} "$file" ;;
+    esac || exit 1
+    wl-copy --type image/png <"$file"
+    notify-send -a Screenshots -i "$file" -h "string:image-path:$file" \
+        "Screenshot saved" "Copied, and kept in ${file%/*}" >/dev/null 2>&1 || true
+    printf '%s\n' "$file"
+    ;;
+record)
+    command -v wf-recorder >/dev/null || { echo "reaper-shot: recording needs wf-recorder (sudo pacman -S wf-recorder)" >&2; exit 3; }
+    file="$(folder VIDEOS Videos Recordings)/$(stamp).mp4" || exit 1
+    case "${2:-screen}" in
+    region) geo=$(pick) || exit 1; set -- -g "$geo" ;;
+    *) out=$(focused); set -- ${out:+-o "$out"} ;;
+    esac
+    printf '%s\n' "$file"
+    # Stopped by SIGINT (reaper-shot stop), which wf-recorder takes as "finish the file".
+    exec wf-recorder -y -c libx264 -p preset=veryfast -p crf=23 "$@" -f "$file" >/dev/null 2>&1
+    ;;
+stop) pkill -INT -x wf-recorder ;;
+*) echo "usage: reaper-shot region|window|screen | record [region|screen] | stop" >&2; exit 2 ;;
+esac
