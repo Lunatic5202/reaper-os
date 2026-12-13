@@ -18,7 +18,7 @@ qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Rectangle {{
-    width: 640; height: 340; color: "#2a2a30"
+    width: 640; height: 372; color: "#2a2a30"
     property var log: []
     function note(s) {{ log = log.concat([s]) }}
     DashboardPanel {{
@@ -31,6 +31,7 @@ Rectangle {{
         hasPlayer: true; title: "Hymn for the Hollow"; artist: "Candle Choir"; playing: true
         art: "{(pkg / 'wallpaper.png').as_uri()}"
         position: 74; length: 212; uptime: 11520
+        cpu: 0.34; mem: 0.27; memText: "4.1/15G"; disk: 0.61; diskText: "289/476G"; temp: 88
         notes: [
             {{ app: "Reaper OS", summary: "A new Reaper OS is out", body: "", urgency: 1, at: new Date(2026, 11, 13, 13, 40) }},
             {{ app: "Firefox", summary: "Download finished", body: "", urgency: 0, at: new Date(2026, 11, 13, 12, 2) }},
@@ -56,7 +57,7 @@ if v.errors():
     for e in v.errors():
         print(e.toString())
     sys.exit(1)
-v.resize(QSize(640, 340))
+v.resize(QSize(640, 372))
 v.show()
 v.requestActivate()
 QTest.qWaitForWindowExposed(v)
