@@ -244,6 +244,9 @@ def bar_sprites():
         "window": ["LLLLLLLLL", "LLLLLLWLW", "L.......L", "L.......L", "L.......L", "LLLLLLLLL"],
         "screen": ["LLLLLLLLL", "L.......L", "L.......L", "L.......L", "LLLLLLLLL", "....L....", "..LLLLL.."],
         "rec": ["..222..", ".23332.", "2334332", "2345432", "2334332", ".23332.", "..222.."],
+        # Night light: a hanging lantern. Keep awake: an open eye.
+        "lantern": ["...L...", "..LLL..", ".L...L.", ".L.W.L.", ".L.W.L.", ".L...L.", "..LLL..", "...L..."],
+        "eye": [".........", "..LLLLL..", ".L..W..L.", "L..WWW..L", ".L..W..L.", "..LLLLL..", "........."],
     }
     for name, rows in glyphs.items():
         to_rgb(grid(rows), alpha=True).save(dest / f"{name}.png")

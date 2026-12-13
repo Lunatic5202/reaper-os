@@ -1,5 +1,5 @@
-// Quick settings, the panel's face: six stone tiles (Wi-Fi, Bluetooth, day
-// or night, quiet, sounds, graveyard air), ember sliders for sound and brightness, and the music
+// Quick settings, the panel's face: eight stone tiles (Wi-Fi, Bluetooth, day
+// or night, quiet, sounds, graveyard air, night light, keep awake), ember sliders for sound and brightness, and the music
 // that's playing. Pure QtQuick, fed by QuickSettings.qml, so it can be
 // previewed without Quickshell. Two screen pixels to the art pixel.
 //
@@ -27,6 +27,9 @@ Item {
     property int held: 0
     property bool sounds: false             // the small UI sounds
     property bool ambience: false           // wind and candles, or the day breeze
+    property string nightLight: "off"       // off | night | on
+    property bool nightLightActive: false   // warming the screen right now
+    property bool awake: false              // keep awake
     property real volume: 0.5
     property bool muted: false
     property real brightness: -1            // 0..1, -1 without a backlight
@@ -49,6 +52,8 @@ Item {
     signal quietToggled()
     signal soundsToggled()
     signal ambienceToggled()
+    signal nightLightClicked()
+    signal awakeToggled()
     signal volumeSet(real v)
     signal muteToggled()
     signal brightnessSet(real v)
@@ -62,7 +67,7 @@ Item {
     readonly property int artW: 152
     readonly property int tileW: (artW - 2 * pad - 4) / 2
     readonly property int tileH: 22
-    readonly property int tilesH: tileH * 3 + 4 * 2
+    readonly property int tilesH: tileH * 4 + 4 * 3
     readonly property int headH: 12
     readonly property int sliderH: 13
     readonly property int mediaH: hasPlayer ? 27 : 0
@@ -226,6 +231,20 @@ Item {
             on: q.ambience
             sub: !q.ambience ? "off" : q.quiet ? "held by quiet" : q.day ? "the breeze" : "wind, candles"
             onClicked: q.ambienceToggled()
+        }
+        Tile {
+            glyph: "lantern"; glyphW: 7; glyphH: 8
+            label: "Night light"
+            on: q.nightLight !== "off"
+            sub: q.nightLight === "off" ? "off" : q.nightLight === "on" ? "on" : q.nightLightActive ? "on till dawn" : "at night"
+            onClicked: q.nightLightClicked()
+        }
+        Tile {
+            glyph: "eye"; glyphW: 9; glyphH: 7
+            label: "Keep awake"
+            on: q.awake
+            sub: q.awake ? "no sleep" : "off"
+            onClicked: q.awakeToggled()
         }
     }
 
