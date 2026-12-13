@@ -73,12 +73,20 @@
 
   <section class="panel phases" data-mood="excited" data-side="left">
     <h2 class="ph"><span class="sr">A living graveyard</span><canvas class="h" data-pixel="A LIVING GRAVEYARD" data-row="3" data-k="5"></canvas></h2>
-    <p>The wallpaper is a parallax scene in fourteen layers, drawn at 12 frames a second on a fixed palette. Clouds drift, grass moves, candles flicker, crows cross the sky by day and snow falls in December. It follows the clock through four times of day. Try them on the hill behind this page:</p>
+    <p>The wallpaper is a parallax scene in fourteen layers, drawn at 12 frames a second on a fixed palette. Clouds drift, grass moves, candles flicker, crows cross the sky by day and snow falls in December, and it rains when it rains outside. It follows the clock through four times of day. Try them on the hill behind this page:</p>
     <div class="pick" role="group" aria-label="Time of day">
       <button data-phase-pick="dawn">Dawn</button>
       <button data-phase-pick="day">Day</button>
       <button data-phase-pick="dusk">Dusk</button>
       <button data-phase-pick="night">Night</button>
+    </div>
+    <p>On Reaper OS the hill takes the weather from outside once you name your town. Here, pick it:</p>
+    <div class="pick" role="group" aria-label="Weather">
+      <button data-weather-pick="" aria-pressed="true">Clear</button>
+      <button data-weather-pick="rain" aria-pressed="false">Rain</button>
+      <button data-weather-pick="storm" aria-pressed="false">Storm</button>
+      <button data-weather-pick="fog" aria-pressed="false">Fog</button>
+      <button data-weather-pick="snow" aria-pressed="false">Snow</button>
     </div>
     <p class="small">Behind a tiled window or a full-screen game, the hill holds still and costs nothing.</p>
   </section>

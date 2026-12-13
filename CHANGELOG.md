@@ -19,7 +19,8 @@ The graveyard gets its light.
   side to the other instead of jumping. The rice install types itself out in
   a terminal you can copy from, the numbers settle out of dither, a wick
   along the top burns down as you read, and panels rise into place in steps.
-  All of it stays still for anyone who asks for less motion.
+  All of it stays still for anyone who asks for less motion. The hill on the
+  site has weather buttons too: clear, rain, storm, fog and snow.
 - **Moon and candles:** at night the moon lights the top of every ridge, blade
   of grass and branch two pixels deep, brightest on the side facing it, and
   the ground sinks into shadow the further it lies from the light. Each

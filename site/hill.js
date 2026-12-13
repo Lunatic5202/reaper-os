@@ -30,6 +30,9 @@ const DIRS = { night: "scene", day: "scene-day", dusk: "scene-dusk", dawn: "scen
 // The hill keeps the desktop's seasons: by the month, as on Reaper OS.
 const season = (() => { const m = new Date().getMonth(); return m < 2 || m === 11 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn"; })();
 const winter = season === "winter";
+// The weather on the hill: on Reaper OS it comes from outside; here you pick it.
+let weather = "";   // "" | rain | storm | fog | snow
+const wet = () => weather === "rain" || weather === "storm";
 
 const scenes = {};
 async function loadScene(phase) {
@@ -47,6 +50,7 @@ async function loadScene(phase) {
   meta.layers.forEach((l) => { file[l.name] = l.file || l.name; });
   const names = new Set(meta.layers.map((l) => l.name));
   ["sparkle", "bird", "leaf", "lantern", "keepsake-flower", "fire-candle", "fire-candles", "fire-window"].forEach((n) => names.add(n));
+  if (meta.veil) ["light", "heavy", "flash"].forEach((v) => { names.add("veil-" + v); file["veil-" + v] = meta.veil[v]; });
   const img = {};
   await Promise.all([...names].map(async (n) => { try { img[n] = await load(dir + (file[n] || n) + ".png"); } catch (e) {} }));
   scenes[phase] = { meta, img };
@@ -198,12 +202,43 @@ function drawHill(inScene) {
   const above = {};
   const put = (after, fn) => { const z = zOf(after); (above[z] = above[z] || []).push(fn); };
 
-  for (const s of m.sparkles || []) put(m.layers[1].name, () => {
+  // Weather: an overcast in dither behind the ruins (pale for a frame when
+  // lightning strikes), the moon and stars hidden, crows in the trees.
+  const flash = weather === "storm" && !reduced && (tick % 137 === 0 || tick % 137 === 3);
+  const cover = !weather ? "" : flash ? "flash" : "heavy";
+  const clouded = !!cover;
+  const hidden = clouded ? new Set(["moon", "sun", "stars"]) : new Set();
+  if (cover && m.veil && im["veil-" + cover]) put(m.layers[zOf(m.veil.under) - 1].name, () => {
+    ag.fillStyle = ag.createPattern(im["veil-" + cover], "repeat");
+    ag.fillRect(0, 0, m.width, m.height);
+  });
+  if (weather === "fog" && im["fog-mid"]) put("ground", () => {
+    const L = m.layers[zOf("fog-mid")], d = ((Math.floor(sec * 5) % L.w) + L.w) % L.w;
+    ag.drawImage(im["fog-mid"], -d + shift(26), L.y + 36);
+    ag.drawImage(im["fog-mid"], L.w - d + shift(26), L.y + 36);
+  });
+  const drop = (r) => () => {
+    const t = ((sec / (m.loop / FPS)) * r.cycles + r.phase) % 1;
+    const fall = Math.min(1, r.lands ? t / 0.88 : t), fy = -12 + (r.land + 12) * fall;
+    const x = Math.round(r.x0 + m.rain_wind * (fy + 12)) + shift(r.depth), y = Math.round(fy);
+    if (r.lands && t >= 0.88) {
+      const late = t >= 0.94;
+      ag.fillStyle = m.rain_colors[2];
+      ag.fillRect(x - (late ? 2 : 1), y - (late ? 1 : 2), 1, 1);
+      ag.fillRect(x + (late ? 2 : 1), y - (late ? 1 : 2), 1, 1);
+      return;
+    }
+    ag.fillStyle = m.rain_colors[r.col];
+    ag.fillRect(x - 1, y - r.len, 1, Math.ceil(r.len / 2));
+    ag.fillRect(x, y - Math.floor(r.len / 2), 1, Math.floor(r.len / 2));
+  };
+
+  if (!clouded) for (const s of m.sparkles || []) put(m.layers[1].name, () => {
     const step = Math.floor((sec / 8 + s.phase) * 10) % 10;
     if (im.sparkle) ag.drawImage(im.sparkle, (step < 5 ? step : 0) * 7, 0, 7, 7, s.x - 3 + shift(1), s.y - 3, 7, 7);
   });
   if (inScene && m.reaper) put(m.reaper_after, () => drawReaper(ag, hero.mood, sec, m.reaper.x + shift(m.reaper.depth), m.reaper.y, hero.look));
-  for (const b of m.birds || []) put(m.bird.after, () => {
+  if (!wet()) for (const b of m.birds || []) put(m.bird.after, () => {
     const sp = m.bird, loop = m.loop / FPS;
     const t = (sec / loop + b.phase) % 1;
     const ax = b.x0 + b.dx * t, px = b.left ? m.width - ax : ax;
@@ -253,10 +288,11 @@ function drawHill(inScene) {
                 Math.round(-4 + (m.height + 8) * t), f.size, f.size);
   };
   const front = [];
-  if (winter && m.snow) for (const f of m.snow) f.after === "front" ? front.push(flake(f)) : put(f.after, flake(f));
+  if ((weather ? weather === "snow" : winter) && m.snow) for (const f of m.snow) f.after === "front" ? front.push(flake(f)) : put(f.after, flake(f));
+  if (wet() && m.rain) for (const r of m.rain) r.after === "front" ? front.push(drop(r)) : put(r.after, drop(r));
 
   m.layers.forEach((L, i) => {
-    const src = im[L.name];
+    const src = hidden.has(L.name) ? null : im[L.name];
     if (src) {
       const frames = L.frames || 1;
       if (frames > 1) {
@@ -484,6 +520,10 @@ async function start() {
     }
   });
   document.querySelectorAll("[data-phase-pick]").forEach((b) => b.addEventListener("click", () => setPhase(b.dataset.phasePick)));
+  document.querySelectorAll("[data-weather-pick]").forEach((b) => b.addEventListener("click", () => {
+    weather = b.dataset.weatherPick;
+    document.querySelectorAll("[data-weather-pick]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+  }));
   // Smooth scrolling with the wheel; phones keep their own touch scrolling,
   // and nothing is smoothed for people who asked for less motion.
   if (!reduced && window.Lenis) {
