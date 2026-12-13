@@ -112,12 +112,15 @@ grep -q '^FRAMES = 96;' packages/reaper-os-plymouth/reaper/reaper.script && ok "
   [[ -s $d/lock/cutin/cutin.json ]]
   for sc in slash stage banner fight battle; do grep -q "ci.scene === \"$sc\"" $q/LockCutIn.qml; grep -q "\"$sc\"" $q/LockScreen.qml; done
   grep -q 'filter(c => c !== cutin)' $q/LockScreen.qml
-  grep -q 'onSkipped: if (root.auth === "accepted") root.letGo()' $q/LockScreen.qml
+  grep -q 'onSkipped: if (root.auth === "accepted") { Sound.stopScene(); root.letGo() }' $q/LockScreen.qml
+  grep -q 'if (!Motion.reduced) Sound.scene(root.cutin)' $q/LockScreen.qml
+  grep -q '"cutin-" + name + ".wav"' $q/Sound.qml
+  for sc in slash stage banner fight battle; do grep -qw "cutin-$sc" <<<"$(cd $d && source PKGBUILD && echo ${_sounds[@]})"; done
   grep -q 'onCutinDone: if (root.auth === "accepted") root.letGo()' $q/LockScreen.qml
   for f in $(grep -o '"[a-z-]*\.png"' $q/LockCutIn.qml | tr -d '"'); do grep -q "${f%.png}" <<<"$(grep -x '_cutin=(.*)' $d/PKGBUILD)"; done
   grep -q 'lv.auth === "accepted" && !lv.reduced ? lv.cutin' $q/LockView.qml
   grep -q "'quickshell/LockCutIn.qml'" $d/PKGBUILD ) \
-  && ok "unlock cut-ins: five game-style scenes with the reaper, packaged, skippable, off with reduced motion" || bad "unlock cut-ins"
+  && ok "unlock cut-ins: five game-style scenes with the reaper and their own sounds, packaged, skippable, off with reduced motion" || bad "unlock cut-ins"
 
 inst=profile/airootfs/usr/local/bin/reaper-install
 d=packages/reaper-os-desktop

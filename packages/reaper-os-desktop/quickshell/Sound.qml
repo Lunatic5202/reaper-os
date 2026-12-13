@@ -1,4 +1,5 @@
-// Reaper OS sound: short pixel sounds for panels, notifications and the lock,
+// Reaper OS sound: short pixel sounds for panels, notifications, the lock and
+// its unlock cut-ins,
 // and a quiet graveyard ambience (wind and candle crackle by night, a soft
 // breeze and the odd bird by day). Both are off until you turn them on: in the
 // welcome, the Sounds and Ambience tiles in quick settings, or "> sound" and
@@ -38,6 +39,21 @@ Singleton {
     function play(name, force) {
         if (!ui || (Quiet.on && !force)) return
         Quickshell.execDetached(["pw-play", "--volume", String(volume), dir + "/" + name + ".wav"])
+    }
+
+    // An unlock cut-in's sound: one WAV timed to the scene's frames, stopped
+    // when the scene is skipped.
+    function scene(name) {
+        cut.running = false
+        if (!ui || Quiet.on) return
+        cut.name = name
+        cut.running = true
+    }
+    function stopScene() { cut.running = false }
+    Process {
+        id: cut
+        property string name: ""
+        command: ["pw-play", "--volume", String(snd.volume), snd.dir + "/cutin-" + name + ".wav"]
     }
 
     FileView {
