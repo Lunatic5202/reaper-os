@@ -351,7 +351,7 @@ slows down instead of freezing. The wallpaper stops moving under a
 fullscreen window, a tiled one or two windows. Each GitHub build's boot test
 writes the boot time, memory used, the shell's and Hyprland's idle use and
 the scheduler on the run's summary page, and warns when one gets heavier than
-the first zen build (1169 MiB used at the desktop, Hyprland 226 MiB in a VM
+the first zen build (1169 MiB used at the desktop, the shell 483 MiB and Hyprland 226 MiB in a VM
 without a GPU). The rice on your own Arch changes none of this: the
 scheduler's unit is shipped but left off.
 

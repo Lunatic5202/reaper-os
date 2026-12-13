@@ -56,7 +56,9 @@ speed=$(grep -a 'VMREPORT: speed:' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g
 over() { echo "::warning title=Heavier than before::$1"; }
 mem=$(sed -n 's/.*memory used \([0-9]*\) MiB.*/\1/p' <<<"$speed" | head -n1)
 [[ -n $mem && $mem -gt 1400 ]] && over "memory used at the desktop is ${mem} MiB, over the 1400 MiB limit"
-for p in quickshell:250 Hyprland:300; do
+# Limits sit a little above the first measured build in a VM without a GPU, where
+# both draw in software (quickshell 483 MiB, Hyprland 223 MiB on 0.3 at da5e829).
+for p in quickshell:550 Hyprland:300; do
     rss=$(sed -n "s/.*speed: ${p%%:*} rss \([0-9]*\) MiB.*/\1/p" <<<"$speed" | head -n1)
     [[ -n $rss && $rss -gt ${p##*:} ]] && over "${p%%:*} uses ${rss} MiB, over the ${p##*:} MiB limit"
 done
