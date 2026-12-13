@@ -30,12 +30,13 @@ print(f"{len(dumps)} pictures, {len(kept)} distinct")
 # The last picture at full size: by then Super+I has opened the installer window.
 if dumps and dumps[-1].with_suffix(".png").exists():
     Image.open(dumps[-1].with_suffix(".png")).save(work / "last-frame.png", optimize=True)
-# At 112 s the Settings window is open on its screens page.
-if (work / "shots/112.png").exists():
-    Image.open(work / "shots/112.png").save(work / "settings-frame.png", optimize=True)
+# At 136 s the Settings window is open on its screens page.
+if (work / "shots/136.png").exists():
+    Image.open(work / "shots/136.png").save(work / "settings-frame.png", optimize=True)
 # The tour: one picture of each panel the test opened, on one sheet.
 tour = [(72, "launcher"), (78, "key sheet"), (84, "quick settings"), (90, "power menu"),
-        (96, "dashboard"), (112, "settings"), (int(dumps[-1].stem) if dumps else 0, "installer")]
+        (96, "dashboard"), (102, "overview"), (108, "clipboard"), (114, "emoji"), (120, "capture"),
+        (136, "settings"), (int(dumps[-1].stem) if dumps else 0, "installer")]
 tour = [(sec, name, Image.open(work / f"shots/{sec:03d}.png")) for sec, name in tour
         if (work / f"shots/{sec:03d}.png").exists()]
 if tour:
