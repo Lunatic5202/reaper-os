@@ -144,11 +144,11 @@ FocusScope {
         signal picked()
         width: w.textW * w.k
         height: 22 * w.k
-        PixelFrame { k: w.k; steps: [2, 1]; fill: c.current ? "#1f1d22" : "transparent"; edge: c.current ? "#3a3236" : fill; lip: "transparent" }
+        PixelFrame { k: w.k; steps: [2, 1]; fill: c.current ? "#1f1d22" : "transparent"; edge: c.current ? "#3b3533" : fill; lip: "transparent" }
         Rectangle {
             x: 4 * w.k; y: (c.height - 3 * w.k) / 2
             width: 3 * w.k; height: 3 * w.k
-            color: c.current ? w.ember : "#3a3236"
+            color: c.current ? w.ember : "#3b3533"
         }
         Text {
             x: 12 * w.k; y: 3 * w.k
@@ -195,7 +195,7 @@ FocusScope {
                 Rectangle {
                     width: 46 * w.k; height: 10 * w.k
                     color: "transparent"
-                    PixelFrame { k: w.k; steps: [1]; fill: "#1f1d22"; edge: "#3a3236"; lip: "transparent" }
+                    PixelFrame { k: w.k; steps: [1]; fill: "#1f1d22"; edge: "#3b3533"; lip: "transparent" }
                     Text {
                         anchors.centerIn: parent
                         text: modelData[0]
@@ -242,7 +242,7 @@ FocusScope {
                 required property int index
                 width: 3 * w.k; height: (index === w.page ? 5 : 3) * w.k
                 y: (index === w.page ? 0 : 2) * w.k
-                color: index === w.page ? w.ember : index < w.page ? w.ochre : "#3a3236"
+                color: index === w.page ? w.ember : index < w.page ? w.ochre : "#3b3533"
                 TapHandler { onTapped: w.page = index }
             }
         }

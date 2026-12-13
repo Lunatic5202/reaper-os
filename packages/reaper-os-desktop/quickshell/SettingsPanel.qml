@@ -77,7 +77,7 @@ FocusScope {
     readonly property color ember: "#c7582e"
     readonly property color ochre: "#bd8e59"
     readonly property color well: "#1f1d22"
-    readonly property color seam: "#3a3236"
+    readonly property color seam: "#3b3533"
 
     readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["about", "About"]]
     property string page: "wifi"

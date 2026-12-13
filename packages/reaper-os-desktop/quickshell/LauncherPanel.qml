@@ -185,7 +185,7 @@ FocusScope {
             y: 10 * panel.k
             width: parent.width; height: 14 * panel.k
             color: "#0b0a0d"
-            Rectangle { y: parent.height - panel.k; width: parent.width; height: panel.k; color: "#3a3236" }
+            Rectangle { y: parent.height - panel.k; width: parent.width; height: panel.k; color: "#3b3533" }
         }
         TextInput {
             id: input
@@ -220,7 +220,7 @@ FocusScope {
             x: input.x; y: input.y
             visible: input.text.length === 0
             text: "what are you looking for"
-            color: "#4d4347"
+            color: "#514741"
             font: input.font
             renderType: Text.NativeRendering
         }
@@ -235,7 +235,7 @@ FocusScope {
         x: list.x
         y: list.y + Math.round(panel.selY / panel.k) * panel.k
         width: list.width; height: panel.rowH
-        PixelFrame { k: panel.k; steps: [1]; fill: "#2a2428"; edge: "#2a2428"; lip: "transparent" }
+        PixelFrame { k: panel.k; steps: [1]; fill: "#25262a"; edge: "#25262a"; lip: "transparent" }
         Rectangle { x: 2 * panel.k; y: 5 * panel.k; width: 2 * panel.k; height: 3 * panel.k; color: "#e8803f" }
         Rectangle { x: 2 * panel.k; y: 4 * panel.k; width: panel.k; height: panel.k; color: panel.emberHot ? "#f7e6cc" : "#f6b46a" }
     }
@@ -260,7 +260,7 @@ FocusScope {
                 height: panel.rowH
                 Rectangle {
                     anchors.fill: parent
-                    color: !row.current && hover.hovered ? "#1d191d" : "transparent"
+                    color: !row.current && hover.hovered ? "#181a20" : "transparent"
                 }
                 Image {
                     x: 7 * panel.k
@@ -327,7 +327,7 @@ FocusScope {
         y: panel.height - 11 * k
         visible: panel.height >= panel.fullHeight - panel.rowH
         text: ">  actions      2+2  sums      timer 25  hourglass"
-        color: "#4d4347"
+        color: "#514741"
         font.family: "monospace"; font.pixelSize: 10; font.letterSpacing: 1
         renderType: Text.NativeRendering
     }

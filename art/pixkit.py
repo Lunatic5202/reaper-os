@@ -20,8 +20,8 @@ PAL_HEX = {
     # taupe and cream (moon, bone, blade)
     "tp0": "#5d534f", "tp1": "#87776d", "tp2": "#ab9a8c", "cr0": "#cdb89c", "cr1": "#ebcfb1",
     "cr2": "#f7e6cc",
-    # cloak, a cold brown-grey
-    "ck0": "#1d191d", "ck1": "#2a2428", "ck2": "#3a3236", "ck3": "#4d4347",
+    # cloak: cool in the shadows, warm in the light (hue-shifted, no purple)
+    "ck0": "#181a20", "ck1": "#25262a", "ck2": "#3b3533", "ck3": "#514741",
     # ochre grass and wood
     "oc0": "#3b2f22", "oc1": "#5e4a32", "oc2": "#8a6c45", "oc3": "#bd8e59", "oc4": "#dcb57e",
     # rust, leaves and eyes
