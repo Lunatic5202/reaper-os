@@ -295,7 +295,7 @@ grep -q 'install -Dm755 reaper-update' "$d/PKGBUILD" && grep -q 'reaper-update-c
   && grep -q 'ExecStart=/usr/bin/reaper-update --notify' "$d/reaper-update-check.service" \
   && grep -q 'Reaper.cheer()' "$d/quickshell/Notifications.qml" && grep -q 'echo "src=$here"' install-rice.sh \
   && ok "updates wired: command, daily look, his reaction, the rice's checkout" || bad "update wiring"
-if bash tests/test-update.sh >/dev/null 2>&1; then ok "reaper-update walks through check, notify once, update (stubbed)"; else bad "reaper-update walk-through"; fi
+if bash tests/test-update.sh >/dev/null 2>&1; then ok "reaper-update walks through check, notify once, update, Hyprland held until tested (stubbed)"; else bad "reaper-update walk-through"; fi
 # The installer's three questions: drivers, uses and language become pacman
 # runs inside the new system, one per pack, and the USB carries none of it.
 python3 - <<'PY' && ok "installer turns graphics, uses and language into packs" || bad "installer plan"
@@ -809,4 +809,11 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && [[ "$(grep -c 'fire-window keepsake-flower lantern)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
     && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
+# Hyprland and Quickshell wait on Reaper OS until a build passes with them.
+grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland . out/repo/tested.txt' .github/ci-build.sh \
+    && grep -q 'curl -fsSL --max-time 20 -o "$work/tested.txt" "$PKG_URL/tested.txt"' packages/reaper-os-desktop/reaper-update \
+    && grep -q -- '-Sup --ignore "$list" --noconfirm' packages/reaper-os-desktop/reaper-update \
+    && grep -q '^HOLD_HYPRLAND=1' packages/reaper-os-desktop/update.conf \
+    && ! grep -qE '^\s*sudo pacman( --config "\$work/pacman.conf")? -Syu$' packages/reaper-os-desktop/reaper-update \
+    && ok "updates: Hyprland and Quickshell wait for a passing build on Reaper OS, never a broken partial update" || bad "hyprland hold"
 exit $fail

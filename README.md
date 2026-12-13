@@ -168,6 +168,17 @@ perks up at that one instead of looking worried. While the repo is private,
 git on your machine has to be able to sign in to it (an SSH key or `gh auth
 setup-git`), or the daily look quietly finds nothing.
 
+**Hyprland waits until it's tested.** A new Hyprland can break configs, so
+on Reaper OS `reaper-update` holds back Hyprland, its own libraries,
+Quickshell, hyprlock and hypridle when Arch has a version newer than the
+last Reaper OS build that booted and installed in the VM test (the package
+repo lists those versions in `tested.txt`); everything else updates. It only
+holds them when pacman says the rest of the update doesn't need them, so it
+never leaves a broken partial update, and it says what it's waiting on. Set
+`HOLD_HYPRLAND=0` in `/etc/reaper-os/update.conf` to take every update at
+once. The rice on your own Arch is never held back. A plain `sudo pacman
+-Syu` still takes everything.
+
 ### Going back after an update
 
 On the whole OS, before `pacman` upgrades anything, `reaper-snapshot` saves a
