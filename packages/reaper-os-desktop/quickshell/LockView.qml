@@ -17,6 +17,9 @@ FocusScope {
     property var duskMeta: null
     property var dawnMeta: null
     property var sprites: null
+    property int candles: 0             // the hill's keepsakes, as on the desktop
+    property int flowers: 0
+    property int keepsakeSeed: 0
     property string phase: "night"
     property string auth: "idle"        // idle | checking | failed | accepted
     property string notice: ""          // a line from the system, like too many tries
@@ -105,6 +108,9 @@ FocusScope {
         duration: lv.reduced ? 0 : 3200
         running: true
         mood: lv.mood
+        candles: lv.candles
+        flowers: lv.flowers
+        keepsakeSeed: lv.keepsakeSeed
     }
 
     // Night presses in from the top and the bottom, in ordered-dither steps.

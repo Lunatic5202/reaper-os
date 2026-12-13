@@ -594,6 +594,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "dashboard: calendar months, music buttons and seek, notices cleared one or all, the weather's town, keys" || bad "dashboard test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 60 xvfb-run -a "$qtpy" art/test-weather.py >/dev/null 2>&1 \
         && ok "weather: the addresses it asks, both answers read, codes in words and pictures" || bad "weather test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 60 xvfb-run -a "$qtpy" art/test-bond.py >/dev/null 2>&1 \
+        && ok "bond: days and hours counted once, wary, used to you, an old friend; candles and flowers on the hill" || bad "bond test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-picker.py >/dev/null 2>&1 \
         && ok "clipboard and emoji pickers: search, arrows, pick, forget, forget all, grid" || bad "picker test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
@@ -655,6 +657,14 @@ for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk")
         assert all(0 <= v < f["frames"] for v in f["seq"]), kind
     assert all(fl["kind"] in s["fire"] for fl in s["flames"])
     assert len(s["ember_colors"]) == 3
+    # The keepsakes: a flower sheet of the right size, and slots on the canvas.
+    if "keepsakes" in s:
+        ks = s["keepsakes"]
+        names.add("keepsake-flower")
+        fw = ks["flower"]
+        assert Image.open(f"packages/reaper-os-desktop/{d}/keepsake-flower.png").size == (fw["w"] * fw["kinds"], fw["h"])
+        assert all(0 <= p["x"] < s["width"] and 0 <= p["y"] < s["height"] for p in ks["candles"] + ks["flowers"])
+        assert any(L["name"] == ks["after"] for L in s["layers"])
     assert all(Image.open(f"packages/reaper-os-desktop/{d}/{n}.png") for n in names)
     # ...and the package lists exactly the files the scene uses.
     import subprocess
@@ -750,7 +760,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'onTimer: seconds => { Hourglass.start(seconds); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
-    && grep -q 'Hourglass.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # What's playing in the bar: shown from the media players, plays/pauses and skips.
@@ -773,4 +783,21 @@ grep -q '\["mouse", "Mouse"\]' $q/SettingsPanel.qml && grep -q 'id: pointerRead'
     && grep -q '"pointer", String(speed)' $q/SettingsWindow.qml \
     && grep -q 'pointer) shift; pointer "\$@" ;;' packages/reaper-os-desktop/reaper-settings \
     && ok "settings: a mouse page sets the speed, natural scrolling and tap to click, and keeps them" || bad "settings mouse"
+# The reaper's bond with you: one local file, a flinch while he's wary, a wave
+# once a day for an old friend, candles for finished timers, flowers with time.
+q=packages/reaper-os-desktop/quickshell
+grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js" as B' $q/Bond.qml \
+    && grep -q 'if (Bond.ready && Bond.stage === 0) { flinched = true' $q/Reaper.qml \
+    && grep -q 'function welcome() { if (!locked && Bond.greet()) cheer() }' $q/Reaper.qml \
+    && grep -q '            Bond.candle()' $q/Hourglass.qml \
+    && grep -q 'candles: Bond.candles' $q/Wallpaper.qml && grep -q 'candles: Bond.candles' $q/LockScreen.qml \
+    && grep -q 'candles: dn.candles' $q/DayNight.qml && grep -q 'model: scene.litCandles' $q/Scene.qml \
+    && grep -q 'onForgetMe: Bond.forget()' $q/SettingsWindow.qml && grep -q 'objectName: "about-forget"' $q/SettingsPanel.qml \
+    && grep -q "'quickshell/Bond.qml' 'quickshell/bond.js'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js' packages/reaper-os-desktop/PKGBUILD \
+    && ( for d in scene scene-day scene-dusk scene-dawn; do [[ -f packages/reaper-os-desktop/$d/keepsake-flower.png ]] \
+         && grep -q '"keepsakes"' packages/reaper-os-desktop/$d/scene.json || exit 1; done ) \
+    && [[ "$(grep -c 'fire-window keepsake-flower)' packages/reaper-os-desktop/PKGBUILD)" == 4 ]] \
+    && ! grep -qE 'curl|wget|XMLHttpRequest|http' $q/Bond.qml $q/bond.js \
+    && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
 exit $fail

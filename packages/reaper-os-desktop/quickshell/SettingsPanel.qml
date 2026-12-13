@@ -34,6 +34,8 @@ FocusScope {
     property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
     property var inputs: []                    // the same, for microphones
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
+    property string bond: ""                   // how long the reaper has known you (Bond.qml)
+    property bool forgetAsk: false             // "make him forget you" pressed once
 
     signal wifiRadioSet(bool on)
     signal wifiScan()
@@ -57,6 +59,7 @@ FocusScope {
     signal pointerSet(real speed, bool natural, bool tap)
     signal updateCheck()
     signal updateRun()
+    signal forgetMe()
     signal pageShown(string page)
     signal closeRequested()
 
@@ -84,6 +87,7 @@ FocusScope {
         pageShown(page)
     }
     onPageChanged: {
+        forgetAsk = false
         password = ""
         passFocus = false
         layoutFilter = ""
@@ -1109,6 +1113,33 @@ FocusScope {
                     visible: w.updState === "some"
                     text: "update now"
                     onClicked: w.updateRun()
+                }
+            }
+            // The reaper's bond with you, and a way to start it over.
+            Item { width: 1; height: 4 * w.k; visible: w.bond.length > 0 }
+            Rectangle { width: (w.tw - 4) * w.k; height: w.k; color: w.seam; visible: w.bond.length > 0 }
+            Item { width: 1; height: 2 * w.k; visible: w.bond.length > 0 }
+            Label {
+                objectName: "about-bond"
+                visible: w.bond.length > 0
+                width: (w.tw - 4) * w.k
+                color: w.forgetAsk ? w.text1 : w.text2
+                text: w.forgetAsk ? "He'll forget every day you've had together, and the candles and flowers on the hill. Sure?"
+                                  : w.bond
+            }
+            Row {
+                spacing: 10 * w.k
+                visible: w.bond.length > 0
+                LinkText {
+                    objectName: "about-forget"
+                    text: w.forgetAsk ? "yes, start over" : "make him forget you"
+                    onClicked: { if (w.forgetAsk) { w.forgetAsk = false; w.forgetMe() } else w.forgetAsk = true }
+                }
+                LinkText {
+                    objectName: "about-keep"
+                    visible: w.forgetAsk
+                    text: "keep it"
+                    onClicked: w.forgetAsk = false
                 }
             }
         }

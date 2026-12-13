@@ -826,6 +826,70 @@ def lights(w, stones, day):
 EMBER_COLS = ["ru4", "ru3", "ru1"]
 
 
+# Keepsakes: what the graveyard gains as the reaper gets to know you
+# (Bond.qml). Small flowers on the graves, marigold, poppy, pale and rust, and
+# candles left for each hourglass that ran out. Only the places are fixed
+# here; how many show, and in what order, is each computer's own.
+FLOWERS = [
+    [".....", ".f.f.", "..g..", ".f.f.", "..s..", "..s..", ".ss.."],   # pale bloom
+    [".....", ".d.d.", ".ded.", "..d..", "..s..", ".s.s.", "..s.."],   # poppy
+    ["g....", "fg.g.", ".sfgf", ".s.f.", ".s.s.", "..ss.", "..s.."],   # pale, two heads
+    [".....", ".bab.", ".ada.", ".bab.", "..s..", ".ss..", "..s.."],   # rust and gold
+]
+FLOWER_KEY = {"a": "oc4", "b": "ru2", "d": "ru2", "e": "ink0", "f": "cr1", "g": "cr2", "s": "ink3"}
+
+
+def flower_sheet():
+    """The flowers side by side, 7 wide each: every head gets a dark rim so it
+    stands off the grass."""
+    cells = []
+    for rows in FLOWERS:
+        cell = np.full((8, 7), CLEAR, np.uint8)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    cell[y + 1, x + 1] = C(FLOWER_KEY[ch])
+        head = (cell != CLEAR) & (cell != C("ink3"))
+        rim = neighbours4(head) & (cell == CLEAR)
+        cell[rim] = C("ink1")
+        cells.append(cell)
+    return np.hstack(cells)
+
+
+def keepsakes(stones, flames):
+    """Where candles and flowers can go: at the feet of the graves on the
+    slope and in the grass between them, clear of the reaper and of the
+    candles already burning."""
+    taken = [(f["x"] - 2, f["x"] + 15) for f in flames if f["after"] == "ground"]
+    taken.append((REAPER_X - 40, REAPER_X + 38))
+    free = lambda x0, x1: 8 <= x0 and x1 <= SW - 8 and all(x1 < a or x0 > b for a, b in taken)
+    candles, flowers = [], []
+    rng = np.random.default_rng(83)
+    for kind, x, base, wdt, hgt, ivy in stones:
+        if hgt > 20:            # the big near ones stand in front of everything
+            continue
+        cx, fx = int(x + wdt // 2 + 1), int(x - wdt // 2 - 6)
+        if free(cx, cx + 5):
+            candles.append({"x": cx, "y": int(slope(cx + 2)) - 6 + int(rng.integers(0, 3))})
+            taken.append((cx, cx + 5))
+        if free(fx, fx + 5):
+            flowers.append({"x": fx, "y": int(slope(fx + 2)) - 3 + int(rng.integers(0, 3))})
+            taken.append((fx, fx + 5))
+    # And out in the grass, a step or two down the slope.
+    for x in range(20, SW - 20, 11):
+        x = int(x + rng.integers(-3, 4))
+        if not free(x, x + 5):
+            continue
+        down = int(rng.integers(3, 12))
+        spot = {"x": x, "y": int(slope(x + 2)) + down - (6 if len(candles) <= len(flowers) else 3)}
+        (candles if len(candles) <= len(flowers) else flowers).append(spot)
+        taken.append((x, x + 5))
+    return {"candles": candles, "flowers": flowers, "after": "ground", "depth": DEPTH["ground"],
+            "flower": {"w": 7, "h": 8, "kinds": len(FLOWERS)}}
+
+
+
+
 def ember_pos(e, frame):
     """An ember's pixel and colour at a loop frame, or None while it's out."""
     t = (frame / LOOP * e["cycles"] + e["phase"]) % 1.0
@@ -1094,6 +1158,9 @@ def write_layers(day=False, tod=None):
         meta["fire"][kind] = {"w": w, "h": h, "frames": n, "seq": seq}
     meta["flames"] = lay["flames"]
     meta["embers"] = lay["embers"]
+    meta["keepsakes"] = keepsakes(lay["stones"], lay["flames"])
+    sheet = flower_sheet()
+    to_rgb(twilight(sheet, tod) if tod in TWILIGHT else sheet, alpha=True).save(dest / "keepsake-flower.png")
     meta["ember_colors"] = [PAL_HEX[n] for n in EMBER_COLS]
     # Order: reaper goes after "ground"; the QML reads this.
     meta["reaper_after"] = "ground"

@@ -3,8 +3,11 @@
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/preview-scene.py OUTDIR [W H PARALLAX TICK MOOD SCENEDIR]
 
+KEEPSAKES="candles flowers seed" in the environment shows the hill's keepsakes.
+
 Reads the art straight from the package folders, not /usr/share."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -20,6 +23,7 @@ par = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
 tick = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 mood = sys.argv[6] if len(sys.argv) > 6 else "idle"
 scene_dir = sys.argv[7] if len(sys.argv) > 7 else "scene"
+kc, kf, ks = (os.environ.get("KEEPSAKES", "0 0 0").split() + ["0", "0", "0"])[:3]
 out.mkdir(parents=True, exist_ok=True)
 meta = json.loads((pkg / scene_dir / "scene.json").read_text())
 sprites = json.loads((pkg / "companion/reaper.json").read_text())
@@ -34,6 +38,7 @@ Item {{
         dir: "{pkg / scene_dir}"; companionDir: "{pkg / 'companion'}"
         meta: {json.dumps(meta)}; sprites: {json.dumps(sprites)}
         parallax: {par}; running: false; tick: {tick}; mood: "{mood}"
+        candles: {int(kc)}; flowers: {int(kf)}; keepsakeSeed: {int(ks)}
     }}
 }}
 '''

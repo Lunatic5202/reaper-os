@@ -337,6 +337,8 @@ Scope {
                 }
                 onSoundVolume: (id, v) => { const n = root.soundNode(id); if (n && n.audio) { n.audio.muted = false; n.audio.volume = v } }
                 onSoundMute: (id, m) => { const n = root.soundNode(id); if (n && n.audio) n.audio.muted = m }
+                bond: Bond.known
+                onForgetMe: Bond.forget()
                 onUpdateCheck: root.updateCheck()
                 onUpdateRun: root.updateRun()
                 focus: true
