@@ -576,6 +576,15 @@ rm -rf "$t"
 # Click through the panels offscreen when Qt for Python and a virtual display are here.
 qtpy=${REAPER_QT_PYTHON:-python3}
 if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/null; then
+    # Every shell file parses: one missing comma and the whole shell fails to start.
+    qmlfmt=$(dirname "$("$qtpy" -c 'import sys; print(sys.executable)')")/pyside6-qmlformat
+    if [ -x "$qmlfmt" ]; then
+        broken=""
+        for f in packages/reaper-os-desktop/quickshell/*.qml; do
+            "$qmlfmt" "$f" >/dev/null 2>&1 || broken="$broken $(basename "$f")"
+        done
+        [ -z "$broken" ] && ok "every shell file parses" || bad "these shell files don't parse:$broken"
+    fi
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
@@ -804,6 +813,12 @@ sh -n $d/reaper-find && [ "$(HOME=$fh PATH=/usr/bin:/bin $d/reaper-find thesis)"
     && grep -q 'install -Dm755 reaper-find' $d/PKGBUILD && grep -q 'onFind: words => finder.look(words)' $d/quickshell/Launcher.qml \
     && ok "files: / in the launcher finds them in your home folder, newest first" || bad "launcher file search"
 rm -rf "$fh"
+# The battery saver: power saver at 20% on battery, a critical warning at 10%, the old mode back on the charger.
+q=packages/reaper-os-desktop/quickshell
+grep -q "'quickshell/BatterySaver.qml'" packages/reaper-os-desktop/PKGBUILD && grep -q 'BatterySaver.enabled' $q/shell.qml \
+    && grep -q 'PowerProfiles.profile = PowerProfile.PowerSaver' $q/BatterySaver.qml && grep -q 'level <= 10 && !urged' $q/BatterySaver.qml \
+    && grep -q 'PowerProfiles.profile = before' $q/BatterySaver.qml \
+    && ok "battery saver: power saver at 20%, a warning at 10%, the mode back when plugged in" || bad "battery saver"
 # What's playing in the bar: shown from the media players, plays/pauses and skips.
 q=packages/reaper-os-desktop/quickshell
 grep -q 'import Quickshell.Services.Mpris' $q/Bar.qml && grep -q 'readonly property var player' $q/Bar.qml \

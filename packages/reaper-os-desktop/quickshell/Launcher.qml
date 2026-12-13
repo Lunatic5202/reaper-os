@@ -101,7 +101,7 @@ Scope {
             : { id: "hourglass", name: "Hourglass", hint: "type timer 25, timer 90s or timer 1h", keywords: ["timer", "countdown", "alarm"] },
         Hourglass.running
             ? null
-            : { id: "focus", name: "Focus", hint: "25 minutes, notifications wait; or type focus 50", keywords: ["pomodoro", "concentrate", "study", "work", "deep"] }
+            : { id: "focus", name: "Focus", hint: "25 minutes, notifications wait; or type focus 50", keywords: ["pomodoro", "concentrate", "study", "work", "deep"] },
         Phone.installed ? { id: "phone", name: "Phone", hint: "pair, send files, settings; KDE Connect", keywords: ["kdeconnect", "android", "iphone", "pair", "mobile"] } : null,
         Phone.here ? { id: "phone-ring", name: "Ring your phone", hint: "to find " + Phone.name, keywords: ["find", "lost", "kdeconnect", "mobile"] } : null
     ]).filter(a => a !== null)

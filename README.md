@@ -358,6 +358,13 @@ the first zen build (1169 MiB used at the desktop, the shell 483 MiB and Hyprlan
 without a GPU). The rice on your own Arch changes none of this: the
 scheduler's unit is shipped but left off.
 
+### Battery
+
+On a laptop running on battery, power saver comes on by itself at 20% and
+says so, and a warning comes at 10% that gets through Focus and Quiet.
+Plugging in puts the power mode back to what it was, unless you changed it
+in the meantime. `REAPER_BATTERY_SAVER=0` in your environment turns this off.
+
 ### Finding files
 
 Start with `/` in the launcher (Super+Space) to find files in your home

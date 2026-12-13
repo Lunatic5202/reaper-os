@@ -12,6 +12,8 @@ ShellRoot {
     id: root
     // The night light starts with the session (it reads its own setting).
     readonly property bool nightLight: NightLight.active
+    // Power saver at 20% on battery, a warning at 10%.
+    readonly property bool batterySaver: BatterySaver.enabled
     property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1" || Motion.reduced
 
     Variants {

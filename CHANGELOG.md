@@ -39,6 +39,8 @@ The reaper keeps more of your days, and winter comes to the hill.
 - **Phone link:** a Phone choice in the installer brings KDE Connect: your phone's notifications on the desktop, a shared clipboard, its battery in the bar, and `ring` in the launcher.
 - **Finding files:** `/` in the launcher finds files in your home folder by name, newest first, and opens them.
 - **Alt+Tab:** goes to the next window on the screen and brings it up, as on other desktops. Super+Tab still shows every window.
+- **Battery saver:** power saver at 20% on battery, a warning at 10%, and your power mode back when you plug in.
+- **A safety net:** every shell file is now checked to parse before a build, after a missing comma slipped into the launcher.
   A lantern burns down in the bar, notifications and sounds wait, the
   reaper works beside you, and at the end he says how many came in.
 - **A faster live USB:** it no longer waits two minutes for a network

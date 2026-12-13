@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.48.0
+pkgver=0.49.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens and keyboard, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -44,7 +44,7 @@ _files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find
         'quickshell/Mode.qml' 'quickshell/Motion.qml' 'quickshell/DayNight.qml' 'quickshell/DitherEffect.qml' 'quickshell/dither.frag' 'quickshell/dither.frag.qsb'
         'quickshell/SessionMenu.qml' 'quickshell/SessionPanel.qml' 'quickshell/Osd.qml' 'quickshell/OsdPanel.qml'
         'day-scene.json::scene-day/scene.json' 'dusk-scene.json::scene-dusk/scene.json' 'dawn-scene.json::scene-dawn/scene.json'
-        'quickshell/Quiet.qml' 'quickshell/GameMode.qml' 'quickshell/GameCutIn.qml' 'quickshell/Phone.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
+        'quickshell/Quiet.qml' 'quickshell/GameMode.qml' 'quickshell/GameCutIn.qml' 'quickshell/Phone.qml' 'quickshell/BatterySaver.qml' 'quickshell/Reaper.qml' 'quickshell/QuickPanel.qml' 'quickshell/QuickSettings.qml'
         'quickshell/SceneFiles.qml' 'quickshell/PixelText.qml' 'quickshell/LockView.qml' 'quickshell/LockScreen.qml'
         'quickshell/Sound.qml' 'quickshell/Welcome.qml' 'quickshell/WelcomePanel.qml' 'quickshell/KeySheet.qml' 'quickshell/PixelFrame.qml' 'quickshell/LockCutIn.qml' 'quickshell/KeysPanel.qml'
         'quickshell/ReaperSprite.qml' 'quickshell/Installer.qml' 'quickshell/InstallerPanel.qml'
@@ -137,7 +137,7 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
     shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml \
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
-    SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Phone.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
+    SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Phone.qml BatterySaver.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
     Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml \
     Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js \
