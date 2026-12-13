@@ -7,6 +7,7 @@
 // opening, not streamed, and dropped when it closes.
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
