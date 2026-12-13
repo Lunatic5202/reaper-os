@@ -26,7 +26,10 @@ jobs:
           python-version: "3.13"
       - name: Tools for the offscreen panel tests
         run: |
-          sudo apt-get update -q
+          # A broken third-party list on the runner image shouldn't stop the
+          # checks: we only need Ubuntu's own packages.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          sudo apt-get update -q || true
           sudo apt-get install -yq xvfb libegl1 libgl1 libxkbcommon0 \
             libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
             libxcb-shape0 libfontconfig1 libdbus-1-3
