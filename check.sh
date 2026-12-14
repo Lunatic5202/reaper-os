@@ -1006,6 +1006,45 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
 # the first strike of a storm.
 grep -q ': music \&\& !locked ? "listening"' $q/Reaper.qml && grep -q 'import Quickshell.Services.Mpris' $q/Reaper.qml \
     && ok "music playing: the reaper shuts his eyes and nods along" || bad "listening mood"
+# The usual snags on a new Arch with Hyprland, each closed off.
+I=profile/airootfs/usr/local/share/reaper-os/install
+grep -q 'import-environment WAYLAND_DISPLAY DISPLAY' $d/hyprland.lua && grep -q 'dbus-update-activation-environment --systemd' $d/hyprland.lua \
+    && grep -q '"xdg-desktop-portal-gtk"' $I/user_configuration.json && grep -q "xdg-desktop-portal-gtk:" $d/PKGBUILD \
+    && grep -q 'base-devel git xdg-desktop-portal-gtk' install-rice.sh \
+    && ok "snags: the portal's file picker is there and reaches apps that run through X" || bad "file picker portal"
+grep -q '"gnome-keyring"' $I/user_configuration.json && grep -q 'pam_gnome_keyring.so auto_start' $I/user_configuration.json \
+    && grep -q 'systemctl enable fstrim.timer paccache.timer' $I/user_configuration.json \
+    && grep -q '"tumbler", "ffmpegthumbnailer"' $I/plan.py \
+    && ok "snags: keyring unlocks at login, weekly SSD trim and cache trim, thumbnails" || bad "keyring, timers or thumbnails"
+grep -q 'QT_QPA_PLATFORM", "wayland;xcb"' $d/hyprland.lua && grep -q 'force_zero_scaling = true' $d/hyprland.lua \
+    && grep -q '^    inhibit_sleep = 3$' $d/hypridle.conf \
+    && ok "snags: Qt apps fall back to X, X apps sharp when scaled, sleep waits for the lock" || bad "Qt, XWayland or sleep lock"
+# NVIDIA: memory kept through sleep at install, and its variables only when it's the only card.
+python3 - <<'PY2' && ok "snags: NVIDIA keeps the screen through sleep" || bad "NVIDIA sleep settings"
+import json, os, subprocess, sys
+P = "profile/airootfs/usr/local/share/reaper-os/install"
+def run(**env):
+    subprocess.run([sys.executable, "-I", f"{P}/plan.py", f"{P}/user_configuration.json", "/tmp/reaper-plan-nv.json"],
+                   env={**os.environ, **env}, check=True)
+    return "\n".join(json.load(open("/tmp/reaper-plan-nv.json"))["custom_commands"])
+c = run(GPU="nvidia", USES="", LOC="en_US")
+assert "NVreg_PreserveVideoMemoryAllocations=1" in c and "nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service" in c
+assert c.index("reaper-nvidia.conf") < c.index("mkinitcpio -P")
+assert "NVreg" not in run(GPU="", AMD="1", USES="", LOC="en_US")
+PY2
+nv=$(mktemp -d); mkdir -p $nv/root/proc/driver/nvidia $nv/root/sys/class/drm/card0 $nv/root/sys/class/drm/card0-DP-1 $nv/bin
+printf '#!/bin/sh\nenv | grep -E "^(LIBVA_DRIVER_NAME|__GLX_VENDOR_LIBRARY_NAME)=" | sort | tr "\\n" " " > %s/env.out\n' $nv > $nv/bin/start-hyprland
+printf '#!/bin/sh\necho on\n' > $nv/bin/reaper-apptheme; chmod +x $nv/bin/*
+nvrun() { : > $nv/env.out; env -i HOME=$nv PATH=$nv/bin:/usr/bin:/bin REAPER_SYSROOT=$nv/root sh $d/reaper-session; cat $nv/env.out; }
+one=$(nvrun); mkdir $nv/root/sys/class/drm/card1; two=$(nvrun); rmdir $nv/root/sys/class/drm/card1
+rm -r $nv/root/proc/driver/nvidia; none=$(nvrun)
+[[ $one == "LIBVA_DRIVER_NAME=nvidia __GLX_VENDOR_LIBRARY_NAME=nvidia " && -z $two && -z $none ]] \
+    && ok "snags: NVIDIA's variables only when it's the only card" || bad "NVIDIA session variables: [$one] [$two] [$none]"
+rm -rf "$nv"
+grep -q '"xdg-terminal-exec"' $I/user_configuration.json && grep -qx 'foot.desktop' $d/xdg-terminals.list \
+    && grep -q 'usr/share/reaper-os/xdg/xdg-terminals.list' $d/PKGBUILD && grep -q 'reaper-os/xdg:' $d/reaper-session \
+    && grep -q '"gvfs-mtp"' $I/plan.py && grep -q '"thunar-archive-plugin", "xarchiver", "unzip", "7zip"' $I/plan.py \
+    && ok "snags: terminal apps open from the file manager; phones, USB drives and zips in Thunar" || bad "terminal apps or Thunar extras"
 grep -q ': rainy ? "rain"' $q/Reaper.qml && grep -q ': snowy ? "snow"' $q/Reaper.qml \
     && grep -q 'readonly property bool snowy: Weather.shown ? Weather.sky === "snow" : winter' $q/Reaper.qml \
     && grep -q 'if (now - lastThunder < 60000) return' $q/Reaper.qml \

@@ -19,6 +19,14 @@ if [ -z "${QT_QPA_PLATFORMTHEME:-}" ] && [ "$(reaper-apptheme status 2>/dev/null
    && [ -e /usr/lib/qt6/plugins/platformthemes/libqgtk3.so ]; then
   export QT_QPA_PLATFORMTHEME=gtk3
 fi
+# NVIDIA's own driver driving the only screen card: video decoding and GL on
+# it, as the Hyprland wiki sets up. Left out beside an Intel or AMD card (a
+# laptop with two), where forcing them breaks the other card. Yours win.
+sys="${REAPER_SYSROOT:-}"
+if [ -d "$sys/proc/driver/nvidia" ] && [ "$(ls -d "$sys"/sys/class/drm/card[0-9] "$sys"/sys/class/drm/card[0-9][0-9] 2>/dev/null | wc -l)" -eq 1 ]; then
+  export LIBVA_DRIVER_NAME="${LIBVA_DRIVER_NAME:-nvidia}" NVD_BACKEND="${NVD_BACKEND:-direct}" \
+         __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-nvidia}"
+fi
 # Its chatter goes to a log, not the screen the boot splash just left.
 log="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/session.log"
 mkdir -p "${log%/*}" && : >"$log" || log=/dev/null

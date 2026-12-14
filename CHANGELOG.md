@@ -99,6 +99,14 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **Fewer of the usual Arch and Hyprland snags:** picking a file in Chrome,
+  a Flatpak or OBS works, and those apps go dark with the desktop. Apps keep
+  their saved sign-ins with a keyring that unlocks with your login. NVIDIA
+  cards wake from sleep with the screen on, apps made for X stay sharp at 125%
+  and 150%, Qt apps without Wayland support still open, and waking from sleep
+  never flashes the desktop before the lock. The SSD is trimmed weekly, the
+  package cache stops growing forever. Thunar shows thumbnails, opens phones,
+  USB drives and zips, and terminal apps opened from it start in foot.
 - **He listens:** while music plays, the reaper shuts his eyes, nods on the
   beat and taps his scythe along.
 - **Music on the lock screen:** what's playing shows above the entry, with

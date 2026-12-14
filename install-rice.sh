@@ -120,7 +120,8 @@ install() {
     step "The plan"
     say "Build and install: ${pkgs[*]}"
     say "Bring your system up to date first (pacman -Syu), as Arch needs before adding packages."
-    say "pacman pulls in what they need from your repos (hyprland, quickshell, hyprlock, ...)."
+    say "pacman pulls in what they need from your repos (hyprland, quickshell, hyprlock, ...),"
+    say "and the file picker apps ask for (xdg-desktop-portal-gtk), if you don't have it."
     [[ $splash == y ]] && say "Make the Reaper splash the default, keeping a note of yours to put back."
     [[ $bt == y ]] && say "Enable bluetooth.service."
     say "Undo it all later with ./install-rice.sh --remove"
@@ -129,7 +130,8 @@ install() {
     fi
 
     step "Building"
-    sudo pacman -Syu --needed base-devel git
+    # The portal's file picker: without it, picking a file in many apps does nothing.
+    sudo pacman -Syu --needed base-devel git xdg-desktop-portal-gtk
     # Global on purpose: the EXIT trap runs after this function has returned.
     dest="$(mktemp -d)"
     trap 'rm -rf "${dest:-}"' EXIT

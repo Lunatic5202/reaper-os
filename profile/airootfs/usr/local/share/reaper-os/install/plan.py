@@ -27,7 +27,8 @@ MULTILIB = ("grep -q '^\\[multilib\\]' /etc/pacman.conf || printf '\\n[multilib]
             "/etc/pacman.d/mirrorlist\\n' >> /etc/pacman.conf; pacman -Sy --noconfirm")
 
 PACKS = {
-    "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs", "wf-recorder", "tesseract", "tesseract-data-eng"],
+    "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs", "gvfs-mtp", "tumbler", "ffmpegthumbnailer", "thunar-volman",
+                 "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng"],
     "coding": ["base-devel", "git", "github-cli", "code", "neovim", "nodejs", "npm", "python-pipx"],
     "gaming": ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud"],
     "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity", "wf-recorder"],
@@ -71,6 +72,13 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
         drv, drv32 = ["vulkan-swrast"], ["lib32-mesa", "lib32-vulkan-swrast"]
     pack("graphics driver", drv)
     if gpu == "nvidia":
+        # Waking from sleep to a black screen is the common NVIDIA complaint:
+        # the card keeps its memory across sleep, with NVIDIA's own sleep
+        # services, and the display driver is set up for Wayland.
+        cmds.append("printf '%s\\n' '# Reaper OS: keep the screen through sleep, and Wayland ready.' "
+                    "'options nvidia NVreg_PreserveVideoMemoryAllocations=1' 'options nvidia_drm modeset=1 fbdev=1' "
+                    "> /etc/modprobe.d/reaper-nvidia.conf && systemctl enable nvidia-suspend.service "
+                    "nvidia-hibernate.service nvidia-resume.service || true")
         # Keep nouveau out of the early boot so NVIDIA's driver gets the card.
         cmds.append("sed -i -E '/^HOOKS=/ s/ kms( |\\))/\\1/' /etc/mkinitcpio.conf && mkinitcpio -P")
 

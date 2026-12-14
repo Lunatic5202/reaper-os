@@ -9,10 +9,15 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
 hl.env("XCURSOR_THEME", "Reaper")
 hl.env("XCURSOR_SIZE", "24")
-hl.env("QT_QPA_PLATFORM", "wayland")
+-- Qt apps on Wayland, and on X for the few that ship without Wayland support,
+-- instead of not starting at all.
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
+    -- DISPLAY too, so the file picker can attach to apps that run through X
+    -- (otherwise picking a file in them silently does nothing).
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
     hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
     hl.exec_cmd("systemctl --user start deathreaper-reaperd.service")
     -- Once a day, looks for a newer Reaper OS and tells you (reaper-update --notify).
@@ -63,6 +68,9 @@ hl.config({
         -- TTY: hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("reaper-lock")') can take over.
         allow_session_lock_restore = true,
     },
+    -- Apps made for X stay sharp at 125% and 150% instead of blurry; they draw
+    -- at their own size (Steam has its own size in its settings).
+    xwayland = { force_zero_scaling = true },
     input = {
         kb_layout = "us",
         follow_mouse = 1,

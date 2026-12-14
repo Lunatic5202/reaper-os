@@ -1,0 +1,3 @@
+# Reaper OS: apps that run in a terminal open in foot (xdg-terminal-exec).
+# Make ~/.config/xdg-terminals.list to pick another.
+foot.desktop

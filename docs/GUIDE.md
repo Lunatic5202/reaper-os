@@ -325,6 +325,25 @@ inside the new system, one per pack, so one that fails leaves the rest and
 says how to retry it (also in /var/log/reaper-os-install.log). The answers
 are kept in /etc/reaper-os/install-choices.
 
+Some fixes for what people most often hit on a new Arch with Hyprland are
+built in. The file picker (`xdg-desktop-portal-gtk`) is there, so picking a
+file in Chrome, a Flatpak or OBS works, and those apps go dark with the
+desktop. A keyring (`gnome-keyring`) unlocks with your login, so browsers, VS
+Code and chat apps keep their sign-ins without asking for a second password.
+The SSD is trimmed weekly and pacman's cache keeps the last three versions of
+each package (`fstrim.timer`, `paccache.timer`). Everyday makes Thunar
+whole: picture and video thumbnails, phones over USB, USB drives that open
+when plugged in, and zips to open and extract. Terminal apps (htop, Neovim)
+opened from Thunar or "Open with" start in foot (`xdg-terminal-exec`), where
+before nothing happened. With NVIDIA's driver, the card keeps its memory
+through sleep (`NVreg_PreserveVideoMemoryAllocations=1` and NVIDIA's sleep
+services), so waking doesn't come back to a black screen, and the session
+sets NVIDIA's video and GL variables when it's the only card (never beside
+Intel or AMD, where they break the other one). In the session, apps made for
+X stay sharp at 125% and 150% (they draw at their own size), Qt apps without
+Wayland support start through X instead of not at all, and sleep waits for
+the lock screen to be up, so waking never shows the desktop first.
+
 archinstall then has Reaper OS settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
 Asia/Kolkata, the Reaper packages from the repo on the ISO, and greetd with
 tuigreet starting `reaper-session`. You still pick the disk, create your user
@@ -759,6 +778,11 @@ Regenerate with:
 
 Written without access to Arch's package repos, so check on first build:
 
+- On hardware, the common-snag fixes: a file picked in Chrome and in a
+  Flatpak reaches the app; the keyring unlocks at login (VS Code keeps its
+  GitHub sign-in after a reboot); an NVIDIA desktop wakes from sleep with its
+  screen; at 150%, an X app like Steam is sharp; closing a laptop lid and
+  opening it shows the lock first, never the desktop (`inhibit_sleep = 3`).
 - `adw-gtk-theme` in the PKGBUILD depends (the name of adw-gtk3 in [extra]),
   and Qt's `gtk3` platform theme plugin picking up the palette.
 - Every name in the Reaper OS block of packages.x86_64 and in the PKGBUILD

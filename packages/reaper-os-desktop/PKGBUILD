@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.61.0
+pkgver=0.62.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens, keyboard, fonts, text size and accessibility, pixel and blackletter fonts, bone pixel pointers, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -13,6 +13,9 @@ depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quick
          'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch' 'fontconfig' 'adw-gtk-theme')
 optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
+            'xdg-desktop-portal-gtk: the file picker for apps that ask through the portal (Flatpaks, Chrome, OBS) and their dark mode'
+            'gnome-keyring: a place for the passwords apps save (browsers, VS Code, chat apps)'
+            'xdg-terminal-exec: terminal apps (htop, Neovim) opened from the file manager or Open with start in foot'
             'git: reaper-update, which rebuilds Reaper OS from its source'
             'noto-fonts: Noto Sans Mono for the lock screen and terminal, and text in more scripts'
             'fcitx5: typing in other languages, started with the session'
@@ -89,6 +92,7 @@ _cutin=(mid big huge band speed arrow portrait eyes cutline padlock padlock-big 
 for _c in "${_cutin[@]}"; do _files+=("cutin-$_c.png::lock/cutin/$_c.png"); done
 _files+=('cutin.json::lock/cutin/cutin.json')
 _files+=('fastfetch-logo.txt::fastfetch/logo.txt' 'fastfetch.jsonc::fastfetch/config.jsonc')
+_files+=('xdg-terminals.list')
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done
 for _b in "${_bar[@]}"; do _files+=("bar/$_b.png"); done
 for _s in "${_sounds[@]}"; do _files+=("sound/$_s.wav"); done
@@ -162,6 +166,8 @@ package() {
   # Found through XDG_CONFIG_DIRS in the Reaper session (reaper-session), so a
   # rice install doesn't change fastfetch anywhere else.
   install -Dm644 fastfetch.jsonc "$pkgdir/usr/share/reaper-os/xdg/fastfetch/config.jsonc"
+  # Which terminal xdg-terminal-exec opens for apps that run in one, only in this session.
+  install -Dm644 xdg-terminals.list "$pkgdir/usr/share/reaper-os/xdg/xdg-terminals.list"
   install -Dm644 -t "$pkgdir/usr/share/reaper-os" wallpaper.png wallpaper-day.png lock.png lock-day.png emoji.json
   # The desktop shell: parallax wallpaper, top bar, launcher, quick settings, notifications, lock screen, login slash.
   install -Dm644 -t "$pkgdir/usr/share/reaper-os/quickshell" \
