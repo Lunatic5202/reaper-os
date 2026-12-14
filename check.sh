@@ -1159,9 +1159,9 @@ gwin() { printf '{\n    "class": "%s",\n    "pid": 4242,\n    "fullscreen": %s,\
 # Games: adaptive sync in fullscreen by default; tearing only when asked, only
 # for the game in front, and off again when it leaves.
 gwin steam_app_570 2 >/dev/null; : > "$gm/log"
-( HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && ! grep -q immediate "$gm/log" \
+( HOME=$gm XDG_CONFIG_HOME=$gm/.config XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && ! grep -q immediate "$gm/log" \
   && mkdir -p "$gm/.config/reaper-os" && printf 'font pixel\ntearing on\n' > "$gm/.config/reaper-os/look" && : > "$gm/log" \
-  && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game off \
+  && HOME=$gm XDG_CONFIG_HOME=$gm/.config XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && HOME=$gm XDG_CONFIG_HOME=$gm/.config XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game off \
   && grep -q 'general = { allow_tearing = true }' "$gm/log" \
   && grep -q "set_prop({ window = 'active', prop = 'immediate', value = '1' })" "$gm/log" \
   && [[ $(grep -n 'allow_tearing = false' "$gm/log" | cut -d: -f1) -gt $(grep -n 'allow_tearing = true' "$gm/log" | cut -d: -f1) ]] \
