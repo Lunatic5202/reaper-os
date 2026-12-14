@@ -816,6 +816,12 @@ Written without access to Arch's package repos, so check on first build:
   with `config: "reaper-lock"`, what `qs ipc call lock secure` prints (the
   script expects `true`), and `misc:allow_session_lock_restore`. LockView.qml
   was typed into offscreen. Try `Super+L` once with a second TTY at hand.
+- The lock's music line and battery from `Quickshell.Services.Mpris` and
+  UPower inside the lock surface, and whether the pointer shows over the
+  music buttons there; LockView.qml was clicked through offscreen.
+- Settings > Sound's apps: PipeWire stream nodes with `media.class`
+  `Stream/Output/Audio` and their own volume; the page was clicked through
+  offscreen with stand-in streams.
 - hypridle's two-minute `ipc call reaper doze` and `wake` listener.
 - The welcome, key sheet and sound inside Quickshell: `Process` exit codes
   for the welcome mark, `GlobalShortcut` `reaper:keys` with `bind = $mod,
