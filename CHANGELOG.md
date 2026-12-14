@@ -37,9 +37,10 @@ The graveyard gets its light.
   reaper in view; the weather gives up on a network that never answers
   instead of waiting forever; an unreadable bond file is kept aside as
   bond.json.broken instead of being lost; with fractional scaling (125%,
-  150%) the graveyard, the bar, the panels and the lock clock keep whole,
-  even pixels instead of stripes; the capture panel's key numbers no longer
-  sit on its rivets.
+  150%) the graveyard, the bar, the panels, mark up and the lock clock keep
+  whole, even pixels instead of stripes, and a marked-up screenshot is no
+  longer saved a quarter too big and soft at 125%; the capture panel's key
+  numbers no longer sit on its rivets.
 - **The website glides:** the page scrolls smoothly, and the reaper drifts
   after you every frame on a spring, lifting a little as he crosses from one
   side to the other instead of jumping. The rice install types itself out in

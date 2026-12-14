@@ -39,13 +39,16 @@ Scope {
     LazyLoader {
         active: root.playing
         PanelWindow {
+            id: cutWin
             screen: {
                 const m = Hyprland.focusedMonitor
                 for (const s of Quickshell.screens) if (m && s.name === m.name) return s
                 return Quickshell.screens[0]
             }
-            // Whole pixels: three screen pixels to one art pixel, two on small screens.
-            readonly property int k: screen && screen.height >= 1000 ? 3 : 2
+            // Whole pixels: three screen pixels to one art pixel, two on small screens,
+            // and with fractional scaling the nearest whole number of real pixels.
+            readonly property int base: screen && screen.height >= 1000 ? 3 : 2
+            readonly property real k: cut.k
             anchors { top: true; right: true }
             margins { top: 24; right: 24 }
             implicitWidth: root.cellW * k
@@ -57,14 +60,16 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             mask: Region {}
             Item {
+                id: cut
+                readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(cutWin.base, Math.round(cutWin.base * d)) / d }
                 anchors.fill: parent
                 clip: true
                 Image {
                     source: "file://" + root.dir + "/gamemode.png"
                     smooth: false
-                    x: -root.frame * root.cellW * parent.parent.k
-                    width: sourceSize.width * parent.parent.k
-                    height: sourceSize.height * parent.parent.k
+                    x: -root.frame * root.cellW * cut.k
+                    width: sourceSize.width * cut.k
+                    height: sourceSize.height * cut.k
                 }
             }
         }

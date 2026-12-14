@@ -676,6 +676,12 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \
         && ok "mark up: quill, box, arrow, veil that can't be read back, words, crop, undo, saved beside the original" || bad "markup test"
+    QT_SCALE_FACTOR=1.5 QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a -s "-screen 0 2400x1400x24" "$qtpy" art/test-markup.py >/dev/null 2>&1 \
+        && QT_SCALE_FACTOR=1.25 QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a -s "-screen 0 2400x1400x24" "$qtpy" art/test-markup.py >/dev/null 2>&1 \
+        && ok "mark up at 125% and 150%: the saved picture is the crop pixel for pixel, not scaled up" || bad "markup under scaling"
+grep -q 'item.pixel = Qt.binding(() => panel.k)' $q/Addons.qml && grep -q 'readonly property real k: cut.k' $q/GameCutIn.qml \
+    && ! grep -q 'parent.parent.k' $q/GameCutIn.qml && grep -q 'id: cut$' $q/GameCutIn.qml \
+    && ok "add-on panels and the game mode cut-in keep whole pixels under fractional scaling" || bad "add-on or cut-in scaling"
 # The lock screen says what came in while it was locked: who and how many,
 # never what they said.
 grep -q 'waiting: root.waiting' packages/reaper-os-desktop/quickshell/LockScreen.qml \

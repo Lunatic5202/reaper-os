@@ -544,7 +544,9 @@ stays crisp. With fractional scaling (125%, 150%) the graveyard is drawn in
 the screen's real pixels and shrunk back, so an art pixel is still a whole
 number of them instead of alternating 4 and 5; the bar, the panels and the
 lock screen's clock pick the nearest whole number of real pixels the same way
-(3 at 125%) (art/test-scaling.py).
+(3 at 125%) (art/test-scaling.py), and so do mark up, add-on panels and the
+game mode cut-in. A marked-up screenshot is saved at its own pixels whatever
+the scaling (art/test-markup.py at 125% and 150%).
 Regenerate with:
 
     python3 art/reaper_sprite.py      # companion sprite sheets
@@ -760,8 +762,8 @@ Written without access to Arch's package repos, so check on first build:
   Scene.qml itself renders identically to the Python composer offscreen.
 - Fractional scaling read from the window's `devicePixelRatio` under
   Hyprland's fractional-scale protocol (tested here with Qt's own scale
-  factor). Add-on panels and the game mode cut-in still use 2 logical
-  pixels per art pixel.
+  factor). The game mode cut-in and add-on panels follow the same rule but
+  run only inside Quickshell, so they're checked by reading, not by a test.
 - The notification server (Quickshell.Services.Notifications) and the
   companion's pixel renderer inside Quickshell; both were previewed only as
   plain Qt Quick.

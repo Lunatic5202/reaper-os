@@ -90,8 +90,10 @@ FocusScope {
         closed()
     }
 
-    function clampX(x) { return Math.max(0, Math.min(imgW, x)) }
-    function clampY(y) { return Math.max(0, Math.min(imgH, y)) }
+    // Marks land on whole pixels of the screenshot, even when fractional
+    // scaling hands the pointer over at 79.94.
+    function clampX(x) { return Math.max(0, Math.min(imgW, Math.round(x))) }
+    function clampY(y) { return Math.max(0, Math.min(imgH, Math.round(y))) }
     function rectOf(mk) {
         const x = Math.min(mk.x1, mk.x2), y = Math.min(mk.y1, mk.y2)
         return { x: x, y: y, w: Math.abs(mk.x2 - mk.x1), h: Math.abs(mk.y2 - mk.y1) }
@@ -154,7 +156,27 @@ FocusScope {
     }
 
     // -- saving --
-    readonly property var cropRect: crop && !crop.whole ? rectOf(crop) : null
+    readonly property var cropRect: crop && !crop.whole ? fitted(rectOf(crop)) : null
+    // At 150% a grab can only come out at some widths (999 or 1001, never
+    // 1000), so a crop that lands between grows by a pixel and the saved
+    // picture is the crop, pixel for pixel.
+    function fitted(r) {
+        const grow = (at, n, max) => Math.round(unscaled(n) * scaleNow()) === n ? n : at + n + 1 <= max ? n + 1 : n - 1
+        return { x: r.x, y: r.y, w: grow(r.x, r.w, imgW), h: grow(r.y, r.h, imgH) }
+    }
+    function scaleNow() {
+        const w = Window.window
+        return w && w.devicePixelRatio > 0 ? w.devicePixelRatio : 1
+    }
+    // A grab is made at the screen's scaling (1.25 times the size at 125%); the
+    // saved picture keeps the screenshot's own pixels, so ask for the size
+    // that the scaling brings back to them.
+    function unscaled(n) {
+        const d = scaleNow()
+        if (d === 1) return n
+        for (const c of [Math.round(n / d), Math.floor(n / d), Math.ceil(n / d)]) if (Math.round(c * d) === n) return c
+        return Math.round(n / d)
+    }
     function save(copy) {
         if (saving || imgW <= 0) return
         commitTyping()
@@ -168,7 +190,7 @@ FocusScope {
             m.saving = false
             if (done) m.finished(target, copy)
             else m.say("couldn't save it there", true)
-        }, Qt.size(sheet.width, sheet.height))
+        }, Qt.size(unscaled(sheet.width), unscaled(sheet.height)))
         if (!ok) { exporting = false; saving = false; say("couldn't save it", true) }
     }
 
@@ -378,7 +400,9 @@ FocusScope {
     Item {
         id: bar
         objectName: "markup-bar"
-        readonly property int k: 2
+        // Two screen pixels per art pixel, or with fractional scaling the nearest
+        // whole number of real pixels (3 at 125%), so every pixel stays even.
+        readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
         readonly property int pad: 5
         readonly property int tile: 20
         readonly property int gap: 3

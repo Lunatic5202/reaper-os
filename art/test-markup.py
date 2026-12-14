@@ -145,6 +145,11 @@ check(marks() == 5, "Ctrl+Shift+Z puts them back")
 key(Qt.Key_6)
 drag((80, 80), (1080, 620))
 check(marks() == 6, "a crop")
+# Under fractional scaling the pointer can land a fraction off; the crop
+# still snaps to whole pixels of the screenshot.
+cr = mk.property("cropRect")
+cr = cr.toVariant() if hasattr(cr, "toVariant") else cr
+check(all(float(cr[k]).is_integer() for k in "xywh") and abs(cr["w"] - 1000) <= 1 and abs(cr["h"] - 540) <= 1, f"the crop is whole pixels ({cr})")
 key(Qt.Key_Escape)
 log = list(root.property("log").toVariant())
 check(log == [] and mk.property("warned"), "Esc with marks warns first")
@@ -163,23 +168,24 @@ check(log == [f"saved {out} true"], f"Enter saves and copies ({log})")
 check(hashlib.sha256(src.read_bytes()).hexdigest() == before, "the original is untouched")
 if out.exists():
     got = np.asarray(Image.open(out).convert("RGB")).astype(int)
-    check(got.shape[:2] == (540, 1000), f"the saved picture is the crop ({got.shape[1]}x{got.shape[0]})")
+    check(got.shape[:2] == (int(cr["h"]), int(cr["w"])), f"the saved picture is the crop, pixel for pixel ({got.shape[1]}x{got.shape[0]})")
     orig = np.asarray(im).astype(int)
+    ox, oy = int(cr["x"]), int(cr["y"])
     # The veil covered (110,110)-(650,150), snapped to whole blocks; inside
     # it each block is one colour and the words are gone.
     b = int(mk.property("block"))
     x0 = y0 = (110 // b) * b
-    blocks = [got[y0 - 80 + b: y0 - 80 + 2 * b, x0 - 80 + (i + 1) * b: x0 - 80 + (i + 2) * b] for i in range(5)]
+    blocks = [got[y0 - oy + b: y0 - oy + 2 * b, x0 - ox + (i + 1) * b: x0 - ox + (i + 2) * b] for i in range(5)]
     check(all(len(np.unique(bl.reshape(-1, 3), axis=0)) == 1 for bl in blocks), f"each veil block is one colour ({b}px)")
-    check(not np.array_equal(orig[120:132, 120:640], got[40:52, 40:560]), "the hidden line isn't in the saved picture")
+    check(not np.array_equal(orig[120:132, 120:640], got[120 - oy:132 - oy, 120 - ox:640 - ox]), "the hidden line isn't in the saved picture")
     # The quill: ember pixels fill whole brush-sized squares on the grid.
     s = int(mk.property("brush"))
     ember = np.all(got == [0xc7, 0x58, 0x2e], axis=2)
     ys, xs = np.nonzero(ember)
     check(len(xs) > 50, "the quill's ember is there")
     full = np.ones_like(ember, bool)
-    gx = (np.arange(ember.shape[1]) + 80) // s
-    gy = (np.arange(ember.shape[0]) + 80) // s
+    gx = (np.arange(ember.shape[1]) + ox) // s
+    gy = (np.arange(ember.shape[0]) + oy) // s
     cells = {}
     for y, x in zip(ys, xs):
         cells.setdefault((gy[y], gx[x]), 0)

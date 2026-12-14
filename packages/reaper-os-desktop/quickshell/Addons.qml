@@ -114,7 +114,14 @@ Singleton {
                 source: win.addon ? win.addon.panelUrl : ""
                 x: Math.round((win.width - width) / 2)
                 y: Math.round((win.height - height) / 2)
-                onLoaded: { A.give(item, root.api); A.on(item, "closeRequested", () => root.openName = "") }
+                // The art pixel follows this screen's scaling: 2, or the nearest whole
+                // number of real pixels (2.4 at 125%), for panels that declare it real.
+                readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
+                onLoaded: {
+                    A.give(item, root.api)
+                    if (item && item.pixel !== undefined) item.pixel = Qt.binding(() => panel.k)
+                    A.on(item, "closeRequested", () => root.openName = "")
+                }
                 onStatusChanged: if (status === Loader.Error) { console.warn("add-on panel failed:", root.openName); root.openName = "" }
                 TapHandler {}   // taps on the panel don't close it
             }
