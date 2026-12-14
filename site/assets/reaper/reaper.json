@@ -41,6 +41,10 @@
     "snow": {
       "frames": 16,
       "fps": 6
+    },
+    "listening": {
+      "frames": 10,
+      "fps": 8
     }
   }
 }

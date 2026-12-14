@@ -48,6 +48,7 @@ MOODS = {
     "alert": (8, 8),
     "rain": (12, 6),
     "snow": (16, 6),
+    "listening": (10, 8),
 }
 
 # Eye glyphs, left eye then right eye, rows top to bottom. 1 = ember, 2 = bright
@@ -138,6 +139,17 @@ def pose_for(mood, i, n):
         elif i in (14, 15):
             p["snowcap"] = 1
         if i == 6:
+            p["eyes"] = "half"
+    elif mood == "listening":
+        # Music playing: eyes closed, a nod on each beat (about 96 a minute),
+        # swaying from one foot to the other, the scythe's tip tapping along.
+        beat = i % 5
+        p.update(cape_lift=0.4, cape_len=17, cape_amp=1.4, cape_wave=t, angle=8, eyes="shut")
+        p["lean"] = -1 if i < 5 else 1
+        p["head_dy"] = 1 if beat in (0, 1) else 0
+        p["bob"] = 1 if beat == 1 else 0
+        p["tip"] = 1 if beat in (0, 1) else 0
+        if beat == 3:
             p["eyes"] = "half"
     return p
 

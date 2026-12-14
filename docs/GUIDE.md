@@ -571,14 +571,15 @@ Regenerate with:
     python3 art/installer_art.py      # the installer's terminal banner
     python3 art/sound_art.py          # the sounds
 
-- **The reaper** has nine moods, told by his cape, eyes and scythe with no
+- **The reaper** has ten moods, told by his cape, eyes and scythe with no
   text: idle (breathes, cape stirs, blinks), sleeping (sits hunched, scythe in
   the grass), curious (tilts his hood one way then the other), working (sweeps
   the scythe), excited (hops, cape flaring), concerned (wrapped tight, eyes
   drooping, a small tremble), alert (stands tall, cape snapping up, eyes
   wide), rain (hunched, hood drooping, cloak soaked dark, drips off the brim,
   hem and blade) and snow (snow on his hood and scythe, his breath showing,
-  and now and then he shakes it off). With nothing else on his mind he feels
+  and now and then he shakes it off) and listening (eyes shut, nodding on the
+  beat, swaying, the scythe tapping along) while music plays. With nothing else on his mind he feels
   the weather on the hill, and the first strike of a storm makes him jump.
 - **Wallpaper**: the scene drawn at 480x270 (with a 16 px margin each side),
   cut into 15 depth layers. When you switch workspace (1 to 5 span the whole

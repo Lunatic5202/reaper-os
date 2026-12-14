@@ -20,6 +20,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Services.Mpris
 import "bond.js" as B
 
 Singleton {
@@ -48,12 +49,16 @@ Singleton {
     readonly property bool rainy: Weather.sky === "rain" || Weather.sky === "storm"
     readonly property bool snowy: Weather.shown ? Weather.sky === "snow" : winter
     property bool thundered: false     // a lightning strike, for a moment
+    // Music playing anywhere: he closes his eyes and nods along.
+    readonly property bool music: (Mpris.players ? Mpris.players.values : []).some(p => p && p.isPlaying)
     readonly property string mood: (startled || flinched || thundered) ? "alert"
                                  : lowPower ? "concerned"
                                  : cheered ? "excited"
                                  : (busy || Hourglass.focus) ? "working"
                                  : noticing ? "curious"
-                                 : (away || GameMode.on || (hour >= 1 && hour < 6 && !keepingWatch)) ? "sleeping"
+                                 : GameMode.on ? "sleeping"
+                                 : music && !locked ? "listening"
+                                 : (away || (hour >= 1 && hour < 6 && !keepingWatch)) ? "sleeping"
                                  : rainy ? "rain"
                                  : snowy ? "snow"
                                  : "idle"

@@ -99,6 +99,8 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **He listens:** while music plays, the reaper shuts his eyes, nods on the
+  beat and taps his scythe along.
 - **Music on the lock screen:** what's playing shows above the entry, with
   back, play or pause, and next, and a laptop's battery sits top right. Typing still goes to the password. An ember
   caret no longer stays in the entry after you rub out what you typed.

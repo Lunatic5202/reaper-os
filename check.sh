@@ -830,7 +830,7 @@ for n in ("sun", "moon"):
     assert Image.open(f"packages/reaper-os-desktop/bar/{n}.png").size == (7, 7)
 r = json.load(open("packages/reaper-os-desktop/companion/reaper.json"))
 cw, ch = r["cell"]
-assert set(r["moods"]) == {"idle", "sleeping", "curious", "working", "excited", "concerned", "alert", "rain", "snow"}
+assert set(r["moods"]) == {"idle", "sleeping", "curious", "working", "excited", "concerned", "alert", "rain", "snow", "listening"}
 for m, spec in r["moods"].items():
     assert Image.open(f"packages/reaper-os-desktop/companion/reaper-{m}.png").size == (cw * spec["frames"], ch), m
 for n in ("normal", "low", "critical", "curious"):
@@ -1004,6 +1004,8 @@ grep -q 'path: bond.dir + "/bond.json"' $q/Bond.qml && grep -q 'import "bond.js"
     && ok "bond: kept on this computer only, felt by the reaper, kept on the hill, forgettable in Settings" || bad "bond wiring"
 # The reaper feels the weather when nothing else is on his mind, and jumps at
 # the first strike of a storm.
+grep -q ': music \&\& !locked ? "listening"' $q/Reaper.qml && grep -q 'import Quickshell.Services.Mpris' $q/Reaper.qml \
+    && ok "music playing: the reaper shuts his eyes and nods along" || bad "listening mood"
 grep -q ': rainy ? "rain"' $q/Reaper.qml && grep -q ': snowy ? "snow"' $q/Reaper.qml \
     && grep -q 'readonly property bool snowy: Weather.shown ? Weather.sky === "snow" : winter' $q/Reaper.qml \
     && grep -q 'if (now - lastThunder < 60000) return' $q/Reaper.qml \
@@ -1062,7 +1064,7 @@ gwin() { printf '{\n    "class": "%s",\n    "pid": 4242,\n    "fullscreen": %s,\
   && grep -q 'blur = { enabled = true } }, animations = { enabled = true }' "$gm/log" \
   && grep -q 'readonly property bool active: on || GameMode.on' $q/Quiet.qml \
   && grep -q 'Quiet.active && root.urgencyOf' $q/Notifications.qml && grep -q 'Quiet.active && !force' $q/Sound.qml \
-  && grep -q 'away || GameMode.on' $q/Reaper.qml && grep -q 'GameCutIn {}' $q/shell.qml \
+  && grep -q ': GameMode.on ? "sleeping"' $q/Reaper.qml && grep -q 'GameCutIn {}' $q/shell.qml \
   && grep -q 'mask: Region {}' $q/GameCutIn.qml \
   && python3 -c "import json,sys; m=json.load(open('$d/gamemode/gamemode.json')); sys.exit(not (m['cell']==[136,66] and m['frames']==32 and m['fps']==12))" \
   && grep -q 'readonly property int frames: 32' $q/GameCutIn.qml \
