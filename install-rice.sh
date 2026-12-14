@@ -114,6 +114,19 @@ install() {
         ask "Turn on Bluetooth (quick settings has a tile for it)?" n && bt=y
     fi
 
+    # What an earlier rice left behind (its bar's service, a dead dotfiles
+    # link, a portal setting) breaks a new one more often than anything else.
+    local clean=n
+    step "Left over from another rice"
+    if bash "$here/packages/reaper-os-desktop/reaper-clean" >/tmp/reaper-clean.$$ 2>&1; then
+        note "Nothing found."
+    else
+        sed 1d /tmp/reaper-clean.$$ | sed '$d'
+        note "Say no if you still use that rice: these stay as they are."
+        if [[ $yes == 0 ]]; then ask "Clear them away? Files are moved, not deleted." y && clean=y; fi
+    fi
+    rm -f /tmp/reaper-clean.$$
+
     local pkgs=(reaper-os-desktop)
     [[ $companion == y ]] && pkgs=(deathreaper "${pkgs[@]}")
     [[ $splash == y ]] && pkgs+=(reaper-os-plymouth)
@@ -124,11 +137,13 @@ install() {
     say "and the file picker apps ask for (xdg-desktop-portal-gtk), if you don't have it."
     [[ $splash == y ]] && say "Make the Reaper splash the default, keeping a note of yours to put back."
     [[ $bt == y ]] && say "Enable bluetooth.service."
+    [[ $clean == y ]] && say "Clear away what the old rice left (reaper-clean --undo puts it back)."
     say "Undo it all later with ./install-rice.sh --remove"
     if [[ $yes == 0 ]]; then
         ask "Go ahead?" y || { note "Nothing changed."; exit 0; }
     fi
 
+    [[ $clean == y ]] && bash "$here/packages/reaper-os-desktop/reaper-clean" --fix
     step "Building"
     # The portal's file picker: without it, picking a file in many apps does nothing.
     sudo pacman -Syu --needed base-devel git xdg-desktop-portal-gtk

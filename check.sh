@@ -1045,6 +1045,45 @@ grep -q '"xdg-terminal-exec"' $I/user_configuration.json && grep -qx 'foot.deskt
     && grep -q 'usr/share/reaper-os/xdg/xdg-terminals.list' $d/PKGBUILD && grep -q 'reaper-os/xdg:' $d/reaper-session \
     && grep -q '"gvfs-mtp"' $I/plan.py && grep -q '"thunar-archive-plugin", "xarchiver", "unzip", "7zip"' $I/plan.py \
     && ok "snags: terminal apps open from the file manager; phones, USB drives and zips in Thunar" || bad "terminal apps or Thunar extras"
+# Switching rices: what an old one left behind, found and cleared, and undone.
+if bash tests/test-clean.sh >/dev/null 2>&1; then ok "reaper-clean finds an old rice's leftovers, fixes them without deleting, and undoes"; else bad "reaper-clean"; fi
+grep -q 'install -Dm755 reaper-clean' $d/PKGBUILD && grep -q "reaper-clean --notify" $d/hyprland.lua \
+    && grep -q '"reaper-clean", "--ask"' $q/Launcher.qml && grep -q 'id: "clean"' $q/Launcher.qml \
+    && grep -q 'reaper-clean" --fix' install-rice.sh && grep -q 'Say no if you still use that rice' install-rice.sh \
+    && ok "leftovers: a notice at login, >clean in the launcher, and a question in the rice installer" || bad "reaper-clean wiring"
+# Never stuck at the password after sleep.
+grep -q 'id: stuck' $q/LockScreen.qml && grep -q 'interval: 20000' $q/LockScreen.qml && grep -q 'pam.abort()' $q/LockScreen.qml \
+    && grep -q '"hyprctl", "devices", "-j"' $q/LockScreen.qml && grep -q 'caps lock is on' $q/LockScreen.qml \
+    && grep -q 'Quickshell.env("REAPER_RELOCK") === "1"' $q/LockScreen.qml && grep -q '"$d/locked"' $q/LockScreen.qml \
+    && ok "lock: a hung check lets go, and a wrong password says when Caps Lock or another layout is on" || bad "lock never stuck"
+python3 - <<'PY2' && ok "lock: Caps Lock and layout hints read right from Hyprland's keyboards" || bad "lock key hints"
+import json, re
+src = open("packages/reaper-os-desktop/quickshell/LockScreen.qml").read()
+body = re.search(r"function keyHint\(json\) \{(.*?)\n    \}", src, re.S).group(1)
+import subprocess
+js = "function keyHint(json) {" + body + "\n}\n" + """
+const t = [
+ [{keyboards: [{main: false, capsLock: true}, {main: true, capsLock: false, layout: "us", active_keymap: "English (US)"}]}, ""],
+ [{keyboards: [{main: true, capsLock: true, layout: "us"}]}, "caps lock is on"],
+ [{keyboards: [{main: true, capsLock: false, layout: "us,de", active_keymap: "German"}]}, "keyboard: german"],
+ [{keyboards: []}, ""]];
+for (const [k, want] of t) if (keyHint(JSON.stringify(k)) !== want) { console.log(JSON.stringify(k), keyHint(JSON.stringify(k))); process.exit(1) }
+if (keyHint("not json") !== "") process.exit(1)
+"""
+subprocess.run(["node", "-e", js], check=True)
+PY2
+# The shell falls over while locked: it starts again and locks at once; three falls, hyprlock.
+cr=$(mktemp -d); mkdir -p $cr/run $cr/bin
+python3 -c "import socket,sys;socket.socket(socket.AF_UNIX).bind(sys.argv[1])" $cr/run/wayland-9
+printf '#!/bin/sh\necho "qs relock=${REAPER_RELOCK:-0}" >> %s/log\n[ "$(wc -l < %s/log)" = 1 ] && mkdir -p %s/run/reaper-os && : > %s/run/reaper-os/locked\nexit 1\n' $cr $cr $cr $cr > $cr/bin/qs
+printf '#!/bin/sh\necho "lock ${REAPER_LOCK:-}" >> %s/log\n' $cr > $cr/bin/reaper-lock
+printf '#!/bin/sh\necho swaybg >> %s/log\n' $cr > $cr/bin/swaybg; printf '#!/bin/sh\necho night\n' > $cr/bin/reaper-mode; chmod +x $cr/bin/*
+env -i PATH=$cr/bin:/usr/bin:/bin HOME=$cr XDG_RUNTIME_DIR=$cr/run XDG_STATE_HOME=$cr/state WAYLAND_DISPLAY=wayland-9 REAPER_SHELL_RETRY=0 sh $d/reaper-desktop; sleep 0.3
+falls=$(tr '\n' ' ' < $cr/log); : > $cr/log; rm -f $cr/run/wayland-9
+env -i PATH=$cr/bin:/usr/bin:/bin HOME=$cr XDG_RUNTIME_DIR=$cr/run XDG_STATE_HOME=$cr/state WAYLAND_DISPLAY=wayland-9 REAPER_SHELL_RETRY=0 sh $d/reaper-desktop
+ended=$(tr '\n' ' ' < $cr/log); rm -rf "$cr"
+[[ $falls == "qs relock=0 qs relock=1 qs relock=1 lock hyprlock swaybg " && $ended == "qs relock=0 " ]] \
+    && ok "lock: the shell falling over while locked comes back locked, and never loops after logout" || bad "shell restart: [$falls] [$ended]"
 grep -q ': rainy ? "rain"' $q/Reaper.qml && grep -q ': snowy ? "snow"' $q/Reaper.qml \
     && grep -q 'readonly property bool snowy: Weather.shown ? Weather.sky === "snow" : winter' $q/Reaper.qml \
     && grep -q 'if (now - lastThunder < 60000) return' $q/Reaper.qml \

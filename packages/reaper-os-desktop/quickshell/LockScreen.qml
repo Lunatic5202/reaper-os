@@ -5,6 +5,12 @@
 // password box the whole time the screen is locked.
 // reaper-lock asks for it over IPC (`qs ipc call lock lock`) and falls back
 // to hyprlock if this lock can't take the screens within a few seconds.
+//
+// Never stuck at the password, the usual trouble after sleep on other rices:
+// a check that hangs gives up after twenty seconds so you can type again, a
+// wrong password says when Caps Lock is on or another keyboard layout is in
+// use, and if the shell itself falls over while locked, reaper-desktop starts
+// it again and it locks at once (a marker in $XDG_RUNTIME_DIR/reaper-os).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -52,7 +58,11 @@ Scope {
         return order.map(a => by[a])
     }
 
+    // Started again by reaper-desktop after falling over while locked: lock at once.
+    Component.onCompleted: if (Quickshell.env("REAPER_RELOCK") === "1") root.locked = true
+    readonly property string marker: 'd="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/reaper-os"; '
     onLockedChanged: {
+        Quickshell.execDetached(["sh", "-c", locked ? marker + 'mkdir -p "$d" && : > "$d/locked"' : marker + 'rm -f "$d/locked"'])
         if (locked) lockedAt = Date.now()
         Reaper.locked = locked
         if (locked) { auth = "idle"; notice = ""; fingerCheck.running = true }
@@ -68,7 +78,37 @@ Scope {
         pending = password
         notice = ""
         auth = "checking"
+        stuck.restart()
         pam.start()
+    }
+    // A check that never answers (a PAM module waiting on a device that
+    // went away in sleep) lets go, so the box takes a password again.
+    Timer {
+        id: stuck
+        interval: 20000
+        onTriggered: if (root.auth === "checking") {
+            pam.abort()
+            root.pending = ""
+            root.notice = "that took too long. try again"
+            root.auth = "idle"
+        }
+    }
+    // After a wrong password: is Caps Lock on, or another layout in use?
+    Process {
+        id: keysCheck
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector { id: keysOut; onStreamFinished: root.notice = root.notice || root.keyHint(keysOut.text) }
+    }
+    function keyHint(json) {
+        try {
+            const kbs = (JSON.parse(json).keyboards || [])
+            const kb = kbs.find(k => k.main) || kbs[0]
+            if (!kb) return ""
+            if (kb.capsLock) return "caps lock is on"
+            if (String(kb.layout || "").indexOf(",") > 0 && kb.active_keymap)
+                return "keyboard: " + String(kb.active_keymap).toLowerCase()
+        } catch (e) {}
+        return ""
     }
 
     PamContext {
@@ -84,11 +124,13 @@ Scope {
             }
         }
         onCompleted: result => {
+            stuck.stop()
             root.pending = ""
             if (result === PamResult.Success) {
                 root.accept()
             } else {
                 root.auth = "failed"
+                keysCheck.running = true
                 settle.restart()
             }
         }

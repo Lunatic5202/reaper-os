@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# Find what an old rice left behind that breaks this one, and clear it away.
+#
+#   reaper-clean           list what it finds; changes nothing
+#   reaper-clean --ask     list it, then ask before fixing
+#   reaper-clean --fix     fix everything it finds
+#   reaper-clean --undo    put back what the last fix changed
+#   reaper-clean --notify  a notice once when something new turns up (each login)
+#
+# Switching rices often leaves pieces of the old one running or pointing at
+# files that are gone: its bar or idle daemon started by systemd, its
+# notification daemon taking the slot, a portal setting that breaks the file
+# picker, links into a dotfiles folder that was deleted, a theme or cursor
+# that was uninstalled. Nothing is deleted: files are moved into
+# ~/.local/state/reaper-os/clean/<time>/, services are disabled, not
+# removed, and --undo puts the last run back.
+set -u
+shopt -s nullglob
+
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/clean"
+root="${REAPER_CLEAN_ROOT:-}"      # tests point this at a pretend /
+mark="# reaper-clean: keeps an old notification daemon from taking Reaper OS's notices."
+
+# Bars, shells, wallpaper, idle and notification daemons other rices start
+# with systemd. Reaper OS has its own of each, so two of them fight.
+others='waybar|mako|dunst|swaync|fnott|hyprpaper|swww|swww-daemon|swaybg|wpaperd|waypaper|hypridle|swayidle|hyprlock|ags|astal|eww|polybar|swayosd|swayosd-server|wlsunset|gammastep|nwg-panel|nwg-dock|nwg-dock-hyprland|hyprpanel|walker|elephant|caelestia.*|quickshell.*|clipse|kanshi|shikane'
+
+looks='GTK_THEME|QT_QPA_PLATFORMTHEME|QT_STYLE_OVERRIDE|XCURSOR_THEME|HYPRCURSOR_THEME'
+found=()     # kind<TAB>target<TAB>what it breaks
+add() { found+=("$1"$'\t'"$2"$'\t'"$3"); }
+short() { case $1 in "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' "$1" ;; esac; }
+gs() { command -v gsettings >/dev/null 2>&1 && gsettings "$@" 2>/dev/null; }
+
+scan() {
+  found=()
+  local f l n name val key dir ok t
+  # Links into a dotfiles folder that's gone.
+  while IFS= read -r -d '' l; do
+    add link "$l" "points at $(readlink "$l"), which is gone, so the app that reads it fails"
+  done < <(find "$cfg" "$data/applications" -maxdepth 2 -xtype l -print0 2>/dev/null)
+
+  # A portal setting that leaves Hyprland's portal out.
+  for f in "$cfg"/xdg-desktop-portal/*portals.conf; do
+    if ! grep -Eq '^[[:space:]]*default[[:space:]]*=.*hyprland' "$f"; then
+      add portal "$f" "sends the file picker and screen sharing to a portal Hyprland can't use"
+    fi
+  done
+
+  # Another notification daemon that D-Bus can start before Reaper OS's notices are up.
+  if ! grep -qxF "$mark" "$data/dbus-1/services/org.freedesktop.Notifications.service" 2>/dev/null; then
+    for f in "$data"/dbus-1/services/*.service "$root"/usr/share/dbus-1/services/*.service; do
+      grep -qx 'Name=org.freedesktop.Notifications' "$f" 2>/dev/null || continue
+      name="$(sed -n 's|^Exec=\([^ ]*\).*|\1|p' "$f" | head -n1)"
+      add notify "$f" "can start ${name##*/} and take the notification slot, so Reaper OS's notices stop showing"
+    done
+  fi
+
+  # Services the old rice turned on.
+  for l in "$cfg"/systemd/user/{default,graphical-session}.target.wants/*.service; do
+    n="${l##*/}"; n="${n%.service}"
+    [[ $n =~ ^($others)$ ]] || continue
+    add service "$n" "an old rice's, starts with every login and runs beside Reaper OS's own"
+  done
+
+  # Variables that force an old theme on apps.
+  for f in "$cfg"/environment.d/*.conf; do
+    if grep -Eq "^[[:space:]]*(export[[:space:]]+)?($looks)=" "$f"; then
+      add env "$f" "sets $(grep -Eo "^[[:space:]]*(export[[:space:]]+)?($looks)=" "$f" | grep -Eo "$looks" | sort -u | paste -sd, -), forcing an old rice's look on apps"
+    fi
+  done
+
+  # A theme, icons or pointer that was uninstalled with the old rice.
+  for key in gtk-theme icon-theme cursor-theme; do
+    val="$(gs get org.gnome.desktop.interface "$key")"; val="${val#\'}"; val="${val%\'}"
+    case "$val" in ""|Adwaita|Adwaita-dark|HighContrast|default|hicolor) continue ;; esac
+    if [[ $key == gtk-theme ]]; then t=themes; else t=icons; fi
+    ok=0
+    for dir in "$root/usr/share/$t" "$HOME/.$t" "$data/$t"; do [[ -d $dir/$val ]] && ok=1; done
+    [[ $ok == 1 ]] || add gsetting "$key" "is $val, which isn't installed any more, so apps show $( [[ $key == cursor-theme ]] && echo 'a missing pointer' || echo 'missing looks and icons')"
+  done
+
+  # A gtk.css that loads a file the old rice took with it.
+  for f in "$cfg"/gtk-3.0/gtk.css "$cfg"/gtk-4.0/gtk.css; do
+    [[ -f $f ]] || continue
+    while IFS= read -r t; do
+      t="${t#file://}"; t="${t/#\~/$HOME}"
+      [[ $t == /* ]] || t="${f%/*}/$t"
+      if [[ ! -e $t ]]; then add css "$f" "loads $(short "$t"), which is gone, so GTK apps start with errors"; break; fi
+    done < <(sed -nE 's/.*@import[[:space:]]+(url\()?["'\'']?([^"'\'')]+)["'\'']?\)?.*/\2/p' "$f")
+  done
+}
+
+show() {
+  local e kind target what
+  for e in "${found[@]}"; do
+    IFS=$'\t' read -r kind target what <<<"$e"
+    case $kind in
+      service) printf '  - the service %s, %s\n' "$target" "$what" ;;
+      gsetting) printf '  - your %s %s\n' "${target//-/ }" "$what" ;;
+      *) printf '  - %s %s\n' "$(short "$target")" "$what" ;;
+    esac
+  done
+}
+
+fix() {
+  local run="$state/$(date +%Y%m%d-%H%M%S)" e kind target what dest val
+  mkdir -p "$run" || return 1
+  : > "$run/done"
+  for e in "${found[@]}"; do
+    IFS=$'\t' read -r kind target what <<<"$e"
+    case $kind in
+      env)
+        # Only those lines are turned off; the rest of the file stays.
+        dest="$run/files${target}"
+        mkdir -p "${dest%/*}" && cp -p "$target" "$dest" \
+          && sed -i -E "s/^([[:space:]]*(export[[:space:]]+)?($looks)=)/# reaper-clean: \\1/" "$target" \
+          && printf 'edited\t%s\t%s\n' "$target" "$dest" >> "$run/done"
+        ;;
+      link|portal|css)
+        dest="$run/files${target}"
+        mkdir -p "${dest%/*}" && mv "$target" "$dest" && printf 'moved\t%s\t%s\n' "$target" "$dest" >> "$run/done"
+        ;;
+      notify)
+        # The one file to make: a stand-in that starts nothing, ahead of the others.
+        f="$data/dbus-1/services/org.freedesktop.Notifications.service"
+        if [[ -e $f ]] && ! grep -qxF "$mark" "$f"; then
+          dest="$run/files$f"; mkdir -p "${dest%/*}" && mv "$f" "$dest" && printf 'moved\t%s\t%s\n' "$f" "$dest" >> "$run/done"
+        fi
+        if [[ ! -e $f ]]; then
+          mkdir -p "${f%/*}"
+          printf '%s\n[D-BUS Service]\nName=org.freedesktop.Notifications\nExec=/usr/bin/false\n' "$mark" > "$f"
+          printf 'made\t%s\t-\n' "$f" >> "$run/done"
+        fi
+        ;;
+      service)
+        systemctl --user disable --now "$target.service" >/dev/null 2>&1 \
+          && printf 'disabled\t%s\t-\n' "$target" >> "$run/done"
+        ;;
+      gsetting)
+        val="$(gs get org.gnome.desktop.interface "$target")"
+        gs reset org.gnome.desktop.interface "$target"
+        printf 'reset\t%s\t%s\n' "$target" "$val" >> "$run/done"
+        ;;
+    esac
+  done
+  # GTK apps get Reaper OS's colours back where an old gtk.css was.
+  if grep -q '/gtk.css' "$run/done" && command -v reaper-apptheme >/dev/null && [[ $(reaper-apptheme status) == on ]]; then
+    reaper-apptheme on >/dev/null 2>&1
+  fi
+  printf 'Fixed %s. Anything moved is in %s; reaper-clean --undo puts it all back.\n' \
+    "$(wc -l < "$run/done" | tr -d ' ') thing(s)" "$(short "$run")"
+}
+
+undo() {
+  local last=""
+  for d in "$state"/*/; do [[ -f $d/done ]] && last="${d%/}"; done
+  [[ -n $last ]] || { echo "Nothing to undo."; return 0; }
+  local what a b
+  while IFS=$'\t' read -r what a b; do
+    case $what in
+      moved) if [[ -e $a ]]; then echo "kept the new $(short "$a"); the old one is in $(short "$b")" >&2
+             else mkdir -p "${a%/*}" && mv "$b" "$a"; fi ;;
+      edited) cp -p "$b" "$a" ;;
+      made) grep -qxF "$mark" "$a" 2>/dev/null && rm -f "$a" ;;
+      disabled) systemctl --user enable "$a.service" >/dev/null 2>&1 ;;
+      reset) [[ $b == "'"*"'" ]] && gs set org.gnome.desktop.interface "$a" "${b//\'/}" ;;
+    esac
+  done < <(tac "$last/done")
+  mv "$last/done" "$last/undone"
+  echo "Put back what reaper-clean changed on $(basename "$last")."
+}
+
+scan
+case "${1:-}" in
+  "")
+    if [[ ${#found[@]} == 0 ]]; then echo "Nothing left over from another rice."; exit 0; fi
+    echo "Left over from another rice:"; show
+    echo "reaper-clean --fix clears them (and --undo puts them back)."
+    exit 1 ;;
+  --ask)
+    if [[ ${#found[@]} == 0 ]]; then echo "Nothing left over from another rice."; exit 0; fi
+    echo "Left over from another rice:"; show
+    read -r -p "Clear them away? Files are moved, not deleted. [Y/n] " a
+    [[ ${a:-y} == [yY]* ]] && fix || echo "Nothing changed." ;;
+  --fix)
+    if [[ ${#found[@]} == 0 ]]; then echo "Nothing left over from another rice."; exit 0; fi
+    fix ;;
+  --undo) undo ;;
+  --notify)
+    [[ ${#found[@]} == 0 ]] && exit 0
+    mkdir -p "$state"
+    sum="$(printf '%s\n' "${found[@]}" | cut -f1,2 | sort | md5sum | cut -c1-16)"
+    [[ $(cat "$state/notified" 2>/dev/null) == "$sum" ]] && exit 0
+    printf '%s\n' "$sum" > "$state/notified"
+    command -v notify-send >/dev/null && notify-send -a "Reaper OS" "Left over from another rice" \
+      "${#found[@]} thing(s) an old setup left behind can break this one. Type >clean in the launcher to see and clear them."
+    ;;
+  -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "usage: reaper-clean [--ask|--fix|--undo|--notify]" >&2; exit 2 ;;
+esac

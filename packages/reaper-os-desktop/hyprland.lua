@@ -34,6 +34,9 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("reaper-phone start")
     -- Booted a snapshot from the boot menu? Ask once whether to keep it.
     hl.exec_cmd("reaper-snapshot-prompt")
+    -- Something an old rice left behind that breaks this one? One notice
+    -- (once the notices are up), and >clean in the launcher clears it.
+    hl.exec_cmd("sh -c 'sleep 20; exec reaper-clean --notify'")
 end)
 
 hl.config({

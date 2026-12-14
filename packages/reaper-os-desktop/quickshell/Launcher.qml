@@ -94,6 +94,7 @@ Scope {
         { id: "update", name: "Update Reaper OS", hint: "the newest packages, with a snapshot first", keywords: ["upgrade", "new", "version"] },
         { id: "settings", name: "Settings", hint: "Wi-Fi, Bluetooth, screens, sound, mouse, keyboard; Super+,", keywords: ["wifi", "bluetooth", "display", "monitor", "sound", "audio", "speakers", "headphones", "microphone", "mouse", "touchpad", "trackpad", "keyboard", "layout", "network", "resolution"] },
         { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
+        { id: "clean", name: "Clean up after an old rice", hint: "what another setup left behind that breaks this one", keywords: ["rice", "leftovers", "conflict", "fix", "broken", "doctor", "waybar", "dotfiles"] },
         { id: "keys", name: "Keys", hint: "every shortcut, on Super+/", keywords: ["shortcuts", "help", "cheat", "bindings"] },
         { id: "welcome", name: "Welcome again", hint: "the first-boot tour", keywords: ["tour", "intro", "help", "start"] },
         { id: "sound", name: "Sound on or off", hint: "clicks for panels, notifications, the lock", keywords: ["audio", "clicks", "mute"] },
@@ -134,6 +135,7 @@ Scope {
         else if (id === "lock") Quickshell.execDetached(["reaper-lock"])
         else if (id === "companion") Quickshell.execDetached(["qs", "-p", "/usr/share/deathreaper/quickshell", "ipc", "call", "deathreaper", "toggle"])
         else if (id === "update") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Reaper OS update", "reaper-update"])
+        else if (id === "clean") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Clean up after an old rice", "reaper-clean", "--ask"])
         else if (id === "keys") keysRequested()
         else if (id === "welcome") welcomeRequested()
         else if (id === "install") installRequested()

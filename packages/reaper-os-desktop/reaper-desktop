@@ -9,10 +9,34 @@ mkdir -p "$runtime/reaper-os"
 export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
 mkdir -p "$state" && : >"$state/shell.log" || state=""
-if [ -n "$state" ]; then
-  env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/reaper-os/quickshell "$@" >>"$state/shell.log" 2>&1 && exit 0
-else
-  env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/reaper-os/quickshell "$@" && exit 0
+shell() {
+  if [ -n "$state" ]; then
+    env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/reaper-os/quickshell "$@" >>"$state/shell.log" 2>&1
+  else
+    env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/reaper-os/quickshell "$@"
+  fi
+}
+case "${WAYLAND_DISPLAY:-}" in /*) socket="$WAYLAND_DISPLAY" ;; *) socket="$runtime/${WAYLAND_DISPLAY:-}" ;; esac
+# If the shell falls over, start it again, and if it was locked (LockScreen.qml
+# leaves a marker), it locks again at once instead of leaving Hyprland's
+# "lock screen died" page. Three falls inside a minute and it gives up.
+falls=0 since=0
+while :; do
+  if [ -e "$runtime/reaper-os/locked" ]; then export REAPER_RELOCK=1; else unset REAPER_RELOCK; fi
+  shell "$@" && exit 0
+  # The session is over: there's nothing to come back to.
+  [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "$socket" ] || exit 0
+  now=$(date +%s)
+  [ $((now - since)) -gt 60 ] && { since=$now; falls=0; }
+  falls=$((falls + 1))
+  [ "$falls" -ge 3 ] && break
+  export REAPER_NO_SLASH=1
+  sleep "${REAPER_SHELL_RETRY:-1}"
+done
+# It keeps falling over. A lock it held still gets a lock: hyprlock's.
+if [ -e "$runtime/reaper-os/locked" ]; then
+  rm -f "$runtime/reaper-os/locked"
+  REAPER_LOCK=hyprlock reaper-lock &
 fi
 still=/usr/share/reaper-os/wallpaper.png
 [ "$(reaper-mode 2>/dev/null)" = day ] && still=/usr/share/reaper-os/wallpaper-day.png

@@ -99,6 +99,16 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **Coming from another rice:** `reaper-clean` finds what an old rice left
+  behind that breaks this one (its bar or idle daemon started at login, its
+  notification daemon, a portal setting, links into deleted dotfiles, a theme
+  or pointer that's gone) and clears it without deleting anything;
+  `--undo` puts it back. `>clean` in the launcher, a notice at login, and a
+  question in the rice installer.
+- **Never stuck at the lock after sleep:** a password check that hangs lets
+  go after twenty seconds, a wrong password says when Caps Lock or another
+  layout is on, and if the shell falls over while locked it comes back
+  locked instead of leaving Hyprland's "lock screen died" page.
 - **Fewer of the usual Arch and Hyprland snags:** picking a file in Chrome,
   a Flatpak or OBS works, and those apps go dark with the desktop. Apps keep
   their saved sign-ins with a keyring that unlocks with your login. NVIDIA

@@ -461,6 +461,17 @@ it's hidden elsewhere, and the media keys work too. Accents come off
 On a laptop the battery sits top right: the charge and a pixel cell that
 empties, ember while it's plugged in, rust at 20% and under.
 
+It never leaves you stuck at the password, the usual trouble after sleep on
+other rices. A check that hangs (a sign-in module waiting on a device that
+went away in sleep) gives up after twenty seconds and the box takes a
+password again. A wrong password says "caps lock is on", or names the
+keyboard layout when you have more than one and another is in use. And if
+the desktop shell falls over while locked, `reaper-desktop` starts it again
+and it locks at once (from a marker in `$XDG_RUNTIME_DIR/reaper-os`), rather
+than leaving Hyprland's "lock screen died" page; three falls inside a minute
+and hyprlock takes over the lock. Sleep also waits for the lock to be up
+first (`inhibit_sleep = 3`), so waking never shows the desktop.
+
 ### Quick notes
 
 Super+N opens one page of notes that's always there, kept in Documents as
@@ -533,6 +544,26 @@ reaper-addon open clock2    # show or hide its panel
 An add-on that fails to load is skipped and the rest carry on; the error is
 in `~/.local/state/reaper-os/shell.log`. Add-ons run inside the desktop with
 your rights, like any program, so add only ones you wrote or trust.
+
+## Coming from another rice
+
+Switching rices often leaves the old one half there: its bar or idle daemon
+started by systemd at every login, its notification daemon taking the slot,
+a portal setting that breaks the file picker, links into a dotfiles folder
+you deleted, a GTK theme, icons or pointer you uninstalled, a `GTK_THEME` in
+`~/.config/environment.d`, a `gtk.css` loading a colour file that's gone.
+Two idle daemons is how a lock screen from an old rice turns up after sleep
+and won't take your password.
+
+`reaper-clean` finds those and says what each one breaks, changing nothing.
+`reaper-clean --fix` (or `>clean` in the launcher, which asks first) clears
+them without deleting anything: files are moved to
+`~/.local/state/reaper-os/clean/<time>/`, services are disabled, only the
+theme lines of an environment file are commented out, a missing theme setting
+goes back to its default, and the notification daemon gets a stand-in that
+starts nothing. `reaper-clean --undo` puts the last run back. A notice comes
+once at login when something new turns up, and `install-rice.sh` lists them
+and asks before going on (say no if you still use that rice).
 
 ## Just the rice
 
