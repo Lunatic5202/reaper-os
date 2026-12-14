@@ -99,6 +99,8 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **A volume for each app:** Settings > Sound lists what's playing now, each
+  app with its own quieter, louder and mute, under the speakers.
 - **Each screen its own:** Settings > Screens can take the bar off a screen,
   keep the reaper to the screens you choose, and keep a screen's graveyard at
   one hour or one season, so one monitor can stay at dusk in winter while the

@@ -253,6 +253,11 @@ quiet hours. Every sound is synthesised by art/sound_art.py, nothing sampled,
 and played with `pw-play`, so the shell decodes and holds nothing. The choice
 lives in `~/.config/reaper-os/sound.json`, with a `volume` you can lower.
 
+Settings > Sound picks the speakers and the microphone, and under **Playing
+now** lists each app that's making sound with its own volume and mute, so
+the browser can be quieter than the game without touching the speakers.
+Picking an app never moves where the sound goes.
+
 ## Install to disk
 
 Boot the ISO, connect to the internet, then press Super+I in the desktop (or

@@ -663,7 +663,10 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-installer.py >/dev/null 2>&1 \
         && ok "installer window walks through the whole OS, the rice, a failure and offline" || bad "installer window test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-settings.py >/dev/null 2>&1 \
-        && ok "settings window: Wi-Fi, Bluetooth, screens with keep or go back, keyboard layouts" || bad "settings window test"
+        && ok "settings window: Wi-Fi, Bluetooth, screens with keep or go back, sound per app, keyboard layouts" || bad "settings window test"
+    grep -q 'soundApps: root.soundApps' $q/SettingsWindow.qml && grep -q '"Stream/Output/Audio"' $q/SettingsWindow.qml \
+        && grep -q 'streamNodes.find(n => n.id === id)' $q/SettingsWindow.qml \
+        && ok "sound per app: streams playing now come from PipeWire, tracked only while the page shows" || bad "per-app sound wiring"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-dashboard.py >/dev/null 2>&1 \
         && ok "dashboard: calendar months, music buttons and seek, notices cleared one or all, the weather's town, keys" || bad "dashboard test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 60 xvfb-run -a "$qtpy" art/test-weather.py >/dev/null 2>&1 \

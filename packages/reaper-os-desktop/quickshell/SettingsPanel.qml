@@ -41,6 +41,7 @@ FocusScope {
     property var updList: []                   // "package have want" lines from reaper-update --check
     property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
     property var inputs: []                    // the same, for microphones
+    property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
@@ -255,13 +256,13 @@ FocusScope {
 
     // -- Sound -------------------------------------------------------------
     // One list, speakers first then microphones, so Up and Down walk both.
-    readonly property var soundAll: outputs.concat(inputs)
+    readonly property var soundAll: outputs.concat(soundApps, inputs)
     property int soundSel: -1
     readonly property int soundIndex: soundAll.findIndex(d => d.id === soundSel)
     readonly property var soundPicked: soundIndex >= 0 ? soundAll[soundIndex] : null
     function soundHint(d) {
         const v = d.muted ? "muted" : Math.round(d.volume * 100) + "%"
-        return d.inUse ? "in use  " + v : v
+        return d.inUse ? "in use  " + v : d.app ? "playing  " + v : v
     }
     // Five-point steps, like the volume keys.
     function soundStep(d, delta) {
@@ -270,7 +271,7 @@ FocusScope {
     function soundGo() {
         const d = soundPicked
         if (!d) return
-        if (!d.inUse) soundUse(d.id)
+        if (!d.inUse && !d.app) soundUse(d.id)
         else soundMute(d.id, !d.muted)
     }
 
@@ -1034,7 +1035,7 @@ FocusScope {
         onPicked: w.soundSel = modelData.id
         Row {
             spacing: 10 * w.k
-            LinkText { visible: !sr.modelData.inUse; text: "use this"; onClicked: w.soundUse(sr.modelData.id) }
+            LinkText { visible: !sr.modelData.inUse && !sr.modelData.app; text: "use this"; onClicked: w.soundUse(sr.modelData.id) }
             LinkText { text: "quieter"; usable: sr.modelData.volume > 0; onClicked: w.soundStep(sr.modelData, -0.05) }
             LinkText { text: "louder"; usable: sr.modelData.volume < 1; onClicked: w.soundStep(sr.modelData, 0.05) }
             LinkText { text: sr.modelData.muted ? "unmute" : "mute"; onClicked: w.soundMute(sr.modelData.id, !sr.modelData.muted) }
@@ -1057,6 +1058,11 @@ FocusScope {
                 Label { text: "Speakers and headphones"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
                 Label { visible: !w.outputs.length; text: "Nothing to play sound on."; width: w.tw * w.k }
                 Repeater { model: w.page === "sound" ? w.outputs : []; SoundRow {} }
+                // Each app that's playing, with its own volume: the browser
+                // quieter than the game, without touching the speakers.
+                Item { visible: w.soundApps.length > 0; width: 1; height: 4 * w.k }
+                Label { visible: w.soundApps.length > 0; text: "Playing now"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
+                Repeater { model: w.page === "sound" ? w.soundApps : []; SoundRow {} }
                 Item { width: 1; height: 4 * w.k }
                 Label { text: "Microphones"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
                 Label { visible: !w.inputs.length; text: "No microphone found."; width: w.tw * w.k }

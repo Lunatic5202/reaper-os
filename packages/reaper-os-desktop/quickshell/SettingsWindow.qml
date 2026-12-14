@@ -61,14 +61,27 @@ Scope {
     readonly property bool soundShown: open && page === "sound"
     readonly property var soundNodes: soundShown && Pipewire.ready
         ? Pipewire.nodes.values.filter(n => n.audio && !n.isStream) : []
-    PwObjectTracker { objects: root.soundNodes }
+    // Apps playing sound now (a stream out, not a recording), each with its own volume.
+    function playing(n) {
+        const c = n.properties ? n.properties["media.class"] : ""
+        return c ? c === "Stream/Output/Audio" : !n.isSink
+    }
+    readonly property var streamNodes: soundShown && Pipewire.ready
+        ? Pipewire.nodes.values.filter(n => n.audio && n.isStream && root.playing(n)) : []
+    PwObjectTracker { objects: root.soundNodes.concat(root.streamNodes) }
+    function appName(n) {
+        const p = n.properties || {}
+        return p["application.name"] || n.description || n.nickname || n.name || "an app"
+    }
+    readonly property var soundApps: streamNodes.map(n => ({ id: n.id, name: root.appName(n), app: true, inUse: false,
+        volume: n.audio ? n.audio.volume : 0, muted: n.audio ? n.audio.muted : false }))
     function soundOf(n, def) {
         return { id: n.id, name: n.description || n.nickname || n.name, inUse: n === def,
                  volume: n.audio ? n.audio.volume : 0, muted: n.audio ? n.audio.muted : false }
     }
     readonly property var outputs: soundNodes.filter(n => n.isSink).map(n => soundOf(n, Pipewire.defaultAudioSink))
     readonly property var inputs: soundNodes.filter(n => !n.isSink).map(n => soundOf(n, Pipewire.defaultAudioSource))
-    function soundNode(id) { return soundNodes.find(n => n.id === id) || null }
+    function soundNode(id) { return soundNodes.find(n => n.id === id) || streamNodes.find(n => n.id === id) || null }
 
     GlobalShortcut {
         appid: "reaper"
@@ -355,6 +368,7 @@ Scope {
                     ok => { if (ok) root.pointer = { speed: speed, natural: natural, tap: tap, touchpad: root.pointer.touchpad } })
                 outputs: root.outputs
                 inputs: root.inputs
+                soundApps: root.soundApps
                 onSoundUse: id => {
                     const n = root.soundNode(id)
                     if (!n) return

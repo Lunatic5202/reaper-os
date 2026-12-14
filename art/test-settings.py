@@ -1,7 +1,7 @@
 """Walk the Settings window the way a person would, offscreen: Wi-Fi (join a
 locked network, forget a saved one, the switch), Bluetooth (pair, connect,
 forget), screens (change the size and zoom, apply, keep or let it go back by
-itself), sound (pick the speakers or the mic, louder, quieter, mute), the mouse
+itself), sound (pick the speakers or the mic, louder, quieter, mute, an app's own volume), the mouse
 (speed, natural scrolling, tap to click), the keyboard (add a layout by searching, make it first, remove), Look (font,
 text size, blackletter titles, back to how it came), Access (pointer size,
 less movement, sound effects) and About (the release, looking for updates, just the rice).
@@ -164,6 +164,15 @@ def shot(name):
         QTest.qWait(60)
         n += 1
         v.grabWindow().save(str(shots / f"settings-{n:02d}-{name}.png"))
+
+
+def shown(t):
+    """Whether a visible Text in the panel reads t."""
+    def walk(o):
+        for c in o.childItems():
+            yield c
+            yield from walk(c)
+    return any(it.inherits("QQuickText") and it.property("text") == t and it.isVisible() for it in walk(w))
 
 
 def click_text(t):
@@ -334,6 +343,19 @@ want(last() == "mute 60 false", "Enter on the mic in use unmutes it: " + last())
 key(Qt.Key_Up)
 key(Qt.Key_Return)
 want(last() == "use 52", "Enter on one not in use uses it: " + last())
+# Apps playing now: their own volume, between the speakers and the mics.
+w.setProperty("soundApps", [{"id": 90, "name": "Firefox", "app": True, "inUse": False, "volume": 0.5, "muted": False}])
+QTest.qWait(30)
+shot("sound-apps")
+want(click_text("Playing now") and click_text("Firefox"), "an app playing shows under Playing now")
+want(w.property("soundSel") == 90 and not shown("use this"), "an app is picked, and has no use this")
+want(click_text("quieter"), "the app can go quieter")
+want(last() == "vol 90 0.45", "only the app's own volume changes: " + last())
+key(Qt.Key_Return)
+want(last() == "mute 90 true", "Enter on an app mutes it, never moves the speakers: " + last())
+key(Qt.Key_Down)
+want(w.property("soundSel") == 60, "Down walks from the app on to the microphone")
+w.setProperty("soundApps", [])
 w.setProperty("outputs", [])
 w.setProperty("inputs", [])
 QTest.qWait(30)
