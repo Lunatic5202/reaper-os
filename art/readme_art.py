@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The README's animated pictures: docs/banner.gif (the hill at night with the
-title) and docs/moods.gif (the reaper's seven moods).
+title) and docs/moods.gif (the reaper's moods).
 
     python3 art/readme_art.py moods
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/readme_art.py banner   # needs PySide6
@@ -25,7 +25,7 @@ def gif(frames, path, colors):
 
 def moods():
     info = json.loads((pkg / "companion/reaper.json").read_text())
-    names = ["idle", "curious", "working", "excited", "concerned", "alert", "sleeping", "rain", "snow"]
+    names = ["idle", "curious", "working", "listening", "excited", "concerned", "alert", "sleeping", "rain", "snow"]
     sheets = {m: Image.open(pkg / f"companion/reaper-{m}.png").convert("RGBA") for m in names}
     cw, ch = info["cell"]
     k = 3
