@@ -24,7 +24,9 @@ FocusScope {
     signal chosen(string id)
     signal closed()
 
-    readonly property int k: 3
+    // Screen pixels per art pixel: 3, or with fractional scaling the nearest
+    // whole number of real pixels (3 at 125%), so every pixel stays even.
+    readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(3, Math.round(3 * d)) / d }
     readonly property var items: [
         { id: "lock", name: "lock" },
         { id: "logout", name: "log out" },

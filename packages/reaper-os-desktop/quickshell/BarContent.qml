@@ -73,7 +73,9 @@ Item {
     property real wsWheel: 0
     property real volWheel: 0
 
-    readonly property int k: 2
+    // Screen pixels per art pixel: 2, or with fractional scaling the nearest
+    // whole number of real pixels (3 at 125%), so every pixel stays even.
+    readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
     // What an add-on's bar widget is given (addon.js binds the ones it declares).
     QtObject {
         id: api
@@ -81,14 +83,14 @@ Item {
         readonly property string titleFamily: bar.titleFamily
         readonly property real fontScale: bar.fontScale
         readonly property bool fontBold: bar.fontBold
-        readonly property int pixel: bar.k
+        readonly property real pixel: bar.k
         readonly property int barHeight: bar.bodyH
         readonly property bool animate: bar.animate
         readonly property var colors: ({ ink: "#0b0a0d", night: "#131217", stone: "#3b3533", slate: "#2f3641",
                                           dim: "#ab9a8c", bone: "#cdb89c", cream: "#ebcfb1", ochre: "#bd8e59",
                                           rust: "#c7582e", ember: "#e8803f" })
     }
-    readonly property int bodyH: 16 * k
+    readonly property real bodyH: 16 * k
     implicitHeight: bodyH + 4 * k
 
     // Body and hem. The body ends in a ledge of dark stone, and iron plates

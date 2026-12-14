@@ -38,8 +38,10 @@ FocusScope {
     signal skipped()                    // a key or a click during the cut-in
     signal cutinDone()                  // the cut-in played to its end
 
-    // The same whole-number scale as the scene, so text and art share pixels.
-    readonly property int k: Math.max(1, Math.ceil(Math.max(width / 480, height / 270)))
+    // The same scale as the scene, so text and art share pixels: a whole
+    // number of real pixels per art pixel, also with fractional scaling.
+    readonly property real dpr: { const w = Window.window; return Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1) }
+    readonly property real k: Math.max(1, Math.ceil(Math.max(width * dpr / 480, height * dpr / 270))) / dpr
     readonly property string sheets: "file://" + share + "/lock/"
     property string typed: ""
     property bool stirring: false

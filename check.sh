@@ -653,7 +653,7 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
         && ok "lock screen answers typing, Enter, a wrong and a right password" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 300 xvfb-run -a -s "-screen 0 2400x1400x24" "$qtpy" art/test-scaling.py 1.5 1.25 >/dev/null 2>&1 \
-        && ok "fractional scaling: at 125% and 150% the graveyard's pixels stay whole and even" || bad "fractional scaling test"
+        && ok "fractional scaling: at 125% and 150% the graveyard, bar and panels keep whole, even pixels" || bad "fractional scaling test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-welcome.py >/dev/null 2>&1 \
         && ok "welcome and key sheet answer keys, picks, a click and Esc" || bad "welcome test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-installer.py >/dev/null 2>&1 \

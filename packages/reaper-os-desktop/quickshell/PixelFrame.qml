@@ -10,7 +10,7 @@ import QtQuick
 
 Item {
     id: f
-    property int k: 2                      // screen pixels per art pixel
+    property real k: 2                      // screen pixels per art pixel
     // How far each of the top rows is pulled in, in art pixels: the corner.
     property var steps: [3, 1, 1]
     property color fill: "#131217"

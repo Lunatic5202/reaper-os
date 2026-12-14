@@ -7,7 +7,7 @@ Item {
     property string dir: "/usr/share/reaper-os/companion"
     property var meta: ({ cell: [72, 60], moods: { idle: { frames: 16, fps: 6 } } })
     property string mood: "idle"
-    property int k: 2
+    property real k: 2
     property bool playing: true
     readonly property var m: (meta.moods && meta.moods[mood]) || { frames: 1, fps: 1 }
     property int frame: 0

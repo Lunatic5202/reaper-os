@@ -28,7 +28,9 @@ Item {
     signal dismissed()
     signal expired()
 
-    readonly property int k: 2         // screen pixels per art pixel
+    // Screen pixels per art pixel: 2, or with fractional scaling the nearest
+    // whole number of real pixels (3 at 125%), so every pixel stays even.
+    readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
     readonly property color ink: "#131217"
     readonly property color edge: urgency === 2 ? "#c7582e" : urgency === 0 ? "#2f3641" : "#5d534f"
     readonly property color hi: urgency === 2 ? "#e8803f" : "#87776d"

@@ -483,7 +483,8 @@ desktop when its bar widget is clicked) or both, and an optional one-line
 `about`. Each is a plain QML `Item`; declare any of `fontFamily`,
 `titleFamily`, `fontScale`, `fontBold`, `pixel`, `barHeight`, `colors` and
 `animate` as properties and the desktop fills them in, so the add-on follows
-Settings > Look. A bar widget can have `signal panelRequested()` and a panel
+Settings > Look. `pixel` is the size of one art pixel; declare it `real`,
+since with fractional scaling it isn't a whole number (2.4 at 125%). A bar widget can have `signal panelRequested()` and a panel
 `signal closeRequested()`.
 
 ```
@@ -539,7 +540,9 @@ tree dropping rust-red leaves. One 32-colour palette taken from the moodboard
 rim light on the moon side, and whole-number scaling only so every pixel
 stays crisp. With fractional scaling (125%, 150%) the graveyard is drawn in
 the screen's real pixels and shrunk back, so an art pixel is still a whole
-number of them instead of alternating 4 and 5 (art/test-scaling.py).
+number of them instead of alternating 4 and 5; the bar, the panels and the
+lock screen's clock pick the nearest whole number of real pixels the same way
+(3 at 125%) (art/test-scaling.py).
 Regenerate with:
 
     python3 art/reaper_sprite.py      # companion sprite sheets
@@ -755,8 +758,8 @@ Written without access to Arch's package repos, so check on first build:
   Scene.qml itself renders identically to the Python composer offscreen.
 - Fractional scaling read from the window's `devicePixelRatio` under
   Hyprland's fractional-scale protocol (tested here with Qt's own scale
-  factor). The bar's and panels' pixel art still scales by whole logical
-  pixels, so at 125% their edges can be a pixel uneven.
+  factor). Add-on panels and the game mode cut-in still use 2 logical
+  pixels per art pixel.
 - The notification server (Quickshell.Services.Notifications) and the
   companion's pixel renderer inside Quickshell; both were previewed only as
   plain Qt Quick.

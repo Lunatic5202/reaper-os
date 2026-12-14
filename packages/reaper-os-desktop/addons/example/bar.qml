@@ -18,7 +18,7 @@ Item {
     property string fontFamily: "monospace"
     property real fontScale: 1
     property bool fontBold: false
-    property int pixel: 2
+    property real pixel: 2
     property int barHeight: 32
     property var colors: ({})
     property bool animate: true

@@ -14,7 +14,7 @@ Item {
     property string titleFamily: fontFamily
     property real fontScale: 1
     property bool fontBold: false
-    property int pixel: 2
+    property real pixel: 2
     property var colors: ({})
     signal closeRequested()
 

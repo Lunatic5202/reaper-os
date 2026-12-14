@@ -20,7 +20,7 @@ Item {
     property string scene: ""           // empty: nothing plays
     property string phase: "night"
     property date now: new Date()
-    property int k: 2
+    property real k: 2
     property Item backdrop: null        // the graveyard, for the slash to split
     property bool manual: false         // art/preview-cutins.py sets t itself
     signal finished()

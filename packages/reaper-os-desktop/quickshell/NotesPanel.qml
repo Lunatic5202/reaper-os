@@ -24,7 +24,9 @@ FocusScope {
     signal edited(string text)        // every change; Notes.qml waits a moment, then keeps it
     signal closed(string text)
 
-    readonly property int k: 2
+    // Screen pixels per art pixel: 2, or with fractional scaling the nearest
+    // whole number of real pixels (3 at 125%), so every pixel stays even.
+    readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
     readonly property int pad: 6
     readonly property int artW: 280
     readonly property int artH: 190

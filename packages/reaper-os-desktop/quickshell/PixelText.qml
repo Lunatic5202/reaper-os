@@ -12,7 +12,7 @@ Item {
     property int cellW: 4
     property int cellH: 6
     property int row: 0              // tone: which row of the sheet
-    property int k: 2
+    property real k: 2
     readonly property string shown: text.toUpperCase()
 
     implicitWidth: shown.length * cellW * k

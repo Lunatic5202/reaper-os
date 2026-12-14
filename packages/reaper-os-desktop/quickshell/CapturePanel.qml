@@ -25,7 +25,9 @@ FocusScope {
     signal chosen(string id)           // region | window | screen | record-region | record-screen | stop | colour
     signal closed()
 
-    readonly property int k: 2
+    // Screen pixels per art pixel: 2, or with fractional scaling the nearest
+    // whole number of real pixels (3 at 125%), so every pixel stays even.
+    readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
     readonly property int pad: 6
     readonly property int tileW: 46
     readonly property int tileH: 40
@@ -126,7 +128,7 @@ FocusScope {
                 renderType: Text.NativeRendering
             }
             Text {  // the number key
-                x: 3 * p.k; y: 2 * p.k
+                x: 6 * p.k; y: 5 * p.k
                 text: String(tile.index + 1)
                 color: "#514741"
                 font.family: p.fontFamily; font.pixelSize: Math.round(9 * p.fontScale)

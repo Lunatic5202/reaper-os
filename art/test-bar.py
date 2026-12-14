@@ -145,7 +145,7 @@ slots = {c.objectName(): c for c in row.childItems()}
 moon = slots.get("addon-moon")
 assert moon and moon.property("item") is not None, "the example add-on didn't load"
 item = moon.property("item")
-assert item.property("pixel") == 2 and abs(item.property("fontScale") - 1.5) < 1e-6, (item.property("pixel"), item.property("fontScale"))
+assert abs(item.property("pixel") - bar.property("k")) < 1e-6 and abs(item.property("fontScale") - 1.5) < 1e-6, (item.property("pixel"), item.property("fontScale"))
 assert item.property("colors").toVariant()["cream"] == "#ebcfb1"
 assert 0 <= item.property("lit") <= 1
 assert moon.width() > 20, moon.width()

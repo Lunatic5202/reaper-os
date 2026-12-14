@@ -49,6 +49,11 @@ import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Item {{
     width: {W}; height: {H}
+    // The bar and a few panels: their art pixel has to be whole real pixels too.
+    BarContent {{ objectName: "bar"; width: parent.width; dir: "{pkg / 'bar'}"; animate: false; visible: false }}
+    CapturePanel {{ objectName: "capture"; barDir: "{pkg / 'bar'}"; animate: false; visible: false }}
+    NotesPanel {{ objectName: "notes"; visible: false }}
+    SessionPanel {{ objectName: "session"; visible: false }}
     DayNight {{
         objectName: "scenes"
         anchors.fill: parent
@@ -80,6 +85,11 @@ problems = []
 dpr = dn.property("dpr")
 if abs(dpr - scale) > 1e-6:
     problems.append(f"the scene's dpr is {dpr}, the screen's {scale}")
+for name, base in (("bar", 2), ("capture", 2), ("notes", 2), ("session", 3)):
+    k = v.rootObject().findChild(QObject, name).property("k")
+    real = k * scale
+    if abs(real - round(real)) > 1e-6 or round(real) < base:
+        problems.append(f"{name}: an art pixel is {real:g} real pixels")
 wd, hd = img.width(), img.height()
 if abs(wd - W * scale) > 1 or abs(hd - H * scale) > 1:
     problems.append(f"grabbed {wd}x{hd}, want {W * scale:g}x{H * scale:g}")
@@ -126,4 +136,4 @@ if shot:
 if problems:
     print(f"at {scale:g}:", *problems, sep="\n  ")
     sys.exit(1)
-print(f"scaling {scale:g}: every art pixel {kd}x{kd} real pixels, on one grid, night turning to day too")
+print(f"scaling {scale:g}: every art pixel {kd}x{kd} real pixels, on one grid, night turning to day too; bar and panels whole")
