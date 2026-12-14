@@ -439,6 +439,9 @@ it's hidden elsewhere, and the media keys work too. Accents come off
 (Beyoncé reads BEYONCE); a title in a script the letters can't draw reads
 "music playing" instead of blanks.
 
+On a laptop the battery sits top right: the charge and a pixel cell that
+empties, ember while it's plugged in, rust at 20% and under.
+
 ### Quick notes
 
 Super+N opens one page of notes that's always there, kept in Documents as

@@ -36,6 +36,9 @@ FocusScope {
     property var waiting: []
     // What's playing: { title, artist, playing, canPrev, canNext }, or null.
     property var media: null
+    // The laptop's battery in percent, or -1 on a desktop; whether it's charging.
+    property int battery: -1
+    property bool charging: false
     signal mediaPrevious()
     signal mediaToggle()
     signal mediaNext()
@@ -236,6 +239,42 @@ FocusScope {
                 chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
                 row: 1
                 k: lv.k
+            }
+        }
+
+        // The battery, top right on a laptop: a pixel cell that empties, ember
+        // while it charges, rust at 20% and under, and the number beside it.
+        Row {
+            objectName: "battery"
+            visible: lv.battery >= 0
+            x: lv.width - width - 8 * lv.k
+            y: 8 * lv.k
+            spacing: 3 * lv.k
+            PixelText {
+                objectName: "battery-level"
+                text: String(Math.max(0, Math.min(100, lv.battery)))
+                sheet: lv.sheets + "font.png"
+                chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+                row: lv.battery <= 20 && !lv.charging ? 2 : 1
+                k: lv.k
+            }
+            Item {
+                width: 11 * lv.k; height: 6 * lv.k
+                readonly property color ink: lv.charging ? "#e8803f" : lv.battery <= 20 ? "#c7582e" : "#cdb89c"
+                // outline, nub, and the fill: up to 7 art pixels, never empty while there's charge
+                Rectangle { x: 0; y: 0; width: 10 * lv.k; height: lv.k; color: parent.ink }
+                Rectangle { x: 0; y: 5 * lv.k; width: 10 * lv.k; height: lv.k; color: parent.ink }
+                Rectangle { x: 0; y: 0; width: lv.k; height: 6 * lv.k; color: parent.ink }
+                Rectangle { x: 9 * lv.k; y: 0; width: lv.k; height: 6 * lv.k; color: parent.ink }
+                Rectangle { x: 10 * lv.k; y: 2 * lv.k; width: lv.k; height: 2 * lv.k; color: parent.ink }
+                Rectangle {
+                    objectName: "battery-fill"
+                    readonly property int cells: lv.battery > 0 ? Math.max(1, Math.round(7 * Math.min(100, lv.battery) / 100)) : 0
+                    x: lv.k + lv.k; y: 2 * lv.k
+                    width: cells * lv.k; height: 2 * lv.k
+                    visible: cells > 0
+                    color: parent.ink
+                }
             }
         }
 

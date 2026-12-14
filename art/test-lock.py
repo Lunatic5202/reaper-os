@@ -181,6 +181,30 @@ if shot:
     v.grabWindow().save(shot.replace(".png", "-music.png"))
 lv.setProperty("media", None)
 
+# The battery, top right on a laptop only.
+bat = v.rootObject().findChild(QObject, "battery")
+expect("no battery on a desktop", bat.property("visible"), False)
+lv.setProperty("battery", 45)
+QTest.qWait(30)
+fill = v.rootObject().findChild(QObject, "battery-fill")
+expect("a laptop's battery shows", bat.property("visible"), True)
+expect("its number", v.rootObject().findChild(QObject, "battery-level").property("text"), "45")
+expect("half full", fill.property("cells"), 3)
+lv.setProperty("battery", 3)
+QTest.qWait(30)
+expect("low but not empty", (fill.property("cells"), v.rootObject().findChild(QObject, "battery-level").property("row")), (1, 2))
+lv.setProperty("charging", True)
+QTest.qWait(30)
+expect("charging isn't a warning", v.rootObject().findChild(QObject, "battery-level").property("row"), 1)
+expect("on the screen's right", bat.property("x") + bat.property("width") <= lv.property("width") and bat.property("x") > lv.property("width") / 2, True)
+if shot:
+    lv.setProperty("battery", 72)
+    lv.setProperty("charging", False)
+    QTest.qWait(300)
+    v.grabWindow().save(shot.replace(".png", "-battery.png"))
+lv.setProperty("battery", -1)
+lv.setProperty("charging", False)
+
 # The cut-ins: each plays when it opens, unless motion is reduced, and a key skips.
 ci = v.rootObject().findChild(QObject, "cutin")
 expect("no cut-in with reduced motion", ci.property("playing"), False)
@@ -203,4 +227,4 @@ expect("cut-in gone once it's open", ci.property("playing"), False)
 if problems:
     print("\n".join(problems))
     sys.exit(1)
-print("lock answers: typing, rubbing out, Enter, wrong, right, what came in while locked, what's playing, and five cut-ins")
+print("lock answers: typing, rubbing out, Enter, wrong, right, what came in while locked, what's playing, the battery, and five cut-ins")

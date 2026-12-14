@@ -696,6 +696,9 @@ grep -q 'import Quickshell.Services.Mpris' packages/reaper-os-desktop/quickshell
     && grep -q 'onMediaToggle: if (root.player) root.player.togglePlaying()' packages/reaper-os-desktop/quickshell/LockScreen.qml \
     && grep -q 'objectName: "media-line"' packages/reaper-os-desktop/quickshell/LockView.qml && grep -q '"media-toggle"' art/test-lock.py \
     && ok "lock screen music: what's playing, back, play or pause, next, in the lock's own letters" || bad "lock screen music"
+grep -q 'battery: BatterySaver.laptop ? BatterySaver.level : -1' packages/reaper-os-desktop/quickshell/LockScreen.qml \
+    && grep -q 'objectName: "battery-fill"' packages/reaper-os-desktop/quickshell/LockView.qml \
+    && ok "lock screen battery: a laptop's charge top right, rust when low, ember while charging; nothing on a desktop" || bad "lock screen battery"
 # Quick notes on Super+N: one page in Documents, written whole each time.
 ( set -e; d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
   grep -q 'hl.bind(key("N"), hl.dsp.global("reaper:notes"))' $d/hyprland.lua

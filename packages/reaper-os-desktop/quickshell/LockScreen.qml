@@ -169,6 +169,8 @@ Scope {
                 reduced: Motion.reduced
                 cutin: root.cutin
                 waiting: root.waiting
+                battery: BatterySaver.laptop ? BatterySaver.level : -1
+                charging: BatterySaver.laptop && !BatterySaver.draining
                 media: root.player ? { title: root.player.trackTitle || "", artist: root.player.trackArtist || "",
                                        playing: root.player.isPlaying, canPrev: root.player.canGoPrevious,
                                        canNext: root.player.canGoNext } : null

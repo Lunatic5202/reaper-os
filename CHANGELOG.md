@@ -100,7 +100,7 @@ The graveyard gets its light.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
 - **Music on the lock screen:** what's playing shows above the entry, with
-  back, play or pause, and next. Typing still goes to the password. An ember
+  back, play or pause, and next, and a laptop's battery sits top right. Typing still goes to the password. An ember
   caret no longer stays in the entry after you rub out what you typed.
 - **A volume for each app:** Settings > Sound lists what's playing now, each
   app with its own quieter, louder and mute, under the speakers.
