@@ -99,6 +99,11 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **Smoother games:** adaptive sync turns on when a game or video fills the
+  screen and stays off on the desktop, where it can flicker. Settings >
+  Access can turn it off, or let the game tear for the lowest latency.
+- **Printing:** Everyday finds printers on the network or USB, and most
+  print with no driver. Network scanners work too.
 - **Coming from another rice:** `reaper-clean` finds what an old rice left
   behind that breaks this one (its bar or idle daemon started at login, its
   notification daemon, a portal setting, links into deleted dotfiles, a theme

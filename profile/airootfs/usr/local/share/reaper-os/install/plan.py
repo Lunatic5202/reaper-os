@@ -28,7 +28,9 @@ MULTILIB = ("grep -q '^\\[multilib\\]' /etc/pacman.conf || printf '\\n[multilib]
 
 PACKS = {
     "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs", "gvfs-mtp", "tumbler", "ffmpegthumbnailer", "thunar-volman",
-                 "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng"],
+                 "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng",
+                 # Printers and scanners on the network or USB, found by themselves.
+                 "cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan"],
     "coding": ["base-devel", "git", "github-cli", "code", "neovim", "nodejs", "npm", "python-pipx"],
     "gaming": ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud"],
     "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity", "wf-recorder"],
@@ -91,6 +93,12 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
             pack("Gaming", drv32 + PACKS["gaming"])
         else:
             pack(use.capitalize(), PACKS[use])
+        if use == "everyday":
+            # Most printers today print with no driver once CUPS can find them
+            # on the network: Avahi finds them, and .local names resolve.
+            cmds.append("systemctl enable cups.socket avahi-daemon.service && sed -i -E "
+                        "'/^hosts:/ { /mdns_minimal/! s/ (resolve|dns)/ mdns_minimal [NOTFOUND=return] \\1/ }' "
+                        "/etc/nsswitch.conf || true")
         if use == "accessibility":
             cmds.append("install -d /etc/reaper-os && : > /etc/reaper-os/screen-reader")
 

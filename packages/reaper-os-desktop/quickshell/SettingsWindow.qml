@@ -342,7 +342,7 @@ Scope {
                 pointer: root.pointer
                 look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
                          cursor: Look.cursor, sounds: Sound.ui, apps: Look.apps, season: Look.season,
-                         weather: Look.weatherScene })
+                         weather: Look.weatherScene, sync: Look.sync, tearing: Look.tearing })
                 fontChoices: Look.fonts
                 textSizes: Look.sizes
                 cursorSizes: Look.cursors

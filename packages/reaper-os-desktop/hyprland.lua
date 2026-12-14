@@ -49,6 +49,9 @@ hl.config({
             inactive_border = "rgba(2f3641ff)",
         },
         layout = "dwindle",
+        -- Off until Settings > Access asks for the lowest latency in games:
+        -- then game mode lets just the game's window tear.
+        allow_tearing = false,
     },
     decoration = {
         rounding = 0,            -- square corners to match the pixel art
@@ -70,6 +73,10 @@ hl.config({
         -- If the shell's lock screen ever dies while locked, reaper-lock (from a
         -- TTY: hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("reaper-lock")') can take over.
         allow_session_lock_restore = true,
+        -- Adaptive sync only for a fullscreen game or video: smooth frames
+        -- without tearing, and no flicker on the desktop. Settings > Access
+        -- turns it off for a screen that flickers.
+        vrr = 3,
     },
     -- Apps made for X stay sharp at 125% and 150% instead of blurry; they draw
     -- at their own size (Steam has its own size in its settings).

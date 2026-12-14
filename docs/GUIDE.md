@@ -333,7 +333,11 @@ Code and chat apps keep their sign-ins without asking for a second password.
 The SSD is trimmed weekly and pacman's cache keeps the last three versions of
 each package (`fstrim.timer`, `paccache.timer`). Everyday makes Thunar
 whole: picture and video thumbnails, phones over USB, USB drives that open
-when plugged in, and zips to open and extract. Terminal apps (htop, Neovim)
+when plugged in, and zips to open and extract. Everyday also brings printing: CUPS
+with Avahi finds a printer on the network or USB, and most print with no
+driver at all; `system-config-printer` (Print Settings) adds one by hand and
+Document Scanner (`simple-scan` with `sane-airscan`) scans over the network.
+Terminal apps (htop, Neovim)
 opened from Thunar or "Open with" start in foot (`xdg-terminal-exec`), where
 before nothing happened. With NVIDIA's driver, the card keeps its memory
 through sleep (`NVreg_PreserveVideoMemoryAllocations=1` and NVIDIA's sleep
@@ -410,6 +414,14 @@ clicks or keys and is gone in under three seconds. Leaving the game, or
 leaving fullscreen, puts blur and animations back as they were.
 `REAPER_GAME_MODE=0` turns it off, `REAPER_GAME_MODE=all` counts every
 fullscreen window, and `REAPER_GAME_CUTIN=0` keeps the plate away.
+
+Adaptive sync (FreeSync, G-Sync compatible) is on while a game or a video
+fills the screen (`misc.vrr = 3`) and off on the desktop, where some screens
+flicker with it. If a screen still flickers in a game, turn "smooth games"
+off in Settings > Access. "Lowest latency in games" there lets the game's
+window tear while game mode is on: the frame shows the moment it's ready, at the cost of a tear line, and
+the desktop never tears. Both are kept as `sync` and `tearing` in
+`~/.config/reaper-os/look`.
 
 ### Phone
 
@@ -814,6 +826,10 @@ Written without access to Arch's package repos, so check on first build:
   GitHub sign-in after a reboot); an NVIDIA desktop wakes from sleep with its
   screen; at 150%, an X app like Steam is sharp; closing a laptop lid and
   opening it shows the lock first, never the desktop (`inhibit_sleep = 3`).
+- On hardware: a network printer shows up in Print Settings and in an app's
+  print dialog with no driver; adaptive sync turns on for a fullscreen game
+  (`hyprctl monitors` shows `vrr: true`); with lowest latency on, a game's
+  window reports tearing in `hyprctl monitors`.
 - `adw-gtk-theme` in the PKGBUILD depends (the name of adw-gtk3 in [extra]),
   and Qt's `gtk3` platform theme plugin picking up the palette.
 - Every name in the Reaper OS block of packages.x86_64 and in the PKGBUILD

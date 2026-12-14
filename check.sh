@@ -1019,6 +1019,13 @@ grep -q '"gnome-keyring"' $I/user_configuration.json && grep -q 'pam_gnome_keyri
 grep -q 'QT_QPA_PLATFORM", "wayland;xcb"' $d/hyprland.lua && grep -q 'force_zero_scaling = true' $d/hyprland.lua \
     && grep -q '^    inhibit_sleep = 3$' $d/hypridle.conf \
     && ok "snags: Qt apps fall back to X, X apps sharp when scaled, sleep waits for the lock" || bad "Qt, XWayland or sleep lock"
+grep -q '"cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan"' $I/plan.py \
+    && grep -q 'systemctl enable cups.socket avahi-daemon.service' $I/plan.py \
+    && ( printf 'hosts: mymachines resolve [!UNAVAIL=return] files myhostname dns\n' > /tmp/rs-ns \
+         && for i in 1 2; do sed -i -E '/^hosts:/ { /mdns_minimal/! s/ (resolve|dns)/ mdns_minimal [NOTFOUND=return] \1/ }' /tmp/rs-ns; done \
+         && grep -qx 'hosts: mymachines mdns_minimal \[NOTFOUND=return\] resolve \[!UNAVAIL=return\] files myhostname dns' /tmp/rs-ns ) \
+    && grep -qF "s/ (resolve|dns)/ mdns_minimal [NOTFOUND=return]" $I/plan.py \
+    && ok "snags: printers and scanners found on the network, .local names resolve" || bad "printing"
 # NVIDIA: memory kept through sleep at install, and its variables only when it's the only card.
 python3 - <<'PY2' && ok "snags: NVIDIA keeps the screen through sleep" || bad "NVIDIA sleep settings"
 import json, os, subprocess, sys
@@ -1149,6 +1156,21 @@ gwin() { printf '{\n    "class": "%s",\n    "pid": 4242,\n    "fullscreen": %s,\
   && grep -q "'reaper-game'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-game' $d/PKGBUILD \
   && for f in GameMode GameCutIn; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD && grep -q " $f.qml" $d/PKGBUILD || exit 1; done ) \
   && ok "game mode: games found, effects off and back, sounds and notices held, the reaper sleeps, the cut-in" || bad "game mode"
+# Games: adaptive sync in fullscreen by default; tearing only when asked, only
+# for the game in front, and off again when it leaves.
+gwin steam_app_570 2 >/dev/null; : > "$gm/log"
+( HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && ! grep -q immediate "$gm/log" \
+  && mkdir -p "$gm/.config/reaper-os" && printf 'font pixel\ntearing on\n' > "$gm/.config/reaper-os/look" && : > "$gm/log" \
+  && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game off \
+  && grep -q 'general = { allow_tearing = true }' "$gm/log" \
+  && grep -q "set_prop({ window = 'active', prop = 'immediate', value = '1' })" "$gm/log" \
+  && [[ $(grep -n 'allow_tearing = false' "$gm/log" | cut -d: -f1) -gt $(grep -n 'allow_tearing = true' "$gm/log" | cut -d: -f1) ]] \
+  && grep -q '^        vrr = 3,' $d/hyprland.lua && grep -q '^        allow_tearing = false,' $d/hyprland.lua \
+  && grep -q '"sync " + (sync ? "on" : "off"), "tearing " + (tearing ? "on" : "off")' $q/Look.qml \
+  && grep -q 'misc = { vrr = " + (sync ? 3 : 0)' $q/Look.qml \
+  && grep -q 'sync: Look.sync, tearing: Look.tearing' $q/SettingsWindow.qml \
+  && grep -q 'onToggled: w.lookSet("tearing", !on)' $q/SettingsPanel.qml && grep -q 'onToggled: w.lookSet("sync", !on)' $q/SettingsPanel.qml ) \
+  && ok "games: adaptive sync in fullscreen, tearing only when asked and only for the game" || bad "game sync and tearing"
 rm -rf "$gm"
 # The website shows the desktop's own art, and its script parses.
 same=1

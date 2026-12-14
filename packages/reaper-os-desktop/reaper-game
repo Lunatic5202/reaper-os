@@ -11,10 +11,15 @@
 # (Wine, Proton, Lutris, Heroic, Bottles), or a class listed in
 # ~/.config/reaper-os/games, one per line (# starts a comment).
 # REAPER_GAME_MODE=0 turns game mode off; REAPER_GAME_MODE=all treats every
-# fullscreen window as a game.
+# fullscreen window as a game. With "tearing on" in ~/.config/reaper-os/look
+# (Settings > Access, lowest latency in games), the game's window may tear
+# while it's fullscreen, and nothing else does.
 state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
 saved="$state/game-effects"
 list="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/games"
+look="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/look"
+
+tearing() { [ -f "$look" ] && grep -qx 'tearing on' "$look"; }
 
 field() { # the value of "NAME": in hyprctl's JSON, unquoted
     sed -n "s/^[[:space:]]*\"$1\":[[:space:]]*\"\{0,1\}\([^\",]*\)\"\{0,1\},\{0,1\}[[:space:]]*\$/\1/p" | head -n1
@@ -49,6 +54,10 @@ on)
     [ -f "$saved" ] || printf 'blur %s\nanimations %s\n' \
         "$(option decoration:blur:enabled)" "$(option animations:enabled)" > "$saved"
     hyprctl eval 'hl.config({ decoration = { blur = { enabled = false } }, animations = { enabled = false } })' >/dev/null 2>&1
+    if tearing; then
+        hyprctl eval 'hl.config({ general = { allow_tearing = true } })' >/dev/null 2>&1
+        hyprctl dispatch "hl.dsp.window.set_prop({ window = 'active', prop = 'immediate', value = '1' })" >/dev/null 2>&1
+    fi
     pid=$(hyprctl -j activewindow 2>/dev/null | field pid)
     if command -v gamemoded >/dev/null && [ -n "$pid" ] && [ "$pid" -gt 0 ] 2>/dev/null; then
         # Steam's launch options may have asked already; asking twice would turn it off.
@@ -63,8 +72,10 @@ off)
     fi
     b=$([ "$blur" = 0 ] && echo false || echo true); a=$([ "$anim" = 0 ] && echo false || echo true)
     hyprctl eval "hl.config({ decoration = { blur = { enabled = $b } }, animations = { enabled = $a } })" >/dev/null 2>&1
+    # Tearing is only ever on for the game in front.
+    hyprctl eval 'hl.config({ general = { allow_tearing = false } })' >/dev/null 2>&1
     # GameMode lets go by itself once the game's process ends.
     ;;
 *)
-    sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    sed -n '2,17s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

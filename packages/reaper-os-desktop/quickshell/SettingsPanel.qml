@@ -46,7 +46,7 @@ FocusScope {
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
-    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true })
+    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true, sync: true, tearing: false })
     property var fontChoices: [["pixel", "Pixel", "Jersey 10"], ["blackletter", "Blackletter", "Jacquarda Bastarda 9"],
                                ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
                                ["terminal", "Terminal", "monospace"]]
@@ -1283,6 +1283,26 @@ FocusScope {
                 onToggled: w.soundsSet(!on)
             }
             Label { text: "sound effects" }
+        }
+        // Games: adaptive sync while a game or video fills the screen, and
+        // tearing for the lowest latency if you ask.
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "sync-toggle"
+                on: w.look.sync !== false
+                onToggled: w.lookSet("sync", !on)
+            }
+            Label { text: "smooth games: adaptive sync when a game fills the screen" }
+        }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "tearing-toggle"
+                on: !!w.look.tearing
+                onToggled: w.lookSet("tearing", !on)
+            }
+            Label { text: "lowest latency in games: lets the game's picture tear" }
         }
         Label {
             width: w.tw * w.k
