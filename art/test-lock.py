@@ -43,6 +43,9 @@ Item {{
         now: new Date(2026, 11, 12, 23, 47)
         onSubmitted: p => parent.log = parent.log.concat(["submit " + p])
         onSkipped: parent.log = parent.log.concat(["skip"])
+        onMediaPrevious: parent.log = parent.log.concat(["prev"])
+        onMediaToggle: parent.log = parent.log.concat(["toggle"])
+        onMediaNext: parent.log = parent.log.concat(["next"])
     }}
 }}
 '''
@@ -135,6 +138,49 @@ if shot:
     v.grabWindow().save(shot.replace(".png", "-waiting.png"))
 lv.setProperty("waiting", [])
 
+# What's playing: a line above the entry, back, play or pause and next.
+from PySide6.QtCore import QPointF, QPoint
+mr = v.rootObject().findChild(QObject, "media")
+expect("nothing playing, nothing shown", mr.property("visible"), False)
+lv.setProperty("media", {"title": "Firelink Shrine", "artist": "Motoi Sakuraba", "playing": True, "canPrev": False, "canNext": True})
+QTest.qWait(30)
+ml = v.rootObject().findChild(QObject, "media-line")
+expect("the title and artist in the lock's letters", ml.property("text"), "FIRELINK SHRINE - MOTOI SAKURABA")
+lv.setProperty("media", {"title": "Café Noir — Live", "artist": "Beyoncé", "playing": False, "canPrev": True, "canNext": True})
+QTest.qWait(30)
+expect("accents come off, a long line is cut", ml.property("text"), "CAFE NOIR - LIVE - BEYONCE")
+expect("paused reads dimmer", ml.property("row"), 1)
+lv.setProperty("media", {"title": "तुम ही हो", "artist": "अरिजीत सिंह", "playing": True, "canPrev": True, "canNext": True})
+QTest.qWait(30)
+expect("a script the letters can't draw says music is playing", ml.property("text"), "music playing")
+lv.setProperty("media", {"title": "A very long title that goes on and on forever", "artist": "Someone", "playing": True, "canPrev": True, "canNext": False})
+QTest.qWait(30)
+expect("cut to fit", len(ml.property("text")) <= 36 and ml.property("text").endswith(".."), True)
+def logged():
+    got = v.rootObject().property("log")
+    return list(got.toVariant() if hasattr(got, "toVariant") else got)
+before = len(logged())
+def tap(name):
+    it = v.rootObject().findChild(QObject, name)
+    p = it.mapToScene(QPointF(it.width() / 2, it.height() / 2))
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p.x()), int(p.y())))
+    QTest.qWait(30)
+for name in ("media-prev", "media-toggle", "media-next"):
+    tap(name)
+expect("back and play answer, next can't be used here", logged()[before:], ["prev", "toggle"])
+expect("typing still goes to the password", (keys("q"), lv.property("typed"))[1], "q")
+QTest.keyClick(v, Qt.Key_Escape)
+QTest.qWait(1200)
+car = [c for c in v.rootObject().findChildren(QObject) if c.metaObject().className().startswith("QQuickRectangle") and c.property("color") is not None and c.property("width") == lv.property("k") and abs(c.property("height") - 5 * lv.property("k")) < 1e-6]
+expect("no caret left blinking in an empty entry", any(c.property("visible") for c in car), False)
+mid = v.rootObject().findChild(QObject, "media-slab")
+expect("a slab behind it", mid.property("visible") and mid.property("width") > mr.property("width"), True)
+if shot:
+    lv.setProperty("media", {"title": "Firelink Shrine", "artist": "Motoi Sakuraba", "playing": True, "canPrev": True, "canNext": True})
+    QTest.qWait(300)
+    v.grabWindow().save(shot.replace(".png", "-music.png"))
+lv.setProperty("media", None)
+
 # The cut-ins: each plays when it opens, unless motion is reduced, and a key skips.
 ci = v.rootObject().findChild(QObject, "cutin")
 expect("no cut-in with reduced motion", ci.property("playing"), False)
@@ -157,4 +203,4 @@ expect("cut-in gone once it's open", ci.property("playing"), False)
 if problems:
     print("\n".join(problems))
     sys.exit(1)
-print("lock answers: typing, rubbing out, Enter, wrong, right, what came in while locked, and five cut-ins")
+print("lock answers: typing, rubbing out, Enter, wrong, right, what came in while locked, what's playing, and five cut-ins")

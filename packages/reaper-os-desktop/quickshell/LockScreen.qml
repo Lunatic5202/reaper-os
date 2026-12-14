@@ -10,6 +10,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
+import Quickshell.Services.Mpris
 
 Scope {
     id: root
@@ -31,6 +32,12 @@ Scope {
     function plain(app) {
         const s = String(app || "").toUpperCase().replace(/[^A-Z0-9 .,:'?!/-]/g, " ").replace(/\s+/g, " ").trim()
         return s.length ? (s.length > 18 ? s.slice(0, 17).trim() + "." : s) : "AN APP"
+    }
+    // What's playing, for the line above the entry: the one playing, else the first.
+    readonly property var player: {
+        const list = Mpris.players ? Mpris.players.values : []
+        for (const p of list) if (p && p.isPlaying) return p
+        return list.length > 0 ? list[0] : null
     }
     readonly property var waiting: {
         if (!locked) return []
@@ -162,6 +169,12 @@ Scope {
                 reduced: Motion.reduced
                 cutin: root.cutin
                 waiting: root.waiting
+                media: root.player ? { title: root.player.trackTitle || "", artist: root.player.trackArtist || "",
+                                       playing: root.player.isPlaying, canPrev: root.player.canGoPrevious,
+                                       canNext: root.player.canGoNext } : null
+                onMediaPrevious: if (root.player && root.player.canGoPrevious) root.player.previous()
+                onMediaToggle: if (root.player) root.player.togglePlaying()
+                onMediaNext: if (root.player && root.player.canGoNext) root.player.next()
                 onSubmitted: password => root.check(password)
                 onSkipped: if (root.auth === "accepted") { Sound.stopScene(); root.letGo() }
                 onCutinDone: if (root.auth === "accepted") root.letGo()

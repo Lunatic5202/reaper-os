@@ -99,6 +99,9 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **Music on the lock screen:** what's playing shows above the entry, with
+  back, play or pause, and next. Typing still goes to the password. An ember
+  caret no longer stays in the entry after you rub out what you typed.
 - **A volume for each app:** Settings > Sound lists what's playing now, each
   app with its own quieter, louder and mute, under the speakers.
 - **Each screen its own:** Settings > Screens can take the bar off a screen,

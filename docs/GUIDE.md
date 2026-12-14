@@ -433,6 +433,12 @@ Notifications that come in while it's locked are counted on the lock screen
 under the date, a line for each app ("3 from Discord"), urgent ones in rust.
 Only who they're from and how many: what they say waits for the desktop.
 
+What's playing shows just above the entry, in the lock's own letters, with
+back, play or pause, and next; the pointer shows over those three though
+it's hidden elsewhere, and the media keys work too. Accents come off
+(Beyoncé reads BEYONCE); a title in a script the letters can't draw reads
+"music playing" instead of blanks.
+
 ### Quick notes
 
 Super+N opens one page of notes that's always there, kept in Documents as

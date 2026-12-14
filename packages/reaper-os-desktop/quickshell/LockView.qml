@@ -34,6 +34,11 @@ FocusScope {
     // What came in while it was locked, by app: [{ app, count, urgent }].
     // Only who it's from and how many: what they say waits for the desktop.
     property var waiting: []
+    // What's playing: { title, artist, playing, canPrev, canNext }, or null.
+    property var media: null
+    signal mediaPrevious()
+    signal mediaToggle()
+    signal mediaNext()
     signal submitted(string password)
     signal skipped()                    // a key or a click during the cut-in
     signal cutinDone()                  // the cut-in played to its end
@@ -80,7 +85,7 @@ FocusScope {
         stirring = true
         stir.restart()
         blink.restart()
-        caret.visible = true
+        caret.opacity = 1
     }
 
     onAuthChanged: {
@@ -234,6 +239,53 @@ FocusScope {
             }
         }
 
+        // What's playing, just above the entry: the title and artist in the
+        // lock's own letters, and back, play or pause, and next. A title in a
+        // script the letters can't draw says only that music is playing.
+        Rectangle {
+            objectName: "media-slab"
+            visible: mediaRow.visible
+            x: mediaRow.x - 4 * lv.k; y: mediaRow.y - 3 * lv.k
+            width: mediaRow.width + 8 * lv.k; height: mediaRow.height + 6 * lv.k
+            color: "#131217"; opacity: 0.85
+            Rectangle { y: parent.height - lv.k; width: parent.width; height: lv.k; color: "#3b3533" }
+        }
+        Row {
+            id: mediaRow
+            objectName: "media"
+            readonly property string glyphs: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+            // Accents come off (Beyoncé reads BEYONCE); a line that's mostly
+            // letters the sheet lacks isn't shown as blanks.
+            function drawable(t) {
+                const plain = String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[–—]/g, "-").toUpperCase()
+                let known = 0, letters = 0
+                for (const c of plain) if (c !== " ") { letters++; if (glyphs.indexOf(c) >= 0) known++ }
+                return letters > 0 && known / letters >= 0.6 ? plain : ""
+            }
+            readonly property string line: {
+                const m = lv.media
+                if (!m) return ""
+                const t = drawable(m.title), a = drawable(m.artist)
+                const s = t && a ? t + " - " + a : t || (m.playing ? "music playing" : "music paused")
+                return s.length > 36 ? s.slice(0, 34).trim() + ".." : s
+            }
+            visible: lv.media !== null
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: box.y - 13 * lv.k
+            spacing: 4 * lv.k
+            MediaIcon { objectName: "media-prev"; kind: "prev"; usable: !!(lv.media && lv.media.canPrev); onPressed: lv.mediaPrevious() }
+            MediaIcon { objectName: "media-toggle"; kind: lv.media && lv.media.playing ? "pause" : "play"; usable: true; onPressed: lv.mediaToggle() }
+            MediaIcon { objectName: "media-next"; kind: "next"; usable: !!(lv.media && lv.media.canNext); onPressed: lv.mediaNext() }
+            PixelText {
+                objectName: "media-line"
+                text: mediaRow.line
+                sheet: lv.sheets + "font.png"
+                chars: mediaRow.glyphs
+                row: lv.media && lv.media.playing ? 0 : 1
+                k: lv.k
+            }
+        }
+
         Item {
             id: box
             width: 104 * lv.k
@@ -288,13 +340,16 @@ FocusScope {
                     width: lv.k
                     height: 5 * lv.k
                     color: "#e8803f"
+                    // Blinks by its opacity, so the binding that hides it once
+                    // the entry is empty is never written over.
                     visible: lv.typed.length > 0
                     Timer {
                         id: blink
                         interval: 530
                         repeat: true
                         running: lv.typed.length > 0 && lv.auth === "idle"
-                        onTriggered: caret.visible = !caret.visible
+                        onTriggered: caret.opacity = caret.opacity > 0 ? 0 : 1
+                        onRunningChanged: caret.opacity = 1
                     }
                 }
             }
@@ -313,6 +368,37 @@ FocusScope {
             row: lv.notice.length > 0 ? 3 : lv.auth === "failed" ? 2 : 1
             k: lv.k
         }
+    }
+
+    // A 5x5 pixel button: back, play, pause or next, in cream, dim when it
+    // can't be used. The pointer shows over it, though it's hidden elsewhere.
+    component MediaIcon: Item {
+        id: mi
+        property string kind: "play"
+        property bool usable: true
+        signal pressed()
+        width: 5 * lv.k; height: 6 * lv.k
+        // Each icon as rows of art pixels, "#" lit.
+        readonly property var art: ({
+            prev: ["#...#", "#..##", "#.###", "#..##", "#...#"],
+            play: [".#...", ".##..", ".###.", ".##..", ".#..."],
+            pause: [".#.#.", ".#.#.", ".#.#.", ".#.#.", ".#.#."],
+            next: ["#...#", "##..#", "###.#", "##..#", "#...#"]
+        })
+        Repeater {
+            model: 25
+            Rectangle {
+                required property int index
+                readonly property int cx: index % 5
+                readonly property int cy: Math.floor(index / 5)
+                visible: mi.art[mi.kind][cy].charAt(cx) === "#"
+                x: cx * lv.k; y: cy * lv.k
+                width: lv.k; height: lv.k
+                color: mi.usable ? (hover.hovered ? "#e8803f" : "#ebcfb1") : "#5d534f"
+            }
+        }
+        HoverHandler { id: hover; cursorShape: mi.usable ? Qt.PointingHandCursor : Qt.ArrowCursor }
+        TapHandler { enabled: mi.usable; onTapped: mi.pressed() }
     }
 
     // When it opens, one short game-style scene with the reaper in the lead.

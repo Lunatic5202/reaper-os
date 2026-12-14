@@ -655,7 +655,7 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 60 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
         && ok "launcher: apps, sums, the hourglass in minutes, seconds and hours, actions" || bad "launcher test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
-        && ok "lock screen answers typing, Enter, a wrong and a right password" || bad "lock screen test"
+        && ok "lock screen answers typing, Enter, a wrong and a right password, music buttons, no caret left in an empty entry" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 300 xvfb-run -a -s "-screen 0 2400x1400x24" "$qtpy" art/test-scaling.py 1.5 1.25 >/dev/null 2>&1 \
         && ok "fractional scaling: at 125% and 150% the graveyard, bar and panels keep whole, even pixels" || bad "fractional scaling test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-welcome.py >/dev/null 2>&1 \
@@ -692,6 +692,10 @@ grep -q 'waiting: root.waiting' packages/reaper-os-desktop/quickshell/LockScreen
     && ! grep -q 'summary\|body' <<<"$(sed -n '/readonly property var waiting/,/^    }/p' packages/reaper-os-desktop/quickshell/LockScreen.qml)" \
     && grep -q 'text: modelData.count + " from " + modelData.app' packages/reaper-os-desktop/quickshell/LockView.qml \
     && ok "lock screen notices: who and how many while locked, never what they say" || bad "lock screen notices"
+grep -q 'import Quickshell.Services.Mpris' packages/reaper-os-desktop/quickshell/LockScreen.qml \
+    && grep -q 'onMediaToggle: if (root.player) root.player.togglePlaying()' packages/reaper-os-desktop/quickshell/LockScreen.qml \
+    && grep -q 'objectName: "media-line"' packages/reaper-os-desktop/quickshell/LockView.qml && grep -q '"media-toggle"' art/test-lock.py \
+    && ok "lock screen music: what's playing, back, play or pause, next, in the lock's own letters" || bad "lock screen music"
 # Quick notes on Super+N: one page in Documents, written whole each time.
 ( set -e; d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
   grep -q 'hl.bind(key("N"), hl.dsp.global("reaper:notes"))' $d/hyprland.lua
