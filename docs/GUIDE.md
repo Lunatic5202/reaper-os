@@ -464,13 +464,15 @@ it was still the default, and Qt apps follow through Qt's GTK platform theme
 (with `gtk3` installed). A `gtk.css` or theme of your own is left alone, and
 `off` undoes only what it did.
 
-Settings > Screens has, for the picked screen, a bar switch, the hour its
+Settings > Screens has, for the picked screen, a bar switch, a reaper switch
+(off, he keeps to your other screens; the lock screen still has him), the hour its
 graveyard keeps (follows the clock, or always night, dawn, day or dusk) and
 its season. They are saved as soon as you change them, as lines in
 `~/.config/reaper-os/look`:
 
 ```
 screen HDMI-A-1 bar off
+screen HDMI-A-1 reaper off
 screen HDMI-A-1 time dusk
 screen HDMI-A-1 season winter
 ```

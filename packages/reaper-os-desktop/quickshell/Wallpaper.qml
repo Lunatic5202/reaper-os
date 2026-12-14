@@ -116,6 +116,8 @@ PanelWindow {
         running: !win.still && !Reaper.locked
         // The reaper on the hill: Reaper.qml decides how he feels.
         mood: Reaper.mood
+        // Settings > Screens can keep him to the screens you choose.
+        showReaper: Look.screenReaper(win.screenName)
         // What the hill has kept of your time here.
         candles: Bond.candles
         flowers: Bond.flowers

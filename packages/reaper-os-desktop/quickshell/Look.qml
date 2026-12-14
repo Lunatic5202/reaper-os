@@ -11,6 +11,7 @@
 //   cursor    24 | 48 | 64 | 96         the pointer's size (whole-pixel steps of the Reaper pointers)
 //   season    auto | spring | summer | autumn | winter   the graveyard's season (auto: by the month)
 //   screen NAME bar off                 no top bar on that screen (DP-1, HDMI-A-1...)
+//   screen NAME reaper off              the reaper keeps off that screen's graveyard
 //   screen NAME time night|dawn|day|dusk   that screen's graveyard keeps one hour
 //   screen NAME season spring|summer|autumn|winter   and one season
 //
@@ -46,6 +47,8 @@ Singleton {
     }
     function own(name) { return Object.prototype.hasOwnProperty.call(screens, name) ? screens[name] : null }
     function screenBar(name) { const o = own(name); return !o || o.bar !== false }
+    // With two screens, the reaper can keep to one of them.
+    function screenReaper(name) { const o = own(name); return !o || o.reaper !== false }
     function screenTime(name) { const o = own(name); return o && o.time ? o.time : "auto" }
     function screenSeason(name) { const o = own(name); return o && o.season ? o.season : "auto" }
     function setScreen(name, key, value) {
@@ -53,6 +56,7 @@ Singleton {
         const all = Object.assign({}, screens)
         const o = Object.assign({}, own(name) || {})
         if (key === "bar") { if (value) delete o.bar; else o.bar = false }
+        else if (key === "reaper") { if (value) delete o.reaper; else o.reaper = false }
         else if (key === "time") { if (times.indexOf(value) > 0) o.time = value; else delete o.time }
         else if (key === "season") { if (seasons.indexOf(value) > 0) o.season = value; else delete o.season }
         else return
@@ -118,6 +122,7 @@ Singleton {
         for (const n in screens) {
             const o = screens[n]
             if (o.bar === false) out.push("screen " + n + " bar off")
+            if (o.reaper === false) out.push("screen " + n + " reaper off")
             if (o.time) out.push("screen " + n + " time " + o.time)
             if (o.season) out.push("screen " + n + " season " + o.season)
         }
@@ -136,11 +141,12 @@ Singleton {
         onLoaded: {
             const scr = {}
             for (const line of text().split("\n")) {
-                const sm = line.trim().match(/^screen\s+([A-Za-z0-9_.-]{1,40})\s+(bar|time|season)\s+(\S+)$/)
+                const sm = line.trim().match(/^screen\s+([A-Za-z0-9_.-]{1,40})\s+(bar|reaper|time|season)\s+(\S+)$/)
                 if (sm) {
                     if (!look.screenName(sm[1])) continue
                     const o = scr[sm[1]] || (scr[sm[1]] = {})
                     if (sm[2] === "bar" && sm[3] === "off") o.bar = false
+                    else if (sm[2] === "reaper" && sm[3] === "off") o.reaper = false
                     else if (sm[2] === "time" && look.times.indexOf(sm[3]) > 0) o.time = sm[3]
                     else if (sm[2] === "season" && look.seasons.indexOf(sm[3]) > 0) o.season = sm[3]
                     continue

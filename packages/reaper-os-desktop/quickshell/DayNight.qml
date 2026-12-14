@@ -15,6 +15,7 @@ Item {
     property var sprites: null
     property real parallax: 0
     property bool running: true
+    property bool showReaper: true
     property string mood: "idle"
     property int candles: 0          // keepsakes on the hill (Bond.qml)
     property int flowers: 0
@@ -120,6 +121,7 @@ Item {
                 companionDir: dn.share + "/companion"
                 meta: dn.metaOf(slot.modelData)
                 sprites: dn.sprites
+                showReaper: dn.showReaper
                 parallax: dn.parallax
                 running: dn.running
                 mood: dn.mood

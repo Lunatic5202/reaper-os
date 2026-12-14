@@ -52,7 +52,7 @@ FocusScope {
     property var textSizes: [80, 90, 100, 115, 130, 150]
     property var cursorSizes: [24, 48, 64, 96]
     property var seasonChoices: ["auto", "spring", "summer", "autumn", "winter"]
-    property var screenPrefs: ({})              // Look.screens: { name: { bar: false, time, season } }
+    property var screenPrefs: ({})              // Look.screens: { name: { bar: false, reaper: false, time, season } }
     property var timeChoices: ["auto", "night", "dawn", "day", "dusk"]
     property var addons: []                    // reaper-addon list: { name, bar, panel, on, about }
 
@@ -304,6 +304,7 @@ FocusScope {
     // The picked screen's own bar, hour and season (saved at once, no apply).
     readonly property var screenPref: selScreen ? (screenPrefs[selScreen.name] || {}) : ({})
     readonly property bool screenBarOn: screenPref.bar !== false
+    readonly property bool screenReaperOn: screenPref.reaper !== false
     readonly property int screenTimeIndex: Math.max(0, timeChoices.indexOf(screenPref.time || "auto"))
     readonly property int screenSeasonIndex: Math.max(0, seasonChoices.indexOf(screenPref.season || "auto"))
     function screenPrefBy(key, d) {
@@ -988,6 +989,20 @@ FocusScope {
                     visible: w.screenState === ""
                     on: w.screenBarOn
                     onToggled: if (w.selScreen) w.lookSet("screen", [w.selScreen.name, "bar", !on])
+                }
+                // With two screens he can keep to one; the hill and sky stay on both.
+                Text {
+                    y: w.k
+                    visible: w.screenState === ""
+                    text: "reaper"; color: w.text3
+                    font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
+                    renderType: Text.NativeRendering
+                }
+                Toggle {
+                    objectName: "screen-reaper-toggle"
+                    visible: w.screenState === ""
+                    on: w.screenReaperOn
+                    onToggled: if (w.selScreen) w.lookSet("screen", [w.selScreen.name, "reaper", !on])
                 }
             }
             Stepper {

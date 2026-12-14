@@ -99,8 +99,9 @@ The graveyard gets its light.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
 - **Each screen its own:** Settings > Screens can take the bar off a screen,
-  and keep a screen's graveyard at one hour or one season, so one monitor
-  can stay at dusk in winter while the other follows the clock.
+  keep the reaper to the screens you choose, and keep a screen's graveyard at
+  one hour or one season, so one monitor can stay at dusk in winter while the
+  other follows the clock.
 
 ## 0.3 Lanternwake
 

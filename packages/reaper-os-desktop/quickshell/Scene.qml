@@ -19,6 +19,7 @@ Item {
     property string companionDir: "/usr/share/reaper-os/companion"
     property var meta: null          // scene.json
     property var sprites: null       // companion/reaper.json
+    property bool showReaper: true   // off on a screen he's been asked to leave
     property real parallax: 0
     property bool running: true
     property string mood: "idle"
@@ -189,7 +190,7 @@ Item {
             readonly property int cw: scene.sprites ? scene.sprites.cell[0] : 72
             readonly property int ch: scene.sprites ? scene.sprites.cell[1] : 60
             readonly property int frame: anim ? Math.floor(scene.seconds * anim.fps) % anim.frames : 0
-            visible: place !== null && anim !== null
+            visible: place !== null && anim !== null && scene.showReaper
             x: (place ? place.x : 0) * scene.k + scene.shiftFor(place ? place.depth : 0)
             y: (place ? place.y : 0) * scene.k
             // Just above the ground layer, below the tree and the near grass.

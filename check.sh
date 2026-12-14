@@ -556,6 +556,10 @@ grep -q 'Notifications {}' $q/shell.qml && ok "notification server in the deskto
 grep -q '^        Bar {$' $q/shell.qml && grep -q 'id: launcher$' $q/shell.qml \
     && grep -q 'onLauncherRequested: launcher.toggle()' $q/shell.qml \
     && ok "top bar on every screen, launcher wired to it" || bad "bar or launcher not wired"
+grep -q 'showReaper: Look.screenReaper(win.screenName)' $q/Wallpaper.qml && grep -q 'showReaper: dn.showReaper' $q/DayNight.qml \
+    && grep -q 'anim !== null && scene.showReaper' $q/Scene.qml && grep -q '"screen " + n + " reaper off"' $q/Look.qml \
+    && grep -q '(bar|reaper|time|season)' $q/Look.qml && grep -q 'screen-reaper-toggle' $q/SettingsPanel.qml art/test-settings.py \
+    && ok "two screens: the reaper can keep off one, saved per screen" || bad "per-screen reaper switch"
 grep -qF 'hl.bind(key("SPACE"), hl.dsp.global("reaper:launcher"))' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'appid: "reaper"' $q/Launcher.qml && grep -q 'name: "launcher"' $q/Launcher.qml \
     && ok "Super+Space opens the launcher" || bad "launcher shortcut"

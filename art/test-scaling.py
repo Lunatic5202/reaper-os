@@ -119,6 +119,17 @@ def grid(img, when, slack=0.0):
 
 
 grid(img, "night")
+# Settings > Screens can keep him off one screen: only his patch of grass changes.
+dn.setProperty("showReaper", False)
+QTest.qWait(300)
+bare = v.grabWindow()
+diff = sum(1 for y in range(0, hd, 3) for x in range(0, wd, 3) if bare.pixel(x, y) != img.pixel(x, y))
+if not 0 < diff < (wd // 3) * (hd // 3) * 0.05:
+    problems.append(f"the reaper switched off changed {diff} sampled pixels")
+dn.setProperty("showReaper", True)
+QTest.qWait(300)
+if v.grabWindow() != img:
+    problems.append("the reaper didn't come back as he was")
 # Night turning to day: the dither between them keeps to the same grid.
 dn.setProperty("dayMeta", meta("scene-day"))
 dn.setProperty("day", True)
@@ -136,4 +147,4 @@ if shot:
 if problems:
     print(f"at {scale:g}:", *problems, sep="\n  ")
     sys.exit(1)
-print(f"scaling {scale:g}: every art pixel {kd}x{kd} real pixels, on one grid, night turning to day too; bar and panels whole")
+print(f"scaling {scale:g}: every art pixel {kd}x{kd} real pixels, on one grid, night turning to day too; bar and panels whole; the reaper keeps off a screen when asked")
