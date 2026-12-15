@@ -383,6 +383,13 @@ says so, and a warning comes at 10% that gets through Focus and Quiet.
 Plugging in puts the power mode back to what it was, unless you changed it
 in the meantime. `REAPER_BATTERY_SAVER=0` in your environment turns this off.
 
+With another screen plugged in, shutting the lid turns the laptop's own
+screen off (`reaper-lid`), so its windows move to the other screen instead of
+staying under the lid, and the laptop doesn't sleep. Opening the lid brings
+the screen back as you last set it in Settings > Screens, or left off if you
+turned it off there. With no other screen, the lid sleeps the laptop as
+always. The mic mute key mutes the microphone.
+
 ### Finding files
 
 Start with `/` in the launcher (Super+Space) to find files in your home
@@ -826,6 +833,9 @@ Written without access to Arch's package repos, so check on first build:
   GitHub sign-in after a reboot); an NVIDIA desktop wakes from sleep with its
   screen; at 150%, an X app like Steam is sharp; closing a laptop lid and
   opening it shows the lock first, never the desktop (`inhibit_sleep = 3`).
+- On a laptop: the lid switch's name (`switch:on:Lid Switch`; some ARM
+  laptops call it `gpio-keys`), and the laptop's screen going off and back on
+  with a second screen plugged in.
 - On hardware: a network printer shows up in Print Settings and in an app's
   print dialog with no driver; adaptive sync turns on for a fullscreen game
   (`hyprctl monitors` shows `vrr: true`); with lowest latency on, a game's

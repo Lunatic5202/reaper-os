@@ -267,7 +267,7 @@ Item {
             Repeater {
                 model: bar.tray
                 Item {
-                    id: slot
+                    id: traySlot
                     required property var modelData
                     required property int index
                     objectName: "tray-" + index
@@ -276,7 +276,7 @@ Item {
                         // An art pixel up while the pointer is on it, like the candles.
                         y: hover.hovered ? -bar.k : 0
                         width: parent.width; height: parent.height
-                        source: slot.modelData.icon || ""
+                        source: traySlot.modelData.icon || ""
                         sourceSize: Qt.size(16, 16)
                         smooth: false
                         opacity: hover.hovered ? 1 : 0.85
@@ -286,8 +286,8 @@ Item {
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         onClicked: mouse => {
-                            const at = slot.mapToItem(bar, 0, bar.bodyH)
-                            bar.trayClicked(slot.index, mouse.button, at.x, bar.bodyH)
+                            const at = traySlot.mapToItem(bar, 0, bar.bodyH)
+                            bar.trayClicked(traySlot.index, mouse.button, at.x, bar.bodyH)
                         }
                     }
                 }

@@ -37,6 +37,7 @@ hl.on("hyprland.start", function()
     -- Something an old rice left behind that breaks this one? One notice
     -- (once the notices are up), and >clean in the launcher clears it.
     hl.exec_cmd("sh -c 'sleep 20; exec reaper-clean --notify'")
+    hl.exec_cmd("sh -c 'sleep 2; exec reaper-lid sync'")
 end)
 
 hl.config({
@@ -186,12 +187,17 @@ hl.bind(key("SHIFT + T"), hl.dsp.global("reaper:text"))
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("reaper-brightness up"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("reaper-brightness down"), { locked = true, repeating = true })
 hl.bind("XF86AudioPlay", hl.dsp.global("reaper:playpause"), { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.global("reaper:playpause"), { locked = true })
 hl.bind("XF86AudioNext", hl.dsp.global("reaper:next"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.global("reaper:previous"), { locked = true })
+-- A laptop with another screen plugged in: shutting the lid turns its own
+-- screen off instead of leaving windows under the lid (reaper-lid).
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("reaper-lid close"), { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("reaper-lid open"), { locked = true })
 
 hl.bind(key("mouse:272"), hl.dsp.window.drag(), { mouse = true })
 hl.bind(key("mouse:273"), hl.dsp.window.resize(), { mouse = true })

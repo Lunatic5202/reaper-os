@@ -99,6 +99,9 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **A laptop on a desk:** with another screen plugged in, shutting the lid
+  turns the laptop's screen off and its windows move over; opening it brings
+  the screen back as you set it. The mic mute key works.
 - **Smoother games:** adaptive sync turns on when a game or video fills the
   screen and stays off on the desktop, where it can flicker. Settings >
   Access can turn it off, or let the game tear for the lowest latency.

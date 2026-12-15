@@ -1,0 +1,55 @@
+#!/bin/sh
+# A laptop with another screen plugged in: shutting the lid turns the laptop's
+# own screen off, so windows move to the other screen instead of hiding under
+# the lid, and opening it brings the screen back as you last set it in
+# Settings > Screens. With no other screen, shutting the lid sleeps as always
+# (logind does that), and this leaves the screen alone.
+#   reaper-lid close    the lid was shut (Hyprland's lid switch runs this)
+#   reaper-lid open     the lid was opened
+#   reaper-lid sync     do whichever fits the lid now (at login)
+# REAPER_SYSROOT points the lid's state somewhere else, for tests.
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/settings.lua"
+
+# Every screen as "NAME on|off", from Hyprland's JSON.
+screens() {
+    hyprctl -j monitors all 2>/dev/null | awk '
+        /"name":/ { n = $0; sub(/.*"name":[[:space:]]*"/, "", n); sub(/".*/, "", n) }
+        /"disabled":/ { if (n != "") { print n, ($0 ~ /true/ ? "off" : "on"); n = "" } }'
+}
+internal() { screens | awk '$1 ~ /^(eDP|LVDS|DSI)-/ { print $1; exit }'; }
+
+lid_shut() {
+    for f in "${REAPER_SYSROOT:-}"/proc/acpi/button/lid/*/state; do
+        [ -r "$f" ] && grep -q closed "$f" && return 0
+    done
+    return 1
+}
+
+close() {
+    in=$(internal)
+    [ -n "$in" ] || exit 0
+    # Only when another screen is on: never leave every screen dark.
+    screens | awk -v i="$in" '$1 != i && $2 == "on" { found = 1 } END { exit !found }' || exit 0
+    hyprctl eval "hl.monitor({ output = \"$in\", disabled = true })" >/dev/null 2>&1
+}
+
+open() {
+    in=$(internal)
+    [ -n "$in" ] || exit 0
+    screens | grep -qx "$in off" || exit 0
+    # The way it was set in Settings > Screens, if it was.
+    line=$(grep -F -- " -- screen $in" "$conf" 2>/dev/null | tail -n1 | sed 's/ -- screen .*$//')
+    case "$line" in
+        *"disabled = true"*) exit 0 ;;  # you turned it off yourself: it stays off
+        "hl.monitor({ output = \"$in\","*mode*) ;;
+        *) line="hl.monitor({ output = \"$in\", mode = \"preferred\", position = \"auto\", scale = \"auto\" })" ;;
+    esac
+    hyprctl eval "$line" >/dev/null 2>&1
+}
+
+case "${1:-}" in
+    close) close ;;
+    open) open ;;
+    sync) if lid_shut; then close; else open; fi ;;
+    *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

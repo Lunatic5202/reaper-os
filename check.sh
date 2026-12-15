@@ -1156,6 +1156,31 @@ gwin() { printf '{\n    "class": "%s",\n    "pid": 4242,\n    "fullscreen": %s,\
   && grep -q "'reaper-game'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-game' $d/PKGBUILD \
   && for f in GameMode GameCutIn; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD && grep -q " $f.qml" $d/PKGBUILD || exit 1; done ) \
   && ok "game mode: games found, effects off and back, sounds and notices held, the reaper sleeps, the cut-in" || bad "game mode"
+# A laptop with another screen: the lid turns its own screen off and back on,
+# never leaves every screen dark, and keeps a screen you turned off yourself off.
+lt=$(mktemp -d); mkdir -p "$lt/bin" "$lt/root/proc/acpi/button/lid/LID0" "$lt/cfg/reaper-os"
+printf '#!/bin/sh\ncase "$*" in *monitors*) cat %s/mon.json ;; eval*) echo "$*" >> %s/log ;; esac\n' "$lt" "$lt" > "$lt/bin/hyprctl"; chmod +x "$lt/bin/hyprctl"
+lmon() { printf '[{\n  "name": "eDP-1",\n  "disabled": %s\n},{\n  "name": "HDMI-A-1",\n  "disabled": %s\n}]\n' "$1" "$2" > "$lt/mon.json"; : > "$lt/log"; }
+lrun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg REAPER_SYSROOT=$lt/root sh $d/reaper-lid "$@"; }
+( lmon false false && lrun close && grep -qx 'eval hl.monitor({ output = "eDP-1", disabled = true })' "$lt/log" \
+  && lmon false true && lrun close && [[ ! -s "$lt/log" ]] \
+  && lmon true false && lrun open && grep -q 'output = "eDP-1", mode = "preferred", position = "auto"' "$lt/log" \
+  && echo 'hl.monitor({ output = "eDP-1", mode = "2560x1600@165", position = "0x0", scale = "1.6", transform = 0 }) -- screen eDP-1' > "$lt/cfg/reaper-os/settings.lua" \
+  && lmon true false && lrun open && grep -q 'mode = "2560x1600@165"' "$lt/log" \
+  && echo 'state:      closed' > "$lt/root/proc/acpi/button/lid/LID0/state" && lmon false false && lrun sync && grep -q 'disabled = true' "$lt/log" \
+  && echo 'hl.monitor({ output = "eDP-1", disabled = true }) -- screen eDP-1' > "$lt/cfg/reaper-os/settings.lua" \
+  && echo 'state:      open' > "$lt/root/proc/acpi/button/lid/LID0/state" && lmon true false && lrun sync && [[ ! -s "$lt/log" ]] \
+  && grep -q 'hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("reaper-lid close"), { locked = true })' $d/hyprland.lua \
+  && grep -q 'hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("reaper-lid open"), { locked = true })' $d/hyprland.lua \
+  && grep -q "exec reaper-lid sync" $d/hyprland.lua && grep -q "'reaper-lid')" $d/PKGBUILD && grep -q 'install -Dm755 reaper-lid' $d/PKGBUILD \
+  && grep -q 'XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")' $d/hyprland.lua ) \
+  && ok "laptop lid: a second screen takes over, the lid's screen comes back as set; the mic mute key" || bad "laptop lid"
+rm -rf "$lt"
+# Names in the shell mean one thing: the lock's session isn't its own IPC verb,
+# and each bar slot has its own name.
+grep -q '^        id: session$' $q/LockScreen.qml && grep -q 'return session.secure' $q/LockScreen.qml \
+    && ! grep -qE '^\s*id: lock$' $q/LockScreen.qml && [[ $(grep -c 'id: slot$' $q/BarContent.qml) == 1 ]] \
+    && ok "shell names: the lock's session and the tray's slots stand apart" || bad "shell names"
 # Games: adaptive sync in fullscreen by default; tearing only when asked, only
 # for the game in front, and off again when it leaves.
 gwin steam_app_570 2 >/dev/null; : > "$gm/log"

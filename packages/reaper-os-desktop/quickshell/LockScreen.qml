@@ -185,7 +185,7 @@ Scope {
     }
 
     WlSessionLock {
-        id: lock
+        id: session
         locked: root.locked
 
         WlSessionLockSurface {
@@ -229,8 +229,8 @@ Scope {
     IpcHandler {
         target: "lock"
         function lock(): void { root.locked = true }
-        function secure(): bool { return lock.secure }
+        function secure(): bool { return session.secure }
         // Let go of a lock that never took the screens, so hyprlock can.
-        function abandon(): void { if (!lock.secure) root.locked = false }
+        function abandon(): void { if (!session.secure) root.locked = false }
     }
 }
