@@ -47,6 +47,15 @@ PanelWindow {
         return ids
     }
 
+    // Workspaces where a window asks for attention; Hyprland clears it once
+    // you go there.
+    readonly property var urgent: {
+        const ids = []
+        const list = Hyprland.workspaces ? Hyprland.workspaces.values : []
+        for (const ws of list) if (ws && ws.id > 0 && ws.urgent === true) ids.push(ws.id)
+        return ids
+    }
+
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     // The keyboard layout, when there's more than one to switch between.
@@ -121,6 +130,7 @@ PanelWindow {
         dir: win.share + "/bar"
         activeWorkspace: win.workspace && win.workspace.id > 0 ? win.workspace.id : 1
         occupied: win.occupied
+        urgent: win.urgent
         now: clock.date
         battery: win.battery
         charging: win.charging

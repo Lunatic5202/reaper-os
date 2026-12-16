@@ -658,7 +658,7 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
-        && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass" || bad "bar tray test"
+        && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass; candles that call" || bad "bar tray test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
         && ok "launcher: apps, sums, conversions, the web, the hourglass in minutes, seconds and hours, actions" || bad "launcher test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \

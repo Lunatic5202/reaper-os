@@ -2,7 +2,8 @@
 click each reach the bar's signal with the right button and a spot under the
 bar for the menu, and an empty tray takes no room. The hourglass shows only
 while it runs, with the time left, and a click on it stops it. What's playing
-shows after the candles; a click plays or pauses, a right click skips. With a path, also save a
+shows after the candles; a click plays or pauses, a right click skips. A
+workspace with a window asking for you lights its candle. With a path, also save a
 picture of the bar.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-bar.py [shot.png [music.png]]
@@ -157,4 +158,25 @@ assert slots["addon-broken"].property("item") is None, "a broken add-on should j
 bar.setProperty("addons", [])
 QTest.qWait(50)
 assert not row.isVisible(), "empty add-on row still shown"
-print("bar tray, hourglass, focus, phone, music and add-ons: ok")
+# A window asking for you on another workspace lights its candle; going there
+# (or it being the one you're on) is just the lit candle.
+bar.setProperty("activeWorkspace", 1)
+bar.setProperty("occupied", [1, 2, 3])
+bar.setProperty("urgent", [3])
+QTest.qWait(50)
+def find_item(o, name):
+    for c in o.childItems():
+        if c.objectName() == name:
+            return c
+        f = find_item(c, name)
+        if f:
+            return f
+    return None
+src = lambda i: find_item(root, "candle-%d" % i).property("source").toString()
+assert src(3).endswith("candle-lit.png"), src(3)
+assert src(2).endswith("candle-ember.png"), src(2)
+assert src(4).endswith("candle-out.png"), src(4)
+bar.setProperty("urgent", [])
+QTest.qWait(50)
+assert src(3).endswith("candle-ember.png"), "the call ends once you've been there"
+print("bar tray, hourglass, focus, phone, music, add-ons and candles that call: ok")

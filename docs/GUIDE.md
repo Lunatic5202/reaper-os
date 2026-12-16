@@ -788,7 +788,9 @@ Regenerate with:
 - **Top bar**: a strip of the night sky with a torn hem like the reaper's
   cape. Left: the reaper's hood, which opens the launcher, then one candle per
   workspace, lit and flickering for the one you're on, smouldering where
-  windows wait, cold where it's empty; click one to go there. Middle: the day
+  windows wait, cold where it's empty; click one to go there. A candle that
+  lights and bobs on another workspace has a window asking for you, like a
+  link you opened landing in the browser there. Middle: the day
   and the time. Right: waiting updates, sound (scroll to change it), network
   and battery, all drawn as pixel glyphs that turn rust when something's
   wrong. It reads reaperd's feed every 5 seconds and PipeWire's volume; the

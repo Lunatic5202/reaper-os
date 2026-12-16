@@ -24,6 +24,7 @@ Item {
     property int workspaceCount: 5
     property int activeWorkspace: 1
     property var occupied: []          // workspace ids with windows
+    property var urgent: []            // workspace ids with a window asking for you
     property date now: new Date()
     property real battery: -1          // percent, -1 when there's no battery
     property bool charging: false
@@ -160,21 +161,25 @@ Item {
                 readonly property int wsId: index + 1
                 readonly property bool active: wsId === bar.activeWorkspace
                 readonly property bool busy: bar.occupied.indexOf(wsId) >= 0
+                // A window there asks for you (a link opened in the browser,
+                // a call): its candle lights and bobs until you go there.
+                readonly property bool calling: !active && bar.urgent.indexOf(wsId) >= 0
                 width: 7 * bar.k
                 height: bar.bodyH
                 clip: true
                 Item {
                     // A candle under the pointer lifts an art pixel.
-                    y: slotHover.hovered ? 0 : bar.k
+                    y: slotHover.hovered || (slot.calling && bar.flameFrame < 2) ? 0 : bar.k
                     width: 7 * bar.k; height: 14 * bar.k
                     clip: true
                     Image {
+                        objectName: "candle-" + slot.wsId
                         smooth: false
-                        source: "file://" + bar.dir + (slot.active ? "/candle-lit.png"
+                        source: "file://" + bar.dir + (slot.active || slot.calling ? "/candle-lit.png"
                                                       : slot.busy ? "/candle-ember.png" : "/candle-out.png")
                         width: sourceSize.width * bar.k
                         height: sourceSize.height * bar.k
-                        x: slot.active ? -bar.flameFrame * 7 * bar.k : 0
+                        x: slot.active || slot.calling ? -bar.flameFrame * 7 * bar.k : 0
                     }
                 }
                 TapHandler { onTapped: bar.workspaceClicked(slot.wsId) }
