@@ -20,6 +20,8 @@ The graveyard gets its light.
   saves it beside the original.
 - **A magnifier:** Super+= looks closer around the pointer, Super+- steps
   back and Super+0 returns to normal, for small print or a tiny button.
+- **Can they hear you:** Super+M, or a laptop's mic key, mutes the
+  microphone, and a popup says in words whether it's muted or on.
 - **Drives from anywhere:** Everyday reads and writes Windows (NTFS) and
   camera (exFAT) drives, and Thunar opens shared folders on the network.
 - **Every update, not just ours:** `> update` takes Arch's own updates even

@@ -1,5 +1,5 @@
 // Shows OsdPanel near the bottom of the focused screen for a moment when the
-// volume changes (PipeWire) or the brightness changes (reaper-brightness tells
+// volume changes or the microphone is muted (PipeWire), or the brightness changes (reaper-brightness tells
 // it over Quickshell's IPC). Nothing runs while it's hidden.
 import QtQuick
 import Quickshell
@@ -38,6 +38,15 @@ Scope {
         target: root.sink && root.sink.audio ? root.sink.audio : null
         function onVolumeChanged() { if (root.ready) root.show("volume", root.sink.audio.volume, root.sink.audio.muted) }
         function onMutedChanged() { if (root.ready) root.show("volume", root.sink.audio.volume, root.sink.audio.muted) }
+    }
+
+    // The microphone: just whether it's muted, so a mute key or Super+M
+    // says plainly whether you can be heard.
+    readonly property var source: Pipewire.defaultAudioSource
+    PwObjectTracker { objects: root.source ? [root.source] : [] }
+    Connections {
+        target: root.source && root.source.audio ? root.source.audio : null
+        function onMutedChanged() { if (root.ready) root.show("mic", root.source.audio.volume, root.source.audio.muted) }
     }
 
     IpcHandler {

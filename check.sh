@@ -693,6 +693,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     fi
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-osd.py >/dev/null 2>&1 \
+        && ok "popup: volume fills its embers; the microphone says muted or on" || bad "popup test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
         && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass; candles that call" || bad "bar tray test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
@@ -1453,6 +1455,12 @@ else bad "magnifier"; fi
 if grep -q '"ntfs-3g", "exfatprogs", "gvfs-smb"' profile/airootfs/usr/local/share/reaper-os/install/plan.py; then
   ok "everyday: NTFS, exFAT and network shares"
 else bad "everyday drives"; fi
+# Super+M and the mic key mute the microphone, and the popup says so.
+if grep -qF 'hl.bind(key("M"), hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })' $d/hyprland.lua \
+  && grep -q 'Pipewire.defaultAudioSource' $q/Osd.qml \
+  && grep -q 'root.show("mic"' $q/Osd.qml; then
+  ok "microphone: Super+M mutes it, and the popup says which way"
+else bad "microphone mute popup"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

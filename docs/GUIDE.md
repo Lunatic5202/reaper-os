@@ -981,6 +981,8 @@ Regenerate with:
 - **Volume and brightness**: a small pixel plate of 16 embers at the bottom
   when the volume, mute or brightness changes, gone after a moment. The
   brightness keys run `reaper-brightness`, which needs `brightnessctl`.
+  Muting the microphone (Super+M or the mic key) shows the same plate with
+  "microphone muted" or "microphone on" in words.
 - **Notifications**: the desktop shell is the notification server. Cards slide
   in at the top right as pixel panels with the reaper's portrait (calm, sleepy
   for low priority, eyes flaring for critical) and a line of fire along the
