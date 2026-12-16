@@ -262,6 +262,10 @@ hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q -d '*::kbd_ba
 -- conversions and finding things.
 hl.bind("XF86Calculator", hl.dsp.global("reaper:launcher"))
 hl.bind("XF86Search", hl.dsp.global("reaper:launcher"))
+-- What a second screen shows, in turn: side by side, the same picture, only
+-- the other screen, only the laptop's (reaper-project).
+hl.bind(key("P"), hl.dsp.exec_cmd("reaper-project"))
+hl.bind("XF86Display", hl.dsp.exec_cmd("reaper-project"))
 -- A laptop with another screen plugged in: shutting the lid turns its own
 -- screen off instead of leaving windows under the lid (reaper-lid).
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("reaper-lid close"), { locked = true })

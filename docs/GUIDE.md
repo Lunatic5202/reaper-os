@@ -414,6 +414,12 @@ turned it off there. With no other screen, the lid sleeps the laptop as
 always. The mic mute key mutes the microphone, the keyboard light keys step
 its backlight, and a calculator or search key opens the launcher.
 
+Super+P (or the laptop's screen key, or "second screen" in the launcher)
+steps through what a second screen shows: side by side, the same picture on
+both, only the other screen, only the laptop's. A notice says which. It
+lasts until you log out; Settings > Screens keeps a layout for good. With
+the lid shut it always picks the other screen alone (`reaper-project`).
+
 ### The disk
 
 Every few hours (`reaper-disk-check.timer`, started by the session) it looks
@@ -902,6 +908,8 @@ Written without access to Arch's package repos, so check on first build:
   GitHub sign-in after a reboot); an NVIDIA desktop wakes from sleep with its
   screen; at 150%, an X app like Steam is sharp; closing a laptop lid and
   opening it shows the lock first, never the desktop (`inhibit_sleep = 3`).
+- Super+P with a real projector: each step, and that a mirrored screen
+  goes back side by side cleanly.
 - Electron apps (VS Code, Discord) on Wayland with
   `ELECTRON_OZONE_PLATFORM_HINT=auto`, sharp at 150%; a Java app (IntelliJ)
   drawing its window rather than a grey box; the backtick key's name `grave`

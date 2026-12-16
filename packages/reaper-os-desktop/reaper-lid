@@ -10,11 +10,22 @@
 # REAPER_SYSROOT points the lid's state somewhere else, for tests.
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/settings.lua"
 
-# Every screen as "NAME on|off", from Hyprland's JSON.
+# Every screen as "NAME on|off", from Hyprland's JSON. Only a screen's own
+# fields count: the workspaces inside it have names too.
 screens() {
     hyprctl -j monitors all 2>/dev/null | awk '
-        /"name":/ { n = $0; sub(/.*"name":[[:space:]]*"/, "", n); sub(/".*/, "", n) }
-        /"disabled":/ { if (n != "") { print n, ($0 ~ /true/ ? "off" : "on"); n = "" } }'
+        {
+            s = $0; gsub(/"([^"\\]|\\.)*"/, "\"\"", s)
+            if (depth == 1) {
+                if ($0 ~ /^[[:space:]]*"name":/) { v = $0; sub(/.*"name":[[:space:]]*"/, "", v); sub(/".*/, "", v); n = v }
+                if ($0 ~ /^[[:space:]]*"disabled":/) off = ($0 ~ /true/)
+            }
+            for (i = 1; i <= length(s); i++) {
+                ch = substr(s, i, 1)
+                if (ch == "{") depth++
+                else if (ch == "}" && --depth == 0 && n != "") { print n, (off ? "off" : "on"); n = ""; off = 0 }
+            }
+        }'
 }
 internal() { screens | awk '$1 ~ /^(eDP|LVDS|DSI)-/ { print $1; exit }'; }
 

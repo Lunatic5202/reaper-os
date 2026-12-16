@@ -102,6 +102,14 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Super+P for a second screen:** each press moves on: side by side, the
+  same picture on both, only the other screen, only the laptop's. The
+  laptop's screen key does the same, and so does "second screen" in the
+  launcher. A small notice says which, and a shut lid keeps the other one on.
+- **The lid with a second screen, fixed:** shutting it never turned the
+  laptop's screen off, because the workspaces' names in Hyprland's screen
+  list were read as the screens'. Now only a screen's own name counts, and
+  the test reads the list as Hyprland writes it.
 - **The same picture on a projector:** Settings > Screens can set a screen
   to show what another one shows, for a projector or a TV. It asks "keep
   these?" like any other change.

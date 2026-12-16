@@ -13,7 +13,7 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/snapshot/reaper-snapshot packages/reaper-os-desktop/snapshot/reaper-snapshot-prompt \
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
-         packages/reaper-os-desktop/reaper-disk tests/test-disk.sh; do
+         packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -1180,7 +1180,12 @@ gwin() { printf '{\n    "class": "%s",\n    "pid": 4242,\n    "fullscreen": %s,\
 # never leaves every screen dark, and keeps a screen you turned off yourself off.
 lt=$(mktemp -d); mkdir -p "$lt/bin" "$lt/root/proc/acpi/button/lid/LID0" "$lt/cfg/reaper-os"
 printf '#!/bin/sh\ncase "$*" in *monitors*) cat %s/mon.json ;; eval*) echo "$*" >> %s/log ;; esac\n' "$lt" "$lt" > "$lt/bin/hyprctl"; chmod +x "$lt/bin/hyprctl"
-lmon() { printf '[{\n  "name": "eDP-1",\n  "disabled": %s\n},{\n  "name": "HDMI-A-1",\n  "disabled": %s\n}]\n' "$1" "$2" > "$lt/mon.json"; : > "$lt/log"; }
+# As Hyprland writes it: each screen holds workspaces, and those have names too.
+lmon() { : > "$lt/log"; printf '[' > "$lt/mon.json"; li=0
+  for lm in "eDP-1 $1 none" "HDMI-A-1 $2 ${3:-none}"; do set -- $lm
+    [ $li = 1 ] && printf ',' >> "$lt/mon.json"
+    printf '{\n    "id": %s,\n    "name": "%s",\n    "description": "Panel {x} \\"y\\"",\n    "activeWorkspace": {\n        "id": 1,\n        "name": "1"\n    },\n    "specialWorkspace": {\n        "id": 0,\n        "name": ""\n    },\n    "disabled": %s,\n    "mirrorOf": "%s",\n    "availableModes": []\n}' $li "$1" "$2" "$3" >> "$lt/mon.json"; li=1
+  done; echo ']' >> "$lt/mon.json"; }
 lrun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg REAPER_SYSROOT=$lt/root sh $d/reaper-lid "$@"; }
 ( lmon false false && lrun close && grep -qx 'eval hl.monitor({ output = "eDP-1", disabled = true })' "$lt/log" \
   && lmon false true && lrun close && [[ ! -s "$lt/log" ]] \
@@ -1199,6 +1204,26 @@ lrun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg REAPER_SYSROOT=$lt/root sh $
   && grep -q 'hl.dsp.workspace.toggle_special("pocket")' $d/hyprland.lua && grep -q 'hl.dsp.window.move({ workspace = "special:pocket" })' $d/hyprland.lua \
   && grep -q 'hl.bind(key("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))' $d/hyprland.lua \
   && ok "laptop lid: a second screen takes over, the lid's screen comes back as set; the mic mute, keyboard light and calculator keys; the pocket and the wheel" || bad "laptop lid or keys"
+# Super+P: what a second screen shows, in turn, never every screen dark, and
+# not the laptop's screen alone under a shut lid.
+prun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg XDG_RUNTIME_DIR=$lt REAPER_SYSROOT=$lt/root sh $d/reaper-project "$@"; }
+printf '#!/bin/sh\necho "$*" >> %s/said; echo 7\n' "$lt" > "$lt/bin/notify-send"; chmod +x "$lt/bin/notify-send"
+echo 'state:      open' > "$lt/root/proc/acpi/button/lid/LID0/state"; : > "$lt/cfg/reaper-os/settings.lua"
+( lmon false false && [[ $(prun now) == extend ]] && prun && grep -q 'output = "HDMI-A-1", mode = "preferred", position = "auto", scale = "auto", mirror = "eDP-1"' "$lt/log" \
+  && lmon false false 0 && [[ $(prun now) == mirror ]] && prun \
+  && [[ $(sed -n 1p "$lt/log") == *'output = "HDMI-A-1", mode = "preferred", position = "auto-right"'* ]] \
+  && [[ $(sed -n 2p "$lt/log") == 'eval hl.monitor({ output = "eDP-1", disabled = true })' ]] \
+  && lmon true false && [[ $(prun now) == external ]] && prun && grep -q 'output = "HDMI-A-1", disabled = true' "$lt/log" \
+  && lmon false true && [[ $(prun now) == laptop ]] && prun && grep -q 'output = "HDMI-A-1", mode = "preferred", position = "auto-right"' "$lt/log" \
+  && echo 'state:      closed' > "$lt/root/proc/acpi/button/lid/LID0/state" && lmon true false && prun laptop \
+  && grep -q 'output = "HDMI-A-1", mode' "$lt/log" && grep -q 'output = "eDP-1", disabled = true' "$lt/log" && ! grep -q 'HDMI-A-1", disabled' "$lt/log" \
+  && grep -q 'The lid is shut' "$lt/said" && grep -q -- '-r 7' "$lt/said" && [[ $(cat "$lt/reaper-project.id") == 7 ]] \
+  && printf '[{\n    "id": 0,\n    "name": "eDP-1",\n    "disabled": false\n}]\n' > "$lt/mon.json" && : > "$lt/log" && prun && [[ ! -s "$lt/log" ]] \
+  && grep -q 'Only one screen' "$lt/said" && ! prun sideways >/dev/null 2>&1 \
+  && grep -q 'hl.bind(key("P"), hl.dsp.exec_cmd("reaper-project"))' $d/hyprland.lua && grep -q 'hl.bind("XF86Display", hl.dsp.exec_cmd("reaper-project"))' $d/hyprland.lua \
+  && grep -q "'reaper-project'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-project' $d/PKGBUILD \
+  && grep -q 'id: "project"' $q/Launcher.qml && grep -q 'Quickshell.execDetached(\["reaper-project"\])' $q/Launcher.qml ) \
+  && ok "second screen: Super+P goes side by side, the same picture, one or the other, never all dark" || bad "second screen switch"
 rm -rf "$lt"
 # Names in the shell mean one thing: the lock's session isn't its own IPC verb,
 # and each bar slot has its own name.
