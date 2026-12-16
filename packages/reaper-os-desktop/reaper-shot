@@ -1,7 +1,10 @@
 #!/bin/sh
 # Screenshots and screen recordings for Reaper OS.
 #   reaper-shot region|window|screen   take a screenshot
-#   reaper-shot record region|screen   record the screen until stopped
+#   reaper-shot record region|screen [sound|mic|quiet]
+#                                      record the screen until stopped, with
+#                                      the computer's sound (what's playing, a
+#                                      game, a call), your microphone, or none
 #   reaper-shot stop                   stop a recording
 #   reaper-shot edit [file]            mark up a screenshot (the newest by default)
 #   reaper-shot last                   print the newest screenshot's path
@@ -28,6 +31,19 @@ window() {
         END { if (a[1] != "" && b[1] > 0) printf "%d,%d %dx%d", a[1], a[2], b[1], b[2] }'
 }
 
+# What a recording hears, as wf-recorder's PulseAudio device: the default
+# speakers' monitor, or the default microphone. Nothing when there's no sound.
+hears() {
+    case "$1" in
+    quiet) return 0 ;;
+    mic) dev=@DEFAULT_AUDIO_SOURCE@ ;;
+    *) dev=@DEFAULT_AUDIO_SINK@ ;;
+    esac
+    name=$(wpctl inspect "$dev" 2>/dev/null | sed -n 's/^[[:space:]*]*node\.name = "\(.*\)"$/\1/p' | head -n 1)
+    [ -n "$name" ] || return 0
+    if [ "$1" = mic ]; then printf '%s' "$name"; else printf '%s.monitor' "$name"; fi
+}
+
 case "${1:-}" in
 region | window | screen)
     file="$(folder PICTURES Pictures Screenshots)/$(stamp).png" || exit 1
@@ -49,13 +65,14 @@ region | window | screen)
 record)
     command -v wf-recorder >/dev/null || { echo "reaper-shot: recording needs wf-recorder (sudo pacman -S wf-recorder)" >&2; exit 3; }
     file="$(folder VIDEOS Videos Recordings)/$(stamp).mp4" || exit 1
+    snd=$(hears "${3:-sound}")
     case "${2:-screen}" in
     region) geo=$(pick) || exit 1; set -- -g "$geo" ;;
     *) out=$(focused); set -- ${out:+-o "$out"} ;;
     esac
     printf '%s\n' "$file"
     # Stopped by SIGINT (reaper-shot stop), which wf-recorder takes as "finish the file".
-    exec wf-recorder -y -c libx264 -p preset=veryfast -p crf=23 "$@" -f "$file" >/dev/null 2>&1
+    exec wf-recorder -y -c libx264 -p preset=veryfast -p crf=23 ${snd:+"--audio=$snd"} "$@" -f "$file" >/dev/null 2>&1
     ;;
 stop) pkill -INT -x wf-recorder ;;
 last)

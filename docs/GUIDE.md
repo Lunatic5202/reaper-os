@@ -588,6 +588,13 @@ an address can't be read back. Enter copies it and saves it beside the
 original as `-marked.png`; the original is never changed. Ctrl+Z takes a mark
 back, 1 to 6 pick the tools and C the colour.
 
+Super+Shift+R records the screen, and pressing it again stops (the red dot
+in the bar stops it too). A recording hears the computer's own sound, so a
+game, a video or a call comes through; "Record the screen and your voice" in
+the launcher takes your microphone instead, for a walkthrough. Recordings are
+kept in Videos/Recordings. From a terminal: `reaper-shot record screen
+[sound|mic|quiet]`.
+
 Super+Shift+C picks a colour off the screen (also the last tile on the
 capture panel): click any pixel and its hex, like `#c7582e`, is copied, with
 a notice that shows the colour and its rgb. Esc picks nothing.

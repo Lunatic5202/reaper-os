@@ -1511,6 +1511,30 @@ if node tests/test-hotspot.js $q/Hotspot.qml >/dev/null \
   ok "hotspot: the launcher shares your internet, says the name and password, and a mast shows in the bar"
 else bad "hotspot"; fi
 
+# Recordings hear the computer's sound, or your voice from the launcher:
+# stand-ins for wpctl and wf-recorder show which device wf-recorder gets.
+( set -e; d=packages/reaper-os-desktop; q=$d/quickshell; t=$(mktemp -d); mkdir "$t/bin"
+  cat >"$t/bin/wpctl" <<'W'
+#!/bin/sh
+case "$2" in
+  @DEFAULT_AUDIO_SINK@) printf 'id 52, type PipeWire:Interface:Node\n  * node.description = "Speakers"\n  * node.name = "alsa_output.pci-0000_00_1f.3.analog-stereo"\n' ;;
+  @DEFAULT_AUDIO_SOURCE@) printf 'id 53, type PipeWire:Interface:Node\n    node.name = "alsa_input.usb-Mic-00.mono-fallback"\n' ;;
+esac
+W
+  printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/args"\n' "$t" >"$t/bin/wf-recorder"
+  printf '#!/bin/sh\necho "Monitor DP-1 (ID 0):"; echo "  focused: yes"\n' >"$t/bin/hyprctl"
+  chmod +x "$t"/bin/*
+  run() { HOME=$t XDG_CONFIG_HOME=$t PATH=$t/bin:$PATH sh $d/reaper-shot record screen "$@" >/dev/null; }
+  run; grep -qx -- '--audio=alsa_output.pci-0000_00_1f.3.analog-stereo.monitor' "$t/args"; grep -qx -- '-o' "$t/args"
+  run mic; grep -qx -- '--audio=alsa_input.usb-Mic-00.mono-fallback' "$t/args"
+  run quiet; ! grep -q -- '--audio' "$t/args"
+  printf '#!/bin/sh\nexit 1\n' >"$t/bin/wpctl"
+  run; ! grep -q -- '--audio' "$t/args"
+  grep -q 'function recordVoice(): void' $q/Capture.qml
+  grep -q 'rec.command = \["reaper-shot", "record"\].concat(id.slice(7).split("-"))' $q/Capture.qml
+  grep -q '"record-voice": \["capture", "recordVoice"\]' $q/Launcher.qml
+  rm -rf "$t" ) && ok "recordings: the computer's sound by default, your voice from the launcher, none without sound" || bad "recording sound"
+
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

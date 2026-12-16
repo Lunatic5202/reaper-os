@@ -161,7 +161,8 @@ Scope {
         { id: "emoji", name: "Emoji", hint: "type a name, Enter copies it; Super+.", keywords: ["emoticon", "smiley", "symbol"] },
         { id: "shot-region", name: "Screenshot a region", hint: "saved and copied; Print", keywords: ["screenshot", "capture", "grab", "snip"] },
         { id: "shot-screen", name: "Screenshot the screen", hint: "saved and copied; Shift+Print", keywords: ["screenshot", "capture", "grab"] },
-        { id: "record", name: "Record the screen", hint: "or stop recording; Super+Shift+R", keywords: ["video", "screencast", "capture", "recording"] },
+        { id: "record", name: "Record the screen", hint: "with the computer's sound, or stop recording; Super+Shift+R", keywords: ["video", "screencast", "capture", "recording", "clip"] },
+        { id: "record-voice", name: "Record the screen and your voice", hint: "with your microphone, for a walkthrough or a voice-over", keywords: ["video", "screencast", "capture", "recording", "mic", "microphone", "narrate", "voiceover", "tutorial"] },
         { id: "markup", name: "Mark up a screenshot", hint: "the last one; Super+Shift+M", keywords: ["annotate", "draw", "arrow", "blur", "hide", "edit", "crop"] },
         { id: "text", name: "Copy text from the screen", hint: "drag over words; Super+Shift+T", keywords: ["ocr", "read", "scan", "extract", "words"] },
         { id: "colour", name: "Pick a colour", hint: "click a pixel, its hex is copied; Super+Shift+C", keywords: ["color", "picker", "eyedropper", "hex", "rgb"] },
@@ -223,7 +224,7 @@ Scope {
         else {
             const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"],
                            emoji: ["emoji", "toggle"], "shot-region": ["capture", "region"], "shot-screen": ["capture", "screen"],
-                           record: ["capture", "record"], markup: ["capture", "edit", ""], text: ["capture", "text"],
+                           record: ["capture", "record"], "record-voice": ["capture", "recordVoice"], markup: ["capture", "edit", ""], text: ["capture", "text"],
                            colour: ["capture", "colour"], notes: ["notes", "toggle"] }[id]
             // After a moment, so the launcher has faded before a screenshot.
             if (call) Quickshell.execDetached(["sh", "-c", 'sleep 0.2; exec qs -p /usr/share/reaper-os/quickshell ipc call "$@"', "sh"].concat(call))

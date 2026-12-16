@@ -29,6 +29,9 @@ The graveyard gets its light.
   notification that gives its name and password, and a small mast in the
   bar while it's on. Quick settings (Super+A) gets a tile for it, and one
   for your VPN.
+- **Recordings with sound:** a screen recording now hears the computer's
+  own sound, so a game or a video isn't silent, and "Record the screen and
+  your voice" in the launcher takes your microphone for a voice-over.
 - **Force close:** Super+Shift+Q ends a window whose app stopped
   answering, and "Force close a window" in the launcher lets you click it.
   A check now keeps the key sheet within a 720-line screen.
