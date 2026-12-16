@@ -5,11 +5,12 @@
 #   reaper-project            the next one
 #   reaper-project extend|mirror|external|laptop
 #   reaper-project now        which one it is now
+#   reaper-project list       every screen as NAME on|off MIRROROF
 # REAPER_SYSROOT points the lid's state somewhere else, for tests.
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/settings.lua"
 case "${1:-}" in
-    ""|now|extend|mirror|external|laptop) ;;
-    *) sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    ""|now|list|extend|mirror|external|laptop) ;;
+    *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
 
 # Every screen as "NAME on|off MIRROROF", from Hyprland's JSON. Only a
@@ -51,6 +52,7 @@ lid_shut() {
 }
 
 list=$(screens)
+[ "${1:-}" = list ] && { [ -n "$list" ] && printf '%s\n' "$list"; exit 0; }
 main=$(printf '%s\n' "$list" | awk '$1 ~ /^(eDP|LVDS|DSI)-/ { print $1; exit }')
 [ -n "$main" ] || main=$(printf '%s\n' "$list" | awk 'NF { print $1; exit }')
 other=$(printf '%s\n' "$list" | awk -v m="$main" 'NF && $1 != m { print $1; exit }')

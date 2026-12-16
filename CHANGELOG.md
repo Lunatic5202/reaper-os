@@ -102,6 +102,9 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Checked against the real Hyprland:** the VM test now reads the screens
+  the way Super+P and the lid do, and starts an app the way the launcher
+  does, and warns on the build if either comes back empty.
 - **Apps open from the launcher, fixed:** picking an app sent Hyprland an
   old style command that its Lua config reads as Lua, so nothing opened. It
   now goes as Lua, quotes and all, and so does turning motion down in

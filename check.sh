@@ -1226,6 +1226,9 @@ echo 'state:      open' > "$lt/root/proc/acpi/button/lid/LID0/state"; : > "$lt/c
   && grep -q 'The lid is shut' "$lt/said" && grep -q -- '-r 7' "$lt/said" && [[ $(cat "$lt/reaper-project.id") == 7 ]] \
   && printf '[{\n    "id": 0,\n    "name": "eDP-1",\n    "disabled": false\n}]\n' > "$lt/mon.json" && : > "$lt/log" && prun && [[ ! -s "$lt/log" ]] \
   && grep -q 'Only one screen' "$lt/said" && ! prun sideways >/dev/null 2>&1 \
+  && lmon false false 0 && [[ $(prun list | paste -sd ';') == 'eDP-1 on none;HDMI-A-1 on eDP-1' ]] \
+  && grep -q 'hy reaper-project list' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Screens unread' .github/boot-test.sh \
+  && grep -q "an app didn't start the launcher's way" profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Launcher' .github/boot-test.sh \
   && grep -q 'hl.bind(key("P"), hl.dsp.exec_cmd("reaper-project"))' $d/hyprland.lua && grep -q 'hl.bind("XF86Display", hl.dsp.exec_cmd("reaper-project"))' $d/hyprland.lua \
   && grep -q "'reaper-project'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-project' $d/PKGBUILD \
   && grep -q 'id: "project"' $q/Launcher.qml && grep -q 'Quickshell.execDetached(\["reaper-project"\])' $q/Launcher.qml ) \

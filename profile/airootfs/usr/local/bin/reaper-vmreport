@@ -22,6 +22,21 @@ say() {
   echo "ipc targets:"
   runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
     qs -p /usr/share/reaper-os/quickshell ipc show 2>&1 | head -n 60
+  # What the scripts read from and send to Hyprland, against the real thing:
+  # the screens as Super+P and the lid see them, and an app started the way
+  # the launcher starts one (a dispatch, which Hyprland reads as Lua).
+  sig=$(ls "/run/user/$uid/hypr" 2>/dev/null | head -n1)
+  if [[ -n $sig ]]; then
+    hy() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" HYPRLAND_INSTANCE_SIGNATURE="$sig" "$@"; }
+    echo "hyprland: screens as the scripts read them: $(hy reaper-project list 2>&1 | paste -sd ';')"
+    ok="/run/user/$uid/reaper-dispatch-ok"; rm -f "$ok"
+    hy hyprctl dispatch "hl.dsp.exec_cmd(\"touch '$ok'\")" >/dev/null 2>&1
+    sleep 2
+    [[ -e $ok ]] && echo "hyprland: an app starts the launcher's way" || echo "hyprland: an app didn't start the launcher's way"
+    rm -f "$ok"
+  else
+    echo "hyprland: not running"
+  fi
   # How light it is: boot time, memory, the shell's idle use, the scheduler.
   echo "speed: $(systemd-analyze time 2>/dev/null | head -n1)"
   echo "speed: memory used $(free -m | awk '/^Mem:/ {print $3}') MiB of $(free -m | awk '/^Mem:/ {print $2}') MiB; swap $(swapon --noheadings --show=NAME,SIZE 2>/dev/null | tr '\n' ' ')"

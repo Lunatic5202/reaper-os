@@ -140,6 +140,14 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
   if grep -qa 'VMREPORT:' "$work/desktop-serial.log" 2>/dev/null; then
     echo "desktop report:"
     grep -a 'VMREPORT:' "$work/desktop-serial.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: //'
+    # The scripts that read Hyprland's screens, and the launcher's way of
+    # starting apps, checked against the real Hyprland in the VM.
+    if grep -a 'VMREPORT: hyprland: screens as the scripts read them:' "$work/desktop-serial.log" | tr -d '\r' | grep -q 'them: *$'; then
+      echo "::warning title=Screens unread::Super+P and the lid found no screen in Hyprland's real list."
+    fi
+    if grep -aq "VMREPORT: hyprland: an app didn't start the launcher's way" "$work/desktop-serial.log"; then
+      echo "::warning title=Launcher::An app sent to Hyprland the launcher's way didn't start."
+    fi
     # A shell that failed to load falls back to a still wallpaper and looks
     # almost fine in the pictures, so fail the step on it.
     if grep -aqE 'VMREPORT: .*(caused by @|is not a type|Type [A-Za-z]+ unavailable)' "$work/desktop-serial.log"; then
