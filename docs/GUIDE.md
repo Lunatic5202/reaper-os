@@ -519,6 +519,20 @@ on your computer.
 The launcher's `>` actions reach these too: `> text`, `> colour`,
 `> mark up` and `> notes`.
 
+### Pick up where you left off
+
+While you work, the shell keeps a short list of the apps you have open and
+the workspace each is on, in `~/.local/state/reaper-os/windows`, one
+`WORKSPACE APP` a line. It's kept once a minute, and again when you log
+out, restart or power off from the power menu. Only app names go in, never
+what was open in them, and at most 12.
+
+When a session starts and nothing is open after ten seconds, a notification
+asks "Pick up where you left off?" and names the apps. Open them starts each
+one on its own workspace, quietly, then takes you to the first. Ignore it
+and it goes after a minute. Settings > Power has the switch that stops the
+offer, and the file can be deleted any time.
+
 ### Who's listening
 
 While an app uses the microphone or a camera, or your screen is being shared,
@@ -934,6 +948,9 @@ Written without access to Arch's package repos, so check on first build:
 - The bar's mic, eye and screen with a real call (Discord, a browser on
   Meet) and a screen share through the portal; the sharing bar's title as
   Firefox and Chrome write it today.
+- Pick up where you left off: that a terminal, Firefox and Files come back
+  on their workspaces after a reboot, and that an app whose window class
+  differs from its desktop file (Chrome, Steam) is still found.
 - Electron apps (VS Code, Discord) on Wayland with
   `ELECTRON_OZONE_PLATFORM_HINT=auto`, sharp at 150%; a Java app (IntelliJ)
   drawing its window rather than a grey box; the backtick key's name `grave`

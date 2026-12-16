@@ -530,6 +530,12 @@ want(not shown("on battery") and w.property("powerSel") == "plugged", "a desktop
 key(Qt.Key_Left)
 want(last() == "idle plugged 120" and shown("after 2 hours"), "a desktop can sleep too: " + last())
 shot("power-desktop")
+rt = root.findChild(QObject, "resume-toggle")
+pr = rt.mapToScene(QPointF(rt.width() / 4, rt.height() / 2)).toPoint()
+want(shown("offer to open the last session's apps again"), "the offer to reopen apps has a switch")
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, pr)
+QTest.qWait(30)
+want(last() == "look resume false", "the switch turns the offer off: " + last())
 # -- Time --
 key(Qt.Key_Tab)
 want(w.property("page") == "time", "Tab goes to Time")

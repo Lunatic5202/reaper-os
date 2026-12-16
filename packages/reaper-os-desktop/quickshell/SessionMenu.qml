@@ -31,6 +31,8 @@ Scope {
         if (reveal === 0) { pending = ""; act(id) }
     }
     function act(id) {
+        // The apps open now, for the next session to offer back.
+        if (id === "logout" || id === "restart" || id === "poweroff") Resume.keep()
         if (id === "lock") Quickshell.execDetached(["reaper-lock"])
         else if (id === "logout") Hyprland.dispatch("hl.dsp.exit()")
         else if (id === "restart") Quickshell.execDetached(["systemctl", "reboot"])

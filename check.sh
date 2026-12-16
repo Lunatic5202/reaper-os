@@ -949,7 +949,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
-    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # Focus: the hourglass turned for focus holds notifications and sounds, sets the
@@ -1289,6 +1289,18 @@ r = re.search(r"name = \"reaper-sharing-indicator\",\n    match = \{ title = \"(
 assert all(re.match(r, t) for t in ("Firefox — Sharing Indicator", "meet.google.com is sharing your screen."))
 assert not any(re.match(r, t) for t in ("Firefox", "Sharing Indicator.txt - Mousepad"))' $d/hyprland.lua \
   && ok "in use: mic, camera and screen sharing in the bar; the sharing bar floats" || bad "privacy indicators"
+# Pick up where you left off: last session's apps, offered back once.
+if node tests/test-resume.js $q/Resume.qml \
+  && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \
+  && grep -q 'if (id === "logout" || id === "restart" || id === "poweroff") Resume.keep()' $q/SessionMenu.qml \
+  && grep -q 'DesktopEntries.heuristicLookup(cls)' $q/Resume.qml && grep -q 'if (!now || now === written) return' $q/Resume.qml \
+  && grep -q '"-A", "open=Open them"' $q/Resume.qml && grep -q 'onExited: if (answer.text.trim() === "open") resume.openAll()' $q/Resume.qml \
+  && grep -qF '", { workspace = \"" + Number(ws) + " silent\" })"' $q/Resume.qml \
+  && grep -q '"resume " + (resume ? "on" : "off")' $q/Look.qml && grep -q 'else if (k === "resume") look.resume = v !== "off"' $q/Look.qml \
+  && grep -q 'objectName: "resume-toggle"' $q/SettingsPanel.qml && grep -q 'resume: Look.resume' $q/SettingsWindow.qml \
+  && grep -q "'quickshell/Resume.qml'" $d/PKGBUILD && grep -q 'addon.js Resume.qml' $d/PKGBUILD; then
+  ok "pick up where you left off: the apps kept a line each, offered back once, onto their workspaces"
+else bad "pick up where you left off"; fi
 # Super+K: a window kept on top floats first (Hyprland pins floating windows only).
 python3 - $d/hyprland.lua <<'PY' && ok "keep on top: Super+K floats the window, pins it, and lets it go" || bad "keep on top"
 import re, sys

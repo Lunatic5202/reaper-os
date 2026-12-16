@@ -18,6 +18,10 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Pick up where you left off:** a new session with nothing open offers,
+  in one notification, to open the apps from the last one again, each on the
+  workspace it was on. Nothing opens unless you press it, and Settings >
+  Power turns the offer off.
 - **Who's listening:** a mic, an eye or a screen in the bar while an app uses
   the microphone, a camera or shares your screen; hover to see which app.
   A browser's "Stop sharing" bar floats small at the top instead of tiling.

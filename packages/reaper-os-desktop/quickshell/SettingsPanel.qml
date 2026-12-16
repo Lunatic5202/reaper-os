@@ -51,7 +51,7 @@ FocusScope {
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
-    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true, sync: true, tearing: false, clock12: false, nights: false })
+    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true, sync: true, tearing: false, clock12: false, nights: false, resume: true })
     property var fontChoices: [["pixel", "Pixel", "Jersey 10"], ["blackletter", "Blackletter", "Jacquarda Bastarda 9"],
                                ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
                                ["terminal", "Terminal", "monospace"]]
@@ -1371,6 +1371,16 @@ FocusScope {
             font.pixelSize: Math.round(12 * w.fontScale)
             text: w.idle.own ? "Your own hypridle.conf decides these, so they're greyed out here."
                 : "Counted from the last key or touch. A playing video keeps it awake in most apps."
+        }
+        Item { width: 1; height: 4 * w.k }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "resume-toggle"
+                on: w.look.resume !== false
+                onToggled: w.lookSet("resume", !on)
+            }
+            Label { text: "offer to open the last session's apps again" }
         }
     }
 

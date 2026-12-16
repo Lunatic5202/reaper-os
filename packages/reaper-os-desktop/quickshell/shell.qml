@@ -14,6 +14,8 @@ ShellRoot {
     readonly property bool nightLight: NightLight.active
     // Power saver at 20% on battery, a warning at 10%.
     readonly property bool batterySaver: BatterySaver.enabled
+    // Keeps the list of open apps and offers last session's back (Resume.qml).
+    readonly property bool resume: Resume.enabled
     property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1" || Motion.reduced
 
     Variants {
