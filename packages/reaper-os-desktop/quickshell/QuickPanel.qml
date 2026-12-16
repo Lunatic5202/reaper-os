@@ -33,6 +33,7 @@ Item {
     property bool day: false
     property bool quiet: false
     property int held: 0
+    property string quietUntil: ""          // "14:30" when quiet was turned on for a while
     property bool sounds: false             // the small UI sounds
     property bool ambience: false           // wind and candles, or the day breeze
     property string nightLight: "off"       // off | night | on
@@ -231,7 +232,7 @@ Item {
             glyph: "bell"; glyphW: 7; glyphH: 8
             label: "Quiet"
             on: q.quiet
-            sub: !q.quiet ? "off" : q.held > 0 ? q.held + " held" : "on"
+            sub: !q.quiet ? "off" : q.held > 0 ? q.held + " held" : q.quietUntil !== "" ? "till " + q.quietUntil : "on"
             onClicked: q.quietToggled()
         }
         Tile {

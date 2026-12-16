@@ -33,6 +33,7 @@ FocusScope {
     signal act(string id)              // an action's id
     signal copy(string text)           // a worked-out sum, for the clipboard
     signal timer(int seconds, bool focus)   // "timer 25": turn the hourglass; "focus 50": for focus
+    signal quiet(int seconds)               // "quiet 1h": notifications wait that long; "quiet": until turned off
     property string barDir: "/usr/share/reaper-os/bar"
     signal find(string words)          // "/thesis": look for files named like it
     signal openFile(string path)
@@ -127,6 +128,16 @@ FocusScope {
         const s = Math.round(n * (u === "s" ? 1 : u === "h" ? 3600 : 60))
         return s >= 1 && s <= 24 * 3600 ? s : -1
     }
+    // Quiet notifications, if the query asks: "quiet", "quiet 45", "dnd 2h",
+    // "do not disturb 90 min". Seconds (0: until you turn it off), or -1.
+    function quietOf(q) {
+        const m = /^(?:quiet|dnd|do not disturb)(?:\s+(?:for\s+)?(\d+(?:\.\d+)?)\s*(m|mins?|minutes?|h|hrs?|hours?)?)?$/i.exec(q.trim())
+        if (!m) return -1
+        if (m[1] === undefined) return 0
+        const u = (m[2] || "m").charAt(0).toLowerCase()
+        const s = Math.round(parseFloat(m[1]) * (u === "h" ? 3600 : 60))
+        return s >= 60 && s <= 24 * 3600 ? s : -1
+    }
     function spell(s) {
         if (s % 3600 === 0) return (s / 3600) + (s === 3600 ? " hour" : " hours")
         if (s % 60 === 0) return (s / 60) + (s === 60 ? " minute" : " minutes")
@@ -149,6 +160,10 @@ FocusScope {
             return [{ kind: "timer", name: focus ? "Focus" : "Turn the hourglass",
                       hint: spell(secs) + (focus ? ", notifications wait" : ""), value: secs, focus: focus }]
         }
+        const hush = quietOf(raw)
+        if (hush >= 0)
+            return [{ kind: "quiet", name: "Quiet notifications", value: hush,
+                      hint: hush > 0 ? "for " + spell(hush) + ", then they come back" : "until you turn it off" }]
         if (raw.startsWith("/")) {
             const home = files.length > 0 ? files[0].replace(/^(\/home\/[^\/]+|\/root)\/.*$/, "$1") : ""
             return files.slice(0, maxShown).map(p => {
@@ -200,6 +215,7 @@ FocusScope {
         else if (r.kind === "action") act(r.id)
         else if (r.kind === "sum") copy(r.value)
         else if (r.kind === "timer") timer(r.value, r.focus === true)
+        else if (r.kind === "quiet") quiet(r.value)
         else if (r.kind === "file") openFile(r.path)
         else if (r.kind === "web") search(r.words)
     }
@@ -390,19 +406,19 @@ FocusScope {
                 }
                 TapHandler { onTapped: panel.choose(row.modelData) }
                 // Actions and sums get a small glyph where an app has its icon,
-                // a timer the hourglass.
+                // a timer the hourglass, quiet the bell.
                 Image {
                     x: 8 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.app.kind === "timer"
-                    source: visible ? "file://" + panel.barDir + (row.app.focus ? "/focus-0.png" : "/hourglass-0.png") : ""
+                    visible: row.app.kind === "timer" || row.app.kind === "quiet"
+                    source: !visible ? "" : "file://" + panel.barDir + (row.app.kind === "quiet" ? "/bell.png" : row.app.focus ? "/focus-0.png" : "/hourglass-0.png")
                     width: 7 * panel.k; height: 9 * panel.k
                     sourceSize: Qt.size(7, 9); smooth: false
                 }
                 Text {
                     x: 9 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.app.kind !== "app" && row.app.kind !== "timer"
+                    visible: row.app.kind !== "app" && row.app.kind !== "timer" && row.app.kind !== "quiet"
                     text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : row.app.kind === "web" ? "?" : ">"
                     color: "#c7582e"
                     font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold

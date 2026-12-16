@@ -449,6 +449,10 @@ notifications and desktop sounds wait (critical ones still come), and the
 reaper works beside you. When it runs out, a notification says how many came
 in meanwhile; they are all in the dashboard. A click on the lantern stops it.
 
+`quiet 1h`, `quiet 45` or `dnd 2h` in the launcher turns on quiet mode for
+that long, and notifications come back by themselves after; the quick
+settings tile shows when. `quiet` alone turns it on until you turn it off.
+
 ### Game mode
 
 When the focused window goes fullscreen and is a game (a Steam game, gamescope,

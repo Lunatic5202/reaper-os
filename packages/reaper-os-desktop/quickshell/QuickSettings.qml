@@ -206,6 +206,7 @@ Scope {
                 day: Mode.day
                 quiet: Quiet.on
                 held: Quiet.held
+                quietUntil: Quiet.until > 0 ? Qt.formatDateTime(new Date(Quiet.until), Look.timeFormat) : ""
                 sounds: Sound.ui
                 ambience: Sound.ambience
                 nightLight: NightLight.setting

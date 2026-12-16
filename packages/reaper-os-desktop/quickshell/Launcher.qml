@@ -203,6 +203,7 @@ Scope {
                 onAct: id => root.run(id)
                 onCopy: text => { Quickshell.clipboardText = text; root.open = false }
                 onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }
+                onQuiet: seconds => { if (seconds > 0) Quiet.setFor(seconds); else Quiet.set(true); root.open = false }
                 files: finder.found
                 onFind: words => finder.look(words)
                 onOpenFile: path => { root.open = false; Quickshell.execDetached(["xdg-open", path]) }

@@ -29,6 +29,7 @@ Rectangle {{
                {{ name: "Foot", generic: "Terminal", keywords: ["shell"], icon: "" }}]
         actions: [{{ id: "lock", name: "Lock", hint: "", keywords: ["screen"] }},
                   {{ id: "hourglass", name: "Hourglass", hint: "type timer 25", keywords: ["timer"] }}]
+        onQuiet: s => log = log.concat(["quiet " + s])
         onTimer: (s, f) => log = log.concat([(f ? "focus " : "timer ") + s])
         onCopy: t => log = log.concat(["copy " + t])
         onAct: id => log = log.concat(["act " + id])
@@ -96,6 +97,19 @@ rows("focus 50")
 QTest.keyClick(v, Qt.Key_Return)
 QTest.qWait(20)
 want(root.property("log").toVariant()[-1:] == ["focus 3000"], f"Enter turns it for focus: {root.property('log').toVariant()}")
+# Quiet notifications for a while, or until turned off.
+for q, secs in [("quiet", 0), ("Quiet 45", 2700), ("quiet 1h", 3600), ("dnd 90 min", 5400), ("quiet for 2 hours", 7200), ("do not disturb", 0)]:
+    r = rows(q)
+    want(len(r) == 1 and r[0]["kind"] == "quiet" and r[0]["value"] == secs, f"{q}: {r}")
+want(rows("quiet 1h")[0]["hint"] == "for 1 hour, then they come back", f"quiet hint: {rows('quiet 1h')}")
+want(rows("quiet")[0]["hint"] == "until you turn it off", f"quiet hint: {rows('quiet')}")
+for q in ("quiet 0", "quiet 30h", "quietly"):
+    r = rows(q)
+    want(not r or r[0]["kind"] != "quiet", f"not quiet: {q}: {r}")
+rows("quiet 45")
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(20)
+want(root.property("log").toVariant()[-1:] == ["quiet 2700"], f"Enter turns quiet on: {root.property('log').toVariant()}")
 r = rows("> hour")
 want(r and r[0]["id"] == "hourglass", f"the hourglass action: {r}")
 QTest.keyClick(v, Qt.Key_Return)
@@ -140,4 +154,4 @@ want(root.property("log").toVariant()[-1:] == ["web bread <b>recipe</b>"], f"Ent
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("launcher: apps, a sum, conversions, the hourglass in minutes, seconds and hours, focus, actions, files, the web")
+print("launcher: apps, a sum, conversions, the hourglass in minutes, seconds and hours, focus, quiet for a while, actions, files, the web")
