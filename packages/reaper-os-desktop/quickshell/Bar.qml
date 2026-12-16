@@ -115,6 +115,7 @@ PanelWindow {
     BarContent {
         fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
         titleFamily: Look.titleFamily; titleScale: Look.titleScale
+        timeFormat: Look.timeFormat
         id: content
         width: win.width
         dir: win.share + "/bar"

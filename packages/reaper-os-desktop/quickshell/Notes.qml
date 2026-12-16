@@ -90,6 +90,7 @@ Scope {
                 id: panel
                 fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
                 titleFamily: Look.titleFamily; titleScale: Look.titleScale
+                timeFormat: Look.timeFormat
                 x: Math.round((win.width - width) / 2)
                 y: Math.round(Math.max(0, (win.height - height) * 0.3))
                 where: "Documents/reaper-notes.md"

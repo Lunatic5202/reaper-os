@@ -733,7 +733,12 @@ Regenerate with:
   through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
   only those three numbers and writes only the battery's charge thresholds;
   polkit lets the person at the computer do it without a password, and it's
-  set again at login where the laptop forgets it. The reaper works while
+  set again at login where the laptop forgets it. Time moves the time zone
+  (type part of a city's name; timedated may ask for your password), shows
+  the clock as 21:30 or 9:30 PM in the bar, the dashboard, notes and on the
+  lock screen, and keeps the computer's hardware clock in local time when
+  Windows shares the computer, so neither shows the time hours off after the
+  other (`reaper-settings time`). The reaper works while
   it waits and looks pleased or worried at the result. Everything goes
   through `reaper-settings`, which you can run yourself; screens and the
   keyboard are kept in `~/.config/reaper-os/settings.lua`, which the Hyprland
@@ -870,6 +875,9 @@ Written without access to Arch's package repos, so check on first build:
 - In a session: a Save As dialog and the portal's file picker float, and
   Firefox's picture-in-picture sits pinned in the bottom right corner
   (`move` with `window_w`, `monitor_w`).
+- The time zone changing on the clocks already showing, without signing in
+  again; the polkit password prompt for it; Windows showing the right time
+  after a dual boot with the Windows switch on.
 - On a laptop: the charge limit taking (ThinkPads, ASUS, Dell and others
   that have `charge_control_end_threshold`), and pkexec running the helper
   at login with no password prompt.

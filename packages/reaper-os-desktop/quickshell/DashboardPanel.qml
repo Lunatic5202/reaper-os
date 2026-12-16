@@ -24,6 +24,7 @@ Item {
     property real reveal: 1
     property bool animate: true
     property date now: new Date()
+    property bool clock12: false            // 9:30 pm, not 21:30
     property string who: ""
     // On the day the reaper met you, years on: said in place of the greeting.
     property string occasion: ""
@@ -120,14 +121,14 @@ Item {
     PixelText {
         x: d.pad * d.k; y: d.pad * d.k
         sheet: d.dir + "big.png"; chars: d.chars; cellW: 13; cellH: 17; k: d.k; row: 2
-        text: Qt.formatDateTime(d.now, "hh:mm")
+        text: Qt.formatDateTime(d.now, d.clock12 ? "h:mm" : "hh:mm")
     }
     Column {
         x: (d.pad + 13 * 5 + 6) * d.k
         y: (d.pad + 1) * d.k
         spacing: d.k
         Text {
-            text: Qt.formatDateTime(d.now, "dddd").toLowerCase()
+            text: Qt.formatDateTime(d.now, d.clock12 ? "dddd AP" : "dddd").toLowerCase()
             color: d.text1
             font.family: d.fontFamily; font.pixelSize: Math.round(14 * d.fontScale); font.bold: d.fontBold
             renderType: Text.NativeRendering
@@ -500,7 +501,7 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: d.k
                     height: parent.height
                     verticalAlignment: Text.AlignVCenter
-                    text: Qt.formatDateTime(modelData.at, "hh:mm")
+                    text: Qt.formatDateTime(modelData.at, d.clock12 ? "h:mm AP" : "hh:mm")
                     font.pixelSize: Math.round(10 * d.fontScale)
                 }
                 HoverHandler { id: r }

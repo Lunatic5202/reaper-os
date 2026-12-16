@@ -45,10 +45,12 @@ FocusScope {
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
     property var keys: ({ repeat: "normal", numlock: false })
     property var battery: ({ battery: false, limitable: false, limit: 100 })
+    property var clock: ({ zone: "UTC", windows: false })   // reaper-settings time
+    property var zones: []                     // every time zone, like "Europe/Paris"
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
-    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true, sync: true, tearing: false })
+    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true, sync: true, tearing: false, clock12: false })
     property var fontChoices: [["pixel", "Pixel", "Jersey 10"], ["blackletter", "Blackletter", "Jacquarda Bastarda 9"],
                                ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
                                ["terminal", "Terminal", "monospace"]]
@@ -81,6 +83,8 @@ FocusScope {
     signal pointerSet(real speed, bool natural, bool tap)
     signal keysSet(string repeat, bool numlock)
     signal batteryLimitSet(int limit)
+    signal zoneSet(string zone)
+    signal windowsClockSet(bool on)
     signal updateCheck()
     signal updateRun()
     signal forgetMe()
@@ -113,7 +117,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3b3533"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["power", "Power"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["power", "Power"], ["time", "Time"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -125,6 +129,7 @@ FocusScope {
         password = ""
         passFocus = false
         layoutFilter = ""
+        zoneFilter = ""
         keySink.forceActiveFocus()
         pageShown(page)
     }
@@ -308,6 +313,25 @@ FocusScope {
         if (i !== limitIndex) batteryLimitSet(limits[i])
     }
 
+    // -- Time: the time zone, found by typing part of its name, and whether
+    // the hardware clock keeps local time for Windows on the same computer.
+    property string zoneFilter: ""
+    function zoneCity(z) { const p = z.split("/"); return p[p.length - 1].replace(/_/g, " ") }
+    function zoneRegion(z) { const p = z.split("/"); return p.length > 1 ? p.slice(0, -1).join(" ").replace(/_/g, " ") : "" }
+    readonly property var zoneMatches: {
+        const f = zoneFilter.trim().toLowerCase().replace(/_/g, " ")
+        if (!f.length) return []
+        const has = zones.filter(z => z !== clock.zone && z.toLowerCase().replace(/_/g, " ").indexOf(f) >= 0)
+        // A city that starts with what was typed comes before one that only holds it.
+        const first = has.filter(z => zoneCity(z).toLowerCase().startsWith(f))
+        return first.concat(has.filter(z => first.indexOf(z) < 0)).slice(0, 4)
+    }
+    function zonePick(z) {
+        zoneSet(z)
+        zoneFilter = ""
+        zoneField.input.text = ""
+    }
+
     // -- Look and Access ---------------------------------------------------
     // Each change is applied everywhere at once and kept.
     readonly property int fontIndex: Math.max(0, fontChoices.findIndex(f => f[0] === look.font))
@@ -444,7 +468,7 @@ FocusScope {
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
 
     // The pages, down the left.
-    // Eleven, packed edge to edge so the last stays clear of his hood.
+    // Twelve, packed edge to edge so the last stays clear of his hood.
     Column {
         x: 6 * w.k; y: 8 * w.k
         spacing: 0
@@ -454,18 +478,18 @@ FocusScope {
                 id: tab
                 required property var modelData
                 readonly property bool current: modelData[0] === w.page
-                width: 72 * w.k; height: 12 * w.k
+                width: 72 * w.k; height: 11 * w.k
                 PixelFrame { k: w.k; steps: [2, 1]; fill: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent"); edge: tab.current ? w.seam : fill; lip: "transparent" }
                 Rectangle {
-                    x: 4 * w.k; y: 4 * w.k + w.k / 2; width: 3 * w.k; height: 3 * w.k
+                    x: 4 * w.k; y: 4 * w.k; width: 3 * w.k; height: 3 * w.k
                     color: tab.current ? w.ember : w.seam
                 }
                 Text {
                     x: 11 * w.k; anchors.verticalCenter: parent.verticalCenter
                     text: tab.modelData[1]
                     color: tab.current ? w.text1 : w.text2
-                    // Capped so eleven tabs still fit above him at the biggest text.
-                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 11 * w.k); font.bold: w.fontBold && (tab.current)
+                    // Capped so twelve tabs still fit above him at the biggest text.
+                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 10 * w.k); font.bold: w.fontBold && (tab.current)
                     renderType: Text.NativeRendering
                 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
@@ -1249,6 +1273,71 @@ FocusScope {
             font.pixelSize: Math.round(12 * w.fontScale)
             text: !w.battery.limitable ? "This laptop doesn't let its charge be limited."
                 : "A battery kept below full wears out slower. Kept after a restart."
+        }
+    }
+
+    // -- Time page -----------------------------------------------------------
+    Column {
+        objectName: "time-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k
+        spacing: 3 * w.k
+        visible: w.page === "time"
+        Row2 {
+            objectName: "zone-now"
+            name: w.zoneCity(w.clock.zone)
+            hint: w.zoneRegion(w.clock.zone) || "time zone"
+            strong: true
+        }
+        Field {
+            id: zoneField
+            objectName: "zone-field"
+            width: 150 * w.k
+            label: "move to another time zone..."
+            onEdited: t => w.zoneFilter = t
+            onAccepted: if (w.zoneMatches.length && !w.busy.length) w.zonePick(w.zoneMatches[0])
+        }
+        Repeater {
+            model: w.zoneMatches
+            Row2 {
+                required property var modelData
+                name: w.zoneCity(modelData)
+                hint: w.zoneRegion(modelData)
+                onPicked: if (!w.busy.length) w.zonePick(modelData)
+            }
+        }
+        Label {
+            width: w.tw * w.k
+            visible: w.zoneFilter.trim().length > 0 && !w.zoneMatches.length
+            text: "No time zone called that. Try a big city near you."
+        }
+        Item { visible: !w.zoneFilter.trim().length; width: 1; height: 2 * w.k }
+        Row {
+            visible: !w.zoneFilter.trim().length
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "clock12-toggle"
+                on: !!w.look.clock12
+                onToggled: w.lookSet("clock", on ? 24 : 12)
+            }
+            Label { text: "12-hour clock, 9:30 PM" }
+        }
+        Row {
+            visible: !w.zoneFilter.trim().length
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "windows-toggle"
+                on: !!w.clock.windows
+                onToggled: if (!w.busy.length) w.windowsClockSet(!on)
+            }
+            Label { text: "Windows on this computer too" }
+        }
+        Label {
+            visible: !w.zoneFilter.trim().length
+            width: w.tw * w.k
+            color: w.text3
+            font.pixelSize: Math.round(12 * w.fontScale)
+            text: "On keeps the clock right in both when you switch between them."
         }
     }
 

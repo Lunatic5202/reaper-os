@@ -17,6 +17,7 @@ FocusScope {
     property bool fontBold: true
     property real reveal: 1
     property bool animate: true
+    property string timeFormat: "hh:mm"     // the stamp's time, as the clock shows it
     property string where: ""          // shown under the page: where it's kept
     property alias text: page.text
     readonly property bool empty: page.length === 0
@@ -80,7 +81,7 @@ FocusScope {
     }
     function stamp() {
         const d = new Date()
-        const s = d.toLocaleDateString(Qt.locale(), "ddd d MMM yyyy") + ", " + d.toLocaleTimeString(Qt.locale(), "HH:mm")
+        const s = d.toLocaleDateString(Qt.locale(), "ddd d MMM yyyy") + ", " + Qt.formatTime(d, p.timeFormat)
         page.insert(page.cursorPosition, s)
     }
 

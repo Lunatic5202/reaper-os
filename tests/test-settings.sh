@@ -130,4 +130,38 @@ REAPER_SYSROOT=$bs sh "$(dirname "$S")/reaper-battery-limit" restore && [ "$(cat
 [ "$(REAPER_SYSROOT=$bs bash "$S" battery 75)" = "fail${tab}the limit is 60, 80 or 100" ] || fail "odd limit refused"
 ! REAPER_SYSROOT=$bs sh "$(dirname "$S")/reaper-battery-limit" '100; reboot' 2>/dev/null || fail "helper refuses anything else"
 
-echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, about, refusals"
+# The time: the zone and the hardware clock through timedatectl, any zone
+# reaper-settings can find in zoneinfo and nothing else.
+cat >"$t/bin/timedatectl" <<'EOF'
+#!/bin/bash
+echo "timedatectl $*" >>"$LOG"
+case "$*" in
+  "show -p Timezone --value") cat "$T/zone" 2>/dev/null || echo Asia/Kolkata ;;
+  "show -p LocalRTC --value") cat "$T/rtc" 2>/dev/null || echo no ;;
+  list-timezones) printf 'Asia/Kolkata\nEurope/Paris\n' ;;
+  "set-timezone "*) echo "$2" >"$T/zone" ;;
+  "set-local-rtc 1") echo yes >"$T/rtc" ;;
+  "set-local-rtc 0") echo no >"$T/rtc" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$t/bin/timedatectl"
+zs="$t/zroot"; mkdir -p "$zs/usr/share/zoneinfo/Europe" "$zs/usr/share/zoneinfo/America/Argentina"
+: >"$zs/usr/share/zoneinfo/Europe/Paris"; : >"$zs/usr/share/zoneinfo/America/Argentina/Salta"
+export T="$t"
+[ "$(bash "$S" time)" = "$(printf 'zone\tAsia/Kolkata\nwindows\t0')" ] || fail "the time zone now"
+[ "$(bash "$S" time-zones | head -1)" = Asia/Kolkata ] || fail "zones from timedatectl"
+[ "$(REAPER_SYSROOT=$zs bash "$S" time-zone Europe/Paris)" = ok ] || fail "move to Paris"
+[ "$(REAPER_SYSROOT=$zs bash "$S" time-zone America/Argentina/Salta)" = ok ] || fail "a zone three deep"
+[ "$(bash "$S" time | head -1)" = "zone${tab}America/Argentina/Salta" ] || fail "read back"
+for bad in 'Mars/Olympus' '../../etc/passwd' 'Europe/Paris; reboot' '-h' ''; do
+    [ "$(REAPER_SYSROOT=$zs bash "$S" time-zone "$bad")" = "fail${tab}no time zone called that" ] || fail "odd zone refused: $bad"
+done
+! grep -q 'set-timezone .*\(Mars\|passwd\|reboot\|-h\)' "$LOG" || fail "an odd zone never reaches timedatectl"
+[ "$(bash "$S" time-windows 1)" = ok ] && [ "$(bash "$S" time | tail -1)" = "windows${tab}1" ] || fail "local time for Windows"
+[ "$(bash "$S" time-windows yes)" = "fail${tab}0 or 1" ] || fail "odd answer refused"
+mv "$t/bin/timedatectl" "$t/timedatectl.off"
+[ "$(REAPER_SYSROOT=$zs bash "$S" time-zones)" = "$(printf 'America/Argentina/Salta\nEurope/Paris')" ] || fail "zones from zoneinfo without timedated"
+mv "$t/timedatectl.off" "$t/bin/timedatectl"
+
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, about, refusals"

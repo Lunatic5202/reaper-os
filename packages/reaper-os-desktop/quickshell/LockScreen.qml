@@ -202,6 +202,7 @@ Scope {
                 keepsakeSeed: Bond.seed
                 snow: Weather.shown ? Weather.sky === "snow" : Reaper.winter
                 season: Reaper.season
+                clock12: Look.clock12
                 weather: Weather.sky
                 weatherAmount: Weather.amount
                 flashes: !Motion.reduced

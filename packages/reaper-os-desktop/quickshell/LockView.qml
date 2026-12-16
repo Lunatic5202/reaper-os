@@ -30,6 +30,7 @@ FocusScope {
     property string notice: ""          // a line from the system, like too many tries
     property bool reduced: false
     property date now: new Date()
+    property bool clock12: false        // 9:30, not 21:30 (the carved digits have no AM or PM)
     property string cutin: ""           // the scene to play when it opens (LockCutIn)
     // What came in while it was locked, by app: [{ app, count, urgent }].
     // Only who it's from and how many: what they say waits for the desktop.
@@ -183,7 +184,7 @@ FocusScope {
             id: clock
             anchors.horizontalCenter: parent.horizontalCenter
             y: 14 * lv.k
-            text: Qt.formatDateTime(lv.now, "hh:mm")
+            text: Qt.formatDateTime(lv.now, lv.clock12 ? "h:mm" : "hh:mm")
             sheet: lv.sheets + "clock.png"
             chars: "0123456789:"
             cellW: 11

@@ -14,6 +14,7 @@ Item {
     // this; plain monospace when it is shown on its own.
     property string fontFamily: "monospace"
     property real fontScale: 1
+    property string timeFormat: "hh:mm"     // or "h:mm AP" for a 12-hour clock
     property string titleFamily: fontFamily
     property real titleScale: fontScale
     // Pixel fonts have no bold, and a made-up one smears them.
@@ -237,7 +238,7 @@ Item {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(bar.now, "hh:mm")
+            text: Qt.formatDateTime(bar.now, bar.timeFormat)
             color: "#ebcfb1"
             font.family: bar.fontFamily; font.pixelSize: Math.round(14 * bar.fontScale); font.bold: bar.fontBold
             renderType: Text.NativeRendering

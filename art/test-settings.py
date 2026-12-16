@@ -83,6 +83,10 @@ Item {{
         keys: ({{ repeat: "normal", numlock: false }})
         battery: ({{ battery: true, limitable: true, limit: 100 }})
         onBatteryLimitSet: l => {{ note("battery " + l); battery = {{ battery: true, limitable: true, limit: l }} }}
+        clock: ({{ zone: "Asia/Kolkata", windows: false }})
+        zones: ["America/New_York", "America/Port_of_Spain", "Asia/Kolkata", "Europe/London", "Europe/Paris", "Pacific/Port_Moresby"]
+        onZoneSet: z => {{ note("zone " + z); clock = {{ zone: z, windows: clock.windows }} }}
+        onWindowsClockSet: on => {{ note("windows " + on); clock = {{ zone: clock.zone, windows: on }} }}
         onKeysSet: (rp, nl) => {{ note("keys " + rp + " " + nl); keys = {{ repeat: rp, numlock: nl }} }}
         onSoundUse: id => note("use " + id)
         onSoundVolume: (id, vol) => note("vol " + id + " " + vol.toFixed(2))
@@ -98,7 +102,9 @@ Item {{
                 all[val[0]] = o; screenPrefs = all; return
             }}
             const o = Object.assign({{}}, look)
-            if (k === "motion") o.reduceMotion = val === "reduced"; else o[k] = val
+            if (k === "motion") o.reduceMotion = val === "reduced"
+            else if (k === "clock") o.clock12 = val === 12
+            else o[k] = val
             look = o
         }}
         onAddonSet: (n, on) => {{ note("addon " + n + " " + on); addons = addons.map(a => a.name === n ? Object.assign({{}}, a, {{ on: on }}) : a) }}
@@ -462,6 +468,52 @@ w.setProperty("battery", {"battery": False, "limitable": False, "limit": 100})
 QTest.qWait(30)
 want(shown("No battery in this computer.") and not shown("full"), "a desktop has nothing to set")
 shot("power-desktop")
+# -- Time --
+key(Qt.Key_Tab)
+want(w.property("page") == "time", "Tab goes to Time")
+want(shown("Kolkata") and shown("Asia"), "the time zone now, by its city")
+shot("time")
+want(click_text("move to another time zone..."), "the time zone box")
+typed("zzq")
+want(shown("No time zone called that. Try a big city near you."), "says when nothing matches")
+want(not shown("Windows on this computer too"), "the clock switches step aside while searching")
+for _ in range(3):
+    key(Qt.Key_Backspace)
+typed("port")
+QTest.qWait(30)
+want(shown("Port of Spain") and shown("Port Moresby"), "zones with spaces in their names, found by part of them")
+shot("time-search")
+key(Qt.Key_Return)
+want(last() == "zone America/Port_of_Spain", "Enter takes the city that starts with it: " + last())
+want(shown("Port of Spain") and shown("America"), "and shows it as the time zone now")
+want(click_text("move to another time zone..."), "the time zone box again")
+typed("paris")
+want(click_text("Paris"), "a match can be clicked")
+want(last() == "zone Europe/Paris", "clicking moves the clock there: " + last())
+key(Qt.Key_Escape)
+ct = root.findChild(QObject, "clock12-toggle")
+pc = ct.mapToScene(QPointF(ct.width() / 4, ct.height() / 2)).toPoint()
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, pc)
+QTest.qWait(30)
+want(last() == "look clock 12", "the switch picks a 12-hour clock: " + last())
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, pc)
+QTest.qWait(30)
+want(last() == "look clock 24", "and back to 24 hours: " + last())
+wt = root.findChild(QObject, "windows-toggle")
+pw = wt.mapToScene(QPointF(wt.width() / 4, wt.height() / 2)).toPoint()
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, pw)
+QTest.qWait(30)
+want(last() == "windows true", "the Windows switch: " + last())
+want(shown("On keeps the clock right in both when you switch between them."), "says what it does")
+shot("time-windows")
+# Twelve tabs, the last still clear of the reaper under them.
+tabs = [it for it in (lambda o: (lambda f: f(f, o))(lambda f, o: [x for c in o.childItems() for x in [c] + f(f, c)]))(w)
+        if it.inherits("QQuickText") and it.property("text") == "About"]
+want(tabs, "an About tab")
+if tabs:
+    a = tabs[0].mapToScene(QPointF(0, tabs[0].height())).y()
+    top = w.mapToScene(QPointF(0, (214 - 72) * w.property("k"))).y()
+    want(a <= top, "the last tab clears him: %d over %d" % (a, top))
 # -- Look --
 key(Qt.Key_Tab)
 want(w.property("page") == "look", "Tab goes to Look")
@@ -607,4 +659,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; look and access; about, updates and the reaper's bond")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")

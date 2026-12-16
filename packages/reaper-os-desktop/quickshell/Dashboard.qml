@@ -181,6 +181,7 @@ Scope {
             DashboardPanel {
                 fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
                 titleFamily: Look.titleFamily; titleScale: Look.titleScale
+                clock12: Look.clock12
                 x: Math.round((win.width - width) / 2)
                 y: 8
                 reveal: root.reveal

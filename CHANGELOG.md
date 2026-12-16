@@ -102,6 +102,9 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Time:** Settings > Time moves your time zone when you travel, picks a
+  12-hour clock if you like 9:30 PM, and keeps the clock right when Windows
+  shares the computer. Before, the zone was set once at install.
 - **A battery that lasts more years:** Settings > Power keeps a laptop's
   charge at 80% or 60% when it lives plugged in, on laptops that allow it.
   It stays set after a restart.

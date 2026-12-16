@@ -30,6 +30,13 @@
 #   reaper-settings battery            battery (0|1), limitable (0|1), limit
 #                                      (60|80|100: how full it charges)
 #   reaper-settings battery 60|80|100  through pkexec and reaper-battery-limit
+#   reaper-settings time               zone (Europe/Paris), windows (0|1: the
+#                                      hardware clock keeps local time, as Windows does)
+#   reaper-settings time-zones         every time zone, one per line
+#   reaper-settings time-zone ZONE     through timedatectl, which may ask for
+#                                      your password
+#   reaper-settings time-windows 0|1   keep the hardware clock in local time, so
+#                                      Windows on the same computer shows it right
 #   reaper-settings about              name, version, kind (os or rice), kernel,
 #                                      desktop, shell (the rice's version), up
 #
@@ -289,6 +296,37 @@ battery() {
     echo ok
 }
 
+# The time zone, and where the hardware clock keeps its time. timedated
+# changes both, and asks polkit, so it may ask for your password.
+zoneinfo() { printf '%s' "${REAPER_SYSROOT:-}/usr/share/zoneinfo"; }
+time_show() {
+    local zone rtc w=0
+    zone=$(timedatectl show -p Timezone --value 2>/dev/null)
+    if [ -z "$zone" ]; then
+        zone=$(readlink "${REAPER_SYSROOT:-}/etc/localtime" 2>/dev/null | sed 's|.*/zoneinfo/||')
+    fi
+    rtc=$(timedatectl show -p LocalRTC --value 2>/dev/null)
+    [ "$rtc" = yes ] && w=1
+    printf 'zone\t%s\nwindows\t%s\n' "${zone:-UTC}" "$w"
+}
+time_zones() {
+    timedatectl list-timezones 2>/dev/null && return
+    # No timedated to ask: the zones it would list are the files in zoneinfo.
+    (cd "$(zoneinfo)" 2>/dev/null && find . -type f -path './*/*' ! -path './posix/*' ! -path './right/*' ! -name '*.tab' | sed 's|^\./||' | sort)
+}
+time_zone() {
+    local z="$1" out
+    [[ "$z" =~ ^[A-Za-z0-9][A-Za-z0-9_+-]*(/[A-Za-z0-9][A-Za-z0-9_+-]*)*$ ]] && [ -f "$(zoneinfo)/$z" ] || fail "no time zone called that"
+    out=$(timedatectl set-timezone "$z" 2>&1) || fail "${out:-it was not allowed}"
+    echo ok
+}
+time_windows() {
+    local out
+    [[ "$1" =~ ^[01]$ ]] || fail "0 or 1"
+    out=$(timedatectl set-local-rtc "$1" 2>&1) || fail "${out:-it was not allowed}"
+    echo ok
+}
+
 about() {
     local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
     if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
@@ -325,6 +363,10 @@ case "${1:-}" in
     pointer) shift; pointer "$@" ;;
     keys) shift; keys "$@" ;;
     battery) shift; battery "$@" ;;
+    time) time_show ;;
+    time-zones) time_zones ;;
+    time-zone) time_zone "${2:-}" ;;
+    time-windows) time_windows "${2:-}" ;;
     about) about ;;
-    *) sed -n '2,38s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,45s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

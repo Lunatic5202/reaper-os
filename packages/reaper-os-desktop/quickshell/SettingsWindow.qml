@@ -1,6 +1,6 @@
 // The Settings window: Super+comma, "> settings" in the launcher, a right
 // click on Wi-Fi or Bluetooth in quick settings, or
-// `qs ipc call settingswindow open wifi|bluetooth|screens|sound|mouse|keyboard|power|about`.
+// `qs ipc call settingswindow open wifi|bluetooth|screens|sound|mouse|keyboard|power|time|about`.
 // It shows SettingsPanel and does what it asks through reaper-settings and
 // Hyprland. Nothing is read while it's closed; while it's open the page in
 // view is read again every 4 seconds (Wi-Fi and Bluetooth), but not while you
@@ -41,6 +41,8 @@ Scope {
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
     property var keys: ({ repeat: "normal", numlock: false })
     property var battery: ({ battery: false, limitable: false, limit: 100 })
+    property var clock: ({ zone: "UTC", windows: false })
+    property var zones: []
 
     function show(p) {
         loaded = true
@@ -88,7 +90,7 @@ Scope {
     GlobalShortcut {
         appid: "reaper"
         name: "preferences"
-        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, sound, mouse, keyboard, about"
+        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, sound, mouse, keyboard, power, time, about"
         onPressed: root.toggle()
     }
     IpcHandler {
@@ -105,6 +107,7 @@ Scope {
         else if (page === "keyboard") { kbRead.running = true; keysRead.running = true }
         else if (page === "mouse") pointerRead.running = true
         else if (page === "power") batteryRead.running = true
+        else if (page === "time") { timeRead.running = true; if (!zones.length) zoneList.running = true }
         else if (page === "about") aboutRead.running = true
         else if (page === "addons") Addons.reload()
     }
@@ -205,6 +208,28 @@ Scope {
                 }
                 root.battery = b
             }
+        }
+    }
+    Process {
+        id: timeRead
+        command: ["reaper-settings", "time"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const c = { zone: "UTC", windows: false }
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "zone" && f[1]) c.zone = f[1]
+                    else if (f[0] === "windows") c.windows = f[1] === "1"
+                }
+                root.clock = c
+            }
+        }
+    }
+    Process {
+        id: zoneList
+        command: ["reaper-settings", "time-zones"]
+        stdout: StdioCollector {
+            onStreamFinished: root.zones = text.split("\n").map(l => l.trim()).filter(l => /^[A-Za-z0-9_+\/-]+$/.test(l))
         }
     }
     Process {
@@ -376,9 +401,11 @@ Scope {
                 pointer: root.pointer
                 keys: root.keys
                 battery: root.battery
+                clock: root.clock
+                zones: root.zones
                 look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
                          cursor: Look.cursor, sounds: Sound.ui, apps: Look.apps, season: Look.season,
-                         weather: Look.weatherScene, sync: Look.sync, tearing: Look.tearing })
+                         weather: Look.weatherScene, sync: Look.sync, tearing: Look.tearing, clock12: Look.clock12 })
                 fontChoices: Look.fonts
                 textSizes: Look.sizes
                 cursorSizes: Look.cursors
@@ -480,6 +507,12 @@ Scope {
                 onBatteryLimitSet: limit => root.run(["battery", String(limit)], "Setting the battery...",
                     limit === 100 ? "Done. It charges full." : "Done. It stops at " + limit + "%.", "Couldn't set the battery",
                     ok => { if (ok) root.battery = { battery: true, limitable: true, limit: limit } })
+                onZoneSet: zone => root.run(["time-zone", zone], "Moving the clock...",
+                    "Done. The clock follows " + zone.split("/").pop().replace(/_/g, " ") + " time.", "Couldn't change the time zone",
+                    ok => { if (ok) root.clock = { zone: zone, windows: root.clock.windows } })
+                onWindowsClockSet: on => root.run(["time-windows", on ? "1" : "0"], "Setting the clock...",
+                    on ? "Done. Windows and Reaper OS agree on the time." : "Done.", "Couldn't set the clock",
+                    ok => { if (ok) root.clock = { zone: root.clock.zone, windows: on } })
                 onCloseRequested: root.hide()
             }
         }

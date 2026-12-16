@@ -1260,6 +1260,24 @@ d = a.find("defaults")
 assert d.findtext("allow_active") == "yes" and d.findtext("allow_any") == "no" and d.findtext("allow_inactive") == "no"
 assert a.find("annotate[@key='org.freedesktop.policykit.exec.path']").text == "/usr/lib/reaper-os/reaper-battery-limit"
 PY
+# The time: Settings > Time moves the time zone and the hardware clock through
+# timedated (tests/test-settings.sh), and every clock on the desktop follows
+# Look's 12 or 24 hours: no clock is left with a fixed format.
+python3 - $q <<'PY' && grep -q '"reaper-settings", "time"' $q/SettingsWindow.qml && grep -q 'timedatectl set-timezone' $d/reaper-settings \
+  && ok "time: the zone, the hardware clock for Windows, and 12 or 24 hours on every clock" || bad "time"
+import pathlib, re, sys
+q = pathlib.Path(sys.argv[1])
+assert '["time", "Time"]' in (q / "SettingsPanel.qml").read_text()
+look = (q / "Look.qml").read_text()
+assert 'k === "clock") look.clock12 = v === "12"' in look and '"clock " + (clock12 ? "12" : "24")' in look
+for f in q.glob("*.qml"):
+    for line in f.read_text().splitlines():
+        if re.search(r'"(hh|HH):mm"', line):
+            assert "clock12" in line or "timeFormat" in line, f"{f.name}: {line.strip()}"
+for f, use in (("Bar.qml", "timeFormat: Look.timeFormat"), ("Dashboard.qml", "clock12: Look.clock12"),
+               ("Notes.qml", "timeFormat: Look.timeFormat"), ("LockScreen.qml", "clock12: Look.clock12")):
+    assert use in (q / f).read_text(), f
+PY
 # Games: adaptive sync in fullscreen by default; tearing only when asked, only
 # for the game in front, and off again when it leaves.
 gwin steam_app_570 2 >/dev/null; : > "$gm/log"
