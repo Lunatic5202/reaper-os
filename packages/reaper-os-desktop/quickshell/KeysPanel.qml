@@ -54,7 +54,9 @@ FocusScope {
         { name: "workspaces", keys: [
             ["Super 1-5", "go to one"],
             ["Super Shift 1-5", "send the window there"],
-            ["Super wheel", "step through them"] ] },
+            ["Super wheel", "step through them"],
+            ["3 fingers side", "the next one"],
+            ["3 fingers up", "every open window"] ] },
         { name: "and the rest", keys: [
             ["Super Shift D", "show or hide him"],
             ["Print", "screenshot a region"],

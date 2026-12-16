@@ -849,7 +849,9 @@ Regenerate with:
   soon and how fast a held key repeats, and whether Num Lock is on when you
   sign in (`reaper-settings keys`). Mouse sets the pointer's speed, the
   touchpad's natural scrolling and tap to click, and can hide the pointer
-  while you type until the mouse moves again. Power sets how full a laptop's battery
+  while you type until the mouse moves again. On a touchpad, three fingers
+  sideways move between workspaces as the fingers do, and three fingers up
+  open the overview (Super+Tab). Power sets how full a laptop's battery
   charges: full, 80% or 60%, for a laptop that lives plugged in. It goes
   through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
   only those three numbers and writes only the battery's charge thresholds;
@@ -1018,6 +1020,8 @@ Written without access to Arch's package repos, so check on first build:
   after a dual boot with the Windows switch on.
 - The disk notice on a real disk that fills up, and Make room's terminal
   opening from it.
+- The three-finger swipes on a real touchpad: how far a swipe has to go, and
+  whether sideways goes the way the fingers do.
 - The memory notice on a real machine that runs out: whether it comes before
   the desktop stalls, and whether the app it names is the one to close.
 - The idle times from Settings > Power on a real session: hypridle starting

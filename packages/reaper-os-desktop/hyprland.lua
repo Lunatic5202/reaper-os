@@ -231,6 +231,12 @@ hl.bind("ALT + Tab", function()
     hl.dispatch(hl.dsp.window.cycle_next({}))
     hl.dispatch(hl.dsp.window.bring_to_top())
 end)
+-- On a touchpad: three fingers sideways move between workspaces, following
+-- the fingers, and three fingers up open the overview (Super+Tab).
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.gesture({ fingers = 3, direction = "up", action = function()
+    hl.dispatch(hl.dsp.global("reaper:overview"))
+end })
 hl.bind(key("comma"), hl.dsp.global("reaper:preferences"))
 hl.bind(key("slash"), hl.dsp.global("reaper:keys"))
 hl.bind(key("Q"), hl.dsp.window.close())

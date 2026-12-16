@@ -18,6 +18,8 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Touchpad swipes:** three fingers sideways move between workspaces, and
+  three fingers up show every open window.
 - **Before memory runs out:** a notice says which app holds the most memory,
   a browser's tabs counted together, with a button that asks just that app to
   close, so it can still ask about unsaved work.

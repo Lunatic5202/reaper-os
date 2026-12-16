@@ -527,7 +527,13 @@ names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "AR
          "`": "GRAVE", "WHEEL": "MOUSE_DOWN"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
 assert caps
+# Swipes: "3 fingers side" and "3 fingers up" stand for hl.gesture lines.
 for cap in caps:
+    m = re.fullmatch(r"(\d) fingers (side|up)", cap)
+    if m:
+        direction = {"side": "horizontal", "up": "up"}[m.group(2)]
+        assert re.search(r'hl\.gesture\(\{ fingers = %s, direction = "%s"' % (m.group(1), direction), src), cap
+        continue
     *mods, key = cap.upper().split()
     key = names.get(key, key)
     assert (frozenset(mods), key) in binds, cap
@@ -1373,6 +1379,12 @@ if node tests/test-memory.js $q/Memory.qml \
   && grep -q "'quickshell/Memory.qml'" $d/PKGBUILD && grep -q 'Portal.qml Memory.qml' $d/PKGBUILD; then
   ok "memory nearly full: says which app holds the most, closes it only on your press"
 else bad "memory nearly full"; fi
+# Touchpad gestures: three fingers sideways for workspaces, up for the overview.
+if grep -qF 'hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })' $d/hyprland.lua \
+  && grep -qF 'hl.gesture({ fingers = 3, direction = "up", action = function()' $d/hyprland.lua \
+  && grep -qF '["3 fingers side", "the next one"]' $q/KeysPanel.qml && grep -qF '["3 fingers up", "every open window"]' $q/KeysPanel.qml; then
+  ok "touchpad gestures: three fingers for workspaces and the overview, on the key sheet"
+else bad "touchpad gestures"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \
