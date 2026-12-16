@@ -1,5 +1,5 @@
 """Click through the panels the way a person would, offscreen, and check that
-each answers: quick settings tiles (sound, night light, keep awake, power mode and the microphone too), sliders, music buttons and Esc.
+each answers: quick settings tiles (sound, night light, keep awake, power mode, the microphone, a VPN and the hotspot too), sliders, music buttons and Esc.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-panels.py
 """
@@ -35,6 +35,9 @@ Item {{
         onAwakeToggled: note("awake")
         onPowerClicked: note("power")
         onMicToggled: note("mic")
+        onVpnToggled: note("vpn")
+        onVpnMore: note("vpn-more")
+        onHotspotToggled: note("hotspot")
         power: "balanced"; hasMic: true
         onVolumeSet: v => note("vol " + v.toFixed(2))
         onBrightnessSet: v => note("light " + v.toFixed(2))
@@ -125,4 +128,32 @@ QTest.qWait(20)
 if "Bone Buds" not in texts(panel):
     print("without a battery the tile shows just the name")
     sys.exit(1)
-print("panels answer:", len(want), "actions; the earbuds' battery shows")
+# A VPN and the hotspot: a sixth row, there only when there's something to switch.
+h0 = panel.height()
+if root.findChild(QQuickItem, "tile-vpn").isVisible() or root.findChild(QQuickItem, "tile-hotspot").isVisible():
+    print("no VPN or hotspot tile without a VPN or a Wi-Fi adapter")
+    sys.exit(1)
+panel.setProperty("vpns", ["Office", "Home"])
+panel.setProperty("hotspotCan", True)
+QTest.qWait(200)
+if panel.height() != h0 + (22 + 4) * k:
+    print("the panel grows a row for them:", h0, panel.height())
+    sys.exit(1)
+if "off · 2 saved" not in texts(panel) or "Hotspot" not in texts(panel):
+    print("the VPN and hotspot tiles:", texts(panel))
+    sys.exit(1)
+root.setProperty("log", [])
+click(pad * k + tw / 2, tile_y + 5 * (th + 4 * k) + th / 2)               # VPN
+click(pad * k + tw / 2, tile_y + 5 * (th + 4 * k) + th / 2, Qt.RightButton)
+click(pad * k + tw + 4 * k + tw / 2, tile_y + 5 * (th + 4 * k) + th / 2)  # hotspot
+if root.property("log").toVariant() != ["vpn", "vpn-more", "hotspot"]:
+    print("the VPN and hotspot tiles answer:", root.property("log").toVariant())
+    sys.exit(1)
+panel.setProperty("vpnOn", ["Office"])
+panel.setProperty("hotspotOn", True)
+panel.setProperty("hotspotName", "Reaper-box")
+QTest.qWait(20)
+if "Office" not in texts(panel) or "Reaper-box" not in texts(panel):
+    print("a VPN that's on and the hotspot show their names:", texts(panel))
+    sys.exit(1)
+print("panels answer:", len(want) + 3, "actions; the earbuds' battery shows; a VPN and the hotspot get a row")

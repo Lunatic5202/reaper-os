@@ -30,6 +30,12 @@ Singleton {
         act.running = true
     }
 
+    // The quick settings tile: off if one's on, else the first you added.
+    function quick() {
+        const v = list.find(x => x.active) || list[0]
+        if (v) toggle(v.name)
+    }
+
     Process {
         id: read
         command: ["reaper-settings", "vpns"]

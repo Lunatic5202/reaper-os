@@ -863,8 +863,10 @@ Regenerate with:
   without input (hypridle tells him) and sleeps through the small hours.
 - **Quick settings** (`Super+A`, or click the network or battery in the bar):
   a pixel panel with Wi-Fi, Bluetooth, day and night, quiet mode, sounds and
-  ambience tiles
-  (right-click Wi-Fi or Bluetooth for the Settings window), volume and
+  ambience tiles, a VPN tile once you've added one (it switches off the one
+  that's on, or on the first you added) and a hotspot tile on a computer
+  with Wi-Fi
+  (right-click Wi-Fi, Bluetooth or VPN for the Settings window), volume and
   brightness sliders of ember cells (drag, click or scroll), and whatever is
   playing, with previous, play and next. Quiet mode holds back everything but
   critical notifications and counts what it held. The media keys work through

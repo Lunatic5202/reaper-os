@@ -43,6 +43,11 @@ Item {
     property string power: ""               // saver | balanced | performance; "" without power-profiles-daemon
     property bool hasMic: false
     property bool micMuted: false
+    property var vpns: []                   // the VPNs you've added, by name
+    property var vpnOn: []                  // the ones switched on
+    property bool hotspotCan: false         // a Wi-Fi adapter to share from
+    property bool hotspotOn: false
+    property string hotspotName: ""
     property real volume: 0.5
     property bool muted: false
     property real brightness: -1            // 0..1, -1 without a backlight
@@ -69,6 +74,9 @@ Item {
     signal awakeToggled()
     signal powerClicked()
     signal micToggled()
+    signal vpnToggled()
+    signal vpnMore()
+    signal hotspotToggled()
     signal volumeSet(real v)
     signal muteToggled()
     signal soundMore()
@@ -85,7 +93,10 @@ Item {
     readonly property int artW: 152
     readonly property int tileW: (artW - 2 * pad - 4) / 2
     readonly property int tileH: 22
-    readonly property int tilesH: tileH * 5 + 4 * 4
+    // Ten tiles, and a row more for a VPN and the hotspot when there are any.
+    readonly property int tiles: 10 + (vpns.length > 0 ? 1 : 0) + (hotspotCan ? 1 : 0)
+    readonly property int tileRows: Math.ceil(tiles / 2)
+    readonly property int tilesH: tileH * tileRows + 4 * (tileRows - 1)
     readonly property int headH: 12
     readonly property int sliderH: 13
     readonly property int mediaH: hasPlayer ? 27 : 0
@@ -279,6 +290,25 @@ Item {
             on: q.hasMic && !q.micMuted
             sub: !q.hasMic ? "none" : q.micMuted ? "muted" : "listening"
             onClicked: q.micToggled()
+        }
+        Tile {
+            objectName: "tile-vpn"
+            visible: q.vpns.length > 0
+            glyph: "key"; glyphW: 9; glyphH: 7
+            label: "VPN"
+            on: q.vpnOn.length > 0
+            sub: q.vpnOn.length ? q.vpnOn.join(", ") : q.vpns.length > 1 ? "off · " + q.vpns.length + " saved" : "off"
+            onClicked: q.vpnToggled()
+            onMore: q.vpnMore()
+        }
+        Tile {
+            objectName: "tile-hotspot"
+            visible: q.hotspotCan
+            glyph: "beam"; glyphW: 9; glyphH: 7
+            label: "Hotspot"
+            on: q.hotspotOn
+            sub: q.hotspotOn ? q.hotspotName : "off"
+            onClicked: q.hotspotToggled()
         }
     }
 

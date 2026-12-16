@@ -242,6 +242,14 @@ Scope {
                 hasMic: !!(root.source && root.source.audio)
                 micMuted: root.source && root.source.audio ? root.source.audio.muted : false
                 onMicToggled: if (root.source && root.source.audio) root.source.audio.muted = !root.source.audio.muted
+                vpns: Vpn.list.map(v => v.name)
+                vpnOn: Vpn.on
+                onVpnToggled: Vpn.quick()
+                onVpnMore: { root.open = false; root.moreRequested("wifi") }
+                hotspotCan: Hotspot.can
+                hotspotOn: Hotspot.on
+                hotspotName: Hotspot.name
+                onHotspotToggled: Hotspot.toggle()
                 onVolumeSet: v => { if (root.sink && root.sink.audio) { root.sink.audio.muted = false; root.sink.audio.volume = v } }
                 onMuteToggled: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
                 onBrightnessSet: v => root.setBrightness(v)

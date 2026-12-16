@@ -27,7 +27,8 @@ The graveyard gets its light.
 - **Share your internet:** "Share your internet over Wi-Fi" in the
   launcher makes a hotspot for your phone or a friend's laptop, with a
   notification that gives its name and password, and a small mast in the
-  bar while it's on.
+  bar while it's on. Quick settings (Super+A) gets a tile for it, and one
+  for your VPN.
 - **Force close:** Super+Shift+Q ends a window whose app stopped
   answering, and "Force close a window" in the launcher lets you click it.
   A check now keeps the key sheet within a 720-line screen.

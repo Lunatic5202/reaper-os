@@ -692,7 +692,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         [ -z "$broken" ] && ok "every shell file parses" || bad "these shell files don't parse:$broken"
     fi
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
-        && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
+        && grep -q 'onVpnToggled: Vpn.quick()' $q/QuickSettings.qml && grep -q 'onHotspotToggled: Hotspot.toggle()' $q/QuickSettings.qml \
+        && ok "quick settings answer clicks, drags and Esc; a VPN and the hotspot get tiles" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-osd.py >/dev/null 2>&1 \
         && ok "popup: volume fills its embers; the microphone says muted or on" || bad "popup test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
