@@ -184,6 +184,18 @@ hl.window_rule({
     move = "monitor_w-window_w-24 monitor_h-window_h-24",
 })
 
+-- The bar a browser shows while it shares your screen or camera ("Stop
+-- sharing") floats small at the top instead of taking half the screen, and
+-- stays on every workspace so you can always stop it.
+hl.window_rule({
+    name = "reaper-sharing-indicator",
+    match = { title = "^(.* — Sharing Indicator|.* - Sharing Indicator|.* is sharing (your screen|a window|a tab)\\.?)$" },
+    float = true,
+    pin = true,
+    no_initial_focus = true,
+    move = "monitor_w*0.5-window_w*0.5 40",
+})
+
 local mod = "SUPER"
 local function key(k) return mod .. " + " .. k end
 

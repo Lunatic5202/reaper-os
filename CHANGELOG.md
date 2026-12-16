@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Who's listening:** a mic, an eye or a screen in the bar while an app uses
+  the microphone, a camera or shares your screen; hover to see which app.
+  A browser's "Stop sharing" bar floats small at the top instead of tiling.
 - **A screenshot after a wait:** `screenshot 5` in the launcher takes the
   whole screen 5 seconds later, time to open the menu you want in it.
 - **Quiet nights:** Settings > Time can hold notifications and sounds every

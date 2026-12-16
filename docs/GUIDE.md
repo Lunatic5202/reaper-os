@@ -519,6 +519,15 @@ on your computer.
 The launcher's `>` actions reach these too: `> text`, `> colour`,
 `> mark up` and `> notes`.
 
+### Who's listening
+
+While an app uses the microphone or a camera, or your screen is being shared,
+the bar shows a small mic, eye or screen next to the clock; hovering it names
+the apps. It reads PipeWire's streams, so it covers browsers, Discord, OBS
+and anything else that records through it. A browser's "Stop sharing" bar
+floats small at the top of every workspace instead of taking half the
+screen.
+
 ### While the screen is locked
 
 Notifications that come in while it's locked are counted on the lock screen
@@ -922,6 +931,9 @@ Written without access to Arch's package repos, so check on first build:
   opening it shows the lock first, never the desktop (`inhibit_sleep = 3`).
 - Super+P with a real projector: each step, and that a mirrored screen
   goes back side by side cleanly.
+- The bar's mic, eye and screen with a real call (Discord, a browser on
+  Meet) and a screen share through the portal; the sharing bar's title as
+  Firefox and Chrome write it today.
 - Electron apps (VS Code, Discord) on Wayland with
   `ELECTRON_OZONE_PLATFORM_HINT=auto`, sharp at 150%; a Java app (IntelliJ)
   drawing its window rather than a grey box; the backtick key's name `grave`

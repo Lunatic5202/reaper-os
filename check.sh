@@ -1274,6 +1274,20 @@ missing = sorted(ids - handled)
 assert len(ids) > 30, ids
 assert not missing, missing
 PY
+# Who's listening: the bar shows the mic, a camera and screen sharing from PipeWire's
+# streams, and a browser's sharing bar floats small instead of tiling.
+grep -q 'readonly property var micApps: pwUsers("Stream/Input/Audio")' $q/Bar.qml \
+  && grep -q 'readonly property var cameraApps: pwUsers("Stream/Input/Video")' $q/Bar.qml \
+  && grep -q '"stream.monitor"\] === "true") continue' $q/Bar.qml && grep -q '/^xdph-/' $q/Bar.qml \
+  && grep -q 'screenShared: win.screenShared' $q/Bar.qml && grep -q 'objectName: "privacy"' $q/BarContent.qml \
+  && grep -q 'name = "reaper-sharing-indicator"' $d/hyprland.lua \
+  && python3 -c '
+import re, sys
+s = open(sys.argv[1]).read()
+r = re.search(r"name = \"reaper-sharing-indicator\",\n    match = \{ title = \"([^\n]*)\" \}", s).group(1).replace("\\\\", "\\")
+assert all(re.match(r, t) for t in ("Firefox — Sharing Indicator", "meet.google.com is sharing your screen."))
+assert not any(re.match(r, t) for t in ("Firefox", "Sharing Indicator.txt - Mousepad"))' $d/hyprland.lua \
+  && ok "in use: mic, camera and screen sharing in the bar; the sharing bar floats" || bad "privacy indicators"
 # Super+K: a window kept on top floats first (Hyprland pins floating windows only).
 python3 - $d/hyprland.lua <<'PY' && ok "keep on top: Super+K floats the window, pins it, and lets it go" || bad "keep on top"
 import re, sys

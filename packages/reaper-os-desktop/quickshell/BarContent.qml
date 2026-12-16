@@ -45,6 +45,11 @@ Item {
     property real hourglassProgress: 0      // 0 just turned .. 1 run out
     property bool hourglassFocus: false     // turned for focus: a lantern burning down instead
     property bool quiet: false              // quiet mode on: the bell shows, a click ends it
+    // Who is listening or watching right now: apps using the microphone or a
+    // camera, and whether the screen is being shared. Names show on hover.
+    property var micApps: []
+    property var cameraApps: []
+    property bool screenShared: false
     property int quietHeld: 0               // notifications held back meanwhile
     property string quietUntil: ""          // "14:30" when it was turned on for a while
     property string phoneName: ""           // the paired phone in reach (KDE Connect), "" for none
@@ -383,6 +388,53 @@ Item {
                 text: phHover.hovered ? bar.phoneName
                     : bar.phoneBattery + "%" + (bar.phoneCharging ? "+" : "")
                 color: !phHover.hovered && bar.phoneBattery >= 0 && bar.phoneBattery < 20 && !bar.phoneCharging ? "#e8803f" : "#dcb57e"
+                font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
+                renderType: Text.NativeRendering
+            }
+        }
+
+        Row {  // in use: the microphone, a camera, the screen shared; who, on hover
+            objectName: "privacy"
+            visible: bar.micApps.length > 0 || bar.cameraApps.length > 0 || bar.screenShared
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3 * bar.k
+            HoverHandler { id: pvHover }
+            Image {
+                objectName: "privacy-screen"
+                visible: bar.screenShared
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/screen.png"
+                smooth: false
+                width: 9 * bar.k; height: 7 * bar.k
+            }
+            Image {
+                objectName: "privacy-camera"
+                visible: bar.cameraApps.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/eye.png"
+                smooth: false
+                width: 9 * bar.k; height: 7 * bar.k
+            }
+            Image {
+                objectName: "privacy-mic"
+                visible: bar.micApps.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/mic.png"
+                smooth: false
+                width: 7 * bar.k; height: 8 * bar.k
+            }
+            Text {
+                objectName: "privacy-label"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: pvHover.hovered
+                text: {
+                    const say = []
+                    if (bar.screenShared) say.push("screen shared")
+                    if (bar.cameraApps.length) say.push("camera: " + bar.cameraApps.join(", "))
+                    if (bar.micApps.length) say.push("mic: " + bar.micApps.join(", "))
+                    return say.join(" · ")
+                }
+                color: "#e8803f"
                 font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
                 renderType: Text.NativeRendering
             }

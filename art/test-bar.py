@@ -94,6 +94,29 @@ QTest.qWait(20)
 assert left.property("text") == "1h30", left.property("text")
 click(hg, Qt.LeftButton)
 assert root.property("log").toVariant()[-1] == "hourglass", "a click on the hourglass stops it"
+# In use: the screen, a camera, the microphone; who, on hover.
+pv = root.findChild(QQuickItem, "privacy")
+assert pv and not pv.isVisible(), "the privacy row shows with nothing in use"
+bar.setProperty("micApps", ["Discord"])
+QTest.qWait(20)
+assert pv.isVisible() and root.findChild(QQuickItem, "privacy-mic").isVisible(), "the mic shows while Discord listens"
+assert not root.findChild(QQuickItem, "privacy-camera").isVisible() and not root.findChild(QQuickItem, "privacy-screen").isVisible()
+bar.setProperty("cameraApps", ["Firefox"])
+bar.setProperty("screenShared", True)
+QTest.qWait(20)
+pl = root.findChild(QQuickItem, "privacy-label")
+assert pl.property("text") == "screen shared · camera: Firefox · mic: Discord", pl.property("text")
+assert not pl.isVisible(), "names only on hover"
+c = pv.mapToScene(QPointF(pv.width() / 2, pv.height() / 2))
+QTest.mouseMove(v, QPoint(int(c.x()), int(c.y())))
+QTest.qWait(50)
+assert pl.isVisible(), "hovering names who"
+QTest.mouseMove(v, QPoint(5, 5))
+bar.setProperty("micApps", [])
+bar.setProperty("cameraApps", [])
+bar.setProperty("screenShared", False)
+QTest.qWait(20)
+assert not pv.isVisible(), "gone when nothing's in use"
 # Quiet: the bell, with what it held or when it ends; a click ends it.
 qt = root.findChild(QQuickItem, "quiet")
 ql = root.findChild(QQuickItem, "quiet-label")
@@ -197,4 +220,4 @@ assert src(4).endswith("candle-out.png"), src(4)
 bar.setProperty("urgent", [])
 QTest.qWait(50)
 assert src(3).endswith("candle-ember.png"), "the call ends once you've been there"
-print("bar tray, hourglass, quiet, focus, phone, music, add-ons and candles that call: ok")
+print("bar tray, hourglass, quiet, mic, camera and screen in use, focus, phone, music, add-ons and candles that call: ok")
