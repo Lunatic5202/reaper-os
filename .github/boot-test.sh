@@ -65,7 +65,10 @@ done
 if grep -q 'speed: kernel' <<<"$speed" && ! grep -q 'scheduler enabled lavd' <<<"$speed"; then
     over "the scx_lavd scheduler isn't running"
 fi
-grep -aE 'FAILED|Failed to start' "$work/serial.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | while read -r line; do
+# The report's own pkexec is ended unanswered on purpose; polkitd logs that as
+# a failed sign-in, and the report says whether the prompt came up.
+grep -aE 'FAILED|Failed to start' "$work/serial.log" | grep -av 'polkitd.*FAILED to authenticate.*org\.freedesktop\.policykit\.exec' \
+  | sed 's/\x1b\[[0-9;]*m//g' | sort -u | while read -r line; do
   echo "::warning::$line"
 done
 grep -av 'VMREPORT' "$work/serial.log" | tail -n 40 | sed 's/\x1b\[[0-9;]*m//g'
