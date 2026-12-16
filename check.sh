@@ -1363,6 +1363,16 @@ if bash tests/test-apps.sh >/dev/null 2>&1 \
   && grep -q "settings: apps" profile/airootfs/usr/local/bin/reaper-vmreport && grep -q "\"app browser chromium.desktop\"" art/test-settings.py; then
   ok "default apps: Settings > Apps picks the browser, file manager, viewers and editor"
 else bad "default apps in Settings"; fi
+# A word before memory runs out: the app holding the most, and a button that
+# asks only that app's windows to close.
+if node tests/test-memory.js $q/Memory.qml \
+  && grep -q '^pragma Singleton' $q/Memory.qml && grep -q 'readonly property bool memoryLow: Memory.low' $q/shell.qml \
+  && grep -q 'path: "/proc/meminfo"' $q/Memory.qml && grep -q 'path: "/proc/pressure/memory"' $q/Memory.qml \
+  && grep -q '"close=Close " + name' $q/Memory.qml && grep -q 'if (answer.text.trim() !== "close" || !mem.heavy) return' $q/Memory.qml \
+  && grep -q "hl.dsp.window.close({ window = 'address:\" + a + \"' })" $q/Memory.qml \
+  && grep -q "'quickshell/Memory.qml'" $d/PKGBUILD && grep -q 'Portal.qml Memory.qml' $d/PKGBUILD; then
+  ok "memory nearly full: says which app holds the most, closes it only on your press"
+else bad "memory nearly full"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

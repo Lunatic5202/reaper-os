@@ -18,6 +18,8 @@ ShellRoot {
     readonly property bool resume: Resume.enabled
     // Watches for Wi-Fi that wants you to sign in first (Portal.qml).
     readonly property bool wifiPortal: Portal.caught
+    // Says when memory is nearly gone, and which app holds the most (Memory.qml).
+    readonly property bool memoryLow: Memory.low
     property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1" || Motion.reduced
 
     Variants {

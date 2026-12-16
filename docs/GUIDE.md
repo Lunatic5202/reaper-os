@@ -400,7 +400,14 @@ Reaper OS boots Arch's `linux-zen` kernel, live and installed, and runs the
 is busy; if the scheduler stops, the kernel goes back to its own. Memory has
 compressed swap in RAM (zram, zstd) with `vm.swappiness = 180` and
 `vm.page-cluster = 0` (`/etc/sysctl.d/99-reaper-os.conf`), so a full memory
-slows down instead of freezing. The wallpaper stops moving under a
+slows down instead of freezing. When memory is nearly gone anyway (under 7%
+left, counting half the free swap, or everything waiting on memory a fifth of
+the time), a notice says which app holds the most and how much, counting a
+browser's tabs together, with a button that asks that app's windows to close
+the way Super+Q does, so it can still ask about unsaved work. Nothing closes
+without that press, and it says so again only once memory has come back and
+ten minutes have passed (`Memory.qml`, reading `/proc/meminfo` and
+`/proc/pressure/memory` every 5 seconds). The wallpaper stops moving under a
 fullscreen window, a tiled one or two windows. Each GitHub build's boot test
 writes the boot time, memory used, the shell's and Hyprland's idle use and
 the scheduler on the run's summary page, and warns when one gets heavier than
@@ -1011,6 +1018,8 @@ Written without access to Arch's package repos, so check on first build:
   after a dual boot with the Windows switch on.
 - The disk notice on a real disk that fills up, and Make room's terminal
   opening from it.
+- The memory notice on a real machine that runs out: whether it comes before
+  the desktop stalls, and whether the app it names is the one to close.
 - The idle times from Settings > Power on a real session: hypridle starting
   again with the new rules, and a desktop sleeping plugged in.
 - Apps set to start at sign-in, on a real login: which of the
