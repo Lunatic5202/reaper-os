@@ -6,7 +6,8 @@
 #   reaper-update --yes      don't ask
 #   reaper-update --check    exit 0 and print the new version if there is one,
 #                            1 if you're up to date, 2 if it couldn't look
-#   reaper-update --notify   the daily check: tell the desktop once per new version
+#   reaper-update --notify   the daily check: tell the desktop once per new version,
+#                            and at most once a week about Arch's own updates and firmware
 # Packages: PKG_URL in /etc/reaper-os/update.conf (REAPER_FROM_SOURCE=1 skips it).
 # Source: the checkout install-rice.sh noted, else $REAPER_SRC, else a clone in
 # ~/.local/share/reaper-os/src of the URL in /etc/reaper-os/update.conf.
@@ -42,7 +43,7 @@ for a in "$@"; do
         --check) mode=check ;;
         --notify) mode=notify ;;
         --yes|-y) yes=1 ;;
-        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) warn "Unknown option: $a"; exit 2 ;;
     esac
 done
@@ -150,26 +151,89 @@ if (( ! binary )) && ! fetch; then
 fi
 mapfile -t ups < <(newer)
 
+# Arch's own updates, when no new Reaper OS brings them: checkupdates syncs a
+# copy of the package lists, so it needs no root. "name have -> want" lines.
+arch_ups() {
+    command -v checkupdates >/dev/null || return 0
+    timeout 120 checkupdates 2>/dev/null | grep -E '^[a-z0-9@._+-]+ [^ ]+ -> [^ ]+$' || true
+}
+# Firmware from the makers, from fwupd's own lists (fwupd-refresh.timer keeps
+# them fresh): how many devices have one. Nothing installs from here.
+firmware() {
+    command -v fwupdmgr >/dev/null || { echo 0; return; }
+    timeout 60 fwupdmgr get-updates --json --no-unreported-check --no-metadata-check 2>/dev/null \
+        | grep -o '"Releases"' | wc -l | tr -d ' ' || true   # fwupdmgr exits 2 when there's nothing
+}
+firmware_offer() {
+    local n a
+    n="$(firmware)"
+    [[ $n =~ ^[0-9]+$ ]] && (( n > 0 )) || return 0
+    printf '\n'
+    if (( n == 1 )); then say "Firmware: one device has an update from its maker."
+    else say "Firmware: $n devices have an update from their makers."; fi
+    if [[ $yes == 1 ]]; then note "fwupdmgr update shows it and asks before it installs anything."; return 0; fi
+    read -r -p "  Look at it now? fwupd says what it is and asks before it changes anything. [y/N] " a || a=n
+    [[ ${a:-n} =~ ^[Yy] ]] || { note "Whenever you like: fwupdmgr update"; return 0; }
+    fwupdmgr update || warn "The firmware update stopped. Nothing else is affected."
+}
+
 case $mode in
     check)
         [[ ${#ups[@]} -gt 0 ]] || exit 1
         printf '%s\n' "${ups[@]}"
         exit 0 ;;
     notify)
-        [[ ${#ups[@]} -gt 0 ]] || exit 0
-        ver="$(awk '$1 == "reaper-os-desktop" {print $3}' <<<"$(printf '%s\n' "${ups[@]}")")"
-        ver="${ver:-$(awk '{print $3; exit}' <<<"${ups[0]}")}"
         mkdir -p "$state"
-        [[ $(cat "$state/update-notified" 2>/dev/null) == "$ver" ]] && exit 0
-        notify-send --app-name "Reaper OS" --category reaper.update --icon reaper-os \
-            "A new Reaper OS is out" "Version $ver. Open the launcher and type > update, or run reaper-update." \
-            && echo "$ver" > "$state/update-notified"
+        if [[ ${#ups[@]} -gt 0 ]]; then
+            ver="$(awk '$1 == "reaper-os-desktop" {print $3}' <<<"$(printf '%s\n' "${ups[@]}")")"
+            ver="${ver:-$(awk '{print $3; exit}' <<<"${ups[0]}")}"
+            [[ $(cat "$state/update-notified" 2>/dev/null) == "$ver" ]] && exit 0
+            notify-send --app-name "Reaper OS" --category reaper.update --icon reaper-os \
+                "A new Reaper OS is out" "Version $ver. Open the launcher and type > update, or run reaper-update." \
+                && echo "$ver" > "$state/update-notified"
+            exit 0
+        fi
+        # No new Reaper OS: Arch's own updates and firmware, at most once a week.
+        now="$(date +%s)"; last="$(cat "$state/system-notified" 2>/dev/null || true)"
+        [[ $last =~ ^[0-9]+$ ]] || last=0
+        (( now - last >= 7 * 86400 )) || exit 0
+        mapfile -t sys < <(arch_ups)
+        fw="$(firmware)"; [[ $fw =~ ^[0-9]+$ ]] || fw=0
+        parts=()
+        (( ${#sys[@]} == 1 )) && parts+=("1 update from Arch")
+        (( ${#sys[@]} > 1 )) && parts+=("${#sys[@]} updates from Arch")
+        (( fw == 1 )) && parts+=("a firmware update")
+        (( fw > 1 )) && parts+=("$fw firmware updates")
+        [[ ${#parts[@]} -gt 0 ]] || exit 0
+        what="${parts[0]}${parts[1]:+ and ${parts[1]}}"
+        notify-send --app-name "Reaper OS" --category reaper.system-update --icon reaper-os \
+            "Updates are ready" "${what^}. Type > update in the launcher when it suits you." \
+            && echo "$now" > "$state/system-notified"
         exit 0 ;;
 esac
 
 printf '\n  %sReaper OS update%s\n\n' "$bone" "$off"
 if [[ ${#ups[@]} -eq 0 ]]; then
+    mapfile -t sys < <(arch_ups)
+    if [[ ${#sys[@]} -gt 0 ]]; then
+        # Reaper OS is current, but Arch has moved on: those still come in.
+        say "Reaper OS is up to date. Arch has ${#sys[@]} update$( (( ${#sys[@]} > 1 )) && echo s):"
+        printf '%s\n' "${sys[@]}" | head -n 8 | awk '{ printf "    %s  %s -> %s\n", $1, $2, $4 }'
+        (( ${#sys[@]} > 8 )) && note "    and $(( ${#sys[@]} - 8 )) more"
+        printf '\n'
+        if [[ $yes == 0 ]]; then
+            read -r -p "  Update now? [Y/n] " a || a=n
+            [[ ${a:-y} =~ ^[Yy] ]] || { note "Nothing changed."; firmware_offer; exit 0; }
+        fi
+        system_update
+        rm -f "$state/system-notified"
+        firmware_offer
+        printf '\n'
+        say "Done."
+        exit 0
+    fi
     say "You're up to date."
+    firmware_offer
     [[ $yes == 1 ]] && exit 0
     (( binary )) && exit 0
     read -r -p "  Rebuild and reinstall anyway? [y/N] " a || a=n
@@ -201,7 +265,8 @@ if (( binary )); then
         pac=(pacman --config "$work/pacman.conf")
     fi
     system_update
-    rm -f "$state/update-notified"
+    rm -f "$state/update-notified" "$state/system-notified"
+    firmware_offer
     printf '\n'
     say "Done. Log out and back in (Super+Escape) to see the new desktop."
     exit 0
@@ -229,6 +294,7 @@ if [[ -n $(installed_of deathreaper) && -d ${DEATHREAPER_SRC:-$HOME/deathreaper}
         || warn "Building the companion failed; the rest still updates."
 fi
 sudo pacman -U --needed "$dest"/*.pkg.tar.zst
-rm -f "$state/update-notified"
+rm -f "$state/update-notified" "$state/system-notified"
+firmware_offer
 printf '\n'
 say "Done. Log out and back in (Super+Escape) to see the new desktop."

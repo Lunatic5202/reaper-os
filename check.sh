@@ -1401,6 +1401,18 @@ if bash tests/test-get.sh >/dev/null 2>&1 \
   && grep -q "'reaper-get'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-get "$pkgdir/usr/bin/reaper-get"' $d/PKGBUILD; then
   ok "getting and removing apps: + and - in the launcher, pacman asks first"
 else bad "getting an app"; fi
+# Arch's own updates and firmware: > update takes Arch's updates even when
+# Reaper OS is current, offers firmware (fwupd asks itself), and the daily
+# look mentions both at most once a week.
+I=profile/airootfs/usr/local/share/reaper-os/install
+if grep -q 'timeout 120 checkupdates' $d/reaper-update && grep -q 'fwupdmgr get-updates --json --no-unreported-check --no-metadata-check' $d/reaper-update \
+  && grep -q '(( now - last >= 7 \* 86400 )) || exit 0' $d/reaper-update && grep -q 'fwupdmgr update || warn' $d/reaper-update \
+  && grep -q 'pacman -S --noconfirm --needed fwupd && systemctl enable fwupd-refresh.timer' $I/plan.py \
+  && grep -q 'echo "updates: arch ' profile/airootfs/usr/local/bin/reaper-vmreport \
+  && GPU= USES= LOC=en_US UI=0 python3 -I $I/plan.py $I/user_configuration.json /tmp/rs-fw.json >/dev/null 2>&1 \
+  && grep -q 'fwupd-refresh.timer' /tmp/rs-fw.json; then
+  ok "Arch's own updates and firmware: > update takes them, fwupd installed, weekly notice"
+else bad "Arch updates and firmware"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

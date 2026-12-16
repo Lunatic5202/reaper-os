@@ -66,6 +66,9 @@ say() {
   # The launcher's "+": what reaper-get finds for firefox as the user (a live
   # USB has no package lists, so #nolists there).
   echo "get: $(runuser -u "$user" -- reaper-get search firefox 2>&1 | head -n1 | cut -f1,3 | tr '\t' ' ' || true)"
+  # What > update and the weekly notice see besides a new Reaper OS: Arch's
+  # own updates (checkupdates, on the installed system) and firmware (fwupd).
+  echo "updates: arch $(command -v checkupdates >/dev/null && { runuser -u "$user" -- timeout 120 checkupdates 2>/dev/null | wc -l; } || echo 'no checkupdates'); firmware $(command -v fwupdmgr >/dev/null && { runuser -u "$user" -- timeout 60 fwupdmgr get-updates --json --no-unreported-check --no-metadata-check 2>/dev/null | grep -o '"Releases"' | wc -l; } || echo 'no fwupd'); refresh timer $(systemctl is-enabled fwupd-refresh.timer 2>/dev/null || echo none)"
   # Settings > Apps on the real system: each kind, the app set now, and how
   # many could open it.
   apps=$(runuser -u "$user" -- env HOME="$home" XDG_CONFIG_DIRS="/usr/share/reaper-os/xdg:/etc/xdg" reaper-settings apps 2>&1)

@@ -99,4 +99,24 @@ wont "--ignore"; want "-Su"
 printf 'REPO_URL=%s\nBRANCH=main\nPKG_URL=https://example.invalid/repo\nHOLD_HYPRLAND=0\n' "$t/up" > "$t/etc/update.conf"
 : > "$log"; run --yes; want "-Syu"; wont "--ignore"
 
-[[ $fail == 0 ]] && echo "reaper-update walks through: check, notify once, update, from the package repo, and Hyprland held back until tested" || exit 1
+# Reaper OS current, but Arch has moved on and a device has new firmware: the
+# weekly notice, then > update takes Arch's updates and only offers the firmware.
+stub bsdtar 'printf "%%NAME%%\nreaper-os-desktop\n\n%%VERSION%%\n0.11.0-1\n"'
+stub checkupdates 'printf "linux-zen 6.18.1-1 -> 6.18.2-1\nfirefox 146.0-1 -> 146.0.1-1\n"'
+stub fwupdmgr 'printf "{\n  \"Devices\" : [\n    {\n      \"Name\" : \"Dock\",\n      \"Releases\" : [ {} ]\n    }\n  ]\n}\n"'
+rm -rf "$t/state"
+: > "$log"; run --notify
+want "notify-send --app-name Reaper OS --category reaper.system-update --icon reaper-os Updates are ready 2 updates from Arch and a firmware update."
+: > "$log"; run --notify; wont "notify-send"                        # once a week
+: > "$log"; run --yes || { echo "Arch-only update failed"; cat "$t/out"; fail=1; }
+want "-Syu"; wont "fwupdmgr update"; wont "makepkg"
+grep -q "Arch has 2 updates" "$t/out" && grep -q "linux-zen  6.18.1-1 -> 6.18.2-1" "$t/out" \
+    && grep -q "Firmware: one device has an update" "$t/out" || { echo "didn't list Arch's updates and the firmware"; cat "$t/out"; fail=1; }
+[[ ! -e $t/state/reaper-os/system-notified ]] || { echo "notice not reset after updating"; fail=1; }
+# Nothing at all: no notice, and nothing runs.
+stub checkupdates 'exit 2'
+stub fwupdmgr 'printf "{\n  \"Devices\" : [ ]\n}\n"; exit 2'
+: > "$log"; run --notify; wont "notify-send"
+: > "$log"; run --yes; wont "-Syu"; grep -q "You're up to date" "$t/out" || { echo "didn't say up to date"; fail=1; }
+
+[[ $fail == 0 ]] && echo "reaper-update walks through: check, notify once, update, from the package repo, Hyprland held back until tested, and Arch's own updates and firmware" || exit 1

@@ -135,7 +135,7 @@ Scope {
         { id: "lock", name: "Lock", hint: "he sleeps while you're away", keywords: ["screen"] },
         { id: "get", name: "Get an app", hint: "from Arch's packages, or type + and its name", keywords: ["install", "app", "store", "software", "package", "download", "add", "pacman"] },
         { id: "remove", name: "Remove an app", hint: "and what only it needed, or type - and its name", keywords: ["uninstall", "delete", "app", "software", "package", "pacman"] },
-        { id: "update", name: "Update Reaper OS", hint: "the newest packages, with a snapshot first", keywords: ["upgrade", "new", "version"] },
+        { id: "update", name: "Update Reaper OS", hint: "the newest packages, with a snapshot first", keywords: ["upgrade", "new", "version", "firmware", "arch"] },
         { id: "settings", name: "Settings", hint: "Wi-Fi, Bluetooth, screens, sound, mouse, keyboard; Super+,", keywords: ["wifi", "bluetooth", "display", "monitor", "sound", "audio", "speakers", "headphones", "microphone", "mouse", "touchpad", "trackpad", "keyboard", "layout", "network", "resolution", "battery", "charge", "power", "time", "clock", "timezone", "time zone", "sleep", "idle", "screen off", "auto lock", "default apps", "browser", "open with"] },
         { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
         { id: "clean", name: "Clean up after an old rice", hint: "what another setup left behind that breaks this one", keywords: ["rice", "leftovers", "conflict", "fix", "broken", "doctor", "waybar", "dotfiles"] },

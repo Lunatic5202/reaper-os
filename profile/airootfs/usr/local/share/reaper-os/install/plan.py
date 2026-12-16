@@ -73,6 +73,10 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
     if not drv:
         drv, drv32 = ["vulkan-swrast"], ["lib32-mesa", "lib32-vulkan-swrast"]
     pack("graphics driver", drv)
+    # Firmware from the makers (laptops, docks, SSDs, mice): fwupd, and a timer
+    # that fetches its update lists, so `> update` can offer them.
+    cmds.append("pacman -S --noconfirm --needed fwupd && systemctl enable fwupd-refresh.timer || echo "
+                f"'Reaper OS: firmware updates did not install. Later, run: sudo pacman -S fwupd' | tee -a {LOG}")
     if gpu == "nvidia":
         # Waking from sleep to a black screen is the common NVIDIA complaint:
         # the card keeps its memory across sleep, with NVIDIA's own sleep

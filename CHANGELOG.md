@@ -18,6 +18,10 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Every update, not just ours:** `> update` takes Arch's own updates even
+  when Reaper OS is current, and offers firmware for your laptop, dock or SSD
+  through fwupd, which asks before it changes anything. The daily look
+  mentions both at most once a week.
 - **Get apps from the launcher:** type `+` and an app's name or what it does,
   and Enter installs it from Arch's packages in a terminal, where pacman
   asks first. `-` and its name removes one the same way.

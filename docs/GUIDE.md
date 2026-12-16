@@ -200,6 +200,15 @@ perks up at that one instead of looking worried. If you build from a private
 fork, git on your machine has to be able to sign in to it (an SSH key or `gh
 auth setup-git`), or the daily look quietly finds nothing.
 
+**Arch's own updates and firmware come too.** When Reaper OS is already
+current, `> update` still lists what Arch has moved on (`checkupdates`, no
+root needed) and takes it the same way. After any update it looks at
+firmware from your computer's makers (laptops, docks, SSDs, mice, through
+`fwupd`, which the installer adds with a timer that keeps its lists fresh)
+and offers it; `fwupd` says what each one is and asks before it changes
+anything, and `--yes` never installs firmware. With no new Reaper OS, the
+daily look mentions Arch's updates and firmware at most once a week.
+
 **Hyprland waits until it's tested.** A new Hyprland can break configs, so
 on Reaper OS `reaper-update` holds back Hyprland, its own libraries,
 Quickshell, hyprlock and hypridle when Arch has a version newer than the
@@ -1046,6 +1055,10 @@ Written without access to Arch's package repos, so check on first build:
   whether sideways goes the way the fingers do.
 - Getting an app from the launcher on an installed system: pacman's prompt
   in the terminal, and the app showing in the launcher once it's in.
+- Firmware on real hardware: whether `fwupdmgr get-updates --json` lists a
+  laptop's pending firmware with a `Releases` entry per device as the count
+  expects, and whether `fwupd-refresh.timer` has fetched the lists by the
+  first weekly notice.
 - The memory notice on a real machine that runs out: whether it comes before
   the desktop stalls, and whether the app it names is the one to close.
 - The idle times from Settings > Power on a real session: hypridle starting
