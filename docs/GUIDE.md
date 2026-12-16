@@ -462,6 +462,20 @@ first, with the folder each one is in; Enter opens it in its app. Hidden
 folders and `node_modules` are skipped. It uses `fd` when installed, which
 is quicker on a big home folder, and plain `find` otherwise.
 
+### Getting apps
+
+Start with `+` in the launcher to look in Arch's own packages, the ones
+pacman already uses: `+gimp`, or `+photo editor` for what it does. The
+closest names come first, and ones already installed say so (Enter on one
+finds it among your apps). Enter on another opens a terminal that runs
+`sudo pacman -S --needed` for it: sudo asks for your password, pacman lists
+everything that comes with it and asks before installing, and then it says
+what the app is called in the launcher. When a search finds no app on the
+computer, "Look for it to install" does the same with what you typed, and
+`> get an app` starts one. Nothing comes from the AUR. On the live USB,
+or before the first update, pacman has no package lists yet, and the
+launcher says so (`reaper-get`).
+
 ### Focus
 
 `focus` in the launcher (Super+Space) turns the hourglass for 25 minutes of
@@ -1022,6 +1036,8 @@ Written without access to Arch's package repos, so check on first build:
   opening from it.
 - The three-finger swipes on a real touchpad: how far a swipe has to go, and
   whether sideways goes the way the fingers do.
+- Getting an app from the launcher on an installed system: pacman's prompt
+  in the terminal, and the app showing in the launcher once it's in.
 - The memory notice on a real machine that runs out: whether it comes before
   the desktop stalls, and whether the app it names is the one to close.
 - The idle times from Settings > Power on a real session: hypridle starting

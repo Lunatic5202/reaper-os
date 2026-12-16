@@ -87,6 +87,38 @@ Scope {
         }
     }
 
+    // "+" in the launcher: reaper-get looks in Arch's packages a moment after
+    // you stop typing, one search at a time, like the files above.
+    Scope {
+        id: getter
+        property var found: []
+        property string words: ""
+        property string asked: ""
+        readonly property bool busy: words.length >= 2 && (pause.running || seek.running || asked !== words)
+        function look(w) {
+            words = w
+            if (w.length < 2) { found = []; asked = w; return }
+            pause.restart()
+        }
+        Timer {
+            id: pause
+            interval: 250
+            onTriggered: {
+                if (seek.running || getter.words.length < 2) return
+                getter.asked = getter.words
+                seek.command = ["reaper-get", "search", getter.words]
+                seek.running = true
+            }
+        }
+        Process {
+            id: seek
+            stdout: StdioCollector {
+                onStreamFinished: if (getter.asked === getter.words) getter.found = text.split("\n").filter(l => l.length > 0)
+            }
+            onRunningChanged: if (!running && getter.asked !== getter.words) pause.restart()
+        }
+    }
+
     property bool live: false
     readonly property var liveActions: live ? [
         { id: "install", name: "Install Reaper OS", hint: "onto this computer, or just the rice", keywords: ["installer", "setup", "disk"] }
@@ -100,6 +132,7 @@ Scope {
         { id: "auto", name: "Follow the clock", hint: "day and night by the hour", keywords: ["auto", "mode"] },
         { id: "companion", name: "Show or hide the reaper", hint: "the companion in the corner", keywords: ["deathreaper", "companion"] },
         { id: "lock", name: "Lock", hint: "he sleeps while you're away", keywords: ["screen"] },
+        { id: "get", name: "Get an app", hint: "from Arch's packages, or type + and its name", keywords: ["install", "app", "store", "software", "package", "download", "add", "pacman"] },
         { id: "update", name: "Update Reaper OS", hint: "the newest packages, with a snapshot first", keywords: ["upgrade", "new", "version"] },
         { id: "settings", name: "Settings", hint: "Wi-Fi, Bluetooth, screens, sound, mouse, keyboard; Super+,", keywords: ["wifi", "bluetooth", "display", "monitor", "sound", "audio", "speakers", "headphones", "microphone", "mouse", "touchpad", "trackpad", "keyboard", "layout", "network", "resolution", "battery", "charge", "power", "time", "clock", "timezone", "time zone", "sleep", "idle", "screen off", "auto lock", "default apps", "browser", "open with"] },
         { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
@@ -222,6 +255,11 @@ Scope {
                 onQuiet: seconds => { if (seconds > 0) Quiet.setFor(seconds); else Quiet.set(true); root.open = false }
                 files: finder.found
                 onFind: words => finder.look(words)
+                packages: getter.found
+                looking: getter.busy
+                onLookup: words => getter.look(words)
+                // pacman shows what comes with it and asks before installing.
+                onGetApp: name => { root.open = false; Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name, "reaper-get", "install", name]) }
                 onOpenFile: path => { root.open = false; Quickshell.execDetached(["xdg-open", path]) }
                 // Picked by hand, never on its own: the words go to DuckDuckGo in your browser.
                 onSearch: words => { root.open = false; Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(words)]) }

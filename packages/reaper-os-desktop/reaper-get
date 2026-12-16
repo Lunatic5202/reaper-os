@@ -1,0 +1,75 @@
+#!/bin/sh
+# Get an app, for "+" in the launcher: Arch's own packages, found by name or
+# by what they do, and installed in a terminal where pacman shows what comes
+# with it and asks before anything is installed.
+#
+#   reaper-get search WORDS   name<TAB>version<TAB>installed (0|1)<TAB>what it
+#                             is, best first, at most 8; #nolists when
+#                             pacman has no package lists yet
+#   reaper-get install NAME   in a terminal: sudo pacman -S --needed NAME (sudo
+#                             asks for your password, pacman asks Y/n), then
+#                             where to find it
+#
+# Only the official repositories pacman already uses; nothing from the AUR.
+pacman="${REAPER_PACMAN:-pacman}"
+
+case "${1:-}" in
+search)
+    shift
+    q=$(printf '%s' "$*" | tr -s ' ' | sed 's/^ //; s/ $//')
+    # Letters, digits and a few marks; pacman reads them as a pattern, so . and
+    # + are taken literally.
+    printf '%s' "$q" | grep -qE '^[A-Za-z0-9 ._+-]{2,40}$' || exit 0
+    pat=$(printf '%s' "$q" | sed 's/[.+]/\\&/g')
+    # No package lists yet (a live USB, or never updated): say so instead of
+    # finding nothing.
+    db="${REAPER_PACMAN_DB:-/var/lib/pacman}"
+    if ! ls "$db"/sync/*.db >/dev/null 2>&1; then echo "#nolists"; exit 0; fi
+    # shellcheck disable=SC2086 # each word narrows the search, as pacman -Ss does
+    timeout 3 "$pacman" -Ss -- $pat 2>/dev/null | awk -v q="$(printf '%s' "$q" | tr 'A-Z' 'a-z')" '
+        /^[^ \t]/ {
+            split($1, rp, "/"); name = rp[2]; ver = $2; inst = ($0 ~ /\[installed/) ? 1 : 0; next
+        }
+        name != "" {
+            desc = $0; sub(/^[ \t]+/, "", desc)
+            # How well the name fits, then plain apps over their parts.
+            s = 0
+            if (name == q) s = 400
+            else if (index(name, q) == 1) s = 300
+            else if (index(name, q)) s = 200
+            else s = 100
+            if (name ~ /^(lib|lib32-|python-|perl-|haskell-|ruby-|r-|rust-|go-|nodejs-|ocaml-|java-|php-|lua-|texlive-|ttf-|otf-|noto-)/ || name ~ /-(docs?|debug|headers|devel|data|common|i18n|l10n.*|lang.*)$/) s -= 150
+            printf "%d\t%s\t%s\t%d\t%s\n", s, name, ver, inst, desc
+            name = ""
+        }' | sort -t "$(printf '\t')" -k1,1nr -k2,2 | head -n 8 | cut -f2- ;;
+install)
+    name="${2:-}"
+    if ! printf '%s' "$name" | grep -qE '^[a-z0-9@_+][a-z0-9@._+-]{0,99}$' || ! "$pacman" -Si -- "$name" >/dev/null 2>&1; then
+        echo "There's no package called \"$name\" in Arch's repositories."
+    elif "$pacman" -Qq -- "$name" >/dev/null 2>&1; then
+        echo "$name is already installed."
+    else
+        echo "Installing $name. pacman lists what comes with it and asks before"
+        echo "anything is installed; sudo asks for your password first."
+        echo
+        if sudo "$pacman" -S --needed -- "$name"; then
+            echo
+            apps=$("$pacman" -Qlq -- "$name" 2>/dev/null | grep -E '^/usr/share/applications/[^/]+\.desktop$' \
+                | while IFS= read -r f; do grep -qiE '^NoDisplay=true' "$f" || sed -n 's/^Name=//p' "$f" | head -n1; done)
+            if [ -n "$apps" ]; then
+                echo "Done. In the launcher (Super+Space) as:"
+                printf '%s\n' "$apps" | sed 's/^/  /'
+            else
+                echo "Done. $name has no window of its own: run it in a terminal by its name."
+            fi
+        else
+            echo
+            echo "It didn't install. If pacman couldn't download it, update the system"
+            echo "first (\"> update\" in the launcher), then try again."
+        fi
+    fi
+    printf '\nPress Enter to close. '
+    read -r _ ;;
+*)
+    sed -n '2,12s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

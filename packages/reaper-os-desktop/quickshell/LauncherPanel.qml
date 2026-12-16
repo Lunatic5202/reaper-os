@@ -3,6 +3,7 @@
 // pixel, a search line with a block cursor, and up to eight matches; the one
 // that Enter will open carries an ember. Start with > for actions (day,
 // night, lock, power), start with / to find a file in your home folder,
+// start with + to get an app from Arch's packages,
 // or type a sum to have it worked out. It drops into
 // place and dithers in as it opens (reveal 0 to 1), the ember slides between
 // rows, and the frame grows and shrinks with the list. Pure QtQuick:
@@ -23,6 +24,8 @@ FocusScope {
     property var apps: []              // [{ name, generic, keywords, icon }]
     property var actions: []           // [{ id, name, hint, keywords }]
     property var files: []             // [paths] found for the query after /, newest first
+    property var packages: []          // ["name\tversion\tinstalled\twhat it is"] for the query after +
+    property bool looking: false       // a + search is under way
     property string portraitDir: "/usr/share/reaper-os/notify"
     property bool animate: true
     property int maxShown: 8
@@ -38,6 +41,8 @@ FocusScope {
     property string barDir: "/usr/share/reaper-os/bar"
     signal find(string words)          // "/thesis": look for files named like it
     signal openFile(string path)
+    signal lookup(string words)        // "+gimp": look in Arch's packages
+    signal getApp(string name)         // install one, in a terminal
     signal search(string words)        // nothing else fits: look it up on the web
     signal closed()
 
@@ -184,6 +189,16 @@ FocusScope {
                 return { kind: "file", path: p, name: p.slice(cut + 1), hint: dir }
             })
         }
+        if (raw.startsWith("+")) {
+            if (raw.slice(1).trim().length < 2)
+                return [{ kind: "get-help", name: "Get an app", hint: "type its name or what it does" }]
+            if (packages.length > 0 && packages[0] === "#nolists")
+                return [{ kind: "get-help", name: "Arch's package lists aren't here yet", hint: "> update fetches them" }]
+            return packages.slice(0, maxShown).map(l => {
+                const f = String(l).split("\t")
+                return { kind: "get", name: f[0], installed: f[2] === "1", hint: f[2] === "1" ? "installed" : (f[3] || "") }
+            }).filter(r => /^[a-z0-9@_+][a-z0-9@._+-]{0,99}$/.test(r.name))
+        }
         if (raw.trim().startsWith(">")) {
             const q = raw.trim().slice(1).trim().toLowerCase()
             return actions.filter(a => q.length === 0 || a.name.toLowerCase().indexOf(q) >= 0
@@ -205,7 +220,10 @@ FocusScope {
         }
         scored.sort((x, y) => y.s - x.s || (x.n < y.n ? -1 : x.n > y.n ? 1 : 0))
         const found = scored.slice(0, maxShown).map(x => ({ kind: "app", index: x.i, name: apps[x.i].name, icon: apps[x.i].icon || "" }))
-        // Room left and two letters or more: the web, last, for what isn't on the computer.
+        // Not installed? Offer to look for it, then the web, last, for what
+        // isn't on the computer.
+        if (found.length === 0 && raw.trim().length >= 3)
+            found.push({ kind: "look", name: "Look for it to install", hint: raw.trim(), words: raw.trim() })
         if (found.length < maxShown && raw.trim().length >= 2)
             found.push({ kind: "web", name: "Search the web", hint: raw.trim(), words: raw.trim() })
         return found
@@ -213,6 +231,7 @@ FocusScope {
     onQueryChanged: {
         selected = 0
         if (query.startsWith("/")) find(query.slice(1).trim())
+        else if (query.startsWith("+")) lookup(query.slice(1).trim())
     }
 
     function move(d) {
@@ -223,6 +242,7 @@ FocusScope {
         if (!r) return
         if (r.kind === "app") launch(r.index)
         else if (r.kind === "action" && r.id === "hourglass") { input.text = "timer "; input.cursorPosition = input.text.length }
+        else if (r.kind === "action" && r.id === "get") { input.text = "+"; input.cursorPosition = 1 }
         else if (r.kind === "action") act(r.id)
         else if (r.kind === "sum") copy(r.value)
         else if (r.kind === "timer") timer(r.value, r.focus === true)
@@ -230,6 +250,10 @@ FocusScope {
         else if (r.kind === "shot") shot(r.value)
         else if (r.kind === "file") openFile(r.path)
         else if (r.kind === "web") search(r.words)
+        else if (r.kind === "look") { input.text = "+" + r.words; input.cursorPosition = input.text.length }
+        // One that's installed is looked for among the apps instead.
+        else if (r.kind === "get" && r.installed) { input.text = r.name; input.cursorPosition = input.text.length }
+        else if (r.kind === "get") getApp(r.name)
     }
     function openSelected() {
         if (rows.length > 0) choose(rows[Math.min(selected, rows.length - 1)])
@@ -433,7 +457,8 @@ FocusScope {
                     x: 9 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
                     visible: row.app.kind !== "app" && row.app.kind !== "timer" && row.app.kind !== "quiet" && row.app.kind !== "shot"
-                    text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : row.app.kind === "web" ? "?" : ">"
+                    text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : row.app.kind === "web" ? "?"
+                        : (row.app.kind === "get" || row.app.kind === "look" || row.app.kind === "get-help") ? "+" : ">"
                     color: "#c7582e"
                     font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold
                     renderType: Text.NativeRendering
@@ -445,7 +470,7 @@ FocusScope {
             height: panel.rowH
             x: 20 * panel.k
             verticalAlignment: Text.AlignVCenter
-            text: "nothing by that name"
+            text: panel.looking ? "looking..." : "nothing by that name"
             color: "#5d534f"
             font.family: panel.fontFamily; font.pixelSize: Math.round(12 * panel.fontScale)
             renderType: Text.NativeRendering
@@ -457,7 +482,7 @@ FocusScope {
         x: 6 * k
         y: panel.height - 11 * k
         visible: panel.height >= panel.fullHeight - panel.rowH
-        text: ">  actions     /  files     2+2  sums     5 ft in cm     timer 25"
+        text: ">  actions     /  files     +  apps     2+2  sums"
         color: "#514741"
         font.family: panel.fontFamily; font.pixelSize: Math.round(10 * panel.fontScale); font.letterSpacing: 1
         renderType: Text.NativeRendering

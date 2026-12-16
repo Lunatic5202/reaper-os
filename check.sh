@@ -13,7 +13,8 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/snapshot/reaper-snapshot packages/reaper-os-desktop/snapshot/reaper-snapshot-prompt \
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
-         packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project; do
+         packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project \
+         packages/reaper-os-desktop/reaper-get tests/test-get.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -1275,8 +1276,8 @@ s = open(sys.argv[1]).read()
 ids = set(re.findall(r'\{ id: "([a-z-]+)", name:', s))
 call = s[s.index("const call = {"):]
 call = call[:call.index("}[id]")]
-# The hourglass row fills in "timer " in the panel itself.
-handled = set(re.findall(r'id === "([a-z-]+)"', s)) | set(re.findall(r'"?([a-z-]+)"?: \["', call)) | {"hourglass"}
+# The hourglass row fills in "timer " in the panel itself, and Get an app "+".
+handled = set(re.findall(r'id === "([a-z-]+)"', s)) | set(re.findall(r'"?([a-z-]+)"?: \["', call)) | {"hourglass", "get"}
 missing = sorted(ids - handled)
 assert len(ids) > 30, ids
 assert not missing, missing
@@ -1376,6 +1377,7 @@ if node tests/test-memory.js $q/Memory.qml \
   && grep -q 'path: "/proc/meminfo"' $q/Memory.qml && grep -q 'path: "/proc/pressure/memory"' $q/Memory.qml \
   && grep -q '"close=Close " + name' $q/Memory.qml && grep -q 'if (answer.text.trim() !== "close" || !mem.heavy) return' $q/Memory.qml \
   && grep -q "hl.dsp.window.close({ window = 'address:\" + a + \"' })" $q/Memory.qml \
+  && grep -q 'echo "memory: ' profile/airootfs/usr/local/bin/reaper-vmreport \
   && grep -q "'quickshell/Memory.qml'" $d/PKGBUILD && grep -q 'Portal.qml Memory.qml' $d/PKGBUILD; then
   ok "memory nearly full: says which app holds the most, closes it only on your press"
 else bad "memory nearly full"; fi
@@ -1385,6 +1387,17 @@ if grep -qF 'hl.gesture({ fingers = 3, direction = "horizontal", action = "works
   && grep -qF '["3 fingers side", "the next one"]' $q/KeysPanel.qml && grep -qF '["3 fingers up", "every open window"]' $q/KeysPanel.qml; then
   ok "touchpad gestures: three fingers for workspaces and the overview, on the key sheet"
 else bad "touchpad gestures"; fi
+# Getting an app: "+" in the launcher looks in Arch's packages through
+# reaper-get, and only Enter on one opens pacman in a terminal.
+if bash tests/test-get.sh >/dev/null 2>&1 \
+  && grep -q 'seek.command = \["reaper-get", "search", getter.words\]' $q/Launcher.qml \
+  && grep -qF 'Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name, "reaper-get", "install", name])' $q/Launcher.qml \
+  && grep -q '{ id: "get", name: "Get an app"' $q/Launcher.qml && grep -q 'r.kind === "get") getApp(r.name)' $q/LauncherPanel.qml \
+  && grep -q 'r.id === "get") { input.text = "+"' $q/LauncherPanel.qml \
+  && grep -q 'sudo "$pacman" -S --needed -- "$name"' $d/reaper-get && grep -q 'echo "get: ' profile/airootfs/usr/local/bin/reaper-vmreport \
+  && grep -q "'reaper-get'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-get "$pkgdir/usr/bin/reaper-get"' $d/PKGBUILD; then
+  ok "getting an app: + in the launcher finds Arch's packages, pacman asks before installing"
+else bad "getting an app"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \
