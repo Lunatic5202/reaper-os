@@ -250,6 +250,8 @@ narrower, taller or shorter (hold it to keep going), and Super with the mouse
 wheel steps through the workspaces that have windows. The **pocket** keeps a window out of the way until you want it:
 Super+Shift+` puts the window there, and Super+` shows it over whatever is
 open and hides it again (a terminal or a music player is the usual one).
+Super+K keeps a window on top, over every workspace, floating it first: a
+video, a calculator, notes you're copying from. Super+K again lets it go.
 
 Apps you set to start when you sign in, like Discord, Steam or a sync client,
 start with the desktop (the ones with a tray icon show it in the bar). They

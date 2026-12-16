@@ -43,6 +43,7 @@ FocusScope {
             ["Super F", "fullscreen"],
             ["Super Shift F", "fill the screen, keep the bar"],
             ["Super T", "float or tile"],
+            ["Super K", "keep on top"],
             ["Super arrows", "move focus"],
             ["Super Shift arrows", "move the window"],
             ["Super Ctrl arrows", "resize the window"],

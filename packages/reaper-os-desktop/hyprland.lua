@@ -208,6 +208,24 @@ hl.bind(key("F"), hl.dsp.window.fullscreen())
 -- Super+Shift+F: the window fills the screen but the bar stays (and again to undo).
 hl.bind(key("SHIFT + F"), hl.dsp.window.fullscreen({ mode = "maximized" }))
 hl.bind(key("T"), hl.dsp.window.float({ action = "toggle" }))
+-- Super+K keeps a window on top, over every workspace (a video, a calculator,
+-- notes to copy from), floating it first since only a floating window can
+-- stay on top. Again to let it go back.
+local function told(title, body)
+    hl.dispatch(hl.dsp.exec_cmd("notify-send -a 'Reaper OS' -t 2000 '" .. title .. "' '" .. body .. "'"))
+end
+hl.bind(key("K"), function()
+    local w = hl.get_active_window()
+    if not w then return end
+    if w.pinned then
+        hl.dispatch(hl.dsp.window.pin({ action = "off" }))
+        told("Back with the others", "Super+T tiles it again.")
+    else
+        if not w.floating then hl.dispatch(hl.dsp.window.float({ action = "on" })) end
+        hl.dispatch(hl.dsp.window.pin({ action = "on" }))
+        told("Kept on top", "It stays over every workspace. Super+K lets it go.")
+    end
+end)
 hl.bind(key("V"), hl.dsp.global("reaper:clipboard"))
 hl.bind(key("period"), hl.dsp.global("reaper:emoji"))
 hl.bind(key("N"), hl.dsp.global("reaper:notes"))

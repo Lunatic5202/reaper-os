@@ -1256,6 +1256,18 @@ echo 'state:      open' > "$lt/root/proc/acpi/button/lid/LID0/state"; : > "$lt/c
   && grep -q 'id: "project"' $q/Launcher.qml && grep -q 'Quickshell.execDetached(\["reaper-project"\])' $q/Launcher.qml ) \
   && ok "second screen: Super+P goes side by side, the same picture, one or the other, never all dark" || bad "second screen switch"
 rm -rf "$lt"
+# Super+K: a window kept on top floats first (Hyprland pins floating windows only).
+python3 - $d/hyprland.lua <<'PY' && ok "keep on top: Super+K floats the window, pins it, and lets it go" || bad "keep on top"
+import re, sys
+s = open(sys.argv[1]).read()
+m = re.search(r'hl\.bind\(key\("K"\), function\(\)\n(.*?)\nend\)', s, re.S)
+assert m, "no Super+K"
+b = m.group(1)
+assert b.index('hl.dsp.window.float({ action = "on" })') < b.index('hl.dsp.window.pin({ action = "on" })')
+assert 'if not w.floating then' in b and 'if w.pinned then' in b and 'hl.dsp.window.pin({ action = "off" })' in b
+# Every block the function opens is closed: if/function against end.
+assert len(re.findall(r'\b(if|function)\b', b)) == len(re.findall(r'\bend\b', b))
+PY
 # Names in the shell mean one thing: the lock's session isn't its own IPC verb,
 # and each bar slot has its own name.
 grep -q '^        id: session$' $q/LockScreen.qml && grep -q 'return session.secure' $q/LockScreen.qml \
