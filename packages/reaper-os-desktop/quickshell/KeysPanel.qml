@@ -66,6 +66,7 @@ FocusScope {
             ["Super Shift M", "mark up a screenshot"], ["Super Shift C", "pick a colour off the screen"], ["Super Shift T", "copy text from the screen"],
             ["Super P", "switch the second screen"],
             ["Super Alt S", "screen reader on or off"],
+            ["Super =", "zoom in"], ["Super -", "zoom out"], ["Super 0", "normal size"],
             ["Super Shift E", "leave Hyprland"] ] }
     ]
     readonly property int leftRows: groups[0].keys.length + groups[1].keys.length + 2

@@ -525,7 +525,7 @@ if "for i = 1, 5 do" in src:
     for i in range(1, 6): add(f"SUPER + {i}"); add(f"SUPER + SHIFT + {i}")
 names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
          "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA", ".": "PERIOD", "TAB": "TAB",
-         "`": "GRAVE", "WHEEL": "MOUSE_DOWN"}
+         "`": "GRAVE", "WHEEL": "MOUSE_DOWN", "=": "EQUAL", "-": "MINUS"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
 assert caps
 # Swipes: "3 fingers side" and "3 fingers up" stand for hl.gesture lines.
@@ -1442,6 +1442,17 @@ sys.exit(1 if bad or not names else 0)
 PY
 then ok "installer: every pacman line the package check reads holds only package names"
 else bad "installer: a pacman line the package check reads holds something else"; fi
+# The magnifier: Super+= and Super+- zoom around the pointer, Super+0 back.
+if grep -q 'hl.config({ cursor = { zoom_factor = zoom } })' $d/hyprland.lua \
+  && grep -qF 'hl.bind(key("equal"), function() magnify(zoom * 1.5) end)' $d/hyprland.lua \
+  && grep -qF 'hl.bind(key("0"), function() magnify(1) end)' $d/hyprland.lua \
+  && grep -q '\["Super =", "zoom in"\]' $q/KeysPanel.qml; then
+  ok "magnifier: Super+= and Super+- around the pointer, Super+0 back"
+else bad "magnifier"; fi
+# Drives from anywhere: NTFS, exFAT and network shares in Everyday.
+if grep -q '"ntfs-3g", "exfatprogs", "gvfs-smb"' profile/airootfs/usr/local/share/reaper-os/install/plan.py; then
+  ok "everyday: NTFS, exFAT and network shares"
+else bad "everyday drives"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

@@ -18,6 +18,10 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **A magnifier:** Super+= looks closer around the pointer, Super+- steps
+  back and Super+0 returns to normal, for small print or a tiny button.
+- **Drives from anywhere:** Everyday reads and writes Windows (NTFS) and
+  camera (exFAT) drives, and Thunar opens shared folders on the network.
 - **Every update, not just ours:** `> update` takes Arch's own updates even
   when Reaper OS is current, and offers firmware for your laptop, dock or SSD
   through fwupd, which asks before it changes anything. The daily look

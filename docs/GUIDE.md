@@ -336,7 +336,8 @@ The whole OS first asks three things, then opens archinstall:
    NVIDIA's own driver (`nvidia-open-dkms`, RTX and GTX 16 series or newer,
    built for the zen kernel during the install) or the open-source one for
    older cards.
-2. **What it's for**, any of: Everyday (Firefox, LibreOffice, mpv, Thunar),
+2. **What it's for**, any of: Everyday (Firefox, LibreOffice, mpv, Thunar with NTFS, exFAT
+   and network shares),
    Coding (Code - OSS, Neovim, base-devel, git, GitHub CLI, Node, pipx),
    Gaming (multilib, Steam, the 32-bit drivers for your card, GameMode,
    MangoHud), Creative (GIMP, Krita, Inkscape, Blender, OBS, Audacity) and
@@ -926,7 +927,9 @@ Regenerate with:
   holds the text size again, the pointer size (24, 48, 64 or 96: the Reaper pointers are drawn on a
   16 pixel grid and scaled by whole pixels, by `art/cursor_art.py`), less movement
   (panels, the login slash and Hyprland's own animations just appear) and
-  sound effects. Changes show everywhere at once and are kept as plain
+  sound effects. Super+= magnifies the screen around the pointer (half again
+  per press, up to eight times), Super+- steps back and Super+0 returns to
+  normal size. Changes show everywhere at once and are kept as plain
   `key value` lines in `~/.config/reaper-os/look` (font, size, titles, motion,
   cursor), which Look.qml reads. The fonts are installed to
   `/usr/share/fonts/reaper-os`, all under the SIL Open Font License.

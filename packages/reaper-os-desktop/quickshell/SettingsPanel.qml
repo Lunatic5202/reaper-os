@@ -1647,7 +1647,7 @@ FocusScope {
         Label {
             width: w.tw * w.k
             color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
-            text: "Everything works from the keys: Tab changes page, arrows move, Enter picks, Esc closes. Super+/ lists every shortcut."
+            text: "Everything works from the keys: Tab changes page, arrows move, Enter picks, Esc closes. Super+= magnifies around the pointer, Super+- less, Super+0 back. Super+/ lists every shortcut."
         }
     }
 

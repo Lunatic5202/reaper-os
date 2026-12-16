@@ -30,6 +30,8 @@ PACKS = {
     "everyday": ["firefox", "libreoffice-fresh", "mpv", "imv", "mousepad", "thunar", "gvfs", "gvfs-mtp", "tumbler", "ffmpegthumbnailer", "thunar-volman",
                  "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng",
                  # Printers and scanners on the network or USB, found by themselves.
+                 # USB drives formatted on Windows or a camera, and shared folders on the network.
+                 "ntfs-3g", "exfatprogs", "gvfs-smb",
                  "cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan",
                  # Apps Arch doesn't carry (Spotify, Zoom, Slack), from Flathub through "+".
                  "flatpak"],

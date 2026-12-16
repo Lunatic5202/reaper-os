@@ -242,6 +242,17 @@ hl.bind(key("slash"), hl.dsp.global("reaper:keys"))
 hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("SHIFT + E"), hl.dsp.exit())
 hl.bind(key("ALT + S"), hl.dsp.exec_cmd("reaper-assist screen-reader"))
+-- The magnifier: Super+= looks closer around the pointer, Super+- less
+-- close, Super+0 back to normal size. Up to eight times.
+local zoom = 1
+local function magnify(to)
+    zoom = math.max(1, math.min(8, to))
+    if zoom < 1.1 then zoom = 1 end
+    hl.config({ cursor = { zoom_factor = zoom } })
+end
+hl.bind(key("equal"), function() magnify(zoom * 1.5) end)
+hl.bind(key("minus"), function() magnify(zoom / 1.5) end)
+hl.bind(key("0"), function() magnify(1) end)
 hl.bind(key("F"), hl.dsp.window.fullscreen())
 -- Super+Shift+F: the window fills the screen but the bar stays (and again to undo).
 hl.bind(key("SHIFT + F"), hl.dsp.window.fullscreen({ mode = "maximized" }))
