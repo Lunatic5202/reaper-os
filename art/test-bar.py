@@ -36,6 +36,7 @@ Rectangle {{
         tray: [{{ icon: "{icons[0]}", title: "one" }}, {{ icon: "{icons[1]}", title: "two" }}]
         onTrayClicked: (i, button, x, y) => log = log.concat([i + ":" + button + ":" + (y === b.bodyH) + ":" + (x > b.width / 2)])
         onHourglassClicked: log = log.concat(["hourglass"])
+        onQuietClicked: log = log.concat(["quiet"])
         onPhoneClicked: log = log.concat(["phone"])
         onMusicClicked: button => log = log.concat(["music " + button])
         onAddonClicked: name => log = log.concat(["addon " + name])
@@ -93,6 +94,23 @@ QTest.qWait(20)
 assert left.property("text") == "1h30", left.property("text")
 click(hg, Qt.LeftButton)
 assert root.property("log").toVariant()[-1] == "hourglass", "a click on the hourglass stops it"
+# Quiet: the bell, with what it held or when it ends; a click ends it.
+qt = root.findChild(QQuickItem, "quiet")
+ql = root.findChild(QQuickItem, "quiet-label")
+assert qt and not qt.isVisible(), "the bell shows while not quiet"
+bar.setProperty("quiet", True)
+QTest.qWait(20)
+assert qt.isVisible() and not ql.isVisible(), "quiet until turned off: the bell alone"
+bar.setProperty("quietUntil", "14:30")
+QTest.qWait(20)
+assert ql.isVisible() and ql.property("text") == "14:30", ql.property("text")
+bar.setProperty("quietHeld", 3)
+QTest.qWait(20)
+assert ql.property("text") == "3", ql.property("text")
+click(qt, Qt.LeftButton)
+assert root.property("log").toVariant()[-1] == "quiet", "a click on the bell ends quiet"
+bar.setProperty("quiet", False)
+QTest.qWait(20)
 # Focus: the same hourglass draws a lantern burning down.
 img = [c for c in hg.childItems() if c.property("source") is not None][0]
 assert "/hourglass-1.png" in img.property("source").toString(), img.property("source").toString()
@@ -179,4 +197,4 @@ assert src(4).endswith("candle-out.png"), src(4)
 bar.setProperty("urgent", [])
 QTest.qWait(50)
 assert src(3).endswith("candle-ember.png"), "the call ends once you've been there"
-print("bar tray, hourglass, focus, phone, music, add-ons and candles that call: ok")
+print("bar tray, hourglass, quiet, focus, phone, music, add-ons and candles that call: ok")

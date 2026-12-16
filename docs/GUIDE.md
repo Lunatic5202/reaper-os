@@ -454,6 +454,8 @@ in meanwhile; they are all in the dashboard. A click on the lantern stops it.
 `quiet 1h`, `quiet 45` or `dnd 2h` in the launcher turns on quiet mode for
 that long, and notifications come back by themselves after; the quick
 settings tile shows when. `quiet` alone turns it on until you turn it off.
+While it's on, a bell sits in the bar with how many it held (or when it
+ends), and a click on it ends quiet mode.
 
 ### Game mode
 

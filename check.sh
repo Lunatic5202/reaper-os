@@ -1256,6 +1256,22 @@ echo 'state:      open' > "$lt/root/proc/acpi/button/lid/LID0/state"; : > "$lt/c
   && grep -q 'id: "project"' $q/Launcher.qml && grep -q 'Quickshell.execDetached(\["reaper-project"\])' $q/Launcher.qml ) \
   && ok "second screen: Super+P goes side by side, the same picture, one or the other, never all dark" || bad "second screen switch"
 rm -rf "$lt"
+# Every launcher action does something: each id in the list has its line in act(),
+# and the quiet rows reach Quiet.
+python3 - $q/Launcher.qml <<'PY' && grep -q 'onQuiet: seconds => { if (seconds > 0) Quiet.setFor(seconds); else Quiet.set(true); root.open = false }' $q/Launcher.qml \
+  && grep -q 'quietUntil: Quiet.until > 0' $q/QuickSettings.qml && grep -q 'onLoaded: quiet.parse(text())' $q/Quiet.qml \
+  && ok "launcher actions all wired, quiet for a while reaches quick settings" || bad "launcher action without a handler, or quiet unwired"
+import re, sys
+s = open(sys.argv[1]).read()
+ids = set(re.findall(r'\{ id: "([a-z-]+)", name:', s))
+call = s[s.index("const call = {"):]
+call = call[:call.index("}[id]")]
+# The hourglass row fills in "timer " in the panel itself.
+handled = set(re.findall(r'id === "([a-z-]+)"', s)) | set(re.findall(r'"?([a-z-]+)"?: \["', call)) | {"hourglass"}
+missing = sorted(ids - handled)
+assert len(ids) > 30, ids
+assert not missing, missing
+PY
 # Super+K: a window kept on top floats first (Hyprland pins floating windows only).
 python3 - $d/hyprland.lua <<'PY' && ok "keep on top: Super+K floats the window, pins it, and lets it go" || bad "keep on top"
 import re, sys

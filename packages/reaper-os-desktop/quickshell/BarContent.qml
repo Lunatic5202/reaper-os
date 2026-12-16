@@ -44,6 +44,9 @@ Item {
     property int hourglassLeft: -1          // seconds left on the hourglass, -1 when it isn't running
     property real hourglassProgress: 0      // 0 just turned .. 1 run out
     property bool hourglassFocus: false     // turned for focus: a lantern burning down instead
+    property bool quiet: false              // quiet mode on: the bell shows, a click ends it
+    property int quietHeld: 0               // notifications held back meanwhile
+    property string quietUntil: ""          // "14:30" when it was turned on for a while
     property string phoneName: ""           // the paired phone in reach (KDE Connect), "" for none
     property int phoneBattery: -1           // its charge in percent, -1 unknown
     property bool phoneCharging: false
@@ -60,6 +63,7 @@ Item {
     signal clockClicked()
     signal recordClicked()
     signal hourglassClicked()
+    signal quietClicked()
     signal phoneClicked()
     signal layoutClicked()
     signal addonClicked(string name)       // an add-on asked for its panel
@@ -406,6 +410,30 @@ Item {
                     : s >= 3600 ? Math.floor(s / 3600) + "h" + String(Math.floor(s % 3600 / 60)).padStart(2, "0")
                     : s >= 60 ? Math.ceil(s / 60) + "m" : s + "s"
                 color: hgHover.hovered ? "#e8803f" : "#dcb57e"
+                font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
+                renderType: Text.NativeRendering
+            }
+        }
+
+        Row {  // quiet mode: the bell, how many it held or when it ends; a click ends it
+            objectName: "quiet"
+            visible: bar.quiet
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3 * bar.k
+            HoverHandler { id: qHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.quietClicked() }
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/bell.png"
+                smooth: false
+                width: 7 * bar.k; height: 8 * bar.k
+            }
+            Text {
+                objectName: "quiet-label"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qHover.hovered ? "end" : bar.quietHeld > 0 ? String(bar.quietHeld) : bar.quietUntil
+                visible: text !== ""
+                color: qHover.hovered ? "#e8803f" : "#dcb57e"
                 font.family: bar.fontFamily; font.pixelSize: Math.round(11 * bar.fontScale); font.bold: bar.fontBold
                 renderType: Text.NativeRendering
             }

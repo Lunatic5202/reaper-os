@@ -22,7 +22,8 @@ The graveyard gets its light.
   workspace; again to let it go.
 - **Quiet for a while:** type `quiet 1h` or `dnd 45` in the launcher and
   notifications wait that long, then come back on their own. Quick settings
-  shows when it ends, and it lasts through a restart.
+  shows when it ends, and it lasts through a restart. While it's on, a bell
+  in the bar counts what it held, and a click on the bell ends it.
 - **Notices on the lock screen:** what came in while it was locked, counted
   by app under the date. Never what they say.
 - **Quick notes:** Super+N opens one page that's always there, kept in
