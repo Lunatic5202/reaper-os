@@ -102,6 +102,8 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Apps that start with you:** Discord, Steam or anything else set to start
+  when you sign in now does. Before, Hyprland ignored them.
 - **Resize from the keyboard:** Super+Ctrl and an arrow makes a window
   wider, narrower, taller or shorter, and Super+Shift+F fills the screen with
   a window while the bar stays.

@@ -1264,6 +1264,10 @@ d = a.find("defaults")
 assert d.findtext("allow_active") == "yes" and d.findtext("allow_any") == "no" and d.findtext("allow_inactive") == "no"
 assert a.find("annotate[@key='org.freedesktop.policykit.exec.path']").text == "/usr/lib/reaper-os/reaper-battery-limit"
 PY
+# Apps set to start at sign-in: systemd's autostart target, started only once
+# the session's display is in the user manager's environment.
+grep -qF "systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_CONFIG_DIRS; exec systemctl --user start xdg-desktop-autostart.target" $d/hyprland.lua \
+  && ok "apps set to start at sign-in start, after the session is known" || bad "autostart"
 # The time: Settings > Time moves the time zone and the hardware clock through
 # timedated (tests/test-settings.sh), and every clock on the desktop follows
 # Look's 12 or 24 hours: no clock is left with a fixed format.

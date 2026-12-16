@@ -250,6 +250,13 @@ wheel steps through the workspaces that have windows. The **pocket** keeps a win
 Super+Shift+` puts the window there, and Super+` shows it over whatever is
 open and hides it again (a terminal or a music player is the usual one).
 
+Apps you set to start when you sign in, like Discord, Steam or a sync client,
+start with the desktop (the ones with a tray icon show it in the bar). They
+are the `.desktop` files in `~/.config/autostart`, started through systemd's
+`xdg-desktop-autostart.target`. One made only for another desktop (GNOME's
+keyring, KDE's own helpers) stays off. To stop one, turn off its "start on
+login" setting or delete its file.
+
 **Sound** is off until you choose it in the welcome, on the Sounds and
 Ambience tiles in quick settings, or with `> sound` and
 `> ambience`. The clicks are soft and low: a small bell as a panel opens, two
@@ -880,6 +887,9 @@ Written without access to Arch's package repos, so check on first build:
 - The time zone changing on the clocks already showing, without signing in
   again; the polkit password prompt for it; Windows showing the right time
   after a dual boot with the Windows switch on.
+- Apps set to start at sign-in, on a real login: which of the
+  `/etc/xdg/autostart` entries Everyday's packages bring start too, and
+  whether any of them opens a window nobody asked for.
 - On a laptop: the charge limit taking (ThinkPads, ASUS, Dell and others
   that have `charge_control_end_threshold`), and pkexec running the helper
   at login with no password prompt.

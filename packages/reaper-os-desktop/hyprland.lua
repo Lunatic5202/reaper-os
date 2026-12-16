@@ -28,6 +28,11 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
     hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
+    -- Apps set to start when you sign in (Discord, Steam, a sync client:
+    -- ~/.config/autostart and /etc/xdg/autostart) start, through systemd's
+    -- autostart target, once they can see the session; ones meant only for
+    -- another desktop are left out by their OnlyShowIn and NotShowIn.
+    hl.exec_cmd("sh -c 'systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_CONFIG_DIRS; exec systemctl --user start xdg-desktop-autostart.target'")
     hl.exec_cmd("systemctl --user start deathreaper-reaperd.service")
     -- Once a day, looks for a newer Reaper OS and tells you (reaper-update --notify).
     hl.exec_cmd("systemctl --user start reaper-update-check.timer")
