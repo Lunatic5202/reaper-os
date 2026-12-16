@@ -3,7 +3,7 @@
 // pixel, a search line with a block cursor, and up to eight matches; the one
 // that Enter will open carries an ember. Start with > for actions (day,
 // night, lock, power), start with / to find a file in your home folder,
-// start with + to get an app from Arch's packages,
+// start with + to get an app from Arch's packages, - to remove one,
 // or type a sum to have it worked out. It drops into
 // place and dithers in as it opens (reveal 0 to 1), the ember slides between
 // rows, and the frame grows and shrinks with the list. Pure QtQuick:
@@ -43,6 +43,7 @@ FocusScope {
     signal openFile(string path)
     signal lookup(string words)        // "+gimp": look in Arch's packages
     signal getApp(string name)         // install one, in a terminal
+    signal removeApp(int index)        // "-gimp": remove an installed app, in a terminal
     signal search(string words)        // nothing else fits: look it up on the web
     signal closed()
 
@@ -199,6 +200,14 @@ FocusScope {
                 return { kind: "get", name: f[0], installed: f[2] === "1", hint: f[2] === "1" ? "installed" : (f[3] || "") }
             }).filter(r => /^[a-z0-9@_+][a-z0-9@._+-]{0,99}$/.test(r.name))
         }
+        if (raw.startsWith("-")) {
+            const q = raw.slice(1).trim().toLowerCase()
+            if (q.length === 0) return [{ kind: "remove-help", name: "Remove an app", hint: "type its name" }]
+            const hits = []
+            for (let i = 0; i < apps.length && hits.length < maxShown; i++)
+                if ((apps[i].name || "").toLowerCase().indexOf(q) >= 0) hits.push({ kind: "remove", index: i, name: apps[i].name, icon: apps[i].icon || "", hint: "remove it" })
+            return hits
+        }
         if (raw.trim().startsWith(">")) {
             const q = raw.trim().slice(1).trim().toLowerCase()
             return actions.filter(a => q.length === 0 || a.name.toLowerCase().indexOf(q) >= 0
@@ -243,6 +252,7 @@ FocusScope {
         if (r.kind === "app") launch(r.index)
         else if (r.kind === "action" && r.id === "hourglass") { input.text = "timer "; input.cursorPosition = input.text.length }
         else if (r.kind === "action" && r.id === "get") { input.text = "+"; input.cursorPosition = 1 }
+        else if (r.kind === "action" && r.id === "remove") { input.text = "-"; input.cursorPosition = 1 }
         else if (r.kind === "action") act(r.id)
         else if (r.kind === "sum") copy(r.value)
         else if (r.kind === "timer") timer(r.value, r.focus === true)
@@ -254,6 +264,7 @@ FocusScope {
         // One that's installed is looked for among the apps instead.
         else if (r.kind === "get" && r.installed) { input.text = r.name; input.cursorPosition = input.text.length }
         else if (r.kind === "get") getApp(r.name)
+        else if (r.kind === "remove") removeApp(r.index)
     }
     function openSelected() {
         if (rows.length > 0) choose(rows[Math.min(selected, rows.length - 1)])
@@ -420,7 +431,7 @@ FocusScope {
                     y: (parent.height - height) / 2
                     width: 10 * panel.k; height: 10 * panel.k
                     sourceSize: Qt.size(width, height)
-                    source: row.app.kind === "app" && row.app.icon ? row.app.icon : ""
+                    source: (row.app.kind === "app" || row.app.kind === "remove") && row.app.icon ? row.app.icon : ""
                     visible: status === Image.Ready
                     asynchronous: true
                 }
@@ -456,9 +467,9 @@ FocusScope {
                 Text {
                     x: 9 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.app.kind !== "app" && row.app.kind !== "timer" && row.app.kind !== "quiet" && row.app.kind !== "shot"
+                    visible: row.app.kind !== "app" && row.app.kind !== "remove" && row.app.kind !== "timer" && row.app.kind !== "quiet" && row.app.kind !== "shot"
                     text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : row.app.kind === "web" ? "?"
-                        : (row.app.kind === "get" || row.app.kind === "look" || row.app.kind === "get-help") ? "+" : ">"
+                        : (row.app.kind === "get" || row.app.kind === "look" || row.app.kind === "get-help") ? "+" : row.app.kind === "remove-help" ? "-" : ">"
                     color: "#c7582e"
                     font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold
                     renderType: Text.NativeRendering

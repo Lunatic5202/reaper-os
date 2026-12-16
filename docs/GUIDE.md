@@ -476,6 +476,14 @@ computer, "Look for it to install" does the same with what you typed, and
 or before the first update, pacman has no package lists yet, and the
 launcher says so (`reaper-get`).
 
+Start with `-` to remove one: `-gimp` lists your apps by that name, and
+Enter opens a terminal that finds the package the app came from and runs
+`sudo pacman -Rns` for it, which takes away what only it needed and asks
+first; pacman refuses if something else still needs it, and Reaper OS's own
+parts always stay. Your files in your home folder stay too. An app that
+didn't come from pacman says where it came from instead (a Flatpak says how
+to remove it). `> remove an app` starts one.
+
 ### Focus
 
 `focus` in the launcher (Super+Space) turns the hourglass for 25 minutes of

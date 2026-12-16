@@ -39,6 +39,7 @@ Rectangle {{
         onSearch: w => log = log.concat(["web " + w])
         onLookup: w => log = log.concat(["lookup " + w])
         onGetApp: n => log = log.concat(["get " + n])
+        onRemoveApp: i => log = log.concat(["remove " + i])
         Component.onCompleted: reset()
     }}
 }}
@@ -196,6 +197,17 @@ p.setProperty("packages", ["#nolists"])
 r = rows("+gimp ")
 want(len(r) == 1 and r[0]["kind"] == "get-help" and "update" in r[0]["hint"], f"no package lists yet says to update: {r}")
 p.setProperty("packages", ["gimp\t3.0.4-1\t0\tGNU Image Manipulation Program", "krita\t5.2-1\t1\tEdit and paint images"])
+# "-": an installed app, to remove.
+r = rows("-")
+want(len(r) == 1 and r[0]["kind"] == "remove-help", f"- alone says what it's for: {r}")
+r = rows("-foo")
+want(len(r) == 1 and r[0]["kind"] == "remove" and r[0]["name"] == "Foot" and r[0]["index"] == 1, f"an app by name, to remove: {r}")
+want(rows("-zzz") == [], "nothing by that name, nothing to remove")
+rows("-foot")
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(20)
+want(root.property("log").toVariant()[-1:] == ["remove 1"], f"Enter asks to remove it: {root.property('log').toVariant()}")
+want(rows("-5+3")[0]["kind"] == "sum", "a sum that starts with - is still a sum")
 if len(sys.argv) > 1:
     rows("+gimp")
     QTest.qWait(50)
@@ -203,4 +215,4 @@ if len(sys.argv) > 1:
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("launcher: apps, a sum, conversions, the hourglass in minutes, seconds and hours, focus, quiet for a while, a screenshot after a wait, actions, files, the web, getting an app")
+print("launcher: apps, a sum, conversions, the hourglass in minutes, seconds and hours, focus, quiet for a while, a screenshot after a wait, actions, files, the web, getting and removing apps")

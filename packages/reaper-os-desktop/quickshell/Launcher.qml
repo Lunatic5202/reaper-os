@@ -49,6 +49,7 @@ Scope {
         .filter(e => e && !e.noDisplay && !/foot-?(client|server)$/i.test(e.id || ""))
     readonly property var apps: entries.map(e => ({
         name: e.name,
+        id: e.id || "",
         generic: e.genericName || "",
         keywords: e.keywords || [],
         icon: e.icon ? Quickshell.iconPath(e.icon, true) : ""
@@ -133,6 +134,7 @@ Scope {
         { id: "companion", name: "Show or hide the reaper", hint: "the companion in the corner", keywords: ["deathreaper", "companion"] },
         { id: "lock", name: "Lock", hint: "he sleeps while you're away", keywords: ["screen"] },
         { id: "get", name: "Get an app", hint: "from Arch's packages, or type + and its name", keywords: ["install", "app", "store", "software", "package", "download", "add", "pacman"] },
+        { id: "remove", name: "Remove an app", hint: "and what only it needed, or type - and its name", keywords: ["uninstall", "delete", "app", "software", "package", "pacman"] },
         { id: "update", name: "Update Reaper OS", hint: "the newest packages, with a snapshot first", keywords: ["upgrade", "new", "version"] },
         { id: "settings", name: "Settings", hint: "Wi-Fi, Bluetooth, screens, sound, mouse, keyboard; Super+,", keywords: ["wifi", "bluetooth", "display", "monitor", "sound", "audio", "speakers", "headphones", "microphone", "mouse", "touchpad", "trackpad", "keyboard", "layout", "network", "resolution", "battery", "charge", "power", "time", "clock", "timezone", "time zone", "sleep", "idle", "screen off", "auto lock", "default apps", "browser", "open with"] },
         { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
@@ -259,6 +261,12 @@ Scope {
                 looking: getter.busy
                 onLookup: words => getter.look(words)
                 // pacman shows what comes with it and asks before installing.
+                onRemoveApp: index => {
+                    const e = root.entries[index]
+                    root.open = false
+                    if (e && /^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,149}$/.test(e.id || ""))
+                        Quickshell.execDetached(["reaper-terminal", "--title", "Remove " + e.name, "reaper-get", "remove", e.id])
+                }
                 onGetApp: name => { root.open = false; Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name, "reaper-get", "install", name]) }
                 onOpenFile: path => { root.open = false; Quickshell.execDetached(["xdg-open", path]) }
                 // Picked by hand, never on its own: the words go to DuckDuckGo in your browser.

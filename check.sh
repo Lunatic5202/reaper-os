@@ -1276,8 +1276,9 @@ s = open(sys.argv[1]).read()
 ids = set(re.findall(r'\{ id: "([a-z-]+)", name:', s))
 call = s[s.index("const call = {"):]
 call = call[:call.index("}[id]")]
-# The hourglass row fills in "timer " in the panel itself, and Get an app "+".
-handled = set(re.findall(r'id === "([a-z-]+)"', s)) | set(re.findall(r'"?([a-z-]+)"?: \["', call)) | {"hourglass", "get"}
+# The hourglass row fills in "timer " in the panel itself, Get an app "+" and
+# Remove an app "-".
+handled = set(re.findall(r'id === "([a-z-]+)"', s)) | set(re.findall(r'"?([a-z-]+)"?: \["', call)) | {"hourglass", "get", "remove"}
 missing = sorted(ids - handled)
 assert len(ids) > 30, ids
 assert not missing, missing
@@ -1394,9 +1395,11 @@ if bash tests/test-get.sh >/dev/null 2>&1 \
   && grep -qF 'Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name, "reaper-get", "install", name])' $q/Launcher.qml \
   && grep -q '{ id: "get", name: "Get an app"' $q/Launcher.qml && grep -q 'r.kind === "get") getApp(r.name)' $q/LauncherPanel.qml \
   && grep -q 'r.id === "get") { input.text = "+"' $q/LauncherPanel.qml \
+  && grep -q 'r.kind === "remove") removeApp(r.index)' $q/LauncherPanel.qml && grep -q 'r.id === "remove") { input.text = "-"' $q/LauncherPanel.qml \
+  && grep -qF '"reaper-get", "remove", e.id])' $q/Launcher.qml && grep -q 'sudo "$pacman" -Rns -- "$pkg"' $d/reaper-get \
   && grep -q 'sudo "$pacman" -S --needed -- "$name"' $d/reaper-get && grep -q 'echo "get: ' profile/airootfs/usr/local/bin/reaper-vmreport \
   && grep -q "'reaper-get'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-get "$pkgdir/usr/bin/reaper-get"' $d/PKGBUILD; then
-  ok "getting an app: + in the launcher finds Arch's packages, pacman asks before installing"
+  ok "getting and removing apps: + and - in the launcher, pacman asks first"
 else bad "getting an app"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \

@@ -25,6 +25,7 @@ OUT
     ;;
 -Si) [ "$3" = krita ] || [ "$3" = gimp ] ;;
 -Qq) [ "$3" = gimp ] ;;
+-Qoq) case "$3" in */sys/applications/gimp.desktop) echo gimp ;; */sys/applications/reaper-settings.desktop) echo reaper-os-desktop ;; *) exit 1 ;; esac ;;
 *) exit 1 ;;
 esac
 PAC
@@ -51,4 +52,15 @@ want 'printf "%s" "$o" | grep -q "no package called"' "a name that isn't in the 
 o=$(printf '\n' | REAPER_PACMAN="$t/pacman" sh "$get" install gimp)
 want 'printf "%s" "$o" | grep -q "already installed"' "one that's installed says so"
 want '[ "$(REAPER_PACMAN_DB="$t/none" REAPER_PACMAN="$t/pacman" sh "$get" search gimp)" = "#nolists" ]' "no package lists yet says so"
+mkdir -p "$t/home/applications" "$t/sys/applications" "$t/flat/flatpak/exports/share/applications"
+printf '[Desktop Entry]\nName=GIMP\n' >"$t/sys/applications/gimp.desktop"
+printf '[Desktop Entry]\nName=Settings\n' >"$t/sys/applications/reaper-settings.desktop"
+printf '[Desktop Entry]\nName=My script\n' >"$t/home/applications/mine.desktop"
+printf '[Desktop Entry]\nName=Spotify\n' >"$t/flat/flatpak/exports/share/applications/com.spotify.Client.desktop"
+rm_() { printf '\n' | XDG_DATA_HOME="$t/home" XDG_DATA_DIRS="$t/flat/flatpak/exports/share:$t/sys" REAPER_PACMAN="$t/pacman" sh "$get" remove "$1" 2>&1; }
+want 'rm_ ghost | grep -q "no app called"' "an app that isn't there says so"
+want 'rm_ "../../etc/passwd" | grep -q "no app called"' "a path is never looked up"
+want 'rm_ mine | grep -q "didn.t come from pacman"' "your own entry isn't pacman's to remove"
+want 'rm_ com.spotify.Client | grep -q "flatpak uninstall com.spotify.Client"' "a Flatpak says how it goes"
+want 'rm_ reaper-settings.desktop | grep -q "part of Reaper OS itself"' "Reaper OS's own stays"
 exit $bad

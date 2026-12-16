@@ -9,6 +9,9 @@
 #   reaper-get install NAME   in a terminal: sudo pacman -S --needed NAME (sudo
 #                             asks for your password, pacman asks Y/n), then
 #                             where to find it
+#   reaper-get remove APP     in a terminal: the package an app's desktop
+#                             entry (APP, its id) came from, removed with what
+#                             only it needed (sudo pacman -Rns; pacman asks)
 #
 # Only the official repositories pacman already uses; nothing from the AUR.
 pacman="${REAPER_PACMAN:-pacman}"
@@ -70,6 +73,42 @@ install)
     fi
     printf '\nPress Enter to close. '
     read -r _ ;;
+remove)
+    id="${2:-}"; id="${id%.desktop}"
+    file=""
+    if printf '%s' "$id" | grep -qE '^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,149}$'; then
+        # Where the launcher found it: your own entries first, then the system's.
+        for dir in "${XDG_DATA_HOME:-$HOME/.local/share}" $(printf '%s' "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' ' '); do
+            [ -f "$dir/applications/$id.desktop" ] && { file="$dir/applications/$id.desktop"; break; }
+        done
+    fi
+    app=$( [ -n "$file" ] && sed -n 's/^Name=//p' "$file" | head -n1)
+    pkg=$( [ -n "$file" ] && "$pacman" -Qoq -- "$file" 2>/dev/null | head -n1)
+    if [ -z "$file" ]; then
+        echo "There's no app called \"$id\" here any more."
+    elif [ -z "$pkg" ]; then
+        case "$file" in
+        */flatpak/exports/*) echo "$app is a Flatpak: remove it with  flatpak uninstall ${id}" ;;
+        *) echo "$app didn't come from pacman: its entry is $file" ;;
+        esac
+    elif printf '%s' "$pkg" | grep -qE '^(reaper-os.*|deathreaper)$'; then
+        echo "$app is part of Reaper OS itself, so it stays."
+    else
+        echo "Removing $app ($pkg), and what only it needed. pacman lists it all"
+        echo "and asks first; sudo asks for your password. Your own files from it,"
+        echo "in your home folder, stay."
+        echo
+        if sudo "$pacman" -Rns -- "$pkg"; then
+            echo
+            echo "Done. $app is gone."
+        else
+            echo
+            echo "It wasn't removed. If pacman said something else needs it, it stays"
+            echo "for that."
+        fi
+    fi
+    printf '\nPress Enter to close. '
+    read -r _ ;;
 *)
-    sed -n '2,12s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

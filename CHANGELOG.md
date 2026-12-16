@@ -20,7 +20,7 @@ The graveyard gets its light.
   saves it beside the original.
 - **Get apps from the launcher:** type `+` and an app's name or what it does,
   and Enter installs it from Arch's packages in a terminal, where pacman
-  asks first.
+  asks first. `-` and its name removes one the same way.
 - **Touchpad swipes:** three fingers sideways move between workspaces, and
   three fingers up show every open window.
 - **Before memory runs out:** a notice says which app holds the most memory,
