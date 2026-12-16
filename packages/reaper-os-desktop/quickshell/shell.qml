@@ -16,6 +16,8 @@ ShellRoot {
     readonly property bool batterySaver: BatterySaver.enabled
     // Keeps the list of open apps and offers last session's back (Resume.qml).
     readonly property bool resume: Resume.enabled
+    // Watches for Wi-Fi that wants you to sign in first (Portal.qml).
+    readonly property bool wifiPortal: Portal.caught
     property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1" || Motion.reduced
 
     Variants {

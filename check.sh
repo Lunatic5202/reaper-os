@@ -1343,6 +1343,17 @@ if node tests/test-drives.js $q/Drives.qml \
   && grep -q "'quickshell/Drives.qml'" $d/PKGBUILD && grep -q 'Trash.qml Drives.qml' $d/PKGBUILD; then
   ok "safely remove: each USB drive in the launcher, unmounted, then powered off"
 else bad "safely remove a USB drive"; fi
+# Wi-Fi that wants you to sign in first: NetworkManager's "portal" offers the
+# page once, the launcher keeps it until you're through, nothing is sent.
+if node tests/test-portal.js $q/Portal.qml \
+  && grep -q '^pragma Singleton' $q/Portal.qml && grep -q 'readonly property bool wifiPortal: Portal.caught' $q/shell.qml \
+  && grep -q 'command: \["env", "LC_ALL=C", "nmcli", "monitor"\]' $q/Portal.qml \
+  && grep -q '"-A", "open=Sign in"' $q/Portal.qml && grep -q 'onExited: if (answer.text.trim() === "open") portal.open()' $q/Portal.qml \
+  && grep -q 'Portal.caught ? { id: "wifi-sign-in"' $q/Launcher.qml && grep -q 'else if (id === "wifi-sign-in") Portal.open()' $q/Launcher.qml \
+  && grep -q "network: connectivity" profile/airootfs/usr/local/bin/reaper-vmreport \
+  && grep -q "'quickshell/Portal.qml'" $d/PKGBUILD && grep -q 'Drives.qml Portal.qml' $d/PKGBUILD; then
+  ok "Wi-Fi sign-in pages: offered once when the network asks, opened only on your press"
+else bad "Wi-Fi sign-in pages"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

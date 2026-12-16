@@ -822,7 +822,13 @@ Regenerate with:
   Wi-Fi or Bluetooth in quick settings): one pixel window, no terminal.
   Wi-Fi lists what's in reach with its strength; Enter joins, a locked one
   asks for its password in place (it goes to NetworkManager over a pipe, never
-  on a command line), saved ones can be left or forgotten. Bluetooth lists your
+  on a command line), saved ones can be left or forgotten. On a hotel,
+  airport or café network that shows a sign-in page first (NetworkManager's
+  connectivity check, which Arch points at `ping.archlinux.org`, comes back
+  "portal"), a notification offers Sign in, and "> sign in" stays in the
+  launcher until you're through. It opens the page in your browser, looks
+  again every few seconds for three minutes, and says once when you're
+  online. Bluetooth lists your
   devices and finds new ones, then pairs, trusts and connects in one go.
   Screens are drawn as they sit; change the size, zoom, turn and place of
   each (place can also be "same picture as" another screen, for a projector
@@ -1099,6 +1105,8 @@ Written without access to Arch's package repos, so check on first build:
 - Earbuds' battery with real headphones: most report it only with BlueZ's
   battery support (`Experimental = true` on older BlueZ); a Sony or AirPods
   pair as a test.
+- The Wi-Fi sign-in offer on a real captive portal, and whether
+  `NetworkManager --print-config` gives the check address without root.
 - The Steam rules with Steam itself: its titles were taken from what Steam
   shows, never checked on a running Steam here.
 - Safely remove with real USB sticks and SD cards: two partitions, a

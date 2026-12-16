@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.97.0
+pkgver=0.98.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens, keyboard, fonts, text size and accessibility, pixel and blackletter fonts, bone pixel pointers, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -72,7 +72,7 @@ _files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find
         'quickshell/PickerPanel.qml' 'quickshell/Clipboard.qml' 'quickshell/Emoji.qml' 'emoji.json'
         'quickshell/Capture.qml' 'quickshell/CapturePanel.qml' 'quickshell/Markup.qml' 'quickshell/Notes.qml' 'quickshell/NotesPanel.qml' 'quickshell/Overview.qml' 'quickshell/OverviewPanel.qml'
         'quickshell/NightLight.qml' 'quickshell/Awake.qml' 'quickshell/Weather.qml' 'quickshell/weather.js' 'quickshell/Hourglass.qml'
-        'quickshell/Bond.qml' 'quickshell/bond.js' 'quickshell/Addons.qml' 'quickshell/addon.js' 'quickshell/Resume.qml' 'quickshell/Sharing.qml' 'quickshell/AdminPrompt.qml' 'quickshell/AdminPanel.qml' 'quickshell/Gear.qml' 'quickshell/BtBattery.qml' 'quickshell/Trash.qml' 'quickshell/Drives.qml'
+        'quickshell/Bond.qml' 'quickshell/bond.js' 'quickshell/Addons.qml' 'quickshell/addon.js' 'quickshell/Resume.qml' 'quickshell/Sharing.qml' 'quickshell/AdminPrompt.qml' 'quickshell/AdminPanel.qml' 'quickshell/Gear.qml' 'quickshell/BtBattery.qml' 'quickshell/Trash.qml' 'quickshell/Drives.qml' 'quickshell/Portal.qml'
         'snapshot/reaper-snapshot' 'snapshot/reaper-snapshot-prompt' 'snapshot/initcpio-install' 'snapshot/initcpio-hook'
         'snapshot/reaper-snapshot.hook'
         'pam-reaper-lock' 'pam-reaper-lock-finger' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
@@ -195,7 +195,7 @@ package() {
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Phone.qml BatterySaver.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
     Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml Look.qml \
-    Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Markup.qml Notes.qml NotesPanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml Gear.qml BtBattery.qml Trash.qml Drives.qml \
+    Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Markup.qml Notes.qml NotesPanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml Gear.qml BtBattery.qml Trash.qml Drives.qml Portal.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # Fonts: Jersey 10 for text, Jacquard 12 for titles, and the readable choices in Settings > Look.
   install -Dm644 -t "$pkgdir/usr/share/fonts/reaper-os" "${_fonts[@]/%/.ttf}"

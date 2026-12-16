@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Wi-Fi that wants you to sign in:** on a hotel or airport network, a
+  notification offers to open its sign-in page, the launcher keeps "Sign in
+  to this Wi-Fi" until you're through, and a notice says when you're online.
 - **Steam behaves:** its friends list, settings and other small windows
   float over the library, and its toasts stay in the corner without
   stealing the keyboard from a game.

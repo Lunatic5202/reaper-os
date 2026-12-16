@@ -57,6 +57,9 @@ say() {
   else
     echo "hyprland: not running"
   fi
+  # What the Wi-Fi sign-in watch reads, and the address it would open (as
+  # the user, as the shell asks).
+  echo "network: connectivity $(LC_ALL=C nmcli networking connectivity 2>&1 | head -n1); check address $(runuser -u "$user" -- NetworkManager --print-config 2>/dev/null | sed -n '/^\[connectivity\]/,/^\[/s/^uri=//p' | head -n1)"
   # How light it is: boot time, memory, the shell's idle use, the scheduler.
   echo "speed: $(systemd-analyze time 2>/dev/null | head -n1)"
   echo "speed: memory used $(free -m | awk '/^Mem:/ {print $3}') MiB of $(free -m | awk '/^Mem:/ {print $2}') MiB; swap $(swapon --noheadings --show=NAME,SIZE 2>/dev/null | tr '\n' ' ')"

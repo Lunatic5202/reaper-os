@@ -94,6 +94,7 @@ Scope {
     // One for each USB drive or card that's mounted.
     readonly property var driveActions: Drives.list.map(o => ({ id: "eject " + o.drive, name: "Safely remove " + o.name, hint: "unmount it, then unplug it", keywords: ["eject", "usb", "drive", "stick", "card", "unmount", "unplug", "remove"] }))
     readonly property var actions: liveActions.concat(driveActions, [
+        Portal.caught ? { id: "wifi-sign-in", name: "Sign in to this Wi-Fi", hint: "its page, in your browser", keywords: ["portal", "captive", "hotel", "airport", "login", "internet", "network", "wifi"] } : null,
         { id: "day", name: "Day", hint: "stay in daylight", keywords: ["light", "sun", "mode"] },
         { id: "night", name: "Night", hint: "stay in the dark", keywords: ["dark", "moon", "mode"] },
         { id: "auto", name: "Follow the clock", hint: "day and night by the hour", keywords: ["auto", "mode"] },
@@ -151,6 +152,7 @@ Scope {
         else if (id === "update") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Reaper OS update", "reaper-update"])
         else if (id === "project") Quickshell.execDetached(["reaper-project"])
         else if (id === "trash") Trash.empty()
+        else if (id === "wifi-sign-in") Portal.open()
         else if (id.indexOf("eject ") === 0) Drives.eject(id.slice(6))
         else if (id === "room") Quickshell.execDetached(["reaper-terminal", "--title", "Make room on the disk", "reaper-disk", "--tidy"])
         else if (id === "clean") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Clean up after an old rice", "reaper-clean", "--ask"])
