@@ -39,6 +39,7 @@ Scope {
     property string updState: ""
     property var updList: []
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
+    property var keys: ({ repeat: "normal", numlock: false })
 
     function show(p) {
         loaded = true
@@ -100,7 +101,7 @@ Scope {
         if (page === "wifi" && !wifiRead.running) { wifiRead.command = ["reaper-settings", "wifi"]; wifiRead.running = true }
         else if (page === "bluetooth" && !btRead.running) { btRead.command = ["reaper-settings", "bt"]; btRead.running = true }
         else if (page === "screens") monRead.running = true
-        else if (page === "keyboard") kbRead.running = true
+        else if (page === "keyboard") { kbRead.running = true; keysRead.running = true }
         else if (page === "mouse") pointerRead.running = true
         else if (page === "about") aboutRead.running = true
         else if (page === "addons") Addons.reload()
@@ -185,6 +186,21 @@ Scope {
                     const kb = kbs.find(k => k.main) || kbs[0]
                     if (kb && kb.layout) root.layouts = kb.layout.split(",").filter(s => s.length)
                 } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: keysRead
+        command: ["reaper-settings", "keys"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const k = { repeat: "normal", numlock: false }
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "repeat" && ["slow", "normal", "fast"].includes(f[1])) k.repeat = f[1]
+                    else if (f[0] === "numlock") k.numlock = f[1] === "1"
+                }
+                root.keys = k
             }
         }
     }
@@ -340,6 +356,7 @@ Scope {
                 updState: root.updState
                 updList: root.updList
                 pointer: root.pointer
+                keys: root.keys
                 look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
                          cursor: Look.cursor, sounds: Sound.ui, apps: Look.apps, season: Look.season,
                          weather: Look.weatherScene, sync: Look.sync, tearing: Look.tearing })
@@ -438,6 +455,9 @@ Scope {
                 onKeyboardSet: list => root.run(["keyboard", list.join(","), "save"], "Changing the keyboard...",
                     list.length > 1 ? "Done. Alt+Shift switches layouts." : "Done.", "Couldn't change the keyboard",
                     ok => { if (ok) root.layouts = list })
+                onKeysSet: (repeat, numlock) => root.run(["keys", repeat, numlock ? "1" : "0", "save"], "Changing the keys...",
+                    "Done.", "Couldn't change the keys",
+                    ok => { if (ok) root.keys = { repeat: repeat, numlock: numlock } })
                 onCloseRequested: root.hide()
             }
         }

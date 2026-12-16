@@ -4,7 +4,10 @@
 // Delete forgets one, "forget all" forgets them all. A password manager that
 // marks a copy as secret is skipped by cliphist.
 //
-// Light: two wl-paste watchers wait for copies and do nothing in between; the
+// Closing the app you copied from no longer empties the clipboard: the newest
+// copy goes back on it (reaper-clip-keep).
+//
+// Light: three wl-paste watchers wait for copies and do nothing in between; the
 // list is read only when the picker opens.
 import QtQuick
 import Quickshell
@@ -43,6 +46,9 @@ Scope {
     }
     Watch { kind: "text" }
     Watch { kind: "image" }
+    // When the app you copied from closes, put the newest copy back so paste
+    // still works (reaper-clip-keep; an explicit clear is left alone).
+    Watch { command: ["wl-paste", "--watch", "reaper-clip-keep"] }
 
     // -- the list: "id<TAB>preview" lines, newest first --
     property var lines: []

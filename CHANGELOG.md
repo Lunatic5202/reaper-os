@@ -99,6 +99,12 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **Copies that stay:** copy something, close the app, and it still pastes.
+  The clipboard used to empty with the app; now the newest copy goes back on
+  it. A password manager's clear stays cleared.
+- **Typing in Settings:** Settings > Keyboard sets how fast a held key
+  repeats (slowly, as usual or quickly) and whether Num Lock is on when you
+  sign in.
 - **Sharp and whole app windows:** VS Code, Discord, Obsidian and other
   Electron apps run on Wayland, so their text is sharp at 125% and 150%. Java
   apps like IntelliJ open whole instead of grey, and Qt apps don't draw a

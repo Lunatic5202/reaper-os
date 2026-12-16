@@ -1179,7 +1179,7 @@ lrun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg REAPER_SYSROOT=$lt/root sh $
   && echo 'state:      open' > "$lt/root/proc/acpi/button/lid/LID0/state" && lmon true false && lrun sync && [[ ! -s "$lt/log" ]] \
   && grep -q 'hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("reaper-lid close"), { locked = true })' $d/hyprland.lua \
   && grep -q 'hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("reaper-lid open"), { locked = true })' $d/hyprland.lua \
-  && grep -q "exec reaper-lid sync" $d/hyprland.lua && grep -q "'reaper-lid')" $d/PKGBUILD && grep -q 'install -Dm755 reaper-lid' $d/PKGBUILD \
+  && grep -q "exec reaper-lid sync" $d/hyprland.lua && grep -q "'reaper-lid'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-lid' $d/PKGBUILD \
   && grep -q 'XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")' $d/hyprland.lua ) \
   && grep -q 'hl.dsp.workspace.toggle_special("pocket")' $d/hyprland.lua && grep -q 'hl.dsp.window.move({ workspace = "special:pocket" })' $d/hyprland.lua \
   && grep -q 'hl.bind(key("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))' $d/hyprland.lua \
@@ -1190,6 +1190,23 @@ rm -rf "$lt"
 grep -q '^        id: session$' $q/LockScreen.qml && grep -q 'return session.secure' $q/LockScreen.qml \
     && ! grep -qE '^\s*id: lock$' $q/LockScreen.qml && [[ $(grep -c 'id: slot$' $q/BarContent.qml) == 1 ]] \
     && ok "shell names: the lock's session and the tray's slots stand apart" || bad "shell names"
+# The clipboard keeps a copy after the app it came from closes: only when the
+# clipboard is really empty, never after an explicit clear, never from nothing.
+ck=$(mktemp -d); mkdir -p "$ck/bin"
+printf '#!/bin/sh\n[ "$1" = --list-types ] && cat "%s/types" 2>/dev/null\n' "$ck" > "$ck/bin/wl-paste"
+printf '#!/bin/sh\ncase "$1" in list) cat "%s/hist" 2>/dev/null;; decode) cut -f2-;; esac\n' "$ck" > "$ck/bin/cliphist"
+printf '#!/bin/sh\ncat >> "%s/copied"\n' "$ck" > "$ck/bin/wl-copy"
+chmod +x "$ck"/bin/*
+crun() { PATH=$ck/bin:$PATH REAPER_CLIP_WAIT=0 CLIPBOARD_STATE=$1 sh $d/reaper-clip-keep; }
+printf '7\tsecond copy\n6\tfirst copy\n' > "$ck/hist"
+crun data && crun clear && crun sensitive && [[ ! -e $ck/copied ]] \
+  && echo text/plain > "$ck/types" && crun nil && [[ ! -e $ck/copied ]] \
+  && : > "$ck/types" && crun nil && [[ $(cat "$ck/copied") == "second copy" ]] \
+  && rm "$ck/copied" && : > "$ck/hist" && crun nil && [[ ! -e $ck/copied ]] \
+  && grep -q '"wl-paste", "--watch", "reaper-clip-keep"' $q/Clipboard.qml \
+  && grep -q "'reaper-clip-keep')" $d/PKGBUILD && grep -q 'install -Dm755 reaper-clip-keep' $d/PKGBUILD \
+  && ok "clipboard: a copy stays after its app closes; a clear or a secret stays gone" || bad "clipboard keep"
+rm -rf "$ck"
 # Games: adaptive sync in fullscreen by default; tearing only when asked, only
 # for the game in front, and off again when it leaves.
 gwin steam_app_570 2 >/dev/null; : > "$gm/log"

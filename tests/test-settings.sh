@@ -101,5 +101,15 @@ p=$(bash "$S" pointer)
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
 [ "$(bash "$S" pointer 3 1 1)" = "fail${tab}speed is -1 to 1 in quarter steps" ] || fail "odd speed refused"
 [ "$(bash "$S" pointer 0 yes 1)" = "fail${tab}natural scrolling and tapping are 0 or 1" ] || fail "odd switch refused"
+# Typing: normal and Num Lock off until set; a held key's speed and Num Lock
+# applied at once, kept beside the other lines and read back.
+[ "$(bash "$S" keys)" = "$(printf 'repeat\tnormal\nnumlock\t0')" ] || fail "keys defaults"
+[ "$(bash "$S" keys fast 1 save)" = ok ] || fail "keys set"
+grep -qF 'hyprctl eval hl.config({ input = { repeat_rate = 40, repeat_delay = 300, numlock_by_default = true } })' "$LOG" || fail "keys live"
+grep -qF 'numlock_by_default = true } }) -- keys' "$XDG_CONFIG_HOME/reaper-os/settings.lua" && grep -q ' -- pointer$' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "keys saved beside the pointer"
+[ "$(bash "$S" keys)" = "$(printf 'repeat\tfast\nnumlock\t1')" ] || fail "keys read back"
+[ "$(bash "$S" keys slow 0 save)" = ok ] && [ "$(bash "$S" keys)" = "$(printf 'repeat\tslow\nnumlock\t0')" ] || fail "keys slow"
+[ "$(grep -c ' -- keys$' "$XDG_CONFIG_HOME/reaper-os/settings.lua")" = 1 ] || fail "one keys line"
+[ "$(bash "$S" keys quick 1)" = "fail${tab}repeat is slow, normal or fast" ] || fail "odd repeat refused"
 
-echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, about, refusals"
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, about, refusals"

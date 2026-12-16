@@ -23,6 +23,10 @@
 #   reaper-settings pointer SPEED NATURAL TAP [save]
 #                                      SPEED -1 to 1 in steps of 0.25; NATURAL and
 #                                      TAP (natural scrolling, tap to click) 0|1
+#   reaper-settings keys               repeat (slow|normal|fast), numlock (0|1)
+#   reaper-settings keys REPEAT NUMLOCK [save]
+#                                      how fast a held key repeats, and whether
+#                                      Num Lock is on when you sign in
 #   reaper-settings about              name, version, kind (os or rice), kernel,
 #                                      desktop, shell (the rice's version), up
 #
@@ -228,6 +232,38 @@ pointer() {
     echo ok
 }
 
+# Typing: how soon and how fast a held key repeats, and Num Lock at sign-in.
+# Normal is Hyprland's own 25 a second after 600 ms.
+keys() {
+    local repeat=normal numlock=0 saved
+    if [ $# -eq 0 ]; then
+        saved=$(grep -- ' -- keys$' "$conf" 2>/dev/null | tail -n1)
+        if [ -n "$saved" ]; then
+            case "$saved" in
+                *"repeat_rate = 15,"*) repeat=slow ;;
+                *"repeat_rate = 40,"*) repeat=fast ;;
+            esac
+            printf '%s' "$saved" | grep -q 'numlock_by_default = true' && numlock=1
+        fi
+        printf 'repeat\t%s\nnumlock\t%s\n' "$repeat" "$numlock"
+        return
+    fi
+    repeat="$1" numlock="${2:-}"
+    local rate delay num=false
+    case "$repeat" in
+        slow) rate=15 delay=800 ;;
+        normal) rate=25 delay=600 ;;
+        fast) rate=40 delay=300 ;;
+        *) fail "repeat is slow, normal or fast" ;;
+    esac
+    [[ "$numlock" =~ ^[01]$ ]] || fail "num lock is 0 or 1"
+    [ "$numlock" = 1 ] && num=true
+    local line="hl.config({ input = { repeat_rate = $rate, repeat_delay = $delay, numlock_by_default = $num } })"
+    hypr_eval "$line"
+    [ "${3:-}" = save ] && save_line "keys" "$line"
+    echo ok
+}
+
 about() {
     local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
     if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
@@ -262,6 +298,7 @@ case "${1:-}" in
     keyboard-layouts) keyboard_layouts ;;
     keyboard) keyboard "${2:-}" "${3:-}" ;;
     pointer) shift; pointer "$@" ;;
+    keys) shift; keys "$@" ;;
     about) about ;;
-    *) sed -n '2,31s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,35s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

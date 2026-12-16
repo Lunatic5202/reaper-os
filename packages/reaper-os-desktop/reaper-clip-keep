@@ -1,0 +1,17 @@
+#!/bin/sh
+# Keeps what you copied after the app you copied it from closes.
+#
+# On Wayland the app you copy from holds the clipboard, so closing it empties
+# the clipboard and paste gives nothing. The shell runs this from
+# `wl-paste --watch reaper-clip-keep`; wl-paste sets CLIPBOARD_STATE for each
+# change. When it reads "nil" (empty, not an explicit clear and not a secret)
+# and the clipboard is still empty a moment later, the newest copy in the
+# clipboard history (cliphist) goes back on it. An explicit clear ("clear"),
+# such as a password manager wiping a password, is left alone, and secrets are
+# never in the history to begin with.
+[ "$CLIPBOARD_STATE" = nil ] || exit 0
+sleep "${REAPER_CLIP_WAIT:-0.3}"
+[ -z "$(wl-paste --list-types 2>/dev/null)" ] || exit 0
+top=$(cliphist list 2>/dev/null | head -n 1)
+[ -n "$top" ] || exit 0
+printf '%s' "$top" | cliphist decode | wl-copy

@@ -506,6 +506,16 @@ the list); Ctrl+Enter turns a line into a task, `- [ ]`, and ticks or
 unticks it, and the top of the page counts how many are done. Ctrl+D puts in
 the date. `qs ipc call notes add "buy candles"` adds a line from a script.
 
+### The clipboard
+
+Super+V opens what you've copied, text and pictures, the last 200 (kept by
+cliphist); pick one to copy it again. On Wayland the app you copy from holds
+what you copied, so closing it used to leave nothing to paste. Now, when the
+clipboard empties that way, the newest copy goes back on it
+(`reaper-clip-keep`, run by `wl-paste --watch`). A clear on purpose, such as a
+password manager wiping a password, stays cleared, and copies an app marks
+as secret never go into the history.
+
 ### The weather in the graveyard
 
 Name your town on the dashboard and the graveyard takes the weather from
@@ -709,7 +719,9 @@ Regenerate with:
   Screens are drawn as they sit; change the size, zoom, turn and place of
   each, or switch one off, and it asks "keep these?" and goes back by itself
   after 15 seconds, so a black screen fixes itself. The keyboard takes up to
-  four layouts (search to add one; Alt+Shift switches). The reaper works while
+  four layouts (search to add one; Alt+Shift switches), and under them how
+  soon and how fast a held key repeats, and whether Num Lock is on when you
+  sign in (`reaper-settings keys`). The reaper works while
   it waits and looks pleased or worried at the result. Everything goes
   through `reaper-settings`, which you can run yourself; screens and the
   keyboard are kept in `~/.config/reaper-os/settings.lua`, which the Hyprland
@@ -843,6 +855,9 @@ Written without access to Arch's package repos, so check on first build:
   `ELECTRON_OZONE_PLATFORM_HINT=auto`, sharp at 150%; a Java app (IntelliJ)
   drawing its window rather than a grey box; the backtick key's name `grave`
   for the pocket on non-US layouts.
+- In a session: an app that copies and then quits (copy in a browser, close
+  it, paste in the terminal) leaves its copy to paste; `wl-paste --watch`
+  reporting the empty clipboard as `nil` when its owner leaves.
 - On a laptop: the lid switch's name (`switch:on:Lid Switch`; some ARM
   laptops call it `gpio-keys`), and the laptop's screen going off and back on
   with a second screen plugged in.

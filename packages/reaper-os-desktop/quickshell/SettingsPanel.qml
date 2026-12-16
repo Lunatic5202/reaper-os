@@ -43,6 +43,7 @@ FocusScope {
     property var inputs: []                    // the same, for microphones
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
+    property var keys: ({ repeat: "normal", numlock: false })
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
@@ -77,6 +78,7 @@ FocusScope {
     signal soundVolume(int id, real volume)
     signal soundMute(int id, bool muted)
     signal pointerSet(real speed, bool natural, bool tap)
+    signal keysSet(string repeat, bool numlock)
     signal updateCheck()
     signal updateRun()
     signal forgetMe()
@@ -283,6 +285,15 @@ FocusScope {
     function speedBy(d) {
         const i = Math.max(0, Math.min(8, speedStep + d))
         if (i !== speedStep) pointerSet(i / 4 - 1, pointer.natural, pointer.tap)
+    }
+
+    // -- Keyboard: a held key repeats slow, normal or fast; each step applied
+    // and kept at once.
+    readonly property var repeats: ["slow", "normal", "fast"]
+    readonly property int repeatIndex: Math.max(0, repeats.indexOf(keys.repeat))
+    function repeatBy(d) {
+        const i = Math.max(0, Math.min(2, repeatIndex + d))
+        if (i !== repeatIndex) keysSet(repeats[i], !!keys.numlock)
     }
 
     // -- Look and Access ---------------------------------------------------
@@ -1172,6 +1183,26 @@ FocusScope {
                 width: w.tw * w.k
                 visible: w.layoutFilter.trim().length > 0 && !w.layoutMatches.length
                 text: "No layout called that."
+            }
+            // Typing, out of the way while a layout is being looked for.
+            Item { visible: !w.layoutFilter.trim().length; width: 1; height: 4 * w.k }
+            Stepper {
+                objectName: "repeat-stepper"
+                visible: !w.layoutFilter.trim().length
+                label: "held key"
+                text: ({ slow: "repeats slowly", normal: "repeats as usual", fast: "repeats quickly" })[w.repeats[w.repeatIndex]]
+                usable: !w.busy.length
+                onStep: d => w.repeatBy(d)
+            }
+            Row {
+                visible: !w.layoutFilter.trim().length
+                spacing: 8 * w.k
+                Toggle {
+                    objectName: "numlock-toggle"
+                    on: !!w.keys.numlock
+                    onToggled: w.keysSet(w.repeats[w.repeatIndex], !w.keys.numlock)
+                }
+                Label { text: "Num Lock on when you sign in" }
             }
         }
     }
