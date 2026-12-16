@@ -410,7 +410,8 @@ screen off (`reaper-lid`), so its windows move to the other screen instead of
 staying under the lid, and the laptop doesn't sleep. Opening the lid brings
 the screen back as you last set it in Settings > Screens, or left off if you
 turned it off there. With no other screen, the lid sleeps the laptop as
-always. The mic mute key mutes the microphone.
+always. The mic mute key mutes the microphone, the keyboard light keys step
+its backlight, and a calculator or search key opens the launcher.
 
 ### Finding files
 

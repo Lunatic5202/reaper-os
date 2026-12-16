@@ -102,6 +102,8 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **More keys that work:** the keyboard light keys, the calculator key and
+  the search key (both open the launcher), and the stop key.
 - **Candles that call you:** when a window on another workspace asks for
   you, like a link from Discord opening in the browser there, its candle
   lights and bobs until you go and look.

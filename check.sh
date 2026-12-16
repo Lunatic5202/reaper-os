@@ -1184,10 +1184,12 @@ lrun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg REAPER_SYSROOT=$lt/root sh $
   && grep -q 'hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("reaper-lid close"), { locked = true })' $d/hyprland.lua \
   && grep -q 'hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("reaper-lid open"), { locked = true })' $d/hyprland.lua \
   && grep -q "exec reaper-lid sync" $d/hyprland.lua && grep -q "'reaper-lid'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-lid' $d/PKGBUILD \
-  && grep -q 'XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")' $d/hyprland.lua ) \
+  && grep -q 'XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")' $d/hyprland.lua \
+  && grep -q "XF86KbdBrightnessUp\", hl.dsp.exec_cmd(\"brightnessctl -q -d '\\*::kbd_backlight' set 1+\")" $d/hyprland.lua \
+  && grep -q 'XF86Calculator", hl.dsp.global("reaper:launcher")' $d/hyprland.lua ) \
   && grep -q 'hl.dsp.workspace.toggle_special("pocket")' $d/hyprland.lua && grep -q 'hl.dsp.window.move({ workspace = "special:pocket" })' $d/hyprland.lua \
   && grep -q 'hl.bind(key("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))' $d/hyprland.lua \
-  && ok "laptop lid: a second screen takes over, the lid's screen comes back as set; the mic mute key; the pocket and the wheel" || bad "laptop lid or keys"
+  && ok "laptop lid: a second screen takes over, the lid's screen comes back as set; the mic mute, keyboard light and calculator keys; the pocket and the wheel" || bad "laptop lid or keys"
 rm -rf "$lt"
 # Names in the shell mean one thing: the lock's session isn't its own IPC verb,
 # and each bar slot has its own name.

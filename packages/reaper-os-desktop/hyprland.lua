@@ -252,6 +252,14 @@ hl.bind("XF86AudioPlay", hl.dsp.global("reaper:playpause"), { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.global("reaper:playpause"), { locked = true })
 hl.bind("XF86AudioNext", hl.dsp.global("reaper:next"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.global("reaper:previous"), { locked = true })
+hl.bind("XF86AudioStop", hl.dsp.global("reaper:playpause"), { locked = true })
+-- The keyboard's own light, a step at a time (most have two or three).
+hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("brightnessctl -q -d '*::kbd_backlight' set 1+"), { locked = true })
+hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q -d '*::kbd_backlight' set 1-"), { locked = true })
+-- The calculator and search keys open the launcher, which does sums,
+-- conversions and finding things.
+hl.bind("XF86Calculator", hl.dsp.global("reaper:launcher"))
+hl.bind("XF86Search", hl.dsp.global("reaper:launcher"))
 -- A laptop with another screen plugged in: shutting the lid turns its own
 -- screen off instead of leaving windows under the lid (reaper-lid).
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("reaper-lid close"), { locked = true })
