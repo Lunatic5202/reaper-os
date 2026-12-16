@@ -1324,7 +1324,7 @@ else bad "bluetooth batteries"; fi
 # Empty the trash: offered in the launcher when something is in it, asked
 # about once more before anything is deleted.
 if node tests/test-trash.js $q/Trash.qml \
-  && grep -q '^pragma Singleton' $q/Trash.qml && grep -q 'onOpenChanged: if (open) Trash.look()' $q/Launcher.qml \
+  && grep -q '^pragma Singleton' $q/Trash.qml && grep -q "onOpenChanged: if (open) { Trash.look(); Drives.look() }" $q/Launcher.qml \
   && grep -q 'Trash.count > 0 ? { id: "trash", name: "Empty the trash"' $q/Launcher.qml \
   && grep -q 'else if (id === "trash") Trash.empty()' $q/Launcher.qml \
   && grep -q '"-A", "empty=Empty it"' $q/Trash.qml && grep -q 'onExited: if (answer.text.trim() === "empty")' $q/Trash.qml \
@@ -1332,6 +1332,17 @@ if node tests/test-trash.js $q/Trash.qml \
   && grep -q "'quickshell/Trash.qml'" $d/PKGBUILD && grep -q 'BtBattery.qml Trash.qml' $d/PKGBUILD; then
   ok "empty the trash: in the launcher when there's something in it, and only after a second yes"
 else bad "empty the trash"; fi
+# Safely remove a USB drive: one launcher action for each drive mounted under
+# /run/media, every part unmounted before it's powered off.
+if node tests/test-drives.js $q/Drives.qml \
+  && grep -q '^pragma Singleton' $q/Drives.qml && grep -q 'readonly property var actions: liveActions.concat(driveActions, \[' $q/Launcher.qml \
+  && grep -q 'else if (id.indexOf("eject ") === 0) Drives.eject(id.slice(6))' $q/Launcher.qml \
+  && grep -q '"lsblk", "-J", "-l", "-o", "PATH,PKNAME,MOUNTPOINT,LABEL,HOTPLUG,RM,TYPE"' $q/Drives.qml \
+  && grep -q 'udisksctl unmount -b "$p" --no-user-interaction' $q/Drives.qml && grep -q 'udisksctl power-off -b "$drive"' $q/Drives.qml \
+  && grep -q "'udisks2: " $d/PKGBUILD && grep -q '"gvfs"' profile/airootfs/usr/local/share/reaper-os/install/plan.py \
+  && grep -q "'quickshell/Drives.qml'" $d/PKGBUILD && grep -q 'Trash.qml Drives.qml' $d/PKGBUILD; then
+  ok "safely remove: each USB drive in the launcher, unmounted, then powered off"
+else bad "safely remove a USB drive"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

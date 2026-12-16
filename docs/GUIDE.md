@@ -354,7 +354,10 @@ whole: picture and video thumbnails, phones over USB, USB drives that open
 when plugged in (Thunar waits in the background with `thunar --daemon` and
 hands a new drive to thunar-volman, set by Reaper OS's defaults (in `/usr/share/reaper-os/xdg`, read only in this
 session) to mount it and open it; `thunar-volman-settings`
-changes that), and zips to open and extract. Everything has an app to open it: links and
+changes that), and zips to open and extract. Before you pull a drive out,
+the launcher has "Safely remove" and its name for each one that's plugged
+in (`> remove`): it unmounts every part of the drive, powers it off and
+says when it can come out, or that something still has it open. Everything has an app to open it: links and
 PDFs in Firefox, folders in Thunar, pictures in imv, songs and videos in mpv,
 text in Mousepad and zips in Xarchiver (Reaper OS's `mimeapps.list` in
 `/usr/share/reaper-os/xdg`; "Open with" or your own `~/.config/mimeapps.list`
@@ -1091,6 +1094,8 @@ Written without access to Arch's package repos, so check on first build:
 - Earbuds' battery with real headphones: most report it only with BlueZ's
   battery support (`Experimental = true` on older BlueZ); a Sony or AirPods
   pair as a test.
+- Safely remove with real USB sticks and SD cards: two partitions, a
+  locked (LUKS) stick, and one held open by a terminal in it.
 - Empty the trash with a file manager's Trash on a second drive, and with
   files that aren't yours (a root-owned leftover gio can't remove).
 - The admin prompt with a real `pkexec`: a wrong password and a second try,

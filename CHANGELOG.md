@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Safely remove a USB drive:** the launcher lists each plugged-in drive
+  as "Safely remove" and its name; every part is unmounted and the drive
+  powered off, and a notice says when it can come out or what still holds it.
 - **Empty the trash from the launcher:** when something's in it, the
   launcher shows how many things and how much room, and a second yes on a
   notification empties it.

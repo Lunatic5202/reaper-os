@@ -13,8 +13,9 @@ import Quickshell.Io
 Scope {
     id: root
     property bool open: false
-    // What's in the Trash, looked at again each time the launcher opens.
-    onOpenChanged: if (open) Trash.look()
+    // What's in the Trash and which drives are plugged in, looked at again
+    // each time the launcher opens.
+    onOpenChanged: if (open) { Trash.look(); Drives.look() }
     // Apps start from Hyprland, not from the shell, so they get the session's
     // settings (like Qt following the graveyard palette) and live on if the
     // shell restarts. Field codes (%U and the like) mean nothing here.
@@ -90,7 +91,9 @@ Scope {
     readonly property var liveActions: live ? [
         { id: "install", name: "Install Reaper OS", hint: "onto this computer, or just the rice", keywords: ["installer", "setup", "disk"] }
     ] : []
-    readonly property var actions: liveActions.concat([
+    // One for each USB drive or card that's mounted.
+    readonly property var driveActions: Drives.list.map(o => ({ id: "eject " + o.drive, name: "Safely remove " + o.name, hint: "unmount it, then unplug it", keywords: ["eject", "usb", "drive", "stick", "card", "unmount", "unplug", "remove"] }))
+    readonly property var actions: liveActions.concat(driveActions, [
         { id: "day", name: "Day", hint: "stay in daylight", keywords: ["light", "sun", "mode"] },
         { id: "night", name: "Night", hint: "stay in the dark", keywords: ["dark", "moon", "mode"] },
         { id: "auto", name: "Follow the clock", hint: "day and night by the hour", keywords: ["auto", "mode"] },
@@ -148,6 +151,7 @@ Scope {
         else if (id === "update") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Reaper OS update", "reaper-update"])
         else if (id === "project") Quickshell.execDetached(["reaper-project"])
         else if (id === "trash") Trash.empty()
+        else if (id.indexOf("eject ") === 0) Drives.eject(id.slice(6))
         else if (id === "room") Quickshell.execDetached(["reaper-terminal", "--title", "Make room on the disk", "reaper-disk", "--tidy"])
         else if (id === "clean") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Clean up after an old rice", "reaper-clean", "--ask"])
         else if (id === "keys") keysRequested()
