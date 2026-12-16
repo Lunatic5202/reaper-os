@@ -1360,7 +1360,7 @@ if bash tests/test-apps.sh >/dev/null 2>&1 \
   && grep -q '\["apps", "Apps"\]' $q/SettingsPanel.qml && grep -q 'signal appDefault(string kind, string id)' $q/SettingsPanel.qml \
   && grep -q 'else if (page === "apps") appsRead.running = true' $q/SettingsWindow.qml \
   && grep -q 'root.run(\["app-default", kind, id\]' $q/SettingsWindow.qml && grep -q 'defaults: root.defaults' $q/SettingsWindow.qml \
-  && grep -q '"app browser chromium.desktop"' art/test-settings.py; then
+  && grep -q "settings: apps" profile/airootfs/usr/local/bin/reaper-vmreport && grep -q "\"app browser chromium.desktop\"" art/test-settings.py; then
   ok "default apps: Settings > Apps picks the browser, file manager, viewers and editor"
 else bad "default apps in Settings"; fi
 # Pick up where you left off: last session's apps, offered back once.
