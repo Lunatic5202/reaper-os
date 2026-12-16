@@ -204,9 +204,9 @@ Scope {
                 btName: root.btName
                 modeSetting: Mode.setting
                 day: Mode.day
-                quiet: Quiet.on
+                quiet: Quiet.shown
                 held: Quiet.held
-                quietUntil: Quiet.until > 0 ? Qt.formatDateTime(new Date(Quiet.until), Look.timeFormat) : ""
+                quietUntil: Quiet.endsAt > 0 ? Qt.formatDateTime(new Date(Quiet.endsAt), Look.timeFormat) : ""
                 sounds: Sound.ui
                 ambience: Sound.ambience
                 nightLight: NightLight.setting

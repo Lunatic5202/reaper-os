@@ -160,10 +160,10 @@ PanelWindow {
         hourglassProgress: Hourglass.progress
         hourglassFocus: Hourglass.focus
         onHourglassClicked: Hourglass.stop()
-        quiet: Quiet.on
+        quiet: Quiet.shown
         quietHeld: Quiet.held
-        quietUntil: Quiet.until > 0 ? Qt.formatDateTime(new Date(Quiet.until), Look.timeFormat) : ""
-        onQuietClicked: Quiet.set(false)
+        quietUntil: Quiet.endsAt > 0 ? Qt.formatDateTime(new Date(Quiet.endsAt), Look.timeFormat) : ""
+        onQuietClicked: Quiet.end()
         phoneName: Phone.name
         phoneBattery: Phone.battery
         phoneCharging: Phone.charging

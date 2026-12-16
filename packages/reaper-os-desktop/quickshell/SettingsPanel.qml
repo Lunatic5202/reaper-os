@@ -51,7 +51,7 @@ FocusScope {
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
-    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true, sync: true, tearing: false, clock12: false })
+    property var look: ({ font: "pixel", size: 100, titles: "blackletter", reduceMotion: false, cursor: 24, sounds: false, apps: true, season: "auto", weather: true, sync: true, tearing: false, clock12: false, nights: false })
     property var fontChoices: [["pixel", "Pixel", "Jersey 10"], ["blackletter", "Blackletter", "Jacquarda Bastarda 9"],
                                ["clear", "Clear", "Atkinson Hyperlegible"], ["reading", "Easy reading", "Lexend"],
                                ["terminal", "Terminal", "monospace"]]
@@ -1419,6 +1419,16 @@ FocusScope {
                 onToggled: w.lookSet("clock", on ? 24 : 12)
             }
             Label { text: "12-hour clock, 9:30 PM" }
+        }
+        Row {
+            visible: !w.zoneFilter.trim().length
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "nights-toggle"
+                on: !!w.look.nights
+                onToggled: w.lookSet("nights", !on)
+            }
+            Label { text: "quiet every night, " + (w.look.clock12 ? "11 PM to 7 AM" : "23:00 to 07:00") + ": only critical notifications" }
         }
         Row {
             visible: !w.zoneFilter.trim().length

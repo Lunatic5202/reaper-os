@@ -18,6 +18,8 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Quiet nights:** Settings > Time can hold notifications and sounds every
+  night from 23:00 to 07:00. In the morning one notice says how many came in.
 - **Keep a window on top:** Super+K floats the window and keeps it over every
   workspace; again to let it go.
 - **Quiet for a while:** type `quiet 1h` or `dnd 45` in the launcher and

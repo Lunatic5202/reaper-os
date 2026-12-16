@@ -954,7 +954,7 @@ grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.op
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # Focus: the hourglass turned for focus holds notifications and sounds, sets the
 # reaper to work, burns a lantern down in the bar and counts what came in.
-grep -q 'readonly property bool active: on || GameMode.on || Hourglass.focus' $q/Quiet.qml \
+grep -q 'readonly property bool active: on || nightOn || GameMode.on || Hourglass.focus' $q/Quiet.qml \
     && grep -q '(busy || Hourglass.focus) ? "working"' $q/Reaper.qml \
     && grep -q '(bar.hourglassFocus ? "/focus-" : "/hourglass-")' $q/BarContent.qml && grep -q 'hourglassFocus: Hourglass.focus' $q/Bar.qml \
     && grep -q 'wasFocus ? "Focus done"' $q/Hourglass.qml && grep -q 'id: "focus", name: "Focus"' $q/Launcher.qml \
@@ -1195,7 +1195,7 @@ gwin() { printf '{\n    "class": "%s",\n    "pid": 4242,\n    "fullscreen": %s,\
   && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game on && HOME=$gm XDG_STATE_HOME=$gm PATH=$gm:$PATH sh $d/reaper-game off \
   && grep -q 'blur = { enabled = false } }, animations = { enabled = false }' "$gm/log" \
   && grep -q 'blur = { enabled = true } }, animations = { enabled = true }' "$gm/log" \
-  && grep -q 'readonly property bool active: on || GameMode.on' $q/Quiet.qml \
+  && grep -q 'readonly property bool active: on || nightOn || GameMode.on' $q/Quiet.qml \
   && grep -q 'Quiet.active && root.urgencyOf' $q/Notifications.qml && grep -q 'Quiet.active && !force' $q/Sound.qml \
   && grep -q ': GameMode.on ? "sleeping"' $q/Reaper.qml && grep -q 'GameCutIn {}' $q/shell.qml \
   && grep -q 'mask: Region {}' $q/GameCutIn.qml \
@@ -1259,8 +1259,9 @@ rm -rf "$lt"
 # Every launcher action does something: each id in the list has its line in act(),
 # and the quiet rows reach Quiet.
 python3 - $q/Launcher.qml <<'PY' && grep -q 'onQuiet: seconds => { if (seconds > 0) Quiet.setFor(seconds); else Quiet.set(true); root.open = false }' $q/Launcher.qml \
-  && grep -q 'quietUntil: Quiet.until > 0' $q/QuickSettings.qml && grep -q 'onLoaded: quiet.parse(text())' $q/Quiet.qml \
-  && ok "launcher actions all wired, quiet for a while reaches quick settings" || bad "launcher action without a handler, or quiet unwired"
+  && grep -q 'quietUntil: Quiet.endsAt > 0' $q/QuickSettings.qml && grep -q 'quietUntil: Quiet.endsAt > 0' $q/Bar.qml \
+  && grep -q 'const inside = Look.nights && (h >= 23 || h < 7)' $q/Quiet.qml && grep -q '"nights " + (nights ? "on" : "off")' $q/Look.qml && grep -q 'onLoaded: quiet.parse(text())' $q/Quiet.qml \
+  && ok "launcher actions all wired; quiet for a while and quiet nights reach the bar and quick settings" || bad "launcher action without a handler, or quiet unwired"
 import re, sys
 s = open(sys.argv[1]).read()
 ids = set(re.findall(r'\{ id: "([a-z-]+)", name:', s))

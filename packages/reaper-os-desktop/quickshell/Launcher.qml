@@ -117,7 +117,7 @@ Scope {
         { id: "colour", name: "Pick a colour", hint: "click a pixel, its hex is copied; Super+Shift+C", keywords: ["color", "picker", "eyedropper", "hex", "rgb"] },
         { id: "notes", name: "Quick notes", hint: "one page, always there; Super+N", keywords: ["note", "todo", "tasks", "jot", "scratch", "list"] },
         { id: "nightlight", name: "Night light", hint: "off, at night, or always", keywords: ["warm", "blue", "sunset", "eyes"] },
-        Quiet.on
+        Quiet.shown
             ? { id: "quiet-off", name: "Notifications back on", hint: Quiet.held > 0 ? Quiet.held + " held, all in the dashboard" : "ends quiet mode", keywords: ["quiet", "dnd", "disturb", "notifications"] }
             : { id: "quiet", name: "Quiet notifications", hint: "until you turn it off; or type quiet 1h", keywords: ["dnd", "disturb", "silence", "notifications", "mute"] },
         { id: "awake", name: "Keep awake", hint: "no dimming, lock or sleep", keywords: ["caffeine", "inhibit", "idle", "sleep"] },
@@ -157,7 +157,7 @@ Scope {
         else if (id === "nightlight") NightLight.cycle()
         else if (id === "awake") Awake.toggle()
         else if (id === "quiet") Quiet.set(true)
-        else if (id === "quiet-off") Quiet.set(false)
+        else if (id === "quiet-off") Quiet.end()
         else if (id === "hourglass-stop") Hourglass.stop()
         else if (id === "focus") Hourglass.start(25 * 60, true)
         else if (id === "phone") Phone.open()

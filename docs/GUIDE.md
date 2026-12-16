@@ -455,7 +455,9 @@ in meanwhile; they are all in the dashboard. A click on the lantern stops it.
 that long, and notifications come back by themselves after; the quick
 settings tile shows when. `quiet` alone turns it on until you turn it off.
 While it's on, a bell sits in the bar with how many it held (or when it
-ends), and a click on it ends quiet mode.
+ends), and a click on it ends quiet mode. Settings > Time can make every
+night quiet, 23:00 to 07:00; in the morning a notification says how many
+came in overnight, and a click on the bell ends tonight's early.
 
 ### Game mode
 

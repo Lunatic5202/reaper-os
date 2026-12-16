@@ -13,6 +13,7 @@
 //   sync      on | off                  adaptive sync for fullscreen games and video
 //   tearing   on | off                  game mode lets the game's window tear, for the lowest latency
 //   clock     24 | 12                   the time as 21:30, or as 9:30 PM
+//   nights    on | off                  quiet notifications every night, 23:00 to 07:00 (Quiet.qml)
 //   screen NAME bar off                 no top bar on that screen (DP-1, HDMI-A-1...)
 //   screen NAME reaper off              the reaper keeps off that screen's graveyard
 //   screen NAME time night|dawn|day|dusk   that screen's graveyard keeps one hour
@@ -45,6 +46,8 @@ Singleton {
     // The time in the bar, the dashboard, notes and on the lock screen.
     property bool clock12: false
     readonly property string timeFormat: clock12 ? "h:mm AP" : "hh:mm"
+    // Quiet notifications every night, 23:00 to 07:00.
+    property bool nights: false
     readonly property var seasons: ["auto", "spring", "summer", "autumn", "winter"]
     // Each screen's own choices, by its name: { bar: false, time: "dusk", season: "winter" }.
     // Only what differs from the default is kept.
@@ -109,6 +112,7 @@ Singleton {
         else if (key === "sync") { sync = !!value; applySync() }
         else if (key === "tearing") tearing = !!value
         else if (key === "clock") clock12 = value === 12 || value === "12"
+        else if (key === "nights") nights = !!value
         else if (key === "screen") { setScreen(value[0], value[1], value[2]); return }
         else if (key === "motion") { reduceMotion = value === "reduced"; applyMotion() }
         else if (key === "cursor") { cursor = value; applyCursor() }
@@ -128,7 +132,7 @@ Singleton {
     }
     function reset() {
         font = "pixel"; size = 100; titles = "blackletter"; season = "auto"; weatherScene = true; screens = ({})
-        tearing = false; clock12 = false
+        tearing = false; clock12 = false; nights = false
         if (!sync) { sync = true; applySync() }
         if (reduceMotion) { reduceMotion = false; applyMotion() }
         set("cursor", 24)
@@ -139,7 +143,7 @@ Singleton {
                      "motion " + (reduceMotion ? "reduced" : "full"), "cursor " + cursor,
                      "season " + season, "weather " + (weatherScene ? "on" : "off"),
                      "sync " + (sync ? "on" : "off"), "tearing " + (tearing ? "on" : "off"),
-                     "clock " + (clock12 ? "12" : "24")]
+                     "clock " + (clock12 ? "12" : "24"), "nights " + (nights ? "on" : "off")]
         for (const n in screens) {
             const o = screens[n]
             if (o.bar === false) out.push("screen " + n + " bar off")
@@ -183,6 +187,7 @@ Singleton {
                 else if (k === "sync") look.sync = v !== "off"
                 else if (k === "tearing") look.tearing = v === "on"
                 else if (k === "clock") look.clock12 = v === "12"
+                else if (k === "nights") look.nights = v === "on"
                 else if (k === "motion") look.reduceMotion = v === "reduced"
                 else if (k === "cursor" && look.cursors.indexOf(+v) >= 0) look.cursor = +v
             }
