@@ -1560,6 +1560,12 @@ P
   grep -q "'libpulse'" $d/PKGBUILD
   rm -rf "$t" ) && ok "recordings: the computer's sound by default, mixed with your voice from the launcher, none without sound" || bad "recording sound"
 
+# The ISO build doesn't stop when Docker Hub turns the runner away: it falls
+# back to Arch's own copy of the image on GitHub's registry.
+if grep -qF 'for i in archlinux:latest ghcr.io/archlinux/archlinux:latest archlinux:latest ghcr.io/archlinux/archlinux:latest; do' .github/workflows/build.yml \
+  && grep -qF '"$img" bash /src/.github/ci-build.sh' .github/workflows/build.yml; then
+  ok "ISO build: falls back to Arch's image on GitHub's registry"
+else bad "ISO build image fallback"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

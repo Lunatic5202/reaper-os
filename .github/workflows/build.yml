@@ -74,8 +74,16 @@ jobs:
         env:
           DEATHREAPER_TOKEN: ${{ secrets.DEATHREAPER_TOKEN }}
         run: |
+          # Docker Hub turns runners away now and then; Arch's own copy of the
+          # same image on GitHub's registry stands in, with a retry each.
+          img=
+          for i in archlinux:latest ghcr.io/archlinux/archlinux:latest archlinux:latest ghcr.io/archlinux/archlinux:latest; do
+            if docker pull -q "$i"; then img=$i; break; fi
+            sleep 20
+          done
+          [ -n "$img" ] || { echo "no Arch image could be pulled"; exit 1; }
           docker run --rm --privileged -v "$PWD:/src" -e DEATHREAPER_TOKEN \
-            archlinux:latest bash /src/.github/ci-build.sh
+            "$img" bash /src/.github/ci-build.sh
           sudo chown -R "$(id -u):$(id -g)" out
           ls -lh out
       - name: Put it up as the latest build
