@@ -102,6 +102,10 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Conversions and the web in the launcher:** type `5 ft in cm` or
+  `70 f to c` and the answer is there, for length, weight, volume, speed,
+  time, data and temperature. Enter copies it. "Search the web" sits last in
+  the list and opens DuckDuckGo only when you pick it.
 - **Apps that start with you:** Discord, Steam or anything else set to start
   when you sign in now does. Before, Hyprland ignored them.
 - **Resize from the keyboard:** Super+Ctrl and an arrow makes a window

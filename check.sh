@@ -659,8 +659,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "quick settings answer clicks, drags and Esc" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
         && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass" || bad "bar tray test"
-    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 60 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
-        && ok "launcher: apps, sums, the hourglass in minutes, seconds and hours, actions" || bad "launcher test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
+        && ok "launcher: apps, sums, conversions, the web, the hourglass in minutes, seconds and hours, actions" || bad "launcher test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
         && ok "lock screen answers typing, Enter, a wrong and a right password, music buttons, no caret left in an empty entry" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 300 xvfb-run -a -s "-screen 0 2400x1400x24" "$qtpy" art/test-scaling.py 1.5 1.25 >/dev/null 2>&1 \

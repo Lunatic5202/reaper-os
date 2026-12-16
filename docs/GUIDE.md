@@ -794,7 +794,10 @@ Regenerate with:
   keywords. Up and Down or Tab move the ember, Enter opens, Esc or a click
   outside closes. Start with `>` for actions (day, night, follow the clock,
   show or hide the reaper, lock, power). Type a sum like `12*7+3` and it
-  answers; Enter copies the answer.
+  answers; Enter copies the answer. `5 ft in cm`, `70 f to c`, `2 gb in mb`
+  or `3 cups in ml` converts on the spot, worked out on your computer.
+  Below the apps sits "Search the web", which opens DuckDuckGo with what you
+  typed only when you pick it; nothing you type leaves the computer before.
 - **Motion**: every panel the shell draws (launcher, power menu, volume
   popup) dithers in and out in the art's own Bayer pattern rather than
   fading see-through, and stays on screen until it has gone; keys and clicks

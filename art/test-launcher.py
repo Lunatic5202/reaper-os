@@ -34,6 +34,7 @@ Rectangle {{
         onAct: id => log = log.concat(["act " + id])
         onFind: w => log = log.concat(["find " + w])
         onOpenFile: f => log = log.concat(["open " + f])
+        onSearch: w => log = log.concat(["web " + w])
         Component.onCompleted: reset()
     }}
 }}
@@ -113,7 +114,30 @@ QTest.keyClick(v, Qt.Key_Down)
 QTest.keyClick(v, Qt.Key_Return)
 QTest.qWait(20)
 want(root.property("log").toVariant()[-1:] == ["open /home/ash/thesis.md"], f"Enter opens the file: {root.property('log').toVariant()}")
+# Conversions, worked out on the computer.
+for q, name, value in [("5 ft in cm", "= 152.4 cm", "152.4"), ("70 f to c", "= 21.1111 c", "21.1111"),
+                       ("2 kg in lb", "= 4.4092 lb", "4.4092"), ("3 cups in ml", "= 709.7647 ml", "709.7647"),
+                       ("100 km/h in mph", "= 62.1371 mph", "62.1371"), ("4 gib in gb", "= 4.2950 gb", "4.295"),
+                       ("1 mm in mi", "= 6.21e-7 mi", "6.21e-7"), ("-40 c in f", "= -40 f", "-40"), ("6 in in cm", "= 15.24 cm", "15.24")]:
+    r = rows(q)
+    want(len(r) == 1 and r[0]["kind"] == "sum" and r[0]["value"] == value, f"{q}: {r}")
+for q in ("5 kg in cm", "5 parsecs in m", "ft in cm"):
+    r = rows(q)
+    want(not r or r[0]["kind"] != "sum", f"not a conversion: {q}: {r}")
+rows("5 ft in cm")
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(20)
+want(root.property("log").toVariant()[-1:] == ["copy 152.4"], f"Enter copies the answer: {root.property('log').toVariant()}")
+# The web, last, for what the computer doesn't have; never for one letter.
+r = rows("fi")
+want(r[-1]["kind"] == "web" and r[0]["name"] == "Firefox", f"the web comes after the apps: {r}")
+want(not [x for x in rows("f") if x["kind"] == "web"], "one letter isn't searched")
+r = rows("bread <b>recipe</b>")
+want(len(r) == 1 and r[0]["kind"] == "web" and r[0]["words"] == "bread <b>recipe</b>", f"nothing else: the web: {r}")
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(20)
+want(root.property("log").toVariant()[-1:] == ["web bread <b>recipe</b>"], f"Enter looks it up: {root.property('log').toVariant()}")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("launcher: apps, a sum, the hourglass in minutes, seconds and hours, focus, actions, files")
+print("launcher: apps, a sum, conversions, the hourglass in minutes, seconds and hours, focus, actions, files, the web")

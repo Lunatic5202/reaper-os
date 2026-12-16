@@ -199,6 +199,8 @@ Scope {
                 files: finder.found
                 onFind: words => finder.look(words)
                 onOpenFile: path => { root.open = false; Quickshell.execDetached(["xdg-open", path]) }
+                // Picked by hand, never on its own: the words go to DuckDuckGo in your browser.
+                onSearch: words => { root.open = false; Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(words)]) }
                 Component.onCompleted: reset()
                 onClosed: root.open = false
                 onLaunch: index => {

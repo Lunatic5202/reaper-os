@@ -36,6 +36,7 @@ FocusScope {
     property string barDir: "/usr/share/reaper-os/bar"
     signal find(string words)          // "/thesis": look for files named like it
     signal openFile(string path)
+    signal search(string words)        // nothing else fits: look it up on the web
     signal closed()
 
     // Screen pixels per art pixel: 2, or with fractional scaling the nearest
@@ -53,6 +54,67 @@ FocusScope {
             if (typeof v !== "number" || !isFinite(v)) return null
             return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e10) / 1e10)
         } catch (_) { return null }
+    }
+
+    // A conversion, if the query is one: "5 ft in cm", "70 f to c", "2 kg in lb",
+    // "3 cups in ml", "100 km/h in mph", "4 gib in gb". Worked out here, nothing sent.
+    readonly property var units: [
+        // [names], kind, how many of the base unit one is
+        [["mm", "millimeter", "millimeters", "millimetre", "millimetres"], "length", 0.001],
+        [["cm", "centimeter", "centimeters", "centimetre", "centimetres"], "length", 0.01],
+        [["m", "meter", "meters", "metre", "metres"], "length", 1],
+        [["km", "kilometer", "kilometers", "kilometre", "kilometres"], "length", 1000],
+        [["in", "inch", "inches", "\""], "length", 0.0254],
+        [["ft", "foot", "feet", "'"], "length", 0.3048],
+        [["yd", "yard", "yards"], "length", 0.9144],
+        [["mi", "mile", "miles"], "length", 1609.344],
+        [["mg", "milligram", "milligrams"], "mass", 0.001],
+        [["g", "gram", "grams"], "mass", 1],
+        [["kg", "kilo", "kilos", "kilogram", "kilograms"], "mass", 1000],
+        [["oz", "ounce", "ounces"], "mass", 28.349523125],
+        [["lb", "lbs", "pound", "pounds"], "mass", 453.59237],
+        [["st", "stone", "stones"], "mass", 6350.29318],
+        [["ml", "milliliter", "milliliters", "millilitre", "millilitres"], "volume", 1],
+        [["l", "liter", "liters", "litre", "litres"], "volume", 1000],
+        [["tsp", "teaspoon", "teaspoons"], "volume", 4.92892159375],
+        [["tbsp", "tablespoon", "tablespoons"], "volume", 14.78676478125],
+        [["floz"], "volume", 29.5735295625],
+        [["cup", "cups"], "volume", 236.5882365],
+        [["pt", "pint", "pints"], "volume", 473.176473],
+        [["gal", "gallon", "gallons"], "volume", 3785.411784],
+        [["m/s"], "speed", 1],
+        [["km/h", "kmh", "kph"], "speed", 1 / 3.6],
+        [["mph"], "speed", 0.44704],
+        [["knot", "knots", "kn"], "speed", 0.514444],
+        [["s", "sec", "secs", "second", "seconds"], "time", 1],
+        [["min", "mins", "minute", "minutes"], "time", 60],
+        [["h", "hr", "hrs", "hour", "hours"], "time", 3600],
+        [["day", "days"], "time", 86400],
+        [["week", "weeks"], "time", 604800],
+        [["byte", "bytes"], "data", 1],
+        [["kb"], "data", 1e3], [["mb"], "data", 1e6], [["gb"], "data", 1e9], [["tb"], "data", 1e12],
+        [["kib"], "data", 1024], [["mib"], "data", 1048576], [["gib"], "data", 1073741824], [["tib"], "data", 1099511627776],
+        [["c", "°c", "celsius"], "temp", "c"], [["f", "°f", "fahrenheit"], "temp", "f"], [["k", "kelvin"], "temp", "k"]
+    ]
+    function unitOf(word) {
+        const w = word.toLowerCase()
+        for (const u of units) if (u[0].indexOf(w) >= 0) return u
+        return null
+    }
+    function convert(q) {
+        const m = /^\s*(-?\d+(?:\.\d+)?)\s*([a-z°\/'"]+)\s+(?:in|to|into)\s+([a-z°\/'"]+)\s*$/i.exec(q)
+        if (!m) return null
+        const a = unitOf(m[2]), b = unitOf(m[3])
+        if (!a || !b || a[1] !== b[1]) return null
+        const n = parseFloat(m[1])
+        let v
+        if (a[1] === "temp") {
+            const c = a[2] === "c" ? n : a[2] === "f" ? (n - 32) * 5 / 9 : n - 273.15
+            v = b[2] === "c" ? c : b[2] === "f" ? c * 9 / 5 + 32 : c + 273.15
+        } else v = n * a[2] / b[2]
+        if (!isFinite(v)) return null
+        const shown = v !== 0 && Math.abs(v) < 0.01 ? String(Number(v.toPrecision(3))) : String(Math.round(v * 1e4) / 1e4)
+        return { value: shown, name: "= " + shown + " " + m[3], hint: m[1] + " " + m[2] }
     }
 
     // A timer, if the query is one: "timer 25" (minutes), "timer 90s",
@@ -79,6 +141,8 @@ FocusScope {
         const raw = query
         const total = sum(raw)
         if (total !== null) return [{ kind: "sum", name: "= " + total, value: total }]
+        const conv = convert(raw)
+        if (conv) return [{ kind: "sum", name: conv.name, value: conv.value, hint: conv.hint }]
         const secs = timerOf(raw)
         if (secs > 0) {
             const focus = /^focus\b/i.test(raw.trim())
@@ -114,7 +178,11 @@ FocusScope {
             if (score >= 0) scored.push({ i: i, s: score, n: name })
         }
         scored.sort((x, y) => y.s - x.s || (x.n < y.n ? -1 : x.n > y.n ? 1 : 0))
-        return scored.slice(0, maxShown).map(x => ({ kind: "app", index: x.i, name: apps[x.i].name, icon: apps[x.i].icon || "" }))
+        const found = scored.slice(0, maxShown).map(x => ({ kind: "app", index: x.i, name: apps[x.i].name, icon: apps[x.i].icon || "" }))
+        // Room left and two letters or more: the web, last, for what isn't on the computer.
+        if (found.length < maxShown && raw.trim().length >= 2)
+            found.push({ kind: "web", name: "Search the web", hint: raw.trim(), words: raw.trim() })
+        return found
     }
     onQueryChanged: {
         selected = 0
@@ -133,6 +201,7 @@ FocusScope {
         else if (r.kind === "sum") copy(r.value)
         else if (r.kind === "timer") timer(r.value, r.focus === true)
         else if (r.kind === "file") openFile(r.path)
+        else if (r.kind === "web") search(r.words)
     }
     function openSelected() {
         if (rows.length > 0) choose(rows[Math.min(selected, rows.length - 1)])
@@ -307,7 +376,7 @@ FocusScope {
                     x: 20 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - 3 * panel.k
-                    text: row.app.name + (row.app.hint ? "  <font color=\"#5d534f\">" + row.app.hint + "</font>" : "")
+                    text: row.app.name + (row.app.hint ? "  <font color=\"#5d534f\">" + row.app.hint.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</font>" : "")
                     textFormat: row.app.hint ? Text.StyledText : Text.PlainText
                     color: row.app.kind === "sum" ? "#dcb57e" : row.current ? "#f7e6cc" : "#ab9a8c"
                     font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold && (row.current)
@@ -334,7 +403,7 @@ FocusScope {
                     x: 9 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
                     visible: row.app.kind !== "app" && row.app.kind !== "timer"
-                    text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : ">"
+                    text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : row.app.kind === "web" ? "?" : ">"
                     color: "#c7582e"
                     font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold
                     renderType: Text.NativeRendering
@@ -358,7 +427,7 @@ FocusScope {
         x: 6 * k
         y: panel.height - 11 * k
         visible: panel.height >= panel.fullHeight - panel.rowH
-        text: ">  actions     /  files     2+2  sums     timer 25"
+        text: ">  actions     /  files     2+2  sums     5 ft in cm     timer 25"
         color: "#514741"
         font.family: panel.fontFamily; font.pixelSize: Math.round(10 * panel.fontScale); font.letterSpacing: 1
         renderType: Text.NativeRendering
