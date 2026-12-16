@@ -102,6 +102,9 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **The same picture on a projector:** Settings > Screens can set a screen
+  to show what another one shows, for a projector or a TV. It asks "keep
+  these?" like any other change.
 - **A word before the disk fills up:** a notice when the disk is nearly
   full, with a Make room button that clears pacman's old downloads and old
   thumbnails. Your own files are left alone.

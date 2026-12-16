@@ -72,6 +72,10 @@ grep -qF "hyprctl eval hl.monitor({ output = \"DP-1\", mode = \"2560x1440@143.97
 for bad in 'DP-1"; os.exit() --' ; do
     [ "$(bash "$S" screen "$bad" preferred auto 1 0 1)" = "fail${tab}which screen?" ] || fail "odd screen name refused"
 done
+[ "$(bash "$S" screen HDMI-A-1 preferred mirror:eDP-1 1 0 1 save)" = ok ] \
+  && grep -qF 'hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "auto", scale = "1", transform = 0, mirror = "eDP-1" }) -- screen HDMI-A-1' "$c" || fail "mirror a screen"
+[ "$(bash "$S" screen HDMI-A-1 preferred mirror:HDMI-A-1 1 0 1)" = "fail${tab}a screen can't show itself" ] || fail "no mirror of itself"
+[ "$(bash "$S" screen HDMI-A-1 preferred 'mirror:eDP-1" })' 1 0 1)" = "fail${tab}that place isn't one" ] || fail "odd mirror refused"
 [ "$(bash "$S" screen DP-1 preferred auto 1 0 0 save)" = ok ] && grep -qF 'hl.monitor({ output = "DP-1", disabled = true }) -- screen DP-1' "$c" || fail "switch a screen off"
 [ "$(bash "$S" keyboard 'us"')" = "fail${tab}those aren't layouts" ] || fail "odd layout refused"
 [ "$(bash "$S" keyboard us,de,fr,ru,in)" = "fail${tab}those aren't layouts" ] || fail "four layouts at most"

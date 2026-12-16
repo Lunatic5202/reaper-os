@@ -192,8 +192,22 @@ FocusScope {
     readonly property var baseScales: [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
     property var scales: baseScales
     readonly property var turns: ["upright", "turned right", "upside down", "turned left"]
-    readonly property var places: [["where it is", ""], ["on its own", "auto"], ["to the left", "auto-left"],
-                                   ["to the right", "auto-right"], ["above", "auto-up"], ["below", "auto-down"]]
+    readonly property var basePlaces: [["where it is", ""], ["on its own", "auto"], ["to the left", "auto-left"],
+                                       ["to the right", "auto-right"], ["above", "auto-up"], ["below", "auto-down"]]
+    // Or the same picture as another screen, for a projector or a TV. Not one
+    // that is itself showing another's picture.
+    function screenLabel(n) { return /^eDP/.test(n) ? "the laptop's" : n + "'s" }
+    function mirrorName(m) {
+        if (!m || m.mirrorOf === undefined || m.mirrorOf === null || String(m.mirrorOf) === "none") return ""
+        const s = monitors.find(o => String(o.id) === String(m.mirrorOf) || o.name === m.mirrorOf)
+        return s ? s.name : ""
+    }
+    function placesFor(sel) {
+        return basePlaces.concat(monitors.filter(o => o.name !== sel && !o.disabled && !mirrorName(o))
+                                         .map(o => ["same picture as " + screenLabel(o.name), "mirror:" + o.name]))
+    }
+    readonly property var places: placesFor(screenSel)
+    readonly property var place: places[Math.max(0, Math.min(places.length - 1, placeIndex))]
     property var modes: []
     property int modeIndex: 0
     property int scaleIndex: 0
@@ -241,7 +255,8 @@ FocusScope {
         scales = baseScales.indexOf(cur) >= 0 ? baseScales : baseScales.concat([cur]).sort((a, b) => a - b)
         scaleIndex = scales.indexOf(cur)
         turn = (m.transform || 0) % 4
-        placeIndex = 0
+        const mi = mirrorName(m)
+        placeIndex = mi ? Math.max(0, placesFor(m.name).findIndex(p => p[1] === "mirror:" + mi)) : 0
         screenOn = !m.disabled
     }
     function modeText(md) { return md ? md.w + " x " + md.h + "  " + Math.round(md.hz) + " Hz" : "" }
@@ -250,7 +265,7 @@ FocusScope {
         const m = selScreen
         if (!m || busy.length || screenState.length) return
         const md = modes[modeIndex]
-        const pos = places[placeIndex][1] || (m.x + "x" + m.y)
+        const pos = place[1] || (m.x + "x" + m.y)
         screenTry(m.name, md ? md.w + "x" + md.h + "@" + md.hz.toFixed(2).replace(/\.?0+$/, "") : "preferred",
                   pos, String(scales[scaleIndex]), turn, screenOn)
         screenDirty = false
@@ -1010,7 +1025,7 @@ FocusScope {
                 label: "place"
                 visible: w.monitors.length > 1
                 usable: w.screenOn
-                text: w.places[w.placeIndex][0]
+                text: w.place[0]
                 onStep: d => { w.placeIndex = (w.placeIndex + d + w.places.length) % w.places.length; w.screenDirty = true }
             }
             Row {

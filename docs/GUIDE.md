@@ -747,7 +747,8 @@ Regenerate with:
   on a command line), saved ones can be left or forgotten. Bluetooth lists your
   devices and finds new ones, then pairs, trusts and connects in one go.
   Screens are drawn as they sit; change the size, zoom, turn and place of
-  each, or switch one off, and it asks "keep these?" and goes back by itself
+  each (place can also be "same picture as" another screen, for a projector
+  or a TV), or switch one off, and it asks "keep these?" and goes back by itself
   after 15 seconds, so a black screen fixes itself. The keyboard takes up to
   four layouts (search to add one; Alt+Shift switches), and under them how
   soon and how fast a held key repeats, and whether Num Lock is on when you

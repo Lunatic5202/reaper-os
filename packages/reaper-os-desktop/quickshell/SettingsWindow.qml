@@ -359,7 +359,9 @@ Scope {
 
     function screenArgs(m) {
         const hz = (m.refreshRate || 60).toFixed(2).replace(/\.?0+$/, "")
-        return [m.name, m.width + "x" + m.height + "@" + hz, m.x + "x" + m.y,
+        const src = m.mirrorOf !== undefined && String(m.mirrorOf) !== "none"
+            ? root.monitors.find(o => String(o.id) === String(m.mirrorOf)) : null
+        return [m.name, m.width + "x" + m.height + "@" + hz, src ? "mirror:" + src.name : m.x + "x" + m.y,
                 String(Math.round((m.scale || 1) * 1000) / 1000), String((m.transform || 0) % 4), m.disabled ? "0" : "1"]
     }
     function screenUndo() {

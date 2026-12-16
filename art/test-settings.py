@@ -48,10 +48,10 @@ Item {{
             {{ mac: "11:22:33:44:55:77", paired: false, connected: false, kind: "", name: "Bell Speaker" }}
         ]
         monitors: [
-            {{ name: "eDP-1", description: "BOE 0x0BCA", width: 2560, height: 1600, refreshRate: 165.0, x: 0, y: 0,
+            {{ id: 0, mirrorOf: "none", name: "eDP-1", description: "BOE 0x0BCA", width: 2560, height: 1600, refreshRate: 165.0, x: 0, y: 0,
                scale: 1.6, transform: 0, disabled: false, focused: true,
                availableModes: ["2560x1600@165.00Hz", "2560x1600@60.00Hz", "1920x1200@165.00Hz", "1920x1200@60.00Hz"] }},
-            {{ name: "HDMI-A-1", description: "Dell Inc. DELL U2720Q", width: 3840, height: 2160, refreshRate: 60.0, x: 1600, y: 0,
+            {{ id: 1, mirrorOf: "none", name: "HDMI-A-1", description: "Dell Inc. DELL U2720Q", width: 3840, height: 2160, refreshRate: 60.0, x: 1600, y: 0,
                scale: 1.5, transform: 0, disabled: false, focused: false,
                availableModes: ["3840x2160@60.00Hz", "3840x2160@30.00Hz", "2560x1440@59.95Hz", "1920x1080@60.00Hz"] }}
         ]
@@ -310,6 +310,34 @@ w.setProperty("confirmLeft", 1)
 QTest.qWait(1150)
 want(last() == "undo", "it goes back by itself when nobody keeps it")
 w.setProperty("screenState", "")
+# The same picture as the laptop, for a projector.
+w.setProperty("screenSel", "HDMI-A-1")
+QTest.qWait(30)
+pl = [p_[0] for p_ in w.property("places").toVariant()] if hasattr(w.property("places"), "toVariant") else [p_[0] for p_ in w.property("places")]
+want(pl[-1] == "same picture as the laptop's", "a screen can show the laptop's picture: " + str(pl))
+w.setProperty("placeIndex", len(pl) - 1)
+w.setProperty("screenDirty", True)
+QTest.qWait(30)
+want(shown("same picture as the laptop's"), "and says so")
+shot("screens-mirror")
+key(Qt.Key_Return)
+want(last().startswith("try HDMI-A-1 3840x2160@60 mirror:eDP-1 "), "Enter mirrors it: " + last())
+mons = w.property("monitors").toVariant() if hasattr(w.property("monitors"), "toVariant") else w.property("monitors")
+mons = [dict(m_) for m_ in mons]
+mons[1]["mirrorOf"] = "0"
+w.setProperty("monitors", mons)
+w.setProperty("screenSel", "eDP-1")
+QTest.qWait(30)
+pl = [p_[0] for p_ in (w.property("places").toVariant() if hasattr(w.property("places"), "toVariant") else w.property("places"))]
+want(not any(x.startswith("same picture") for x in pl), "the laptop can't show a screen that's showing it: " + str(pl))
+w.setProperty("screenSel", "HDMI-A-1")
+QTest.qWait(30)
+pv = w.property("place"); pv = pv.toVariant() if hasattr(pv, "toVariant") else pv
+want(pv[1] == "mirror:eDP-1", "a mirrored screen opens on its mirror: " + str(pv))
+mons[1]["mirrorOf"] = "none"
+w.setProperty("monitors", mons)
+w.setProperty("screenState", "")
+QTest.qWait(30)
 # Each screen's own bar, hour and season, saved at once.
 w.setProperty("screenSel", "HDMI-A-1")
 QTest.qWait(30)
@@ -693,4 +721,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself, mirror; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")
