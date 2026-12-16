@@ -194,6 +194,16 @@ def shown(t):
     return any(it.inherits("QQuickText") and it.property("text") == t and it.isVisible() for it in walk(w))
 
 
+def names_text(name):
+    found = []
+    def walk(o):
+        for c in o.childItems():
+            if c.objectName() == name: found.append(c.property("text"))
+            walk(c)
+    walk(w)
+    return found[0] if found else None
+
+
 def click_text(t):
     """Click the first visible Text in the panel that reads t."""
     def walk(o):
@@ -717,6 +727,14 @@ QTest.qWait(30)
 shot("about-updates")
 want(click_text("update now"), "update now")
 want(last() == "update", "update now runs the update: " + last())
+w.setProperty("updOthers", {"arch": 14, "firmware": 1})
+w.setProperty("updState", "others")
+QTest.qWait(30)
+shot("about-others")
+want(names_text("about-updates") == "You have the newest Reaper OS. Arch has 14 updates, and a firmware update is out.",
+     "Arch's own updates and firmware, when Reaper OS is current: " + names_text("about-updates"))
+key(Qt.Key_Return)
+want(last() == "update", "Enter takes them: " + last())
 w.setProperty("updState", "none")
 QTest.qWait(30)
 want(click_text("look again"), "look again")

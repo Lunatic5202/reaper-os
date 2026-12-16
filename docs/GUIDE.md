@@ -207,7 +207,8 @@ firmware from your computer's makers (laptops, docks, SSDs, mice, through
 `fwupd`, which the installer adds with a timer that keeps its lists fresh)
 and offers it; `fwupd` says what each one is and asks before it changes
 anything, and `--yes` never installs firmware. With no new Reaper OS, the
-daily look mentions Arch's updates and firmware at most once a week.
+daily look mentions Arch's updates and firmware at most once a week, and
+Settings > About counts them when Reaper OS itself is current.
 
 **Hyprland waits until it's tested.** A new Hyprland can break configs, so
 on Reaper OS `reaper-update` holds back Hyprland, its own libraries,

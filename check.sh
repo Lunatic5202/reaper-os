@@ -1409,6 +1409,8 @@ if grep -q 'timeout 120 checkupdates' $d/reaper-update && grep -q 'fwupdmgr get-
   && grep -q '(( now - last >= 7 \* 86400 )) || exit 0' $d/reaper-update && grep -q 'fwupdmgr update || warn' $d/reaper-update \
   && grep -q 'pacman -S --noconfirm --needed fwupd && systemctl enable fwupd-refresh.timer' $I/plan.py \
   && grep -q 'echo "updates: arch ' profile/airootfs/usr/local/bin/reaper-vmreport \
+  && grep -q -- '--others) mode=others' $d/reaper-update && grep -q 'command: \["reaper-update", "--others"\]' $q/SettingsWindow.qml \
+  && grep -q 'w.updState === "others" ? "You have the newest' $q/SettingsPanel.qml \
   && GPU= USES= LOC=en_US UI=0 python3 -I $I/plan.py $I/user_configuration.json /tmp/rs-fw.json >/dev/null 2>&1 \
   && grep -q 'fwupd-refresh.timer' /tmp/rs-fw.json; then
   ok "Arch's own updates and firmware: > update takes them, fwupd installed, weekly notice"

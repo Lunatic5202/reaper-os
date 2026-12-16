@@ -320,10 +320,27 @@ Scope {
         onExited: code => {
             root.updList = updOut.text.split("\n").filter(l => l.trim().length)
             root.updState = code === 0 && root.updList.length ? "some" : code === 1 ? "none" : "failed"
+            if (root.updState === "none") { root.updState = "looking"; othersCheck.running = true }
+        }
+    }
+    // reaper-update --others, once Reaper OS itself is current: "arch N" and
+    // "firmware N", what else > update would bring.
+    Process {
+        id: othersCheck
+        command: ["reaper-update", "--others"]
+        stdout: StdioCollector { id: othersOut }
+        onExited: code => {
+            const n = { arch: 0, firmware: 0 }
+            for (const line of othersOut.text.split("\n")) {
+                const m = /^(arch|firmware) ([0-9]+)$/.exec(line.trim())
+                if (m) n[m[1]] = parseInt(m[2])
+            }
+            root.updOthers = n
+            root.updState = n.arch + n.firmware > 0 ? "others" : "none"
         }
     }
     function updateCheck() {
-        if (updCheck.running) return
+        if (updCheck.running || othersCheck.running) return
         updState = "looking"
         updCheck.running = true
     }

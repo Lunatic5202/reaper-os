@@ -21,7 +21,7 @@ The graveyard gets its light.
 - **Every update, not just ours:** `> update` takes Arch's own updates even
   when Reaper OS is current, and offers firmware for your laptop, dock or SSD
   through fwupd, which asks before it changes anything. The daily look
-  mentions both at most once a week.
+  mentions both at most once a week, and Settings > About counts them.
 - **Get apps from the launcher:** type `+` and an app's name or what it does,
   and Enter installs it from Arch's packages in a terminal, where pacman
   asks first. `-` and its name removes one the same way.

@@ -37,8 +37,9 @@ FocusScope {
     property string message: ""                // how the last thing went
     property bool messageBad: false
     property var about: ({})                   // reaper-settings about: name, version, kind, kernel, desktop, shell, up
-    property string updState: ""               // "" | looking | none | some | failed
+    property string updState: ""               // "" | looking | none | some | others | failed
     property var updList: []                   // "package have want" lines from reaper-update --check
+    property var updOthers: ({ arch: 0, firmware: 0 })   // reaper-update --others, when Reaper OS is current
     property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
     property var inputs: []                    // the same, for microphones
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
@@ -500,7 +501,7 @@ FocusScope {
         else if (page === "screens") { if (screenState === "confirm") screenKeep(); else screenApply() }
         else if (page === "sound") soundGo()
         else if (page === "addons" && addonIndex >= 0) addonSet(addonSel, !addons[addonIndex].on)
-        else if (page === "about") { if (updState === "some") updateRun(); else if (updState !== "looking") updateCheck() }
+        else if (page === "about") { if (updState === "some" || updState === "others") updateRun(); else if (updState !== "looking") updateCheck() }
     }
     focus: true
     Keys.onPressed: event => {
@@ -1773,6 +1774,10 @@ FocusScope {
                     : w.updState === "none" ? "You have the newest " + (w.isOs ? "Reaper OS." : "rice.")
                     : w.updState === "some" ? (w.updList.length === 1 ? "An update is out: " : w.updList.length + " updates are out: ")
                         + w.updList.map(l => l.split(" ")[0].replace(/^reaper-os-/, "") + " " + (l.split(" ")[2] || "")).join(", ") + "."
+                    : w.updState === "others" ? "You have the newest " + (w.isOs ? "Reaper OS" : "rice") + ". "
+                        + [w.updOthers.arch === 1 ? "Arch has 1 update" : w.updOthers.arch > 1 ? "Arch has " + w.updOthers.arch + " updates" : "",
+                           w.updOthers.firmware === 1 ? "a firmware update is out" : w.updOthers.firmware > 1 ? w.updOthers.firmware + " firmware updates are out" : ""]
+                          .filter(t => t.length).join(", and ") + "."
                     : w.updState === "failed" ? "Couldn't look for updates. Is the network up?"
                     : w.isOs ? "Each update takes a snapshot first, so you can go back." : "Updates bring the rice up to date."
             }
@@ -1780,14 +1785,14 @@ FocusScope {
                 spacing: 10 * w.k
                 LinkText {
                     objectName: "about-check"
-                    visible: w.updState !== "some"
+                    visible: w.updState !== "some" && w.updState !== "others"
                     usable: w.updState !== "looking"
                     text: w.updState === "none" || w.updState === "failed" ? "look again" : "look for updates"
                     onClicked: w.updateCheck()
                 }
                 LinkText {
                     objectName: "about-update"
-                    visible: w.updState === "some"
+                    visible: w.updState === "some" || w.updState === "others"
                     text: "update now"
                     onClicked: w.updateRun()
                 }

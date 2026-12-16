@@ -113,6 +113,8 @@ want "-Syu"; wont "fwupdmgr update"; wont "makepkg"
 grep -q "Arch has 2 updates" "$t/out" && grep -q "linux-zen  6.18.1-1 -> 6.18.2-1" "$t/out" \
     && grep -q "Firmware: one device has an update" "$t/out" || { echo "didn't list Arch's updates and the firmware"; cat "$t/out"; fail=1; }
 [[ ! -e $t/state/reaper-os/system-notified ]] || { echo "notice not reset after updating"; fail=1; }
+# Settings > About asks the same, as counts.
+run --others; grep -qx "arch 2" "$t/out" && grep -qx "firmware 1" "$t/out" || { echo "--others miscounted"; cat "$t/out"; fail=1; }
 # Nothing at all: no notice, and nothing runs.
 stub checkupdates 'exit 2'
 stub fwupdmgr 'printf "{\n  \"Devices\" : [ ]\n}\n"; exit 2'
