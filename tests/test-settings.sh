@@ -160,8 +160,9 @@ done
 ! grep -q 'set-timezone .*\(Mars\|passwd\|reboot\|-h\)' "$LOG" || fail "an odd zone never reaches timedatectl"
 [ "$(bash "$S" time-windows 1)" = ok ] && [ "$(bash "$S" time | tail -1)" = "windows${tab}1" ] || fail "local time for Windows"
 [ "$(bash "$S" time-windows yes)" = "fail${tab}0 or 1" ] || fail "odd answer refused"
-mv "$t/bin/timedatectl" "$t/timedatectl.off"
+# No timedated answering (a container, a broken system): the zones are the files.
+mv "$t/bin/timedatectl" "$t/timedatectl.real"; printf '#!/bin/sh\nexit 1\n' >"$t/bin/timedatectl"; chmod +x "$t/bin/timedatectl"
 [ "$(REAPER_SYSROOT=$zs bash "$S" time-zones)" = "$(printf 'America/Argentina/Salta\nEurope/Paris')" ] || fail "zones from zoneinfo without timedated"
-mv "$t/timedatectl.off" "$t/bin/timedatectl"
+mv "$t/timedatectl.real" "$t/bin/timedatectl"
 
 echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, about, refusals"
