@@ -126,6 +126,15 @@ assert pl.property("text") == "VPN: Office", pl.property("text")
 bar.setProperty("vpnOn", [])
 QTest.qWait(20)
 assert not pv.isVisible(), "gone when the VPN is off"
+# The hotspot on: a mast, and its name on hover.
+bar.setProperty("hotspotOn", "Reaper-box")
+QTest.qWait(20)
+assert pv.isVisible() and root.findChild(QQuickItem, "privacy-hotspot").isVisible(), "the mast shows while the hotspot is on"
+assert not root.findChild(QQuickItem, "privacy-vpn").isVisible()
+assert pl.property("text") == "sharing your internet as Reaper-box", pl.property("text")
+bar.setProperty("hotspotOn", "")
+QTest.qWait(20)
+assert not pv.isVisible(), "gone when the hotspot is off"
 # Quiet: the bell, with what it held or when it ends; a click ends it.
 qt = root.findChild(QQuickItem, "quiet")
 ql = root.findChild(QQuickItem, "quiet-label")
@@ -229,4 +238,4 @@ assert src(4).endswith("candle-out.png"), src(4)
 bar.setProperty("urgent", [])
 QTest.qWait(50)
 assert src(3).endswith("candle-ember.png"), "the call ends once you've been there"
-print("bar tray, hourglass, quiet, mic, camera, screen and a VPN in use, focus, phone, music, add-ons and candles that call: ok")
+print("bar tray, hourglass, quiet, mic, camera, screen, a VPN and the hotspot in use, focus, phone, music, add-ons and candles that call: ok")

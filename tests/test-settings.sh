@@ -13,6 +13,9 @@ case "$*" in
   "-t -f WIFI general") echo enabled ;;
   *"NAME,TYPE,ACTIVE connection show"*) cat "$VPNS" 2>/dev/null || true ;;
   *"connection import type"*) echo "nmcli $*" >>"$LOG"; f=${*##* }; n=$(basename "$f"); printf '%s:%s:no\n' "${n%.*}" "$( [ "${f##*.}" = conf ] && echo wireguard || echo vpn )" >>"$VPNS" ;;
+  *"802-11-wireless.ssid connection show"*) echo Reaper-box ;;
+  *"802-11-wireless-security.psk connection show"*) echo "ash and ember" ;;
+  *"device wifi hotspot"*) echo "nmcli $*" >>"$LOG"; printf 'Reaper hotspot:802-11-wireless:yes\n' >>"$VPNS" ;;
   *"NAME,TYPE connection show"*) printf 'Home\\:Net:802-11-wireless\nWired:802-3-ethernet\nCafe:802-11-wireless\n' ;;
   *"device wifi list"*) printf '*:70:WPA2:Home\\:Net\n :82:WPA2:Home\\:Net\n :40::Cafe\n :55:WPA2 802.1X:Uni\n :30:WPA3:Crypt\n :20:WPA2:\n' ;;
   *"--ask device wifi connect"*) read -r p; echo "argv: $*" >>"$LOG"; [ "$p" = "bone dust" ] || { echo "Error: Secrets were required, but not provided." >&2; exit 4; } ;;
@@ -78,6 +81,17 @@ printf '[Interface]\nPrivateKey = z\n' >"$t/elsewhere.conf"
 [ "$(bash "$S" vpn-down 'Home:VPN')" = ok ] && grep -q 'connection down id Home:VPN' "$LOG" || fail "switch a VPN off"
 [ "$(bash "$S" vpn-forget Cafe)" = "fail${tab}no VPN by that name" ] || fail "vpn-forget only forgets VPNs"
 [ "$(bash "$S" vpn-forget Office)" = ok ] && grep -q 'connection delete id Office' "$LOG" || fail "forget a VPN"
+rm -f "$VPNS"
+
+# The hotspot: made once with a name of its own, then the same profile each time.
+[ "$(bash "$S" hotspot)" = "hotspot${tab}off${tab}${tab}" ] || fail "no hotspot yet: $(bash "$S" hotspot)"
+[ "$(bash "$S" hotspot-on)" = ok ] || fail "hotspot on"
+grep -q "device wifi hotspot con-name Reaper hotspot ssid Reaper-" "$LOG" && grep -q 'connection modify id Reaper hotspot connection.autoconnect no' "$LOG" \
+  || fail "a new hotspot is made, and only starts when asked: $(cat "$LOG")"
+[ "$(bash "$S" hotspot)" = "hotspot${tab}on${tab}Reaper-box${tab}ash and ember" ] || fail "the hotspot's name and password: $(bash "$S" hotspot)"
+: >"$LOG"; [ "$(bash "$S" hotspot-on)" = ok ] && grep -q 'connection up id Reaper hotspot' "$LOG" && ! grep -q 'device wifi hotspot' "$LOG" || fail "the same hotspot again"
+[ "$(bash "$S" hotspot-off)" = ok ] && grep -q 'connection down id Reaper hotspot' "$LOG" || fail "hotspot off"
+! bash "$S" vpns | grep -q hotspot || fail "the hotspot isn't a VPN"
 rm -f "$VPNS"
 
 b=$(bash "$S" bt)

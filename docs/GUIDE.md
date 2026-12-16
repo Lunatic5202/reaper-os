@@ -889,7 +889,12 @@ Regenerate with:
   goes to NetworkManager switched off, named after the file, so it takes
   over your traffic only when you switch it on. While one is on, a key
   shows in the bar (hover for its name), and the launcher has "Switch on"
-  or "Switch off" for each. Bluetooth lists your
+  or "Switch off" for each. "Share your internet over Wi-Fi" in the
+  launcher turns the Wi-Fi adapter into a hotspot for your phone or a
+  friend's laptop; a notification gives its name and password, which stay
+  the same each time, and a small mast shows in the bar until "Stop sharing
+  your internet". Most adapters can't join a network and share at once, so
+  it suits a computer on a cable. Bluetooth lists your
   devices and finds new ones, then pairs, trusts and connects in one go.
   Screens are drawn as they sit; change the size, zoom, turn and place of
   each (place can also be "same picture as" another screen, for a projector
@@ -1058,6 +1063,9 @@ Written without access to Arch's package repos, so check on first build:
 - VPNs with a real WireGuard and OpenVPN file: that the import names it after
   the file, that it ends up off, and that switching it on and off from
   Settings > Wi-Fi works; and the magnifier and Super+M with a real mic.
+- The hotspot with a real adapter and a phone: that it starts, that the
+  phone joins with the password in the notification and gets online, and
+  that the next login doesn't start it by itself.
 - The bar's mic, eye and screen with a real call (Discord, a browser on
   Meet) and a screen share through the portal; the sharing bar's title as
   Firefox and Chrome write it today; a notification sent during the share

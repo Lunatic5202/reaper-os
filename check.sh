@@ -1500,6 +1500,16 @@ if node tests/test-vpn.js $q/Vpn.qml >/dev/null \
   && [ "$(grep -c 'nmcli", "monitor"' $q/*.qml | awk -F: '{ n += $2 } END { print n }')" = 1 ]; then
   ok "VPN: a key in the bar while one is on; the launcher switches them"
 else bad "VPN in the bar and launcher"; fi
+if node tests/test-hotspot.js $q/Hotspot.qml >/dev/null \
+   && grep -q 'hotspotOn: Hotspot.on ? Hotspot.name : ""' $q/Bar.qml \
+   && grep -q 'objectName: "privacy-hotspot"' $q/BarContent.qml \
+   && grep -q 'else if (id === "hotspot") Hotspot.toggle()' $q/Launcher.qml \
+   && grep -q "'quickshell/Hotspot.qml'" $d/PKGBUILD && grep -q ' Hotspot.qml ' $d/PKGBUILD && grep -q ' beam)' $d/PKGBUILD \
+   && grep -q 'connection.autoconnect no' <(sed -n '/^hotspot_on()/,/^}/p' $d/reaper-settings) \
+   && grep -q 'hotspot-on) hotspot_on' $d/reaper-settings; then
+  ok "hotspot: the launcher shares your internet, says the name and password, and a mast shows in the bar"
+else bad "hotspot"; fi
+
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

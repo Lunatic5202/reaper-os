@@ -16,6 +16,8 @@
 #   reaper-settings vpns               just the vpn lines
 #   reaper-settings vpn-up|vpn-down|vpn-forget NAME
 #   reaper-settings vpn-add FILE       a file from Downloads, added switched off
+#   reaper-settings hotspot            hotspot, on|off|none, name, password (once made)
+#   reaper-settings hotspot-on|hotspot-off   share this computer's internet over Wi-Fi
 #   reaper-settings bt [scan]          power<TAB>on|off|none, then one line per
 #                                      device: dev, address, paired, connected,
 #                                      kind, name
@@ -166,6 +168,41 @@ vpn_add() {
     # itself, and a VPN you didn't ask for yet would move all your traffic.
     nmcli connection modify id "$name" connection.autoconnect no >/dev/null 2>&1
     nmcli connection down id "$name" >/dev/null 2>&1
+    echo ok
+}
+
+# A hotspot shares this computer's internet with your phone or a friend's
+# laptop. It's one saved profile, so the name and password stay the same
+# each time; NetworkManager makes the password when it's first switched on.
+hs="Reaper hotspot"
+wifi_count() { nmcli -t -f TYPE device 2>/dev/null | grep -cx wifi; }
+hotspot() {
+    command -v nmcli >/dev/null || { printf 'hotspot\tnone\n'; return; }
+    [ "$(wifi_count)" -gt 0 ] || { printf 'hotspot\tnone\n'; return; }
+    local row on ssid="" pw=""
+    row=$(nmcli -t -e yes -f NAME,TYPE,ACTIVE connection show 2>/dev/null | awk "$nm_split"'
+        f[1] == "'"$hs"'" && f[2] == "802-11-wireless" { print (f[3] == "yes" ? 1 : 0); exit }')
+    on=$([ "$row" = 1 ] && echo on || echo off)
+    if [ -n "$row" ]; then
+        ssid=$(nmcli -e no -g 802-11-wireless.ssid connection show id "$hs" 2>/dev/null | head -n1)
+        pw=$(nmcli -s -e no -g 802-11-wireless-security.psk connection show id "$hs" 2>/dev/null | head -n1)
+    fi
+    printf 'hotspot\t%s\t%s\t%s\n' "$on" "${ssid//$tab/ }" "${pw//$tab/ }"
+}
+hotspot_on() {
+    command -v nmcli >/dev/null && [ "$(wifi_count)" -gt 0 ] || fail "this computer has no Wi-Fi"
+    local out ssid
+    if [ -n "$(hotspot | cut -f3)" ]; then
+        out=$(nmcli -w 20 connection up id "$hs" 2>&1) || fail "$(printf '%s' "$out" | tail -n1)"
+    else
+        ssid=$(printf 'Reaper-%s' "$(hostname -s 2>/dev/null || cat /etc/hostname 2>/dev/null)" | tr -c 'A-Za-z0-9_-' '-' | cut -c1-32)
+        ssid=${ssid%-}
+        out=$(nmcli -w 20 device wifi hotspot con-name "$hs" ssid "$ssid" 2>&1) \
+            || { nmcli connection delete id "$hs" >/dev/null 2>&1; fail "$(printf '%s' "$out" | tail -n1)"; }
+        # Only when you ask: a hotspot that starts by itself would knock the
+        # Wi-Fi you're on off at the next login.
+        nmcli connection modify id "$hs" connection.autoconnect no >/dev/null 2>&1
+    fi
     echo ok
 }
 
@@ -568,6 +605,9 @@ case "${1:-}" in
     vpn-down) vpn_is "${2:-}"; nmcli connection down id "$2" >/dev/null 2>&1 || fail "couldn't switch it off"; echo ok ;;
     vpn-forget) vpn_is "${2:-}"; nmcli connection delete id "$2" >/dev/null 2>&1 || fail "couldn't forget it"; echo ok ;;
     vpn-add) vpn_add "${2:-}" ;;
+    hotspot) hotspot ;;
+    hotspot-on) hotspot_on ;;
+    hotspot-off) nmcli connection down id "$hs" >/dev/null 2>&1 || fail "the hotspot wasn't on"; echo ok ;;
     vpns) command -v nmcli >/dev/null && vpn_names | vpn_lines ;;
     bt) bt "${2:-}" ;;
     bt-power)
@@ -590,5 +630,5 @@ case "${1:-}" in
     about) about ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
-    *) sed -n '2,62s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,64s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
