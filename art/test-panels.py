@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QPoint, Qt, QUrl, QSize
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQuick import QQuickView
+from PySide6.QtQuick import QQuickView, QQuickItem
 from PySide6.QtTest import QTest
 
 pkg = Path(__file__).resolve().parent.parent / "packages/reaper-os-desktop"
@@ -100,4 +100,29 @@ if got != want:
     print("got ", got)
     print("want", want)
     sys.exit(1)
-print("panels answer:", len(want), "actions")
+panel = root.findChild(QQuickItem, "panel")
+
+
+def texts(item):
+    out = []
+    for c in item.childItems():
+        t = c.property("text")
+        if isinstance(t, str):
+            out.append(t)
+        out += texts(c)
+    return out
+
+
+panel.setProperty("btOn", True)
+panel.setProperty("btName", "Bone Buds")
+panel.setProperty("btBattery", 80)
+QTest.qWait(20)
+if "80% · Bone Buds" not in texts(panel):
+    print("the Bluetooth tile doesn't show the earbuds' battery first:", [t for t in texts(panel) if "Bone" in t])
+    sys.exit(1)
+panel.setProperty("btBattery", -1)
+QTest.qWait(20)
+if "Bone Buds" not in texts(panel):
+    print("without a battery the tile shows just the name")
+    sys.exit(1)
+print("panels answer:", len(want), "actions; the earbuds' battery shows")

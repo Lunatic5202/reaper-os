@@ -949,7 +949,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
-    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml Gear.qml BtBattery.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # Focus: the hourglass turned for focus holds notifications and sounds, sets the
@@ -1309,6 +1309,18 @@ if QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" 
   && grep -q 'polkit: nothing asks' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q "polkit: pkexec didn't bring up" .github/boot-test.sh && grep -q 'title=Admin prompt' .github/boot-test.sh; then
   ok "admin password prompt: the shell's own through Polkit, hyprpolkitagent when it can't, typed password handed over and cleared"
 else bad "admin password prompt"; fi
+# Bluetooth batteries: read from BlueZ when quickshell has Bluetooth, shown in
+# quick settings, and one warning at 15% until it's charged again.
+if node tests/test-gear.js $q/Gear.qml \
+  && grep -q '^pragma Singleton' $q/Gear.qml && grep -q '^import Quickshell.Bluetooth' $q/BtBattery.qml \
+  && ! grep -q 'Quickshell.Bluetooth' $q/shell.qml $q/Gear.qml $q/QuickSettings.qml \
+  && grep -q 'const c = Qt.createComponent("BtBattery.qml")' $q/shell.qml \
+  && grep -q '.filter(d => d.connected && d.batteryAvailable)' $q/BtBattery.qml && grep -q 'onListChanged: Gear.seen(list)' $q/BtBattery.qml \
+  && grep -q 'btBattery: Gear.level(root.btName)' $q/QuickSettings.qml \
+  && grep -qF '(q.btBattery >= 0 ? q.btBattery + "% · " : "") + q.btName' $q/QuickPanel.qml \
+  && grep -q 'Gear.qml BtBattery.qml' $d/PKGBUILD && grep -q "'quickshell/BtBattery.qml'" $d/PKGBUILD; then
+  ok "bluetooth batteries: earbuds' level in quick settings, one warning at 15%"
+else bad "bluetooth batteries"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

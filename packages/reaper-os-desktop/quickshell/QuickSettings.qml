@@ -202,6 +202,7 @@ Scope {
                 btPresent: root.btPresent
                 btOn: root.btOn
                 btName: root.btName
+                btBattery: Gear.level(root.btName)
                 modeSetting: Mode.setting
                 day: Mode.day
                 quiet: Quiet.shown

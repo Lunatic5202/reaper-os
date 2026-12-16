@@ -77,6 +77,15 @@ ShellRoot {
             else console.warn("admin prompt: hyprpolkitagent asks instead: " + c.errorString())
         }
     }
+    // Headphones' and earbuds' battery (Gear.qml), when quickshell has Bluetooth.
+    Scope {
+        id: gear
+        Component.onCompleted: {
+            const c = Qt.createComponent("BtBattery.qml")
+            if (c.status === Component.Ready) c.createObject(gear)
+            else console.warn("bluetooth battery: not shown: " + c.errorString())
+        }
+    }
 
     QuickSettings {
         id: settings

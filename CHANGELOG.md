@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Your earbuds' battery:** quick settings show how full a connected
+  Bluetooth headset, earbuds or mouse is beside its name, and a
+  notification says so once when one drops to 15%.
 - **The admin password, asked in the graveyard's look:** when an app asks
   to act as the admin (an update, the battery limit, a disk tool), the
   desktop itself asks for your password over a dimmed screen, says plainly

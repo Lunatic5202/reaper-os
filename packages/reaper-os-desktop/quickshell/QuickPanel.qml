@@ -27,6 +27,7 @@ Item {
     property string wifiName: ""
     property bool btOn: false
     property string btName: ""
+    property int btBattery: -1              // the connected device's battery, when it tells
     property bool btPresent: true
     property bool wifiPresent: true
     property string modeSetting: "auto"     // auto | day | night
@@ -217,7 +218,7 @@ Item {
             glyph: "bluetooth"; glyphW: 7; glyphH: 9
             label: "Bluetooth"
             on: q.btOn
-            sub: !q.btPresent ? "none" : !q.btOn ? "off" : q.btName.length ? q.btName : "on"
+            sub: !q.btPresent ? "none" : !q.btOn ? "off" : q.btName.length ? (q.btBattery >= 0 ? q.btBattery + "% · " : "") + q.btName : "on"
             onClicked: q.btToggled()
             onMore: q.btMore()
         }

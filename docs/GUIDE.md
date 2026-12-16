@@ -799,7 +799,11 @@ Regenerate with:
   brightness sliders of ember cells (drag, click or scroll), and whatever is
   playing, with previous, play and next. Quiet mode holds back everything but
   critical notifications and counts what it held. The media keys work through
-  the same player.
+  the same player. A connected headset, earbuds or mouse that reports its
+  battery shows it on the Bluetooth tile ("80% · Bone Buds"), and one
+  notification says so when it drops to 15% (it warns again only after a
+  charge past 30%). That comes from quickshell's Bluetooth module, which
+  follows BlueZ's own changes, so nothing is polled.
 - **Settings** (`Super+,`, "> settings" in the launcher, or a right click on
   Wi-Fi or Bluetooth in quick settings): one pixel window, no terminal.
   Wi-Fi lists what's in reach with its strength; Enter joins, a locked one
@@ -1078,6 +1082,9 @@ Written without access to Arch's package repos, so check on first build:
   partition's room for three kernel copies (1 GiB is plenty for the zen
   kernel, tighter with NVIDIA's initramfs), and the keep prompt's `pkexec`
   through the shell's admin prompt.
+- Earbuds' battery with real headphones: most report it only with BlueZ's
+  battery support (`Experimental = true` on older BlueZ); a Sony or AirPods
+  pair as a test.
 - The admin prompt with a real `pkexec`: a wrong password and a second try,
   fingerprint as the first step (fprintd), and two admins to choose from.
 - reaper-update against the real GitHub repo (sign-in for a private repo),
