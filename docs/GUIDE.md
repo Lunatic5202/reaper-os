@@ -542,6 +542,11 @@ and anything else that records through it. A browser's "Stop sharing" bar
 floats small at the top of every workspace instead of taking half the
 screen.
 
+While the screen is shared, notifications are held as in quiet mode (only
+critical ones pop up), so nothing private shows in a call or a
+presentation. When the sharing stops, one notice says how many came in;
+they're all in the dashboard.
+
 ### While the screen is locked
 
 Notifications that come in while it's locked are counted on the lock screen
@@ -947,7 +952,8 @@ Written without access to Arch's package repos, so check on first build:
   goes back side by side cleanly.
 - The bar's mic, eye and screen with a real call (Discord, a browser on
   Meet) and a screen share through the portal; the sharing bar's title as
-  Firefox and Chrome write it today.
+  Firefox and Chrome write it today; a notification sent during the share
+  waits, and the notice after it counts it.
 - Pick up where you left off: that a terminal, Firefox and Files come back
   on their workspaces after a reboot, and that an app whose window class
   differs from its desktop file (Chrome, Steam) is still found.

@@ -86,31 +86,7 @@ PanelWindow {
     // Sound, from PipeWire's default output.
     readonly property var sink: Pipewire.defaultAudioSink
     PwObjectTracker { objects: win.sink ? [win.sink] : [] }
-    // Who is listening or watching: app streams recording sound or video, and
-    // the portal's screen-sharing stream (xdg-desktop-portal-hyprland names it
-    // xdph-...). Only streams and video nodes are bound, a handful at most.
-    readonly property var pwWatched: Pipewire.ready ? Pipewire.nodes.values.filter(n => n.isStream || !n.audio) : []
-    PwObjectTracker { objects: win.pwWatched }
-    function pwClass(n) { return n.properties ? (n.properties["media.class"] || "") : "" }
-    function pwApp(n) {
-        const p = n.properties || {}
-        return p["application.name"] || p["node.description"] || p["node.name"] || "an app"
-    }
-    function pwUsers(cls) {
-        const names = []
-        for (const n of win.pwWatched) {
-            if (win.pwClass(n) !== cls || (n.properties || {})["stream.monitor"] === "true") continue
-            const a = win.pwApp(n)
-            if (names.indexOf(a) < 0) names.push(a)
-        }
-        return names
-    }
-    readonly property var micApps: pwUsers("Stream/Input/Audio")
-    readonly property var cameraApps: pwUsers("Stream/Input/Video")
-    readonly property bool screenShared: win.pwWatched.some(n => {
-        const p = n.properties || {}
-        return win.pwClass(n) === "Video/Source" && /^xdph-/.test(p["node.name"] || p["media.name"] || "")
-    })
+    // Who is listening or watching: one watch for every bar (Sharing.qml).
 
     // reaperd's system feed: battery, network and waiting updates.
     property real battery: -1
@@ -185,9 +161,9 @@ PanelWindow {
         hourglassProgress: Hourglass.progress
         hourglassFocus: Hourglass.focus
         onHourglassClicked: Hourglass.stop()
-        micApps: win.micApps
-        cameraApps: win.cameraApps
-        screenShared: win.screenShared
+        micApps: Sharing.micApps
+        cameraApps: Sharing.cameraApps
+        screenShared: Sharing.screen
         quiet: Quiet.shown
         quietHeld: Quiet.held
         quietUntil: Quiet.endsAt > 0 ? Qt.formatDateTime(new Date(Quiet.endsAt), Look.timeFormat) : ""

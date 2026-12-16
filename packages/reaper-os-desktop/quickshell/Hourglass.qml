@@ -40,7 +40,7 @@ Singleton {
     function stop() {
         const was = focus
         endsAt = 0; left = 0; total = 0; focus = false
-        if (was && !Quiet.on && !GameMode.on) Quiet.held = 0   // what came in stays in the list
+        if (was && !Quiet.on && !GameMode.on && !Sharing.screen) Quiet.held = 0   // what came in stays in the list
     }
 
     Timer {

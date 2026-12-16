@@ -24,8 +24,8 @@ Singleton {
     // When it ends by itself, in Unix ms; 0 when it waits for you.
     readonly property real endsAt: on ? until : nightOn ? morning() : 0
     // Holding back now: quiet hours, a game filling the screen (GameMode.qml) or
-    // the hourglass turned for focus.
-    readonly property bool active: on || nightOn || GameMode.on || Hourglass.focus
+    // the hourglass turned for focus, or the screen shared (Sharing.qml).
+    readonly property bool active: on || nightOn || GameMode.on || Hourglass.focus || Sharing.screen
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/reaper-os"
 
     function set(value) {
@@ -75,7 +75,7 @@ Singleton {
         night = inside
         if (inside) { nightEnded = false; return }
         const wasHeld = held
-        if (!on && !GameMode.on && !Hourglass.focus) held = 0   // what came in stays in the list
+        if (!on && !GameMode.on && !Hourglass.focus && !Sharing.screen) held = 0   // what came in stays in the list
         if (wasHeld > 0 && !nightEnded && !on)
             Quickshell.execDetached(["notify-send", "-a", "Reaper OS", h === 7 ? "Morning" : "Quiet night over",
                                      wasHeld + (wasHeld === 1 ? " notification" : " notifications") + " came in overnight. They're in the dashboard."])

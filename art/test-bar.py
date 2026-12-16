@@ -105,7 +105,7 @@ bar.setProperty("cameraApps", ["Firefox"])
 bar.setProperty("screenShared", True)
 QTest.qWait(20)
 pl = root.findChild(QQuickItem, "privacy-label")
-assert pl.property("text") == "screen shared · camera: Firefox · mic: Discord", pl.property("text")
+assert pl.property("text") == "screen shared, notifications held · camera: Firefox · mic: Discord", pl.property("text")
 assert not pl.isVisible(), "names only on hover"
 c = pv.mapToScene(QPointF(pv.width() / 2, pv.height() / 2))
 QTest.mouseMove(v, QPoint(int(c.x()), int(c.y())))

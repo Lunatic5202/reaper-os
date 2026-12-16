@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Nothing private on a shared screen:** while you share your screen,
+  notifications are held like quiet mode, and one notice afterwards says how
+  many came in.
 - **Pick up where you left off:** a new session with nothing open offers,
   in one notification, to open the apps from the last one again, each on the
   workspace it was on. Nothing opens unless you press it, and Settings >

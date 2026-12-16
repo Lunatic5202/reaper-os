@@ -949,7 +949,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
-    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # Focus: the hourglass turned for focus holds notifications and sounds, sets the
@@ -1276,11 +1276,15 @@ assert len(ids) > 30, ids
 assert not missing, missing
 PY
 # Who's listening: the bar shows the mic, a camera and screen sharing from PipeWire's
-# streams, and a browser's sharing bar floats small instead of tiling.
-grep -q 'readonly property var micApps: pwUsers("Stream/Input/Audio")' $q/Bar.qml \
-  && grep -q 'readonly property var cameraApps: pwUsers("Stream/Input/Video")' $q/Bar.qml \
-  && grep -q '"stream.monitor"\] === "true") continue' $q/Bar.qml && grep -q '/^xdph-/' $q/Bar.qml \
-  && grep -q 'screenShared: win.screenShared' $q/Bar.qml && grep -q 'objectName: "privacy"' $q/BarContent.qml \
+# streams, watched once for every bar; sharing the screen holds notifications,
+# and a browser's sharing bar floats small instead of tiling.
+grep -q '^pragma Singleton' $q/Sharing.qml && grep -q 'readonly property var micApps: users("Stream/Input/Audio")' $q/Sharing.qml \
+  && grep -q 'readonly property var cameraApps: users("Stream/Input/Video")' $q/Sharing.qml \
+  && grep -q '"stream.monitor"\] === "true") continue' $q/Sharing.qml && grep -q '/^xdph-/' $q/Sharing.qml \
+  && grep -q 'screenShared: Sharing.screen' $q/Bar.qml && ! grep -q 'PwObjectTracker { objects: win.pwWatched }' $q/Bar.qml \
+  && grep -q 'objectName: "privacy"' $q/BarContent.qml \
+  && grep -q 'GameMode.on || Hourglass.focus || Sharing.screen$' $q/Quiet.qml && grep -q 'came in while you shared your screen' $q/Sharing.qml \
+  && grep -q "'quickshell/Sharing.qml'" $d/PKGBUILD && grep -q 'Resume.qml Sharing.qml' $d/PKGBUILD \
   && grep -q 'name = "reaper-sharing-indicator"' $d/hyprland.lua \
   && python3 -c '
 import re, sys

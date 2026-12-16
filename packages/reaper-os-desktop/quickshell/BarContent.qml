@@ -429,7 +429,7 @@ Item {
                 visible: pvHover.hovered
                 text: {
                     const say = []
-                    if (bar.screenShared) say.push("screen shared")
+                    if (bar.screenShared) say.push("screen shared, notifications held")
                     if (bar.cameraApps.length) say.push("camera: " + bar.cameraApps.join(", "))
                     if (bar.micApps.length) say.push("mic: " + bar.micApps.join(", "))
                     return say.join(" · ")
