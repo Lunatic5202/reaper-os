@@ -240,6 +240,9 @@ end })
 hl.bind(key("comma"), hl.dsp.global("reaper:preferences"))
 hl.bind(key("slash"), hl.dsp.global("reaper:keys"))
 hl.bind(key("Q"), hl.dsp.window.close())
+-- Super+Shift+Q ends a window whose app stopped answering, without asking
+-- it first (Super+Q asks, and a frozen app never replies).
+hl.bind(key("SHIFT + Q"), hl.dsp.window.kill())
 hl.bind(key("SHIFT + E"), hl.dsp.exit())
 hl.bind(key("ALT + S"), hl.dsp.exec_cmd("reaper-assist screen-reader"))
 -- The magnifier: Super+= looks closer around the pointer, Super+- less

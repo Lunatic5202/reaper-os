@@ -1461,6 +1461,26 @@ if grep -qF 'hl.bind(key("M"), hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SO
   && grep -q 'root.show("mic"' $q/Osd.qml; then
   ok "microphone: Super+M mutes it, and the popup says which way"
 else bad "microphone mute popup"; fi
+# The key sheet fits a 1280x720 screen: each column at most 28 rows,
+# headings included (one more and its frame runs off the top and bottom).
+if python3 - "$q/KeysPanel.qml" <<'PY'
+import re, sys
+src = open(sys.argv[1]).read()
+groups = re.findall(r'\{ name: "[^"]+", keys: \[(.*?)\] \]? ?\}', src, re.S)
+rows = [len(re.findall(r'\["[^"]+", "', g)) + 1 for g in groups]
+left, right = rows[0] + rows[1], rows[2] + rows[3]
+print("key sheet rows:", left, right)
+sys.exit(0 if len(rows) == 4 and max(left, right) <= 28 else 1)
+PY
+then ok "key sheet fits a 720-line screen"
+else bad "key sheet is too tall for 1280x720: move a few keys to the shorter column"; fi
+# Force close: Super+Shift+Q ends a window that stopped answering, and the
+# launcher's "Force close a window" lets you click one.
+if grep -qF 'hl.bind(key("SHIFT + Q"), hl.dsp.window.kill())' $d/hyprland.lua \
+  && grep -q 'id: "force-close"' $q/Launcher.qml \
+  && grep -q 'exec hyprctl kill' $q/Launcher.qml; then
+  ok "force close: Super+Shift+Q, or click a window from the launcher"
+else bad "force close"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

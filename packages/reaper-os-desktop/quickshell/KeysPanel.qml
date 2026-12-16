@@ -39,7 +39,7 @@ FocusScope {
         { name: "windows", keys: [
             ["Super Tab", "every open window"],
             ["Alt Tab", "the next window"],
-            ["Super Q", "close"],
+            ["Super Q", "close"], ["Super Shift Q", "force close"],
             ["Super F", "fullscreen"],
             ["Super Shift F", "fill the screen, keep the bar"],
             ["Super T", "float or tile"],
@@ -47,8 +47,6 @@ FocusScope {
             ["Super arrows", "move focus"],
             ["Super Shift arrows", "move the window"],
             ["Super Ctrl arrows", "resize the window"],
-            ["Super `", "open the pocket"],
-            ["Super Shift `", "pocket the window"],
             ["Super drag", "move a window"],
             ["Super right-drag", "resize it"] ] },
         { name: "workspaces", keys: [
@@ -56,7 +54,9 @@ FocusScope {
             ["Super Shift 1-5", "send the window there"],
             ["Super wheel", "step through them"],
             ["3 fingers side", "the next one"],
-            ["3 fingers up", "every open window"] ] },
+            ["3 fingers up", "every open window"],
+            ["Super `", "open the pocket"],
+            ["Super Shift `", "pocket the window"] ] },
         { name: "and the rest", keys: [
             ["Super Shift D", "show or hide him"],
             ["Print", "screenshot a region"],

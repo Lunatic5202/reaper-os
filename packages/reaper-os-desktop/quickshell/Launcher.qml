@@ -142,6 +142,7 @@ Scope {
         { id: "project", name: "Switch the second screen", hint: "side by side, the same picture, one or the other (Super+P)", keywords: ["projector", "mirror", "duplicate", "extend", "display", "monitor", "screen", "hdmi", "present"] },
         Trash.count > 0 ? { id: "trash", name: "Empty the trash", hint: Trash.hint(Trash.count, Trash.bytes), keywords: ["bin", "recycle", "delete", "deleted", "garbage", "rubbish", "space", "disk", "free"] } : null,
         { id: "room", name: "Make room on the disk", hint: "pacman's old downloads; your own files stay", keywords: ["disk", "space", "full", "storage", "cache", "free", "tidy"] },
+        { id: "force-close", name: "Force close a window", hint: "an app that stopped answering: click it, Esc to cancel; Super+Shift+Q for this one", keywords: ["kill", "frozen", "stuck", "not responding", "hung", "freeze", "xkill", "quit"] },
         { id: "keys", name: "Keys", hint: "every shortcut, on Super+/", keywords: ["shortcuts", "help", "cheat", "bindings"] },
         { id: "welcome", name: "Welcome again", hint: "the first-boot tour", keywords: ["tour", "intro", "help", "start"] },
         { id: "sound", name: "Sound on or off", hint: "clicks for panels, notifications, the lock", keywords: ["audio", "clicks", "mute"] },
@@ -189,6 +190,9 @@ Scope {
         else if (id === "trash") Trash.empty()
         else if (id === "wifi-sign-in") Portal.open()
         else if (id.indexOf("eject ") === 0) Drives.eject(id.slice(6))
+        else if (id === "force-close")
+            // After a moment, so the launcher is gone before the click.
+            Quickshell.execDetached(["sh", "-c", "sleep 0.2; notify-send -a 'Reaper OS' -t 4000 'Force close' 'Click the window that stopped answering. Esc cancels.'; exec hyprctl kill"])
         else if (id === "room") Quickshell.execDetached(["reaper-terminal", "--title", "Make room on the disk", "reaper-disk", "--tidy"])
         else if (id === "clean") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Clean up after an old rice", "reaper-clean", "--ask"])
         else if (id === "keys") keysRequested()

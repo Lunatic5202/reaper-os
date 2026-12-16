@@ -418,7 +418,10 @@ browser's tabs together, with a button that asks that app's windows to close
 the way Super+Q does, so it can still ask about unsaved work. Nothing closes
 without that press, and it says so again only once memory has come back and
 ten minutes have passed (`Memory.qml`, reading `/proc/meminfo` and
-`/proc/pressure/memory` every 5 seconds). The wallpaper stops moving under a
+`/proc/pressure/memory` every 5 seconds). An app that stopped answering
+won't close from Super+Q, because it never replies: Super+Shift+Q ends the
+focused window without asking, and "Force close a window" in the launcher
+lets you click the stuck one (`hyprctl kill`; Esc cancels). The wallpaper stops moving under a
 fullscreen window, a tiled one or two windows. Each GitHub build's boot test
 writes the boot time, memory used, the shell's and Hyprland's idle use and
 the scheduler on the run's summary page, and warns when one gets heavier than
