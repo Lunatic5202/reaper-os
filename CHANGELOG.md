@@ -102,6 +102,9 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Resize from the keyboard:** Super+Ctrl and an arrow makes a window
+  wider, narrower, taller or shorter, and Super+Shift+F fills the screen with
+  a window while the bar stays.
 - **Time:** Settings > Time moves your time zone when you travel, picks a
   12-hour clock if you like 9:30 PM, and keeps the clock right when Windows
   shares the computer. Before, the zone was set once at install.

@@ -198,6 +198,8 @@ hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("SHIFT + E"), hl.dsp.exit())
 hl.bind(key("ALT + S"), hl.dsp.exec_cmd("reaper-assist screen-reader"))
 hl.bind(key("F"), hl.dsp.window.fullscreen())
+-- Super+Shift+F: the window fills the screen but the bar stays (and again to undo).
+hl.bind(key("SHIFT + F"), hl.dsp.window.fullscreen({ mode = "maximized" }))
 hl.bind(key("T"), hl.dsp.window.float({ action = "toggle" }))
 hl.bind(key("V"), hl.dsp.global("reaper:clipboard"))
 hl.bind(key("period"), hl.dsp.global("reaper:emoji"))
@@ -210,6 +212,11 @@ hl.bind(key("CTRL + D"), hl.dsp.exec_cmd("qs -p /usr/share/deathreaper/quickshel
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(key(d), hl.dsp.focus({ direction = d }))
     hl.bind(key("SHIFT + " .. d), hl.dsp.window.move({ direction = d }))
+end
+-- Super+Ctrl and an arrow: the window grows or shrinks that way, held to keep going.
+local grow = { left = { -40, 0 }, right = { 40, 0 }, up = { 0, -40 }, down = { 0, 40 } }
+for d, by in pairs(grow) do
+    hl.bind(key("CTRL + " .. d), hl.dsp.window.resize({ x = by[1], y = by[2], relative = true }), { repeating = true })
 end
 -- Super and the wheel walk through the workspaces that have windows.
 hl.bind(key("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))

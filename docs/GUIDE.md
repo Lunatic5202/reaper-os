@@ -242,9 +242,11 @@ want sound. Esc skips it; `> welcome` brings it back. It leaves
 **Super+/** (or `> keys`) shows every shortcut on one sheet. check.sh fails if
 the sheet lists a key hyprland.lua doesn't bind.
 
-Windows move from the keyboard too: Super+Shift and an arrow moves the window
-that way, and Super with the mouse wheel steps through the workspaces that
-have windows. The **pocket** keeps a window out of the way until you want it:
+Super+F makes a window fullscreen, and Super+Shift+F fills the screen with
+it but keeps the bar. Windows move from the keyboard too: Super+Shift and an
+arrow moves the window that way, Super+Ctrl and an arrow makes it wider,
+narrower, taller or shorter (hold it to keep going), and Super with the mouse
+wheel steps through the workspaces that have windows. The **pocket** keeps a window out of the way until you want it:
 Super+Shift+` puts the window there, and Super+` shows it over whatever is
 open and hides it again (a terminal or a music player is the usual one).
 

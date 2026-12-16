@@ -515,6 +515,10 @@ if 'for _, d in ipairs({ "left", "right", "up", "down" })' in src:
     for k in ("left", "right", "up", "down"):
         add("SUPER + " + k)
         if 'hl.bind(key("SHIFT + " .. d), hl.dsp.window.move({ direction = d }))' in src: add("SUPER + SHIFT + " + k)
+# Super+Ctrl and an arrow resizes, by the table of the four arrows.
+if re.search(r'local grow = \{ left = .*right = .*up = .*down = ', src) and \
+        'hl.bind(key("CTRL + " .. d), hl.dsp.window.resize({ x = by[1], y = by[2], relative = true }), { repeating = true })' in src:
+    for k in ("left", "right", "up", "down"): add("SUPER + CTRL + " + k)
 if "for i = 1, 5 do" in src:
     for i in range(1, 6): add(f"SUPER + {i}"); add(f"SUPER + SHIFT + {i}")
 names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
