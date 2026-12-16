@@ -39,6 +39,16 @@ say() {
     if [[ -e /run/user/$uid/reaper-polkit ]]; then echo "polkit: the shell asks for the admin password"
     elif pgrep -u "$user" -f hyprpolkitagent >/dev/null 2>&1; then echo "polkit: hyprpolkitagent asks for the admin password"
     else echo "polkit: nothing asks for the admin password"; fi
+    # And that it really comes up: pkexec started inside the session, the way
+    # an app starts it, should bring the shell's prompt onto the screen. The
+    # timeout ends pkexec, and with it the question.
+    if [[ -e /run/user/$uid/reaper-polkit ]]; then
+      hy hyprctl dispatch 'hl.dsp.exec_cmd("timeout 8 pkexec /usr/bin/true")' >/dev/null 2>&1
+      sleep 4
+      if hy hyprctl layers 2>&1 | grep -q 'reaper-admin'; then echo "polkit: pkexec brings up the shell's prompt"
+      else echo "polkit: pkexec didn't bring up the shell's prompt"; fi
+      sleep 5
+    fi
     ok="/run/user/$uid/reaper-dispatch-ok"; rm -f "$ok"
     hy hyprctl dispatch "hl.dsp.exec_cmd(\"touch '$ok'\")" >/dev/null 2>&1
     sleep 2

@@ -1306,7 +1306,7 @@ if QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" 
   && grep -qF 'rm -f \"$f\"; sleep 12; [ -e \"$f\" ] || exec systemctl --user start hyprpolkitagent.service' $d/hyprland.lua \
   && ! grep -q 'hl.exec_cmd("systemctl --user start hyprpolkitagent.service")' $d/hyprland.lua \
   && grep -q "'hyprpolkitagent'" $d/PKGBUILD && grep -q 'AdminPrompt.qml AdminPanel.qml' $d/PKGBUILD \
-  && grep -q 'polkit: nothing asks' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Admin prompt' .github/boot-test.sh; then
+  && grep -q 'polkit: nothing asks' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q "polkit: pkexec didn't bring up" .github/boot-test.sh && grep -q 'title=Admin prompt' .github/boot-test.sh; then
   ok "admin password prompt: the shell's own through Polkit, hyprpolkitagent when it can't, typed password handed over and cleared"
 else bad "admin password prompt"; fi
 # Pick up where you left off: last session's apps, offered back once.
