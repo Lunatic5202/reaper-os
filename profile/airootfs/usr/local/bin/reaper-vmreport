@@ -31,6 +31,9 @@ say() {
   if [[ -n $sig ]]; then
     hy() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" WAYLAND_DISPLAY="${wl:-wayland-1}" HYPRLAND_INSTANCE_SIGNATURE="$sig" "$@"; }
     echo "hyprland: screens as the scripts read them: $(hy reaper-project list 2>&1 | paste -sd ';')"
+    # Hyprland reads our config as Lua: anything it couldn't read shows here.
+    errs=$(hy hyprctl configerrors 2>&1 | sed '/^[[:space:]]*$/d' | head -n 20 | paste -sd ';')
+    [[ -n $errs ]] && echo "hyprland: config errors: $errs" || echo "hyprland: no config errors"
     ok="/run/user/$uid/reaper-dispatch-ok"; rm -f "$ok"
     hy hyprctl dispatch "hl.dsp.exec_cmd(\"touch '$ok'\")" >/dev/null 2>&1
     sleep 2

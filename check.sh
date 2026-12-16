@@ -1251,6 +1251,7 @@ echo 'state:      open' > "$lt/root/proc/acpi/button/lid/LID0/state"; : > "$lt/c
   && lmon false false 0 && [[ $(prun list | paste -sd ';') == 'eDP-1 on none;HDMI-A-1 on eDP-1' ]] \
   && grep -q 'hy reaper-project list' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Screens unread' .github/boot-test.sh \
   && grep -q "an app didn't start the launcher's way" profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Launcher' .github/boot-test.sh \
+  && grep -q 'hy hyprctl configerrors' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Config errors' .github/boot-test.sh \
   && grep -q 'hl.bind(key("P"), hl.dsp.exec_cmd("reaper-project"))' $d/hyprland.lua && grep -q 'hl.bind("XF86Display", hl.dsp.exec_cmd("reaper-project"))' $d/hyprland.lua \
   && grep -q "'reaper-project'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-project' $d/PKGBUILD \
   && grep -q 'id: "project"' $q/Launcher.qml && grep -q 'Quickshell.execDetached(\["reaper-project"\])' $q/Launcher.qml ) \
