@@ -157,6 +157,11 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
     if grep -aq "VMREPORT: hyprland: an app didn't start the launcher's way" "$work/desktop-serial.log"; then
       echo "::warning title=Launcher::An app sent to Hyprland the launcher's way didn't start."
     fi
+    # Arch updated Qt and hasn't rebuilt quickshell against it yet: the shell
+    # may crash (reaper-desktop starts it again) until the rebuild lands.
+    if grep -aq 'VMREPORT: .*Quickshell was built against Qt' "$work/desktop-serial.log"; then
+      echo "::warning title=Quickshell needs a rebuild::$(grep -a 'VMREPORT: .*Quickshell was built against Qt' "$work/desktop-serial.log" | tr -d '\r' | sed 's/^.*\(Quickshell was built against Qt [0-9.]* but the system has updated to Qt [0-9.]*\).*$/\1/' | head -n1)"
+    fi
     # A script error in the shell (a call to something that isn't there) keeps
     # the desktop up but quietly breaks what it was for, so name each one.
     grep -a 'VMREPORT: .*\(TypeError\|ReferenceError\|Unable to assign \[undefined\]\)' "$work/desktop-serial.log" \
