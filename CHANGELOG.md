@@ -102,6 +102,8 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **The pointer out of the way:** Settings > Mouse can hide the pointer
+  while you type. It comes back the moment the mouse moves.
 - **When it locks and sleeps:** Settings > Power sets how long the
   computer waits before it locks, turns the screen off and sleeps, on battery
   and plugged in, or never. A desktop can sleep by itself now too.

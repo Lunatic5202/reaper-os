@@ -42,7 +42,7 @@ FocusScope {
     property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
     property var inputs: []                    // the same, for microphones
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
-    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
+    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false })
     property var keys: ({ repeat: "normal", numlock: false })
     property var battery: ({ battery: false, limitable: false, limit: 100 })
     property var clock: ({ zone: "UTC", windows: false })   // reaper-settings time
@@ -82,6 +82,7 @@ FocusScope {
     signal soundVolume(int id, real volume)
     signal soundMute(int id, bool muted)
     signal pointerSet(real speed, bool natural, bool tap)
+    signal pointerHideSet(bool on)
     signal keysSet(string repeat, bool numlock)
     signal batteryLimitSet(int limit)
     signal idleSet(string which, int minutes)
@@ -1165,6 +1166,15 @@ FocusScope {
             onStep: d => w.speedBy(d)
         }
         Label { text: "Left and Right change it too."; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
+        Row {
+            spacing: 8 * w.k
+            Toggle {
+                objectName: "hide-toggle"
+                on: !!w.pointer.hide
+                onToggled: w.pointerHideSet(!w.pointer.hide)
+            }
+            Label { text: "hide the pointer while you type" }
+        }
         Item { width: 1; height: 3 * w.k }
         Label { text: "Touchpad"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
         Label {

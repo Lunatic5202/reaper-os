@@ -91,16 +91,20 @@ a=$(REAPER_ROOT="$r" bash "$S" about)
 grep -qx "name${tab}Fedora Linux" <<<"$a" && grep -qx "kind${tab}rice" <<<"$a" || fail "about under just the rice: $a"
 # The pointer: defaults, then what was saved; the touchpad found by name.
 p=$(bash "$S" pointer)
-[ "$p" = "$(printf 'speed\t0\nnatural\t1\ntap\t1\ntouchpad\t0')" ] || fail "pointer defaults: $p"
+[ "$p" = "$(printf 'speed\t0\nnatural\t1\ntap\t1\ntouchpad\t0\nhide\t0')" ] || fail "pointer defaults: $p"
 [ "$(bash "$S" pointer -0.5 0 1 save)" = ok ] || fail "pointer set"
 grep -qF 'hl.config({ input = { sensitivity = -0.5, touchpad = { natural_scroll = false, tap_to_click = true } } }) -- pointer' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "pointer saved"
 grep -q 'kb_layout = "us,de"' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "the keyboard line kept beside it"
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; [ "$1" = devices ] && printf "mice:\\n\\tMouse at 0x1:\\n\\t\\tsynps/2-synaptics-touchpad\\n"; echo ok\n' >"$t/bin/hyprctl"
 p=$(bash "$S" pointer)
-[ "$p" = "$(printf 'speed\t-0.5\nnatural\t0\ntap\t1\ntouchpad\t1')" ] || fail "pointer read back: $p"
+[ "$p" = "$(printf 'speed\t-0.5\nnatural\t0\ntap\t1\ntouchpad\t1\nhide\t0')" ] || fail "pointer read back: $p"
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
 [ "$(bash "$S" pointer 3 1 1)" = "fail${tab}speed is -1 to 1 in quarter steps" ] || fail "odd speed refused"
 [ "$(bash "$S" pointer 0 yes 1)" = "fail${tab}natural scrolling and tapping are 0 or 1" ] || fail "odd switch refused"
+[ "$(bash "$S" pointer-hide 1 save)" = ok ] && grep -qF 'hl.config({ cursor = { hide_on_key_press = true } }) -- hide' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "hide while typing saved"
+[ "$(bash "$S" pointer | tail -1)" = "hide${tab}1" ] || fail "hide while typing read back"
+[ "$(bash "$S" pointer-hide 0 save)" = ok ] && [ "$(grep -c ' -- hide$' "$XDG_CONFIG_HOME/reaper-os/settings.lua")" = 1 ] && [ "$(bash "$S" pointer | tail -1)" = "hide${tab}0" ] || fail "hide while typing off again, one line"
+[ "$(bash "$S" pointer-hide yes)" = "fail${tab}0 or 1" ] || fail "odd hide refused"
 # Typing: normal and Num Lock off until set; a held key's speed and Num Lock
 # applied at once, kept beside the other lines and read back.
 [ "$(bash "$S" keys)" = "$(printf 'repeat\tnormal\nnumlock\t0')" ] || fail "keys defaults"

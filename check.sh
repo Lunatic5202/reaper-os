@@ -1274,6 +1274,9 @@ grep -q '"reaper-settings", "idle"' $q/SettingsWindow.qml && grep -q 'reaper-idl
   && grep -q 'sleep-plugged) on_battery || systemctl suspend' $d/reaper-idle \
   && grep -q '"lock-stepper"' $q/SettingsPanel.qml && grep -q '"plugged-stepper"' $q/SettingsPanel.qml \
   && ok "idle: lock, screen off and sleep times set from Settings > Power" || bad "idle times"
+grep -q 'hide_on_key_press = \$on' $d/reaper-settings && grep -q '"hide-toggle"' $q/SettingsPanel.qml \
+  && grep -q '"pointer-hide"' $q/SettingsWindow.qml \
+  && ok "mouse: the pointer can hide while you type" || bad "pointer hiding"
 
 # The time: Settings > Time moves the time zone and the hardware clock through
 # timedated (tests/test-settings.sh), and every clock on the desktop follows

@@ -80,6 +80,7 @@ Item {{
         inputs: [{{ id: 60, name: "Built-in microphone", inUse: true, volume: 0.8, muted: true }}]
         pointer: ({{ speed: 0, natural: true, tap: true, touchpad: true }})
         onPointerSet: (sp, nat, tap) => {{ note("pointer " + sp + " " + nat + " " + tap); pointer = {{ speed: sp, natural: nat, tap: tap, touchpad: true }} }}
+        onPointerHideSet: on => {{ note("hide " + on); pointer = Object.assign({{}}, pointer, {{ hide: on }}) }}
         keys: ({{ repeat: "normal", numlock: false }})
         battery: ({{ battery: true, limitable: true, limit: 100 }})
         onBatteryLimitSet: l => {{ note("battery " + l); battery = {{ battery: true, limitable: true, limit: l }} }}
@@ -401,6 +402,13 @@ for tg in sorted(toggles, key=lambda c: c.objectName()):
     QTest.qWait(20)
 want(root.property("log").toVariant()[-2:] == ["pointer -0.5 false true", "pointer -0.5 false false"],
      "the switches flip natural scrolling and tapping: " + str(root.property("log").toVariant()[-2:]))
+hd = root.findChild(QObject, "hide-toggle")
+for want_on in (True, False):
+    p = hd.mapToScene(QPointF(hd.width() / 4, hd.height() / 2)).toPoint()
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, p)
+    QTest.qWait(30)
+    want(last() == "hide " + ("true" if want_on else "false"), "the pointer hides while typing, and stops: " + last())
+want(click_text("hide the pointer while you type"), "says what the switch does")
 w.setProperty("pointer", {"speed": 0, "natural": True, "tap": True, "touchpad": False})
 QTest.qWait(30)
 shot("mouse-no-touchpad")
@@ -685,4 +693,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed and touchpad; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")
+print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")

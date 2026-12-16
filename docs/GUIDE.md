@@ -737,7 +737,9 @@ Regenerate with:
   after 15 seconds, so a black screen fixes itself. The keyboard takes up to
   four layouts (search to add one; Alt+Shift switches), and under them how
   soon and how fast a held key repeats, and whether Num Lock is on when you
-  sign in (`reaper-settings keys`). Power sets how full a laptop's battery
+  sign in (`reaper-settings keys`). Mouse sets the pointer's speed, the
+  touchpad's natural scrolling and tap to click, and can hide the pointer
+  while you type until the mouse moves again. Power sets how full a laptop's battery
   charges: full, 80% or 60%, for a laptop that lives plugged in. It goes
   through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
   only those three numbers and writes only the battery's charge thresholds;

@@ -19,10 +19,12 @@
 #   reaper-settings keyboard-layouts   layout<TAB>code<TAB>name, from xkeyboard-config
 #   reaper-settings keyboard LAYOUTS [save]   e.g. us,de; Alt+Shift switches
 #   reaper-settings pointer            speed (-1 to 1), natural (0|1), tap (0|1),
-#                                      touchpad (0|1: one is there), one per line
+#                                      touchpad (0|1: one is there), hide (0|1:
+#                                      hidden while you type), one per line
 #   reaper-settings pointer SPEED NATURAL TAP [save]
 #                                      SPEED -1 to 1 in steps of 0.25; NATURAL and
 #                                      TAP (natural scrolling, tap to click) 0|1
+#   reaper-settings pointer-hide 0|1 [save]   hide the pointer while you type
 #   reaper-settings keys               repeat (slow|normal|fast), numlock (0|1)
 #   reaper-settings keys REPEAT NUMLOCK [save]
 #                                      how fast a held key repeats, and whether
@@ -233,7 +235,9 @@ pointer() {
             tap=$(printf '%s' "$saved" | grep -q 'tap_to_click = true' && echo 1 || echo 0)
         fi
         hyprctl devices 2>/dev/null | grep -qi 'touchpad' && pad=1
-        printf 'speed\t%s\nnatural\t%s\ntap\t%s\ntouchpad\t%s\n' "${speed:-0}" "$natural" "$tap" "$pad"
+        local hide=0
+        grep -- ' -- hide$' "$conf" 2>/dev/null | tail -n1 | grep -q 'hide_on_key_press = true' && hide=1
+        printf 'speed\t%s\nnatural\t%s\ntap\t%s\ntouchpad\t%s\nhide\t%s\n' "${speed:-0}" "$natural" "$tap" "$pad" "$hide"
         return
     fi
     speed="$1" natural="${2:-}" tap="${3:-}"
@@ -245,6 +249,17 @@ pointer() {
     local line="hl.config({ input = { sensitivity = $speed, touchpad = { natural_scroll = $nat, tap_to_click = $tp } } })"
     hypr_eval "$line"
     [ "${4:-}" = save ] && save_line "pointer" "$line"
+    echo ok
+}
+
+# The pointer hides as you type and comes back when the mouse moves.
+pointer_hide() {
+    [[ "${1:-}" =~ ^[01]$ ]] || fail "0 or 1"
+    local on=false
+    [ "$1" = 1 ] && on=true
+    local line="hl.config({ cursor = { hide_on_key_press = $on } })"
+    hypr_eval "$line"
+    [ "${2:-}" = save ] && save_line "hide" "$line"
     echo ok
 }
 
@@ -391,6 +406,7 @@ case "${1:-}" in
     keyboard-layouts) keyboard_layouts ;;
     keyboard) keyboard "${2:-}" "${3:-}" ;;
     pointer) shift; pointer "$@" ;;
+    pointer-hide) pointer_hide "${2:-}" "${3:-}" ;;
     keys) shift; keys "$@" ;;
     battery) shift; battery "$@" ;;
     time) time_show ;;
@@ -399,5 +415,5 @@ case "${1:-}" in
     time-windows) time_windows "${2:-}" ;;
     idle) shift; idle "$@" ;;
     about) about ;;
-    *) sed -n '2,51s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,53s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
