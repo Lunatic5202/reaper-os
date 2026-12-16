@@ -139,47 +139,53 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
   done
 
   kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
-  # What the desktop shell said (reaper-vmreport on the live medium).
+  # What the desktop shell said in this run (reaper-vmreport on the live medium).
   if grep -qa 'VMREPORT:' "$work/desktop-serial.log" 2>/dev/null; then
     echo "desktop report:"
     grep -a 'VMREPORT:' "$work/desktop-serial.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: //'
-    # The scripts that read Hyprland's screens, and the launcher's way of
-    # starting apps, checked against the real Hyprland in the VM.
-    if grep -a 'VMREPORT: hyprland: screens as the scripts read them:' "$work/desktop-serial.log" | tr -d '\r' | grep -q 'them: *$'; then
-      echo "::warning title=Screens unread::Super+P and the lid found no screen in Hyprland's real list."
-    fi
-    if grep -aq "VMREPORT: polkit: pkexec didn't bring up" "$work/desktop-serial.log"; then
-      echo "::warning title=Admin prompt::pkexec in the session didn't bring up the shell's password prompt."
-    fi
-    if grep -aq 'VMREPORT: polkit: nothing asks' "$work/desktop-serial.log"; then
-      echo "::warning title=Admin prompt::Nothing on the desktop asks for the admin password, so pkexec and updates can't."
-    fi
-    if grep -aq 'VMREPORT: hyprland: config errors:' "$work/desktop-serial.log"; then
-      echo "::warning title=Config errors::Hyprland couldn't read part of the desktop's config: $(grep -a 'VMREPORT: hyprland: config errors:' "$work/desktop-serial.log" | tr -d '\r' | head -n1 | cut -c1-400)"
-    fi
-    if grep -aq "VMREPORT: hyprland: an app didn't start the launcher's way" "$work/desktop-serial.log"; then
-      echo "::warning title=Launcher::An app sent to Hyprland the launcher's way didn't start."
-    fi
-    # Arch updated Qt and hasn't rebuilt quickshell against it yet: the shell
-    # may crash (reaper-desktop starts it again) until the rebuild lands.
-    if grep -aq 'VMREPORT: .*Quickshell was built against Qt' "$work/desktop-serial.log"; then
-      echo "::warning title=Quickshell needs a rebuild::$(grep -a 'VMREPORT: .*Quickshell was built against Qt' "$work/desktop-serial.log" | tr -d '\r' | sed 's/^.*\(Quickshell was built against Qt [0-9.]* but the system has updated to Qt [0-9.]*\).*$/\1/' | head -n1)"
-    fi
-    # A script error in the shell (a call to something that isn't there) keeps
-    # the desktop up but quietly breaks what it was for, so name each one.
-    grep -a 'VMREPORT: .*\(TypeError\|ReferenceError\|Unable to assign \[undefined\]\)' "$work/desktop-serial.log" \
-      | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: *//; s/^ *WARN scene: //' | sort -u | head -n 20 \
-      | while read -r line; do echo "::warning title=Shell script error::$line"; done
-    # A shell that failed to load falls back to a still wallpaper and looks
-    # almost fine in the pictures, so fail the step on it.
-    if grep -aqE 'VMREPORT: .*(caused by @|is not a type|Type [A-Za-z]+ unavailable)' "$work/desktop-serial.log"; then
-      echo "::error::The desktop shell didn't load; see the shell.log lines above."
-      shell_failed=1
-    fi
-  else
-    echo "::warning::No desktop report on the serial line."
   fi
   python3 .github/boot-shots.py "$work" || true
+fi
+
+# The report from either run, read for what's wrong: the serial run usually
+# lasts long enough to carry it, the pictures run sometimes.
+cat "$work/serial.log" "$work/desktop-serial.log" 2>/dev/null | grep -a 'VMREPORT:' > "$work/reports.log" || true
+if [[ -s $work/reports.log ]]; then
+  # The scripts that read Hyprland's screens, and the launcher's way of
+  # starting apps, checked against the real Hyprland in the VM.
+  if grep -a 'VMREPORT: hyprland: screens as the scripts read them:' "$work/reports.log" | tr -d '\r' | grep -q 'them: *$'; then
+    echo "::warning title=Screens unread::Super+P and the lid found no screen in Hyprland's real list."
+  fi
+  if grep -aq "VMREPORT: polkit: pkexec didn't bring up" "$work/reports.log"; then
+    echo "::warning title=Admin prompt::pkexec in the session didn't bring up the shell's password prompt."
+  fi
+  if grep -aq 'VMREPORT: polkit: nothing asks' "$work/reports.log"; then
+    echo "::warning title=Admin prompt::Nothing on the desktop asks for the admin password, so pkexec and updates can't."
+  fi
+  if grep -aq 'VMREPORT: hyprland: config errors:' "$work/reports.log"; then
+    echo "::warning title=Config errors::Hyprland couldn't read part of the desktop's config: $(grep -a 'VMREPORT: hyprland: config errors:' "$work/reports.log" | tr -d '\r' | head -n1 | cut -c1-400)"
+  fi
+  if grep -aq "VMREPORT: hyprland: an app didn't start the launcher's way" "$work/reports.log"; then
+    echo "::warning title=Launcher::An app sent to Hyprland the launcher's way didn't start."
+  fi
+  # Arch updated Qt and hasn't rebuilt quickshell against it yet: the shell
+  # may crash (reaper-desktop starts it again) until the rebuild lands.
+  if grep -aq 'VMREPORT: .*Quickshell was built against Qt' "$work/reports.log"; then
+    echo "::warning title=Quickshell needs a rebuild::$(grep -a 'VMREPORT: .*Quickshell was built against Qt' "$work/reports.log" | tr -d '\r' | sed 's/^.*\(Quickshell was built against Qt [0-9.]* but the system has updated to Qt [0-9.]*\).*$/\1/' | head -n1)"
+  fi
+  # A script error in the shell (a call to something that isn't there) keeps
+  # the desktop up but quietly breaks what it was for, so name each one.
+  grep -a 'VMREPORT: .*\(TypeError\|ReferenceError\|Unable to assign \[undefined\]\)' "$work/reports.log" \
+    | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: *//; s/^ *WARN scene: //' | sort -u | head -n 20 \
+    | while read -r line; do echo "::warning title=Shell script error::$line"; done
+  # A shell that failed to load falls back to a still wallpaper and looks
+  # almost fine in the pictures, so fail the step on it.
+  if grep -aqE 'VMREPORT: .*(caused by @|is not a type|Type [A-Za-z]+ unavailable)' "$work/reports.log"; then
+    echo "::error::The desktop shell didn't load; see the shell.log lines above."
+    shell_failed=1
+  fi
+else
+  echo "::warning::No desktop report on the serial line."
 fi
 
 [[ $result == "reached the login" && -z ${shell_failed:-} ]]
