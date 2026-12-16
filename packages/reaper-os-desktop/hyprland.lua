@@ -36,6 +36,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start deathreaper-reaperd.service")
     -- Once a day, looks for a newer Reaper OS and tells you (reaper-update --notify).
     hl.exec_cmd("systemctl --user start reaper-update-check.timer")
+    -- Every few hours, says so if the disk is nearly full (reaper-disk --notify).
+    hl.exec_cmd("systemctl --user start reaper-disk-check.timer")
     -- Living wallpaper and the login slash; falls back to a still image if it can't run.
     hl.exec_cmd("reaper-desktop")
     hl.exec_cmd("reaper-overlay")

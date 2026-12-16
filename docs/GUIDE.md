@@ -92,6 +92,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
         notify/              the reaper's portraits for notifications and the launcher
         sound/               the clicks and the two ambience loops (WAV, made by art/sound_art.py)
         reaper-update        updates from the source repo; reaper-update-check.timer looks daily
+        reaper-disk          says so when the disk is nearly full; reaper-disk-check.timer looks every 3 hours
       reaper-os-plymouth/    PKGBUILD: the animated boot splash (live medium and installed system)
     art/pixkit.py            the palette, ordered dither and drawing helpers every script shares
     art/reaper_sprite.py     the reaper, seven moods, as sprite sheets
@@ -412,6 +413,18 @@ the screen back as you last set it in Settings > Screens, or left off if you
 turned it off there. With no other screen, the lid sleeps the laptop as
 always. The mic mute key mutes the microphone, the keyboard light keys step
 its backlight, and a calculator or search key opens the launcher.
+
+### The disk
+
+Every few hours (`reaper-disk-check.timer`, started by the session) it looks
+at how full the system disk is, and your home when it has a disk of its own.
+Under 10% and under 5 GB free, a notice says how much is left, with a "Make
+room" button. It says so again only once the space left has halved, or three
+days later. Make room (also `> make room` in the launcher, or `reaper-disk
+--tidy`) opens a terminal that clears pacman's downloads of packages you no
+longer have and all but the newest of the rest (sudo asks for your password),
+and picture thumbnails older than a month, then says how much came back.
+Nothing of yours is touched: Downloads and the Trash are yours to empty.
 
 ### Finding files
 
@@ -898,6 +911,8 @@ Written without access to Arch's package repos, so check on first build:
 - The time zone changing on the clocks already showing, without signing in
   again; the polkit password prompt for it; Windows showing the right time
   after a dual boot with the Windows switch on.
+- The disk notice on a real disk that fills up, and Make room's terminal
+  opening from it.
 - The idle times from Settings > Power on a real session: hypridle starting
   again with the new rules, and a desktop sleeping plugged in.
 - Apps set to start at sign-in, on a real login: which of the

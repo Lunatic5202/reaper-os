@@ -1,0 +1,9 @@
+[Unit]
+Description=Look at how full the disk is every few hours
+
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=3h
+
+[Install]
+WantedBy=timers.target

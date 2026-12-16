@@ -1,0 +1,81 @@
+#!/bin/sh
+# A word before the disk fills up, and a way to make room.
+#
+#   reaper-disk            how full the system disk is, and your home when it
+#                          has a disk of its own: path<TAB>free<TAB>size, in bytes
+#   reaper-disk --notify   a notice when one is nearly full: under 10% and
+#                          under 5 GB free. Again only once the space left has
+#                          halved, or three days on (reaper-disk-check.timer)
+#   reaper-disk --tidy     make room in a terminal: pacman's old downloads (it
+#                          asks for your password) and old picture thumbnails,
+#                          then says how much came back
+#
+# Nothing of yours is deleted: downloads, documents and the Trash are yours
+# to empty. Old thumbnails are made again when a folder is opened.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/disk-warned"
+
+# path<TAB>free<TAB>size for one mount point, from df in kilobytes.
+one() {
+    df -Pk "$1" 2>/dev/null | awk -v p="$1" 'NR == 2 && $2 > 0 { printf "%s\t%.0f\t%.0f\n", p, $4 * 1024, $2 * 1024 }'
+}
+disks() {
+    one /
+    home=$(df -Pk "$HOME" 2>/dev/null | awk 'NR == 2 { print $6 }')
+    root=$(df -Pk / 2>/dev/null | awk 'NR == 2 { print $6 }')
+    [ -n "$home" ] && [ "$home" != "$root" ] && one "$home"
+}
+gb() { awk -v b="$1" 'BEGIN { g = b / 1e9; if (g < 10) printf "%.1f GB", g; else printf "%d GB", g }'; }
+
+case "${1:-}" in
+"")
+    disks ;;
+--notify)
+    now=$(date +%s)
+    disks | while IFS="$(printf '\t')" read -r path free size; do
+        low=$(awk -v f="$free" -v s="$size" 'BEGIN { print (f < s / 10 && f < 5e9) ? 1 : 0 }')
+        if [ "$low" != 1 ]; then
+            # Room again: forget the warning, so the next time it fills it's said.
+            [ -f "$state" ] && grep -v "^$path	" "$state" >"$state.new" 2>/dev/null; [ -f "$state.new" ] && mv -f "$state.new" "$state"
+            continue
+        fi
+        last=$(grep "^$path	" "$state" 2>/dev/null | tail -n1)
+        if [ -n "$last" ]; then
+            was=$(printf '%s' "$last" | cut -f2) at=$(printf '%s' "$last" | cut -f3)
+            awk -v f="$free" -v w="$was" -v n="$now" -v a="$at" 'BEGIN { exit !(f < w / 2 || n - a > 3 * 86400) }' || continue
+        fi
+        mkdir -p "${state%/*}"
+        { grep -v "^$path	" "$state" 2>/dev/null; printf '%s\t%s\t%s\n' "$path" "$free" "$now"; } >"$state.new" && mv -f "$state.new" "$state"
+        where="the system disk"; [ "$path" = / ] || where="$path"
+        command -v notify-send >/dev/null || continue
+        act=$(timeout 600 notify-send -a "Reaper OS" -u critical -A tidy="Make room" \
+            "The disk is nearly full" "$(gb "$free") left on $where. Apps can fail to save once it's full." </dev/null 2>/dev/null)
+        [ "$act" = tidy ] && reaper-terminal reaper-disk --tidy </dev/null >/dev/null 2>&1 &
+    done
+    wait ;;
+--tidy)
+    before=$(one / | cut -f2)
+    echo "Making room on the system disk."
+    echo
+    if command -v paccache >/dev/null; then
+        echo "pacman's downloads of packages you no longer have, and all but the newest"
+        echo "of the ones you do (sudo asks for your password):"
+        sudo sh -c 'paccache -rk1 && paccache -ruk0'
+    fi
+    th="${XDG_CACHE_HOME:-$HOME/.cache}/thumbnails"
+    if [ -d "$th" ]; then
+        echo "Picture thumbnails older than a month:"
+        find "$th" -type f -mtime +30 -delete 2>/dev/null
+        echo "  done"
+    fi
+    after=$(one / | cut -f2)
+    echo
+    if [ -n "$before" ] && [ -n "$after" ] && [ "$after" -gt "$before" ]; then
+        echo "$(gb $((after - before))) came back. $(gb "$after") is free now."
+    else
+        echo "$(gb "${after:-0}") is free. The rest is your own files: Downloads and the Trash are good places to look."
+    fi
+    printf '\nPress Enter to close. '
+    read -r _ ;;
+*)
+    sed -n '2,14s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

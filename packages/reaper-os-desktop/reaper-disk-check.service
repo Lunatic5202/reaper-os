@@ -1,0 +1,7 @@
+[Unit]
+Description=Say so when the disk is nearly full
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/reaper-disk --notify
+Nice=10

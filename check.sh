@@ -12,7 +12,8 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/reaper-update tests/test-update.sh packages/reaper-os-desktop/reaper-settings tests/test-settings.sh packages/reaper-os-desktop/reaper-apptheme tests/test-apptheme.sh packages/reaper-os-desktop/reaper-addon tests/test-addon.sh \
          packages/reaper-os-desktop/snapshot/reaper-snapshot packages/reaper-os-desktop/snapshot/reaper-snapshot-prompt \
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
-         profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh; do
+         profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
+         packages/reaper-os-desktop/reaper-disk tests/test-disk.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -1065,6 +1066,14 @@ grep -q '"xdg-terminal-exec"' $I/user_configuration.json && grep -qx 'foot.deskt
     && ok "snags: terminal apps open from the file manager; phones, USB drives and zips in Thunar" || bad "terminal apps or Thunar extras"
 # Switching rices: what an old one left behind, found and cleared, and undone.
 if bash tests/test-clean.sh >/dev/null 2>&1; then ok "reaper-clean finds an old rice's leftovers, fixes them without deleting, and undoes"; else bad "reaper-clean"; fi
+# A word before the disk fills up: reaper-disk --notify from a user timer the
+# session starts, and Make room opening the tidy-up in a terminal.
+if bash tests/test-disk.sh >/dev/null 2>&1 && grep -q 'install -Dm755 reaper-disk' $d/PKGBUILD \
+  && grep -q 'reaper-disk-check.service reaper-disk-check.timer' $d/PKGBUILD \
+  && grep -q 'ExecStart=/usr/bin/reaper-disk --notify' $d/reaper-disk-check.service \
+  && grep -qF 'hl.exec_cmd("systemctl --user start reaper-disk-check.timer")' $d/hyprland.lua; then
+    ok "disk: a notice when it's nearly full, not again until halved or days on, and a way to make room"
+else bad "reaper-disk"; fi
 grep -q 'install -Dm755 reaper-clean' $d/PKGBUILD && grep -q "reaper-clean --notify" $d/hyprland.lua \
     && grep -q '"reaper-clean", "--ask"' $q/Launcher.qml && grep -q 'id: "clean"' $q/Launcher.qml \
     && grep -q 'reaper-clean" --fix' install-rice.sh && grep -q 'Say no if you still use that rice' install-rice.sh \
