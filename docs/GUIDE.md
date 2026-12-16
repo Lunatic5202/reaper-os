@@ -728,7 +728,12 @@ Regenerate with:
   after 15 seconds, so a black screen fixes itself. The keyboard takes up to
   four layouts (search to add one; Alt+Shift switches), and under them how
   soon and how fast a held key repeats, and whether Num Lock is on when you
-  sign in (`reaper-settings keys`). The reaper works while
+  sign in (`reaper-settings keys`). Power sets how full a laptop's battery
+  charges: full, 80% or 60%, for a laptop that lives plugged in. It goes
+  through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
+  only those three numbers and writes only the battery's charge thresholds;
+  polkit lets the person at the computer do it without a password, and it's
+  set again at login where the laptop forgets it. The reaper works while
   it waits and looks pleased or worried at the result. Everything goes
   through `reaper-settings`, which you can run yourself; screens and the
   keyboard are kept in `~/.config/reaper-os/settings.lua`, which the Hyprland
@@ -865,6 +870,9 @@ Written without access to Arch's package repos, so check on first build:
 - In a session: a Save As dialog and the portal's file picker float, and
   Firefox's picture-in-picture sits pinned in the bottom right corner
   (`move` with `window_w`, `monitor_w`).
+- On a laptop: the charge limit taking (ThinkPads, ASUS, Dell and others
+  that have `charge_control_end_threshold`), and pkexec running the helper
+  at login with no password prompt.
 - On hardware: a USB stick plugged in is mounted and opens in Thunar, which
   rests on xfconfd, started over D-Bus, seeing the session's
   `XDG_CONFIG_DIRS` and reading the defaults there.

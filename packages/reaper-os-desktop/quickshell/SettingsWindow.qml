@@ -1,6 +1,6 @@
 // The Settings window: Super+comma, "> settings" in the launcher, a right
 // click on Wi-Fi or Bluetooth in quick settings, or
-// `qs ipc call settingswindow open wifi|bluetooth|screens|sound|mouse|keyboard|about`.
+// `qs ipc call settingswindow open wifi|bluetooth|screens|sound|mouse|keyboard|power|about`.
 // It shows SettingsPanel and does what it asks through reaper-settings and
 // Hyprland. Nothing is read while it's closed; while it's open the page in
 // view is read again every 4 seconds (Wi-Fi and Bluetooth), but not while you
@@ -40,6 +40,7 @@ Scope {
     property var updList: []
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
     property var keys: ({ repeat: "normal", numlock: false })
+    property var battery: ({ battery: false, limitable: false, limit: 100 })
 
     function show(p) {
         loaded = true
@@ -103,6 +104,7 @@ Scope {
         else if (page === "screens") monRead.running = true
         else if (page === "keyboard") { kbRead.running = true; keysRead.running = true }
         else if (page === "mouse") pointerRead.running = true
+        else if (page === "power") batteryRead.running = true
         else if (page === "about") aboutRead.running = true
         else if (page === "addons") Addons.reload()
     }
@@ -186,6 +188,22 @@ Scope {
                     const kb = kbs.find(k => k.main) || kbs[0]
                     if (kb && kb.layout) root.layouts = kb.layout.split(",").filter(s => s.length)
                 } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: batteryRead
+        command: ["reaper-settings", "battery"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const b = { battery: false, limitable: false, limit: 100 }
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "battery") b.battery = f[1] === "1"
+                    else if (f[0] === "limitable") b.limitable = f[1] === "1"
+                    else if (f[0] === "limit" && ["60", "80", "100"].includes(f[1])) b.limit = Number(f[1])
+                }
+                root.battery = b
             }
         }
     }
@@ -357,6 +375,7 @@ Scope {
                 updList: root.updList
                 pointer: root.pointer
                 keys: root.keys
+                battery: root.battery
                 look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
                          cursor: Look.cursor, sounds: Sound.ui, apps: Look.apps, season: Look.season,
                          weather: Look.weatherScene, sync: Look.sync, tearing: Look.tearing })
@@ -458,6 +477,9 @@ Scope {
                 onKeysSet: (repeat, numlock) => root.run(["keys", repeat, numlock ? "1" : "0", "save"], "Changing the keys...",
                     "Done.", "Couldn't change the keys",
                     ok => { if (ok) root.keys = { repeat: repeat, numlock: numlock } })
+                onBatteryLimitSet: limit => root.run(["battery", String(limit)], "Setting the battery...",
+                    limit === 100 ? "Done. It charges full." : "Done. It stops at " + limit + "%.", "Couldn't set the battery",
+                    ok => { if (ok) root.battery = { battery: true, limitable: true, limit: limit } })
                 onCloseRequested: root.hide()
             }
         }

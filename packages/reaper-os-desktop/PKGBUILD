@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.69.0
+pkgver=0.70.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens, keyboard, fonts, text size and accessibility, pixel and blackletter fonts, bone pixel pointers, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -92,7 +92,7 @@ _cutin=(mid big huge band speed arrow portrait eyes cutline padlock padlock-big 
 for _c in "${_cutin[@]}"; do _files+=("cutin-$_c.png::lock/cutin/$_c.png"); done
 _files+=('cutin.json::lock/cutin/cutin.json')
 _files+=('fastfetch-logo.txt::fastfetch/logo.txt' 'fastfetch.jsonc::fastfetch/config.jsonc')
-_files+=('xdg-terminals.list' 'reaper-clean' 'reaper-lid' 'reaper-clip-keep' 'xfconf/thunar-volman.xml' 'xfconf/thunar.xml' 'mimeapps.list')
+_files+=('xdg-terminals.list' 'reaper-clean' 'reaper-lid' 'reaper-clip-keep' 'xfconf/thunar-volman.xml' 'xfconf/thunar.xml' 'mimeapps.list' 'reaper-battery-limit' 'org.reaperos.battery-limit.policy')
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done
 for _b in "${_bar[@]}"; do _files+=("bar/$_b.png"); done
 for _s in "${_sounds[@]}"; do _files+=("sound/$_s.wav"); done
@@ -131,6 +131,10 @@ package() {
   install -Dm644 thunar.xml "$pkgdir/usr/share/reaper-os/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
   # Which app opens a link, a folder, a picture, a song (yours win).
   install -Dm644 mimeapps.list "$pkgdir/usr/share/reaper-os/xdg/mimeapps.list"
+  # How full the battery charges: a root helper polkit lets the person at the
+  # computer run without a password.
+  install -Dm755 reaper-battery-limit "$pkgdir/usr/lib/reaper-os/reaper-battery-limit"
+  install -Dm644 org.reaperos.battery-limit.policy "$pkgdir/usr/share/polkit-1/actions/org.reaperos.battery-limit.policy"
   # Add-ons: your own bar widgets and panels in ~/.config/reaper-os/addons, and the moon to copy from.
   install -Dm755 reaper-addon "$pkgdir/usr/bin/reaper-addon"
   install -Dm644 addon-bar.qml "$pkgdir/usr/share/reaper-os/addons/example/bar.qml"

@@ -50,6 +50,9 @@ hl.on("hyprland.start", function()
     -- Thunar waits in the background (where Everyday installed it), so its
     -- windows open at once and a USB drive plugged in is mounted and opened.
     hl.exec_cmd("sh -c 'command -v thunar >/dev/null && exec thunar --daemon'")
+    -- A battery limit set in Settings > Power, put back where the laptop
+    -- forgot it at boot.
+    hl.exec_cmd("sh -c '[ -s /etc/reaper-os/battery-limit ] && exec pkexec /usr/lib/reaper-os/reaper-battery-limit restore'")
 end)
 
 hl.config({

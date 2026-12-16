@@ -44,6 +44,7 @@ FocusScope {
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
     property var keys: ({ repeat: "normal", numlock: false })
+    property var battery: ({ battery: false, limitable: false, limit: 100 })
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
@@ -79,6 +80,7 @@ FocusScope {
     signal soundMute(int id, bool muted)
     signal pointerSet(real speed, bool natural, bool tap)
     signal keysSet(string repeat, bool numlock)
+    signal batteryLimitSet(int limit)
     signal updateCheck()
     signal updateRun()
     signal forgetMe()
@@ -111,7 +113,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3b3533"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["power", "Power"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -296,6 +298,16 @@ FocusScope {
         if (i !== repeatIndex) keysSet(repeats[i], !!keys.numlock)
     }
 
+    // -- Power: how full the battery charges, full or kept lower so it lasts
+    // more years when the laptop lives plugged in.
+    readonly property var limits: [100, 80, 60]
+    readonly property int limitIndex: Math.max(0, limits.indexOf(battery.limit))
+    function limitBy(d) {
+        if (!battery.limitable) return
+        const i = Math.max(0, Math.min(2, limitIndex + d))
+        if (i !== limitIndex) batteryLimitSet(limits[i])
+    }
+
     // -- Look and Access ---------------------------------------------------
     // Each change is applied everywhere at once and kept.
     readonly property int fontIndex: Math.max(0, fontChoices.findIndex(f => f[0] === look.font))
@@ -413,6 +425,8 @@ FocusScope {
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) enter()
         else if (page === "mouse" && key === Qt.Key_Left) speedBy(-1)
         else if (page === "mouse" && key === Qt.Key_Right) speedBy(1)
+        else if (page === "power" && key === Qt.Key_Left) limitBy(-1)
+        else if (page === "power" && key === Qt.Key_Right) limitBy(1)
         else if (page === "look" && key === Qt.Key_Left) fontBy(-1)
         else if (page === "look" && key === Qt.Key_Right) fontBy(1)
         else if (page === "access" && key === Qt.Key_Left) sizeBy(-1)
@@ -430,9 +444,10 @@ FocusScope {
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
 
     // The pages, down the left.
+    // Eleven, packed edge to edge so the last stays clear of his hood.
     Column {
-        x: 6 * w.k; y: 10 * w.k
-        spacing: w.k
+        x: 6 * w.k; y: 8 * w.k
+        spacing: 0
         Repeater {
             model: w.pages
             Item {
@@ -449,7 +464,7 @@ FocusScope {
                     x: 11 * w.k; anchors.verticalCenter: parent.verticalCenter
                     text: tab.modelData[1]
                     color: tab.current ? w.text1 : w.text2
-                    // Capped so ten tabs still fit above him at the biggest text.
+                    // Capped so eleven tabs still fit above him at the biggest text.
                     font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 11 * w.k); font.bold: w.fontBold && (tab.current)
                     renderType: Text.NativeRendering
                 }
@@ -1204,6 +1219,36 @@ FocusScope {
                 }
                 Label { text: "Num Lock on when you sign in" }
             }
+        }
+    }
+
+    // -- Power page ----------------------------------------------------------
+    Column {
+        objectName: "power-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k
+        spacing: 5 * w.k
+        visible: w.page === "power"
+        Label {
+            visible: !w.battery.battery
+            width: w.tw * w.k
+            text: "No battery in this computer."
+        }
+        Stepper {
+            objectName: "limit-stepper"
+            visible: w.battery.battery
+            label: "charge to"
+            text: ({ 100: "full", 80: "80%, lasts longer", 60: "60%, always plugged in" })[w.limits[w.limitIndex]]
+            usable: w.battery.limitable && !w.busy.length
+            onStep: d => w.limitBy(d)
+        }
+        Label {
+            visible: w.battery.battery
+            width: w.tw * w.k
+            color: w.text3
+            font.pixelSize: Math.round(12 * w.fontScale)
+            text: !w.battery.limitable ? "This laptop doesn't let its charge be limited."
+                : "A battery kept below full wears out slower. Kept after a restart."
         }
     }
 

@@ -27,6 +27,9 @@
 #   reaper-settings keys REPEAT NUMLOCK [save]
 #                                      how fast a held key repeats, and whether
 #                                      Num Lock is on when you sign in
+#   reaper-settings battery            battery (0|1), limitable (0|1), limit
+#                                      (60|80|100: how full it charges)
+#   reaper-settings battery 60|80|100  through pkexec and reaper-battery-limit
 #   reaper-settings about              name, version, kind (os or rice), kernel,
 #                                      desktop, shell (the rice's version), up
 #
@@ -264,6 +267,28 @@ keys() {
     echo ok
 }
 
+# How full the battery charges. Setting it needs root, through pkexec and
+# polkit (no password for the person at the computer).
+battery() {
+    local sys="${REAPER_SYSROOT:-}" has=0 can=0 limit=100 f n
+    for f in "$sys"/sys/class/power_supply/BAT*; do
+        [ -e "$f" ] || continue
+        has=1
+        [ -e "$f/charge_control_end_threshold" ] && can=1
+    done
+    if [ $# -eq 0 ]; then
+        n=$(head -c 3 "$sys/etc/reaper-os/battery-limit" 2>/dev/null | tr -dc 0-9)
+        [[ "$n" =~ ^(60|80|100)$ ]] && limit=$n
+        printf 'battery\t%s\nlimitable\t%s\nlimit\t%s\n' "$has" "$can" "$limit"
+        return
+    fi
+    [[ "$1" =~ ^(60|80|100)$ ]] || fail "the limit is 60, 80 or 100"
+    [ "$can" = 1 ] || fail "this battery can't be limited"
+    local out
+    out=$(pkexec /usr/lib/reaper-os/reaper-battery-limit "$1" 2>&1) || fail "${out:-it was not allowed}"
+    echo ok
+}
+
 about() {
     local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
     if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
@@ -299,6 +324,7 @@ case "${1:-}" in
     keyboard) keyboard "${2:-}" "${3:-}" ;;
     pointer) shift; pointer "$@" ;;
     keys) shift; keys "$@" ;;
+    battery) shift; battery "$@" ;;
     about) about ;;
-    *) sed -n '2,35s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,38s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

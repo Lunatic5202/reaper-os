@@ -1,0 +1,48 @@
+#!/bin/sh
+# Sets how full a laptop's battery charges, to spare it when it's plugged in
+# most of the day. Run as root through pkexec by Settings > Power
+# (`reaper-settings battery 80`); polkit lets the person at the computer do it
+# without a password (org.reaperos.battery-limit).
+#
+#   reaper-battery-limit 60|80|100   set it now and keep it in
+#                                    /etc/reaper-os/battery-limit
+#   reaper-battery-limit restore     set the kept one again (at login), since
+#                                    many laptops forget it when they boot
+#
+# Only these three numbers are taken, and only the battery's own
+# charge_control_end_threshold (and, where the laptop has one, the start
+# threshold just below it) is written.
+set -u
+root="${REAPER_SYSROOT:-}"
+conf="$root/etc/reaper-os/battery-limit"
+arg="${1:-}"
+if [ "$arg" = restore ]; then
+    [ -s "$conf" ] || exit 0
+    n=$(head -c 3 "$conf" | tr -dc 0-9)
+else
+    n="$arg"
+fi
+case "$n" in 60|80|100) ;; *) echo "the limit is 60, 80 or 100" >&2; exit 2 ;; esac
+found=0
+for end in "$root"/sys/class/power_supply/BAT*/charge_control_end_threshold; do
+    [ -e "$end" ] || continue
+    start="${end%end_threshold}start_threshold"
+    if [ -e "$start" ]; then
+        # Some laptops refuse an end below the start: move the start first
+        # when lowering, after when raising.
+        if [ "$n" = 100 ]; then
+            printf '100\n' > "$end" 2>/dev/null
+            printf '0\n' > "$start" 2>/dev/null || printf '95\n' > "$start" 2>/dev/null
+        else
+            printf '%s\n' "$((n - 5))" > "$start" 2>/dev/null; printf '%s\n' "$n" > "$end" 2>/dev/null
+        fi
+    else
+        printf '%s\n' "$n" > "$end" 2>/dev/null
+    fi
+    [ "$(cat "$end" 2>/dev/null)" = "$n" ] && found=1
+done
+[ "$found" = 1 ] || { echo "this battery can't be limited" >&2; exit 3; }
+if [ "$arg" != restore ]; then
+    mkdir -p "${conf%/*}" && printf '%s\n' "$n" > "$conf"
+fi
+exit 0

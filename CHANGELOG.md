@@ -102,6 +102,9 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **A battery that lasts more years:** Settings > Power keeps a laptop's
+  charge at 80% or 60% when it lives plugged in, on laptops that allow it.
+  It stays set after a restart.
 - **Every file has an app:** a link from Discord opens in Firefox, a folder
   in Thunar rather than an editor, a picture in imv, a song in mpv and a text
   file in Mousepad (both new in Everyday). Before, some opened in the wrong
