@@ -915,8 +915,13 @@ Regenerate with:
   sign in (`reaper-settings keys`). Mouse sets the pointer's speed, the
   touchpad's natural scrolling and tap to click, and can hide the pointer
   while you type until the mouse moves again. On a touchpad, three fingers
-  sideways move between workspaces as the fingers do, and three fingers up
-  open the overview (Super+Tab). Power sets how full a laptop's battery
+  sideways move between workspaces as the fingers do, three fingers up open
+  the overview (Super+Tab) and three down the launcher, and three fingers
+  pinched apart or together work the magnifier. Four fingers are for the
+  window: sideways to the next one or the one before, up to fill the screen
+  and keep the bar (again to put it back), and down to close it, the window
+  fading as the fingers go, so lifting them early keeps it. Two-finger
+  pinches stay with the app. The key sheet (Super+/) lists them all. Power sets how full a laptop's battery
   charges: full, 80% or 60%, for a laptop that lives plugged in. It goes
   through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
   only those three numbers and writes only the battery's charge thresholds;
@@ -1098,8 +1103,11 @@ Written without access to Arch's package repos, so check on first build:
   after a dual boot with the Windows switch on.
 - The disk notice on a real disk that fills up, and Make room's terminal
   opening from it.
-- The three-finger swipes on a real touchpad: how far a swipe has to go, and
-  whether sideways goes the way the fingers do.
+- The three- and four-finger swipes on a real touchpad: how far a swipe has
+  to go, whether sideways goes the way the fingers do, and whether the
+  four-finger close feels too easy to start by accident.
+- The three-finger pinch for the magnifier on a real touchpad, and how far
+  the fingers have to spread before it zooms.
 - Getting an app from the launcher on an installed system: pacman's prompt
   in the terminal, and the app showing in the launcher once it's in.
 - Firmware on real hardware: whether `fwupdmgr get-updates --json` lists a

@@ -528,12 +528,16 @@ names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "AR
          "`": "GRAVE", "WHEEL": "MOUSE_DOWN", "=": "EQUAL", "-": "MINUS"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
 assert caps
-# Swipes: "3 fingers side" and "3 fingers up" stand for hl.gesture lines.
+# Swipes and pinches: "3 fingers side" or "4 fingers pinch" stand for
+# hl.gesture lines, sideways as one line or a left and a right, a pinch as
+# both ways.
 for cap in caps:
-    m = re.fullmatch(r"(\d) fingers (side|up)", cap)
+    m = re.fullmatch(r"(\d) fingers (side|up|down|pinch)", cap)
     if m:
-        direction = {"side": "horizontal", "up": "up"}[m.group(2)]
-        assert re.search(r'hl\.gesture\(\{ fingers = %s, direction = "%s"' % (m.group(1), direction), src), cap
+        has = lambda w: re.search(r'hl\.gesture\(\{ fingers = %s, direction = "%s"' % (m.group(1), w), src)
+        if m.group(2) == "side": assert has("horizontal") or (has("left") and has("right")), cap
+        elif m.group(2) == "pinch": assert has("pinchin") and has("pinchout"), cap
+        else: assert has(m.group(2)), cap
         continue
     *mods, key = cap.upper().split()
     key = names.get(key, key)
@@ -1385,11 +1389,20 @@ if node tests/test-memory.js $q/Memory.qml \
   && grep -q "'quickshell/Memory.qml'" $d/PKGBUILD && grep -q 'Portal.qml Memory.qml' $d/PKGBUILD; then
   ok "memory nearly full: says which app holds the most, closes it only on your press"
 else bad "memory nearly full"; fi
-# Touchpad gestures: three fingers sideways for workspaces, up for the overview.
+# Touchpad gestures: three fingers for workspaces, the overview, the launcher
+# and the magnifier, four for the window under them. Each one Hyprland 0.57
+# takes, and each on the key sheet's touchpad column.
 if grep -qF 'hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })' $d/hyprland.lua \
   && grep -qF 'hl.gesture({ fingers = 3, direction = "up", action = function()' $d/hyprland.lua \
-  && grep -qF '["3 fingers side", "the next one"]' $q/KeysPanel.qml && grep -qF '["3 fingers up", "every open window"]' $q/KeysPanel.qml; then
-  ok "touchpad gestures: three fingers for workspaces and the overview, on the key sheet"
+  && grep -A1 -F 'hl.gesture({ fingers = 3, direction = "down", action = function()' $d/hyprland.lua | grep -qF 'hl.dsp.global("reaper:launcher")' \
+  && grep -A1 -F 'hl.gesture({ fingers = 4, direction = "left", action = function()' $d/hyprland.lua | grep -qF 'cycle_next({ next = false })' \
+  && grep -qF 'hl.gesture({ fingers = 4, direction = "up", action = "fullscreen", mode = "maximize" })' $d/hyprland.lua \
+  && grep -qF 'hl.gesture({ fingers = 4, direction = "down", action = "close" })' $d/hyprland.lua \
+  && grep -qF 'hl.gesture({ fingers = 3, direction = "pinchout", action = function() magnify(zoom * 1.5) end })' $d/hyprland.lua \
+  && ! grep -q 'fingers = 2' $d/hyprland.lua \
+  && grep -qF '{ name: "the touchpad", keys: [' $q/KeysPanel.qml \
+  && grep -qF '["4 fingers down", "close the window"]' $q/KeysPanel.qml && grep -qF '["3 fingers up", "every open window"]' $q/KeysPanel.qml; then
+  ok "touchpad gestures: three and four fingers, a pinch for the magnifier, on the key sheet"
 else bad "touchpad gestures"; fi
 # Getting an app: "+" in the launcher looks in Arch's packages through
 # reaper-get, and only Enter on one opens pacman in a terminal.
@@ -1462,16 +1475,16 @@ if grep -qF 'hl.bind(key("M"), hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SO
   && grep -q 'root.show("mic"' $q/Osd.qml; then
   ok "microphone: Super+M mutes it, and the popup says which way"
 else bad "microphone mute popup"; fi
-# The key sheet fits a 1280x720 screen: each column at most 28 rows,
+# The key sheet fits a 1280x720 screen: three columns, each at most 28 rows,
 # headings included (one more and its frame runs off the top and bottom).
 if python3 - "$q/KeysPanel.qml" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
 groups = re.findall(r'\{ name: "[^"]+", keys: \[(.*?)\] \]? ?\}', src, re.S)
 rows = [len(re.findall(r'\["[^"]+", "', g)) + 1 for g in groups]
-left, right = rows[0] + rows[1], rows[2] + rows[3]
-print("key sheet rows:", left, right)
-sys.exit(0 if len(rows) == 4 and max(left, right) <= 28 else 1)
+cols = rows[0] + rows[1], rows[2] + rows[3], rows[4]
+print("key sheet rows:", *cols)
+sys.exit(0 if len(rows) == 5 and max(cols) <= 28 else 1)
 PY
 then ok "key sheet fits a 720-line screen"
 else bad "key sheet is too tall for 1280x720: move a few keys to the shorter column"; fi

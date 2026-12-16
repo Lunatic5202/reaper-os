@@ -1280,6 +1280,11 @@ FocusScope {
             }
             Label { text: "tap to click" }
         }
+        Label {
+            width: w.tw * w.k
+            color: w.text3
+            text: "Swipe with three or four fingers for workspaces and windows, pinch with three to zoom. Super+/ lists every gesture."
+        }
     }
 
     // -- Keyboard page -------------------------------------------------------

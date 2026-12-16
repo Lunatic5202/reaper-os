@@ -232,11 +232,29 @@ hl.bind("ALT + Tab", function()
     hl.dispatch(hl.dsp.window.bring_to_top())
 end)
 -- On a touchpad: three fingers sideways move between workspaces, following
--- the fingers, and three fingers up open the overview (Super+Tab).
+-- the fingers, three fingers up open the overview (Super+Tab) and three
+-- down the launcher.
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.gesture({ fingers = 3, direction = "up", action = function()
     hl.dispatch(hl.dsp.global("reaper:overview"))
 end })
+hl.gesture({ fingers = 3, direction = "down", action = function()
+    hl.dispatch(hl.dsp.global("reaper:launcher"))
+end })
+-- Four fingers are for the window under them: sideways to the next or the
+-- one before (Alt+Tab), up to fill the screen and keep the bar (Super+Shift+F,
+-- again to put it back), down to close it. The close follows the fingers
+-- and the window fades as they go; lift them early and it stays.
+hl.gesture({ fingers = 4, direction = "right", action = function()
+    hl.dispatch(hl.dsp.window.cycle_next({}))
+    hl.dispatch(hl.dsp.window.bring_to_top())
+end })
+hl.gesture({ fingers = 4, direction = "left", action = function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+    hl.dispatch(hl.dsp.window.bring_to_top())
+end })
+hl.gesture({ fingers = 4, direction = "up", action = "fullscreen", mode = "maximize" })
+hl.gesture({ fingers = 4, direction = "down", action = "close" })
 hl.bind(key("comma"), hl.dsp.global("reaper:preferences"))
 hl.bind(key("slash"), hl.dsp.global("reaper:keys"))
 hl.bind(key("Q"), hl.dsp.window.close())
@@ -256,6 +274,10 @@ end
 hl.bind(key("equal"), function() magnify(zoom * 1.5) end)
 hl.bind(key("minus"), function() magnify(zoom / 1.5) end)
 hl.bind(key("0"), function() magnify(1) end)
+-- Three fingers pinched apart zoom in the same way, together zoom back out.
+-- Two-finger pinches stay with the app, for maps and photos.
+hl.gesture({ fingers = 3, direction = "pinchout", action = function() magnify(zoom * 1.5) end })
+hl.gesture({ fingers = 3, direction = "pinchin", action = function() magnify(zoom / 1.5) end })
 hl.bind(key("F"), hl.dsp.window.fullscreen())
 -- Super+Shift+F: the window fills the screen but the bar stays (and again to undo).
 hl.bind(key("SHIFT + F"), hl.dsp.window.fullscreen({ mode = "maximized" }))

@@ -18,6 +18,12 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Touchpad gestures:** on a laptop, three fingers sideways change
+  workspace, up show every window and down open the launcher, and a
+  three-finger pinch zooms the magnifier. Four fingers handle the window
+  under them: sideways to switch, up to fill the screen, down to close it,
+  with the window fading as you go so you can lift off and keep it. The key
+  sheet gets a touchpad column.
 - **A magnifier:** Super+= looks closer around the pointer, Super+- steps
   back and Super+0 returns to normal, for small print or a tiny button.
 - **VPNs:** Settings > Wi-Fi lists your VPNs to switch on and off, and

@@ -1,5 +1,5 @@
 // Every shortcut on one sheet, on Super+/ (or "> keys" in the launcher):
-// four groups in two columns, keys on little stone caps. Esc, Super+/ again
+// five groups in three columns, keys on little stone caps. Esc, Super+/ again
 // or a click outside closes it. check.sh holds this list against hyprland.lua.
 // Pure QtQuick: KeySheet.qml wires it up, so it can be previewed alone.
 import QtQuick
@@ -21,7 +21,7 @@ FocusScope {
     // whole number of real pixels (3 at 125%), so every pixel stays even.
     readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
     readonly property int pad: 8
-    readonly property int colW: 162
+    readonly property int colW: 182
     readonly property int rowH: 12
     readonly property var groups: [
         { name: "the desktop", keys: [
@@ -53,10 +53,16 @@ FocusScope {
             ["Super 1-5", "go to one"],
             ["Super Shift 1-5", "send the window there"],
             ["Super wheel", "step through them"],
-            ["3 fingers side", "the next one"],
-            ["3 fingers up", "every open window"],
             ["Super `", "open the pocket"],
             ["Super Shift `", "pocket the window"] ] },
+        { name: "the touchpad", keys: [
+            ["3 fingers side", "the next workspace"],
+            ["3 fingers up", "every open window"],
+            ["3 fingers down", "launcher"],
+            ["3 fingers pinch", "zoom in or out"],
+            ["4 fingers side", "the next window"],
+            ["4 fingers up", "fill the screen"],
+            ["4 fingers down", "close the window"] ] },
         { name: "and the rest", keys: [
             ["Super Shift D", "show or hide him"],
             ["Print", "screenshot a region"],
@@ -71,9 +77,10 @@ FocusScope {
             ["Super Shift E", "leave Hyprland"] ] }
     ]
     readonly property int leftRows: groups[0].keys.length + groups[1].keys.length + 2
-    readonly property int rightRows: groups[2].keys.length + groups[3].keys.length + 2
-    readonly property int artH: pad * 2 + 14 + Math.max(leftRows, rightRows) * rowH + 6
-    width: (pad * 3 + colW * 2) * k
+    readonly property int midRows: groups[2].keys.length + groups[3].keys.length + 2
+    readonly property int rightRows: groups[4].keys.length + 1
+    readonly property int artH: pad * 2 + 14 + Math.max(leftRows, midRows, rightRows) * rowH + 6
+    width: (pad * 4 + colW * 3) * k
     height: artH * k
 
     focus: true
@@ -160,5 +167,10 @@ FocusScope {
         spacing: 2 * s.k
         Group { group: s.groups[2] }
         Group { group: s.groups[3] }
+    }
+    Column {
+        x: (s.pad * 3 + s.colW * 2) * s.k; y: (s.pad + 14) * s.k
+        spacing: 2 * s.k
+        Group { group: s.groups[4] }
     }
 }
