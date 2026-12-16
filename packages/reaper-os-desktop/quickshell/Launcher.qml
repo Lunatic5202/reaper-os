@@ -22,7 +22,10 @@ Scope {
         const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'"
         const cmd = (e.workingDirectory ? "cd " + q(e.workingDirectory) + " && " : "")
             + (e.runInTerminal ? "reaper-terminal " : "") + raw
-        Quickshell.execDetached(["hyprctl", "dispatch", "exec", cmd])
+        // Hyprland's Lua config takes a dispatch as Lua: the command goes in
+        // as a Lua string, every quote and backslash escaped.
+        const lua = s => '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n") + '"'
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.exec_cmd(" + lua(cmd) + ")"])
     }
 
     function toggle() { open = !open }

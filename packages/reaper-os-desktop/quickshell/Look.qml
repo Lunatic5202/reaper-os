@@ -117,7 +117,7 @@ Singleton {
     }
     // Windows open and move without Hyprland's animations too.
     function applyMotion() {
-        Quickshell.execDetached(["hyprctl", "keyword", "animations:enabled", reduceMotion ? "false" : "true"])
+        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ animations = { enabled = " + (reduceMotion ? "false" : "true") + " } })"])
     }
     function applySync() {
         Quickshell.execDetached(["hyprctl", "eval", "hl.config({ misc = { vrr = " + (sync ? 3 : 0) + " } })"])

@@ -102,6 +102,10 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Apps open from the launcher, fixed:** picking an app sent Hyprland an
+  old style command that its Lua config reads as Lua, so nothing opened. It
+  now goes as Lua, quotes and all, and so does turning motion down in
+  Settings > Look.
 - **Super+P for a second screen:** each press moves on: side by side, the
   same picture on both, only the other screen, only the laptop's. The
   laptop's screen key does the same, and so does "second screen" in the

@@ -627,8 +627,14 @@ done
     && ok "lock screen, idle and terminal theme wired up" || bad "lock screen, idle or terminal theme"
 if bash tests/test-apptheme.sh >/dev/null 2>&1; then ok "app colours: on at first login, your own gtk.css and theme kept, off undoes only its own changes (stubbed)"; else bad "reaper-apptheme test"; fi
 grep -qF 'hl.exec_cmd("reaper-apptheme init")' $d/hyprland.lua && grep -q 'QT_QPA_PLATFORMTHEME=gtk3' $d/reaper-session \
-    && grep -q 'hyprctl", "dispatch", "exec"' $d/quickshell/Launcher.qml \
-    && ok "apps get the palette at login, Qt through GTK, launched apps get the session's settings" || bad "app colours wiring"
+    && grep -qF '"hyprctl", "dispatch", "hl.dsp.exec_cmd(" + lua(cmd) + ")"' $d/quickshell/Launcher.qml \
+    && ! grep -q '"hyprctl", "keyword"' $q/*.qml \
+    && sed -n 's/^ *const lua = \(.*\)$/const lua = \1/p' $d/quickshell/Launcher.qml | grep -q . \
+    && node -e "$(sed -n 's/^ *const lua = \(.*\)$/const lua = \1/p' $d/quickshell/Launcher.qml)
+const c = 'cd \'/a \"b\"\' && x \\\\ y' + String.fromCharCode(10) + 'z'
+const l = lua(c)
+process.exit(l[0] === '\"' && JSON.parse(l) === c && !/[^\\\\]\"./.test(l.slice(0, -1)) ? 0 : 1)" \
+    && ok "apps get the palette at login, Qt through GTK, launched apps get the session's settings, sent to Hyprland as Lua" || bad "app colours wiring"
 if bash tests/test-addon.sh >/dev/null 2>&1; then ok "add-ons: new copies the example, off and on keep the folder, bad names refused (stubbed)"; else bad "reaper-addon test"; fi
 grep -q 'addons: Addons.bars' $q/Bar.qml && grep -q 'target: "addons"' $q/Addons.qml && grep -q 'A.give(item, api)' $q/BarContent.qml \
     && ok "add-ons load into the bar and answer reaper-addon" || bad "add-on wiring"
