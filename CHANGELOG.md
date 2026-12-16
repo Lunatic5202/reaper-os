@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Empty the trash from the launcher:** when something's in it, the
+  launcher shows how many things and how much room, and a second yes on a
+  notification empties it.
 - **Your earbuds' battery:** quick settings show how full a connected
   Bluetooth headset, earbuds or mouse is beside its name, and a
   notification says so once when one drops to 15%.

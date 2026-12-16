@@ -434,6 +434,12 @@ longer have and all but the newest of the rest (sudo asks for your password),
 and picture thumbnails older than a month, then says how much came back.
 Nothing of yours is touched: Downloads and the Trash are yours to empty.
 
+When something is in the Trash, the launcher offers "Empty the trash" with
+how many things and how much room they take (`> trash`). Pressing it only
+asks: a notification says again that they can't come back, and its Empty it
+button empties every Trash the file manager knows (`gio trash --empty`),
+then says how much is free again.
+
 ### Finding files
 
 Start with `/` in the launcher (Super+Space) to find files in your home
@@ -1085,6 +1091,8 @@ Written without access to Arch's package repos, so check on first build:
 - Earbuds' battery with real headphones: most report it only with BlueZ's
   battery support (`Experimental = true` on older BlueZ); a Sony or AirPods
   pair as a test.
+- Empty the trash with a file manager's Trash on a second drive, and with
+  files that aren't yours (a root-owned leftover gio can't remove).
 - The admin prompt with a real `pkexec`: a wrong password and a second try,
   fingerprint as the first step (fprintd), and two admins to choose from.
 - reaper-update against the real GitHub repo (sign-in for a private repo),

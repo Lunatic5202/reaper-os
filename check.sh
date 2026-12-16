@@ -949,7 +949,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
-    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml Gear.qml BtBattery.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # Focus: the hourglass turned for focus holds notifications and sounds, sets the
@@ -1321,6 +1321,17 @@ if node tests/test-gear.js $q/Gear.qml \
   && grep -q 'Gear.qml BtBattery.qml' $d/PKGBUILD && grep -q "'quickshell/BtBattery.qml'" $d/PKGBUILD; then
   ok "bluetooth batteries: earbuds' level in quick settings, one warning at 15%"
 else bad "bluetooth batteries"; fi
+# Empty the trash: offered in the launcher when something is in it, asked
+# about once more before anything is deleted.
+if node tests/test-trash.js $q/Trash.qml \
+  && grep -q '^pragma Singleton' $q/Trash.qml && grep -q 'onOpenChanged: if (open) Trash.look()' $q/Launcher.qml \
+  && grep -q 'Trash.count > 0 ? { id: "trash", name: "Empty the trash"' $q/Launcher.qml \
+  && grep -q 'else if (id === "trash") Trash.empty()' $q/Launcher.qml \
+  && grep -q '"-A", "empty=Empty it"' $q/Trash.qml && grep -q 'onExited: if (answer.text.trim() === "empty")' $q/Trash.qml \
+  && grep -q 'gio trash --empty' $q/Trash.qml \
+  && grep -q "'quickshell/Trash.qml'" $d/PKGBUILD && grep -q 'BtBattery.qml Trash.qml' $d/PKGBUILD; then
+  ok "empty the trash: in the launcher when there's something in it, and only after a second yes"
+else bad "empty the trash"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

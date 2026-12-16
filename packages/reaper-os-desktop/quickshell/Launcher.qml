@@ -13,6 +13,8 @@ import Quickshell.Io
 Scope {
     id: root
     property bool open: false
+    // What's in the Trash, looked at again each time the launcher opens.
+    onOpenChanged: if (open) Trash.look()
     // Apps start from Hyprland, not from the shell, so they get the session's
     // settings (like Qt following the graveyard palette) and live on if the
     // shell restarts. Field codes (%U and the like) mean nothing here.
@@ -99,6 +101,7 @@ Scope {
         { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
         { id: "clean", name: "Clean up after an old rice", hint: "what another setup left behind that breaks this one", keywords: ["rice", "leftovers", "conflict", "fix", "broken", "doctor", "waybar", "dotfiles"] },
         { id: "project", name: "Switch the second screen", hint: "side by side, the same picture, one or the other (Super+P)", keywords: ["projector", "mirror", "duplicate", "extend", "display", "monitor", "screen", "hdmi", "present"] },
+        Trash.count > 0 ? { id: "trash", name: "Empty the trash", hint: Trash.hint(Trash.count, Trash.bytes), keywords: ["bin", "recycle", "delete", "deleted", "garbage", "rubbish", "space", "disk", "free"] } : null,
         { id: "room", name: "Make room on the disk", hint: "pacman's old downloads; your own files stay", keywords: ["disk", "space", "full", "storage", "cache", "free", "tidy"] },
         { id: "keys", name: "Keys", hint: "every shortcut, on Super+/", keywords: ["shortcuts", "help", "cheat", "bindings"] },
         { id: "welcome", name: "Welcome again", hint: "the first-boot tour", keywords: ["tour", "intro", "help", "start"] },
@@ -144,6 +147,7 @@ Scope {
         else if (id === "companion") Quickshell.execDetached(["qs", "-p", "/usr/share/deathreaper/quickshell", "ipc", "call", "deathreaper", "toggle"])
         else if (id === "update") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Reaper OS update", "reaper-update"])
         else if (id === "project") Quickshell.execDetached(["reaper-project"])
+        else if (id === "trash") Trash.empty()
         else if (id === "room") Quickshell.execDetached(["reaper-terminal", "--title", "Make room on the disk", "reaper-disk", "--tidy"])
         else if (id === "clean") Quickshell.execDetached(["reaper-terminal", "--hold", "--title", "Clean up after an old rice", "reaper-clean", "--ask"])
         else if (id === "keys") keysRequested()
