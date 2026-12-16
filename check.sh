@@ -1354,6 +1354,15 @@ if node tests/test-portal.js $q/Portal.qml \
   && grep -q "'quickshell/Portal.qml'" $d/PKGBUILD && grep -q 'Drives.qml Portal.qml' $d/PKGBUILD; then
   ok "Wi-Fi sign-in pages: offered once when the network asks, opened only on your press"
 else bad "Wi-Fi sign-in pages"; fi
+# Default apps in Settings: each kind's app now, the ones that open it, and a
+# change written to your own mimeapps.list with the rest of it kept.
+if bash tests/test-apps.sh >/dev/null 2>&1 \
+  && grep -q '\["apps", "Apps"\]' $q/SettingsPanel.qml && grep -q 'signal appDefault(string kind, string id)' $q/SettingsPanel.qml \
+  && grep -q 'else if (page === "apps") appsRead.running = true' $q/SettingsWindow.qml \
+  && grep -q 'root.run(\["app-default", kind, id\]' $q/SettingsWindow.qml && grep -q 'defaults: root.defaults' $q/SettingsWindow.qml \
+  && grep -q '"app browser chromium.desktop"' art/test-settings.py; then
+  ok "default apps: Settings > Apps picks the browser, file manager, viewers and editor"
+else bad "default apps in Settings"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

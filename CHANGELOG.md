@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Settings > Apps:** pick the browser, mail app, file manager, picture
+  viewer, music and video players, text editor and PDF reader, from what's
+  installed.
 - **Wi-Fi that wants you to sign in:** on a hotel or airport network, a
   notification offers to open its sign-in page, the launcher keeps "Sign in
   to this Wi-Fi" until you're through, and a notice says when you're online.

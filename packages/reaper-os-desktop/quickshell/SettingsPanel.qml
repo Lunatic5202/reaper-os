@@ -48,6 +48,9 @@ FocusScope {
     property var clock: ({ zone: "UTC", windows: false })   // reaper-settings time
     property var idle: ({ lock: 10, off: 15, sleep: 20, plugged: 0, own: false })   // reaper-settings idle
     property var zones: []                     // every time zone, like "Europe/Paris"
+    // reaper-settings apps: [{ kind: "browser", current: "firefox.desktop", apps: [{ id, name }] }]
+    property var defaults: []
+    property int appRow: 0                     // the kind Left and Right change
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
@@ -88,6 +91,7 @@ FocusScope {
     signal idleSet(string which, int minutes)
     signal zoneSet(string zone)
     signal windowsClockSet(bool on)
+    signal appDefault(string kind, string id)
     signal updateCheck()
     signal updateRun()
     signal forgetMe()
@@ -120,7 +124,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3b3533"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["power", "Power"], ["time", "Time"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["power", "Power"], ["time", "Time"], ["apps", "Apps"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -368,6 +372,20 @@ FocusScope {
         const first = has.filter(z => zoneCity(z).toLowerCase().startsWith(f))
         return first.concat(has.filter(z => first.indexOf(z) < 0)).slice(0, 4)
     }
+    // Default apps: what each kind is called here, the app set now, and the
+    // next one either way (from none set, the first).
+    readonly property var appKinds: ({ browser: "web", mail: "mail", files: "folders", pictures: "pictures", music: "music", video: "video", text: "text", pdf: "PDFs" })
+    function appNow(d) {
+        const a = (d.apps || []).find(x => x.id === d.current)
+        return a ? a.name : d.current ? d.current.replace(/\.desktop$/, "") : "none set"
+    }
+    function appStep(d, by) {
+        const list = d.apps || []
+        if (!list.length || busy.length) return
+        const i = list.findIndex(x => x.id === d.current)
+        const next = i < 0 ? (by > 0 ? 0 : list.length - 1) : (i + by + list.length) % list.length
+        if (list[next].id !== d.current) appDefault(d.kind, list[next].id)
+    }
     function zonePick(z) {
         zoneSet(z)
         zoneFilter = ""
@@ -470,6 +488,8 @@ FocusScope {
             kbSel = Math.max(0, Math.min(layouts.length - 1, kbSel + d))
         } else if (page === "power") {
             powerRow = Math.max(0, Math.min(powerRows.length - 1, powerRow + d))
+        } else if (page === "apps" && defaults.length) {
+            appRow = Math.max(0, Math.min(defaults.length - 1, appRow + d))
         } else if (page === "addons" && addons.length) {
             addonSel = addons[Math.max(0, Math.min(addons.length - 1, addonIndex + d))].name
         }
@@ -497,6 +517,8 @@ FocusScope {
         else if (page === "power" && key === Qt.Key_Right) powerBy(1)
         else if (page === "look" && key === Qt.Key_Left) fontBy(-1)
         else if (page === "look" && key === Qt.Key_Right) fontBy(1)
+        else if (page === "apps" && key === Qt.Key_Left && defaults[appRow]) appStep(defaults[appRow], -1)
+        else if (page === "apps" && key === Qt.Key_Right && defaults[appRow]) appStep(defaults[appRow], 1)
         else if (page === "access" && key === Qt.Key_Left) sizeBy(-1)
         else if (page === "access" && key === Qt.Key_Right) sizeBy(1)
         else return
@@ -512,7 +534,7 @@ FocusScope {
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds }
 
     // The pages, down the left.
-    // Twelve, packed edge to edge so the last stays clear of his hood.
+    // Thirteen, packed edge to edge so the last stays clear of his hood.
     Column {
         x: 6 * w.k; y: 8 * w.k
         spacing: 0
@@ -522,18 +544,18 @@ FocusScope {
                 id: tab
                 required property var modelData
                 readonly property bool current: modelData[0] === w.page
-                width: 72 * w.k; height: 11 * w.k
+                width: 72 * w.k; height: 10 * w.k
                 PixelFrame { k: w.k; steps: [2, 1]; fill: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent"); edge: tab.current ? w.seam : fill; lip: "transparent" }
                 Rectangle {
-                    x: 4 * w.k; y: 4 * w.k; width: 3 * w.k; height: 3 * w.k
+                    x: 4 * w.k; y: 3.5 * w.k; width: 3 * w.k; height: 3 * w.k
                     color: tab.current ? w.ember : w.seam
                 }
                 Text {
                     x: 11 * w.k; anchors.verticalCenter: parent.verticalCenter
                     text: tab.modelData[1]
                     color: tab.current ? w.text1 : w.text2
-                    // Capped so twelve tabs still fit above him at the biggest text.
-                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 10 * w.k); font.bold: w.fontBold && (tab.current)
+                    // Capped so thirteen tabs still fit above him at the biggest text.
+                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 9 * w.k); font.bold: w.fontBold && (tab.current)
                     renderType: Text.NativeRendering
                 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
@@ -1456,6 +1478,40 @@ FocusScope {
             color: w.text3
             font.pixelSize: Math.round(12 * w.fontScale)
             text: "On keeps the clock right in both when you switch between them."
+        }
+    }
+
+    // -- Apps page -----------------------------------------------------------
+    Column {
+        objectName: "apps-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k
+        spacing: 3 * w.k
+        visible: w.page === "apps"
+        Repeater {
+            model: w.defaults
+            Stepper {
+                required property var modelData
+                required property int index
+                objectName: "app-" + modelData.kind
+                chosen: index === w.appRow
+                label: w.appKinds[modelData.kind] || modelData.kind
+                text: w.appNow(modelData)
+                usable: !w.busy.length && (modelData.apps || []).length > ((modelData.apps || []).some(x => x.id === modelData.current) ? 1 : 0)
+                onStep: d => w.appStep(modelData, d)
+            }
+        }
+        Label {
+            width: w.tw * w.k
+            visible: !w.defaults.length
+            text: "Looking at what's installed..."
+        }
+        Label {
+            width: w.tw * w.k
+            visible: w.defaults.length > 0
+            color: w.text3
+            font.pixelSize: Math.round(12 * w.fontScale)
+            text: "What opens a link, a folder or a file of each kind. Open with, in the file manager, still picks another for one file."
         }
     }
 

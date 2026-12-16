@@ -361,7 +361,11 @@ says when it can come out, or that something still has it open. Everything has a
 PDFs in Firefox, folders in Thunar, pictures in imv, songs and videos in mpv,
 text in Mousepad and zips in Xarchiver (Reaper OS's `mimeapps.list` in
 `/usr/share/reaper-os/xdg`; "Open with" or your own `~/.config/mimeapps.list`
-wins). Everyday also brings printing: CUPS
+wins). Settings > Apps changes them: for the web, mail, folders, pictures,
+music, video, text and PDFs, Left and Right step through the installed apps
+that open that kind, and the choice goes into your own `mimeapps.list`
+(`reaper-settings app-default`), every type of that kind at once, with the
+rest of the file left as it was. Everyday also brings printing: CUPS
 with Avahi finds a printer on the network or USB, and most print with no
 driver at all; `system-config-printer` (Print Settings) adds one by hand and
 Document Scanner (`simple-scan` with `sane-airscan`) scans over the network.
@@ -1105,6 +1109,9 @@ Written without access to Arch's package repos, so check on first build:
 - Earbuds' battery with real headphones: most report it only with BlueZ's
   battery support (`Experimental = true` on older BlueZ); a Sony or AirPods
   pair as a test.
+- Settings > Apps against a full desktop's apps: Chromium and Firefox both
+  installed, and an app that hands the web to another (an Electron app's
+  own links).
 - The Wi-Fi sign-in offer on a real captive portal, and whether
   `NetworkManager --print-config` gives the check address without root.
 - The Steam rules with Steam itself: its titles were taken from what Steam

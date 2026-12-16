@@ -44,6 +44,7 @@ Scope {
     property var idle: ({ lock: 10, off: 15, sleep: 20, plugged: 0, own: false })
     property var clock: ({ zone: "UTC", windows: false })
     property var zones: []
+    property var defaults: []
 
     function show(p) {
         loaded = true
@@ -110,6 +111,7 @@ Scope {
         else if (page === "power") { batteryRead.running = true; idleRead.running = true }
         else if (page === "time") { timeRead.running = true; if (!zones.length) zoneList.running = true }
         else if (page === "about") aboutRead.running = true
+        else if (page === "apps") appsRead.running = true
         else if (page === "addons") Addons.reload()
     }
     Timer {
@@ -280,6 +282,21 @@ Scope {
         }
     }
 
+    // kind<TAB>KIND<TAB>id now, then app<TAB>KIND<TAB>id<TAB>name for each.
+    function readDefaults(text) {
+        const out = [], at = {}
+        for (const line of String(text).split("\n")) {
+            const f = line.split("\t")
+            if (f[0] === "kind" && f.length >= 2 && !(f[1] in at)) { at[f[1]] = out.length; out.push({ kind: f[1], current: f[2] || "", apps: [] }) }
+            else if (f[0] === "app" && f.length >= 4 && f[1] in at && /\.desktop$/.test(f[2])) out[at[f[1]]].apps.push({ id: f[2], name: f.slice(3).join("\t") })
+        }
+        return out
+    }
+    Process {
+        id: appsRead
+        command: ["reaper-settings", "apps"]
+        stdout: StdioCollector { onStreamFinished: root.defaults = root.readDefaults(text) }
+    }
     Process {
         id: aboutRead
         command: ["reaper-settings", "about"]
@@ -423,6 +440,13 @@ Scope {
                 idle: root.idle
                 clock: root.clock
                 zones: root.zones
+                defaults: root.defaults
+                onAppDefault: (kind, id) => {
+                    const d = root.defaults.find(x => x.kind === kind)
+                    const a = d ? d.apps.find(x => x.id === id) : null
+                    root.run(["app-default", kind, id], "Changing it...", (a ? a.name : "It") + " opens them now.", "Couldn't change it",
+                             ok => { if (ok) appsRead.running = true })
+                }
                 look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
                          cursor: Look.cursor, sounds: Sound.ui, apps: Look.apps, season: Look.season,
                          weather: Look.weatherScene, sync: Look.sync, tearing: Look.tearing, clock12: Look.clock12, nights: Look.nights, resume: Look.resume })

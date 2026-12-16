@@ -89,6 +89,13 @@ Item {{
         zones: ["America/New_York", "America/Port_of_Spain", "Asia/Kolkata", "Europe/London", "Europe/Paris", "Pacific/Port_Moresby"]
         onZoneSet: z => {{ note("zone " + z); clock = {{ zone: z, windows: clock.windows }} }}
         onWindowsClockSet: on => {{ note("windows " + on); clock = {{ zone: clock.zone, windows: on }} }}
+        defaults: [{{ kind: "browser", current: "firefox.desktop", apps: [{{ id: "chromium.desktop", name: "Chromium" }}, {{ id: "firefox.desktop", name: "Firefox" }}] }},
+                   {{ kind: "files", current: "thunar.desktop", apps: [{{ id: "thunar.desktop", name: "Thunar File Manager" }}] }},
+                   {{ kind: "pdf", current: "", apps: [{{ id: "firefox.desktop", name: "Firefox" }}, {{ id: "org.gnome.Papers.desktop", name: "Papers" }}] }}]
+        onAppDefault: (kind, id) => {{
+            note("app " + kind + " " + id)
+            defaults = defaults.map(d => d.kind === kind ? Object.assign({{}}, d, {{ current: id }}) : d)
+        }}
         onKeysSet: (rp, nl) => {{ note("keys " + rp + " " + nl); keys = {{ repeat: rp, numlock: nl }} }}
         onSoundUse: id => note("use " + id)
         onSoundVolume: (id, vol) => note("vol " + id + " " + vol.toFixed(2))
@@ -580,7 +587,7 @@ QTest.qWait(30)
 want(last() == "windows true", "the Windows switch: " + last())
 want(shown("On keeps the clock right in both when you switch between them."), "says what it does")
 shot("time-windows")
-# Twelve tabs, the last still clear of the reaper under them.
+# Thirteen tabs, the last still clear of the reaper under them.
 tabs = [it for it in (lambda o: (lambda f: f(f, o))(lambda f, o: [x for c in o.childItems() for x in [c] + f(f, c)]))(w)
         if it.inherits("QQuickText") and it.property("text") == "About"]
 want(tabs, "an About tab")
@@ -588,6 +595,24 @@ if tabs:
     a = tabs[0].mapToScene(QPointF(0, tabs[0].height())).y()
     top = w.mapToScene(QPointF(0, (214 - 72) * w.property("k"))).y()
     want(a <= top, "the last tab clears him: %d over %d" % (a, top))
+# -- Apps --
+key(Qt.Key_Tab)
+want(w.property("page") == "apps", "Tab goes to Apps")
+shot("apps")
+want(shown("Firefox") and shown("Thunar File Manager") and shown("none set"), "each kind shows the app set now, or none")
+want(shown("web") and shown("folders") and shown("PDFs"), "each kind by its everyday name")
+key(Qt.Key_Right)
+want(last() == "app browser chromium.desktop", "Right picks the next browser, round the list: " + last())
+key(Qt.Key_Left)
+want(last() == "app browser firefox.desktop", "Left goes back: " + last())
+before = len(log())
+key(Qt.Key_Down)
+key(Qt.Key_Right)
+after = len(log())
+want(after == before, "one app for folders: nothing to step to")
+key(Qt.Key_Down)
+key(Qt.Key_Right)
+want(last() == "app pdf firefox.desktop", "none set steps to the first: " + last())
 # -- Look --
 key(Qt.Key_Tab)
 want(w.property("page") == "look", "Tab goes to Look")

@@ -36,6 +36,12 @@
 #   reaper-settings time               zone (Europe/Paris), windows (0|1: the
 #                                      hardware clock keeps local time, as Windows does)
 #   reaper-settings time-zones         every time zone, one per line
+#   reaper-settings apps               for each kind (browser, mail, files,
+#                                      pictures, music, video, text, pdf):
+#                                      kind<TAB>KIND<TAB>the app set now, then
+#                                      app<TAB>KIND<TAB>id<TAB>name for each that opens it
+#   reaper-settings app-default KIND ID   ID (firefox.desktop) opens that kind
+#                                      from now on, in ~/.config/mimeapps.list
 #   reaper-settings time-zone ZONE     through timedatectl, which may ask for
 #                                      your password
 #   reaper-settings time-windows 0|1   keep the hardware clock in local time, so
@@ -377,6 +383,89 @@ time_windows() {
     echo ok
 }
 
+# Default apps: each kind and the types it covers, the first being the one
+# asked about. What's set is the first of these that names an app you have:
+# your own mimeapps.list, then Reaper OS's (XDG_CONFIG_DIRS), then the system's.
+app_kinds=(
+    "browser x-scheme-handler/https x-scheme-handler/http text/html application/xhtml+xml"
+    "mail x-scheme-handler/mailto"
+    "files inode/directory"
+    "pictures image/png image/jpeg image/gif image/webp image/bmp image/tiff"
+    "music audio/mpeg audio/flac audio/ogg audio/x-wav audio/mp4"
+    "video video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo"
+    "text text/plain"
+    "pdf application/pdf"
+)
+app_dirs() {
+    local d IFS=:
+    printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    for d in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do printf '%s\n' "$d/applications"; done
+}
+app_file() {
+    local id="$1" d
+    while read -r d; do [ -f "$d/$id" ] && { printf '%s\n' "$d/$id"; return 0; }; done < <(app_dirs)
+    return 1
+}
+# The apps that say they open MIME, once each (yours hide the system's), as
+# id<TAB>name; ones marked hidden stay out.
+app_list() {
+    local mime="$1" d f id seen=" "
+    while read -r d; do
+        for f in "$d"/*.desktop; do
+            [ -f "$f" ] || continue
+            id="${f##*/}"
+            [[ "$seen" == *" $id "* ]] && continue
+            seen="$seen$id "
+            awk -v m="$mime" '
+                /^\[/ { main = ($0 == "[Desktop Entry]"); next }
+                !main { next }
+                /^NoDisplay=true/ || /^Hidden=true/ { off = 1 }
+                /^Name=/ && name == "" { name = substr($0, 6) }
+                /^MimeType=/ { n = split(substr($0, 10), t, ";"); for (i = 1; i <= n; i++) if (t[i] == m) has = 1 }
+                END { if (has && !off && name != "") print name }' "$f" | head -n1 | sed "s|^|$id\t|"
+        done
+    done < <(app_dirs)
+}
+app_current() {
+    local mime="$1" f ids id IFS
+    for f in "${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list" \
+             $(IFS=:; for d in ${XDG_CONFIG_DIRS:-/etc/xdg}; do echo "$d/mimeapps.list"; done) \
+             $(app_dirs | sed 's|$|/mimeapps.list|'); do
+        [ -f "$f" ] || continue
+        ids=$(awk -v m="$mime" '/^\[/ { s = ($0 == "[Default Applications]"); next } s && index($0, m "=") == 1 { print substr($0, length(m) + 2); exit }' "$f")
+        IFS=';'
+        for id in $ids; do [ -n "$id" ] && app_file "$id" >/dev/null && { printf '%s\n' "$id"; return; }; done
+        unset IFS
+    done
+}
+apps() {
+    local k kind mime
+    for k in "${app_kinds[@]}"; do
+        kind="${k%% *}"; mime="${k#* }"; mime="${mime%% *}"
+        printf 'kind\t%s\t%s\n' "$kind" "$(app_current "$mime")"
+        app_list "$mime" | sed "s|^|app\t$kind\t|"
+    done
+}
+app_default() {
+    local kind="$1" id="$2" k mimes=""
+    for k in "${app_kinds[@]}"; do [ "${k%% *}" = "$kind" ] && mimes="${k#* }"; done
+    [ -n "$mimes" ] || fail "no kind of file called that"
+    [[ "$id" =~ ^[A-Za-z0-9_.+-]+\.desktop$ ]] && app_list "${mimes%% *}" | cut -f1 | grep -qxF "$id" || fail "that app doesn't open these"
+    # Your mimeapps.list, with those types' lines put first in its Default
+    # Applications (the rest of the file, and other types, left as they were).
+    local dir="${XDG_CONFIG_HOME:-$HOME/.config}" tmp
+    mkdir -p "$dir" || fail "can't write $dir"
+    tmp=$(mktemp "$dir/.mimeapps.XXXXXX") || fail "can't write $dir"
+    { [ -f "$dir/mimeapps.list" ] && cat "$dir/mimeapps.list"; true; } | awk -v id="$id" -v mimes="$mimes" '
+        BEGIN { n = split(mimes, m, " "); for (i = 1; i <= n; i++) want[m[i]] = 1 }
+        function put() { for (i = 1; i <= n; i++) print m[i] "=" id ";"; done = 1 }
+        /^\[/ { if (in_d && !done) put(); in_d = ($0 == "[Default Applications]"); print; if (in_d) put(); next }
+        in_d { split($0, kv, "="); if (kv[1] in want) next }
+        { print }
+        END { if (!done) { print "[Default Applications]"; put() } }' >"$tmp" && mv -f "$tmp" "$dir/mimeapps.list" || { rm -f "$tmp"; fail "couldn't set it"; }
+    echo ok
+}
+
 about() {
     local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
     if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
@@ -420,5 +509,7 @@ case "${1:-}" in
     time-windows) time_windows "${2:-}" ;;
     idle) shift; idle "$@" ;;
     about) about ;;
+    apps) apps ;;
+    app-default) app_default "${2:-}" "${3:-}" ;;
     *) sed -n '2,54s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
