@@ -27,7 +27,7 @@ MULTILIB = ("grep -q '^\\[multilib\\]' /etc/pacman.conf || printf '\\n[multilib]
             "/etc/pacman.d/mirrorlist\\n' >> /etc/pacman.conf; pacman -Sy --noconfirm")
 
 PACKS = {
-    "everyday": ["firefox", "libreoffice-fresh", "mpv", "thunar", "gvfs", "gvfs-mtp", "tumbler", "ffmpegthumbnailer", "thunar-volman",
+    "everyday": ["firefox", "libreoffice-fresh", "mpv", "imv", "mousepad", "thunar", "gvfs", "gvfs-mtp", "tumbler", "ffmpegthumbnailer", "thunar-volman",
                  "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng",
                  # Printers and scanners on the network or USB, found by themselves.
                  "cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan"],

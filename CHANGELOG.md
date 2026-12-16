@@ -102,6 +102,10 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Every file has an app:** a link from Discord opens in Firefox, a folder
+  in Thunar rather than an editor, a picture in imv, a song in mpv and a text
+  file in Mousepad (both new in Everyday). Before, some opened in the wrong
+  app or in nothing.
 - **Dialogs that float:** Save As, file pickers, the password ask and small
   tools like the volume mixer open over their app instead of taking half
   the screen. A video popped out of the browser sits in the corner on every

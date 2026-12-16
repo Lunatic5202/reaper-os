@@ -1230,6 +1230,23 @@ grep -q 'name = "reaper-float-dialogs"' $d/hyprland.lua && grep -q 'Save As|' $d
   && awk '/name = "reaper-picture-in-picture"/,/^}\)/' $d/hyprland.lua | grep -q 'pin = true' \
   && awk '/name = "reaper-picture-in-picture"/,/^}\)/' $d/hyprland.lua | grep -q 'keep_aspect_ratio = true' \
   && ok "dialogs float over their app; picture-in-picture stays pinned in the corner" || bad "floating dialogs"
+# Default apps: links and PDFs in Firefox, folders in Thunar, pictures in imv,
+# songs and videos in mpv, text in Mousepad; each one from the Everyday pack.
+python3 - $d/mimeapps.list $I/plan.py <<'PY' && grep -q 'reaper-os/xdg/mimeapps.list' $d/PKGBUILD && grep -q "'mimeapps.list')" $d/PKGBUILD \
+  && ok "default apps: a link, a folder, a picture, a song and a text file each open somewhere" || bad "default apps"
+import configparser, re, sys
+c = configparser.ConfigParser(interpolation=None, delimiters=("=",)); c.optionxform = str
+c.read(sys.argv[1])
+d = c["Default Applications"]
+first = lambda m: d[m].split(";")[0]
+assert first("x-scheme-handler/https") == "firefox.desktop" and first("inode/directory") == "thunar.desktop"
+assert first("image/png") == "imv.desktop" and first("video/mp4") == "mpv.desktop" and first("text/plain") == "org.xfce.mousepad.desktop"
+assert all(v.endswith(";") for v in d.values())
+plan = open(sys.argv[2]).read()
+every = re.search(r'"everyday": \[(.*?)\]', plan, re.S).group(1)
+for p in ("firefox", "thunar", "imv", "mpv", "mousepad", "xarchiver"):
+    assert f'"{p}"' in every, p
+PY
 # Games: adaptive sync in fullscreen by default; tearing only when asked, only
 # for the game in front, and off again when it leaves.
 gwin steam_app_570 2 >/dev/null; : > "$gm/log"

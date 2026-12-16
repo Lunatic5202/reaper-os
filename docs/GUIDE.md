@@ -342,7 +342,11 @@ whole: picture and video thumbnails, phones over USB, USB drives that open
 when plugged in (Thunar waits in the background with `thunar --daemon` and
 hands a new drive to thunar-volman, set by Reaper OS's defaults (in `/usr/share/reaper-os/xdg`, read only in this
 session) to mount it and open it; `thunar-volman-settings`
-changes that), and zips to open and extract. Everyday also brings printing: CUPS
+changes that), and zips to open and extract. Everything has an app to open it: links and
+PDFs in Firefox, folders in Thunar, pictures in imv, songs and videos in mpv,
+text in Mousepad and zips in Xarchiver (Reaper OS's `mimeapps.list` in
+`/usr/share/reaper-os/xdg`; "Open with" or your own `~/.config/mimeapps.list`
+wins). Everyday also brings printing: CUPS
 with Avahi finds a printer on the network or USB, and most print with no
 driver at all; `system-config-printer` (Print Settings) adds one by hand and
 Document Scanner (`simple-scan` with `sane-airscan`) scans over the network.
