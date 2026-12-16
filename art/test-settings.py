@@ -12,7 +12,7 @@ With --shots DIR it saves a picture of every page.
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QPoint, QPointF, QSize, Qt, QUrl
+from PySide6.QtCore import QMetaObject, QObject, QPoint, QPointF, QSize, Qt, QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
@@ -27,6 +27,17 @@ Item {{
     width: 760; height: 460
     property var log: []
     function note(s) {{ log = log.concat([s]) }}
+    // With Wi-Fi off, only the VPNs and a VPN file from Downloads are listed.
+    property var wifiNets: []
+    function vpnsOnly() {{
+        wifiNets = w.nets
+        w.nets = [
+            {{ key: "vpn\tOffice", vpn: true, active: true, kind: "wireguard", name: "Office" }},
+            {{ key: "vpn\tHome VPN", vpn: true, active: false, kind: "vpn", name: "Home VPN" }},
+            {{ key: "file\t/home/u/Downloads/laptop.conf", vpnFile: true, kind: "wireguard", path: "/home/u/Downloads/laptop.conf", name: "laptop.conf" }}
+        ]
+    }}
+    function wifiBack() {{ w.nets = wifiNets }}
     Rectangle {{ anchors.fill: parent; color: "#0b0a0d" }}
     SettingsPanel {{
         id: w
@@ -63,6 +74,10 @@ Item {{
         onWifiLeave: n => note("leave " + n)
         onWifiForget: n => note("forget " + n)
         onWifiTerminal: note("terminal")
+        onVpnUp: n => note("vpnup " + n)
+        onVpnDown: n => note("vpndown " + n)
+        onVpnForget: n => note("vpnforget " + n)
+        onVpnAdd: p => note("vpnadd " + p)
         onBtPowerSet: on => note("bt " + on)
         onBtScan: note("btscan")
         onBtPair: m => note("pair " + m)
@@ -268,6 +283,29 @@ want(last() == "radio false", "switching Wi-Fi off")
 w.setProperty("wifiRadio", "off")
 QTest.qWait(30)
 shot("wifi-off")
+QMetaObject.invokeMethod(root, "vpnsOnly")
+QTest.qWait(40)
+want(w.property("wifiSel") == "vpn\tOffice", "with Wi-Fi off the first VPN is picked")
+want(shown("Wi-Fi is off. Switch it on to see the networks near you.") and shown("VPN, on") and shown("WireGuard file in Downloads"),
+     "the note, then the VPNs and the file under it")
+shot("wifi-vpn")
+n = len(log())
+key(Qt.Key_Return)
+want(len(log()) == n, "Enter on a VPN that's on does nothing")
+want(click_text("switch off"), "a VPN that's on can be switched off")
+want(last() == "vpndown Office", "switch off")
+key(Qt.Key_Down)
+key(Qt.Key_Return)
+want(last() == "vpnup Home VPN", "Enter switches a VPN on")
+key(Qt.Key_Down)
+want(w.property("wifiSel") == "file\t/home/u/Downloads/laptop.conf", "down to the file")
+key(Qt.Key_Return)
+want(last() == "vpnadd /home/u/Downloads/laptop.conf", "Enter adds the file")
+want(click_text("add this VPN"), "the file can be added with a click")
+key(Qt.Key_Up); key(Qt.Key_Up)
+want(click_text("forget") and last() == "vpnforget Office", "a VPN can be forgotten")
+QMetaObject.invokeMethod(root, "wifiBack")
+QTest.qWait(30)
 w.setProperty("wifiRadio", "on")
 w.setProperty("message", "")
 w.setProperty("messageBad", False)
@@ -776,4 +814,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks; Bluetooth pair, connect, forget; screens apply, keep, go back by itself, mirror; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")
+print("settings: Wi-Fi join, password, forget, work networks, VPNs on and off, a VPN file added; Bluetooth pair, connect, forget; screens apply, keep, go back by itself, mirror; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")

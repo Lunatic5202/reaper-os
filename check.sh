@@ -1481,6 +1481,15 @@ if grep -qF 'hl.bind(key("SHIFT + Q"), hl.dsp.window.kill())' $d/hyprland.lua \
   && grep -q 'exec hyprctl kill' $q/Launcher.qml; then
   ok "force close: Super+Shift+Q, or click a window from the launcher"
 else bad "force close"; fi
+# VPNs in Settings > Wi-Fi: on, off, forget, and a WireGuard or OpenVPN file
+# from Downloads added switched off (tests/test-settings.sh runs them).
+if grep -q '^    vpn-add) vpn_add' $d/reaper-settings \
+  && grep -q 'connection.autoconnect no' $d/reaper-settings \
+  && grep -q 'text: "add this VPN"' $q/SettingsPanel.qml \
+  && grep -q 'onVpnAdd: path => root.run(\["vpn-add", path\]' $q/SettingsWindow.qml \
+  && grep -q '"networkmanager-openvpn"' profile/airootfs/usr/local/share/reaper-os/install/plan.py; then
+  ok "VPNs: switch on and off in Settings, add a file from Downloads"
+else bad "VPNs in Settings"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

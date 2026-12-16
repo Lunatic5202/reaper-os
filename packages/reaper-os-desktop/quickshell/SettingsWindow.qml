@@ -125,7 +125,7 @@ Scope {
         id: wifiRead
         stdout: StdioCollector {
             onStreamFinished: {
-                const nets = []
+                const nets = [], vpns = []
                 let radio = "none"
                 for (const line of text.split("\n")) {
                     const f = root.fields(line)
@@ -133,9 +133,16 @@ Scope {
                     else if (f[0] === "net" && f.length >= 7)
                         nets.push({ inUse: f[1] === "1", signal: parseInt(f[2]) || 0, locked: f[3] === "1",
                                     saved: f[4] === "1", enterprise: f[5] === "1", name: f.slice(6).join("\t") })
+                    else if (f[0] === "vpn" && f.length >= 4) {
+                        const name = f.slice(3).join("\t")
+                        vpns.push({ key: "vpn\t" + name, vpn: true, active: f[1] === "1", kind: f[2], name: name })
+                    } else if (f[0] === "vpnfile" && f.length >= 3) {
+                        const path = f.slice(2).join("\t")
+                        vpns.push({ key: "file\t" + path, vpnFile: true, kind: f[1], path: path, name: path.slice(path.lastIndexOf("/") + 1) })
+                    }
                 }
                 root.wifiRadio = radio
-                root.nets = nets
+                root.nets = nets.concat(vpns)
             }
         }
         onExited: root.wifiLooking = false
@@ -529,6 +536,10 @@ Scope {
                 onWifiLeave: name => root.run(["wifi-leave", name], "Leaving " + name + "...", "Disconnected.", "Couldn't leave " + name)
                 onWifiForget: name => root.run(["wifi-forget", name], "Forgetting " + name + "...",
                     "Forgot " + name + ".", "Couldn't forget " + name)
+                onVpnUp: name => root.run(["vpn-up", name], "Switching " + name + " on...", name + " is on.", "Couldn't switch " + name + " on")
+                onVpnDown: name => root.run(["vpn-down", name], "Switching " + name + " off...", name + " is off.", "Couldn't switch " + name + " off")
+                onVpnForget: name => root.run(["vpn-forget", name], "Forgetting " + name + "...", "Forgot " + name + ".", "Couldn't forget " + name)
+                onVpnAdd: path => root.run(["vpn-add", path], "Adding the VPN...", "Added. Switch it on when you want it.", "Couldn't add it")
                 onWifiTerminal: {
                     root.hide()
                     Quickshell.execDetached(["reaper-terminal", "--title", "Wi-Fi", "nmtui"])

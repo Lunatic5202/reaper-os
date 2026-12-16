@@ -24,7 +24,9 @@ FocusScope {
 
     // What the system says, from SettingsWindow.qml.
     property string wifiRadio: "none"          // on | off | none
-    property var nets: []                      // { name, inUse, signal, locked, saved, enterprise }
+    property var nets: []                      // { name, inUse, signal, locked, saved, enterprise },
+                                               // then { key, vpn, active, kind, name } and
+                                               // { key, vpnFile, kind, path, name } after the networks
     property bool wifiLooking: false
     property string btPower: "none"
     property var devices: []                   // { mac, paired, connected, kind, name }
@@ -71,6 +73,10 @@ FocusScope {
     signal wifiJoin(string name, string password)
     signal wifiLeave(string name)
     signal wifiForget(string name)
+    signal vpnUp(string name)
+    signal vpnDown(string name)
+    signal vpnForget(string name)
+    signal vpnAdd(string path)
     signal wifiTerminal()
     signal btPowerSet(bool on)
     signal btScan()
@@ -146,10 +152,18 @@ FocusScope {
     // -- Wi-Fi -------------------------------------------------------------
     property string wifiSel: ""
     property string password: ""
-    readonly property int wifiIndex: nets.findIndex(n => n.name === wifiSel)
+    // A VPN or a file can share a network's name, so rows are picked by key.
+    function netKey(n) { return n.key || n.name }
+    readonly property int wifiIndex: nets.findIndex(n => netKey(n) === wifiSel)
+    readonly property bool hasWifiNets: nets.some(n => !n.vpn && !n.vpnFile)
+    readonly property bool hasVpnRows: nets.some(n => n.vpn || n.vpnFile)
     readonly property var wifiNet: wifiIndex >= 0 ? nets[wifiIndex] : null
-    onNetsChanged: if (wifiIndex < 0 && nets.length) wifiSel = nets[0].name
+    // Looked up here, not through wifiIndex, which may not have caught up yet:
+    // when the picked row is gone, the first one is picked.
+    onNetsChanged: if (nets.length && !nets.some(n => netKey(n) === wifiSel)) wifiSel = netKey(nets[0])
     function wifiHint(n) {
+        if (n.vpnFile) return (n.kind === "wireguard" ? "WireGuard" : "OpenVPN") + " file in Downloads"
+        if (n.vpn) return n.active ? "VPN, on" : "VPN"
         if (n.inUse) return "connected"
         if (n.saved) return "saved"
         if (n.enterprise) return "work or school"
@@ -158,6 +172,8 @@ FocusScope {
     function wifiGo() {
         const n = wifiNet
         if (!n || busy.length) return
+        if (n.vpnFile) { vpnAdd(n.path); return }
+        if (n.vpn) { if (!n.active) vpnUp(n.name); return }
         if (n.inUse) return
         if (n.enterprise && !n.saved) { wifiTerminal(); return }
         if (n.locked && !n.saved && !password.length) { askPassword(); return }
@@ -171,7 +187,7 @@ FocusScope {
     property string btSel: ""
     readonly property int btIndex: devices.findIndex(d => d.mac === btSel)
     readonly property var btDev: btIndex >= 0 ? devices[btIndex] : null
-    onDevicesChanged: if (btIndex < 0 && devices.length) btSel = devices[0].mac
+    onDevicesChanged: if (devices.length && !devices.some(d => d.mac === btSel)) btSel = devices[0].mac
     function kindName(kind) {
         return ({ "audio-headset": "headphones", "audio-headphones": "headphones", "audio-card": "speaker",
                   "input-keyboard": "keyboard", "input-mouse": "mouse", "input-tablet": "drawing tablet",
@@ -476,7 +492,7 @@ FocusScope {
     function move(d) {
         if (page === "wifi" && nets.length) {
             const i = Math.max(0, Math.min(nets.length - 1, wifiIndex + d))
-            wifiSel = nets[i].name; password = ""
+            wifiSel = netKey(nets[i]); password = ""
         } else if (page === "bluetooth" && devices.length) {
             btSel = devices[Math.max(0, Math.min(devices.length - 1, btIndex + d))].mac
         } else if (page === "screens") {
@@ -813,15 +829,19 @@ FocusScope {
         visible: w.page === "wifi"
         Label {
             width: parent.width
-            visible: w.wifiRadio !== "on" || !w.nets.length
+            id: wifiNote
+            visible: w.wifiRadio !== "on" || !w.hasWifiNets
             text: w.wifiRadio === "none" ? "This computer has no Wi-Fi."
                 : w.wifiRadio === "off" ? "Wi-Fi is off. Switch it on to see the networks near you."
                 : w.wifiLooking ? "Looking for networks..." : "No networks in reach. Look again in a moment."
         }
         ListView {
             id: netList
-            anchors.fill: parent
-            visible: w.wifiRadio === "on"
+            // VPNs show under the note when there are no networks to list.
+            width: parent.width
+            y: wifiNote.visible ? wifiNote.height + 8 * w.k : 0
+            height: parent.height - y
+            visible: w.wifiRadio === "on" || w.hasVpnRows
             clip: true
             spacing: w.k
             boundsBehavior: Flickable.StopAtBounds
@@ -833,50 +853,72 @@ FocusScope {
                 required property var modelData
                 name: modelData.name
                 hint: w.wifiHint(modelData)
-                bars: Math.min(4, Math.round(modelData.signal / 25))
-                strong: modelData.inUse
-                current: modelData.name === w.wifiSel
-                extraRows: 16
-                onPicked: { if (w.wifiSel !== modelData.name) w.password = ""; w.wifiSel = modelData.name }
+                readonly property bool isVpn: !!(modelData.vpn || modelData.vpnFile)
+                bars: isVpn ? -1 : Math.min(4, Math.round(modelData.signal / 25))
+                strong: modelData.inUse || !!modelData.active
+                current: w.netKey(modelData) === w.wifiSel
+                extraRows: isVpn ? 13 : 16
+                onPicked: { if (w.wifiSel !== w.netKey(modelData)) w.password = ""; w.wifiSel = w.netKey(modelData) }
                 Row {
                     spacing: 10 * w.k
                     y: w.k
                     Field {
                         id: pf
-                        visible: modelData.locked && !modelData.saved && !modelData.inUse && !modelData.enterprise
+                        visible: !!modelData.locked && !modelData.saved && !modelData.inUse && !modelData.enterprise
                         label: "password"
                         secret: true
                         text: w.password
-                        takeFocus: modelData.name === w.wifiSel && w.passFocus
+                        takeFocus: w.netKey(modelData) === w.wifiSel && w.passFocus
                         onEdited: t => w.password = t
                         onAccepted: w.wifiGo()
                     }
                     LinkText {
                         y: 2 * w.k
-                        visible: !modelData.inUse && !(modelData.enterprise && !modelData.saved)
+                        visible: !isVpn && !modelData.inUse && !(modelData.enterprise && !modelData.saved)
                         usable: !w.busy.length
                         text: "connect"
                         onClicked: w.wifiGo()
                     }
                     LinkText {
                         y: 2 * w.k
-                        visible: modelData.enterprise && !modelData.saved
+                        visible: !isVpn && modelData.enterprise && !modelData.saved
                         text: "needs a user name too: set it up"
                         onClicked: w.wifiTerminal()
                     }
                     LinkText {
                         y: 2 * w.k
-                        visible: modelData.inUse
+                        visible: !isVpn && modelData.inUse
                         usable: !w.busy.length
                         text: "disconnect"
                         onClicked: w.wifiLeave(modelData.name)
                     }
                     LinkText {
                         y: 2 * w.k
-                        visible: modelData.saved
+                        visible: !isVpn && modelData.saved
                         usable: !w.busy.length
                         text: "forget"
                         onClicked: w.wifiForget(modelData.name)
+                    }
+                    LinkText {
+                        y: 2 * w.k
+                        visible: !!modelData.vpn
+                        usable: !w.busy.length
+                        text: modelData.active ? "switch off" : "switch on"
+                        onClicked: modelData.active ? w.vpnDown(modelData.name) : w.vpnUp(modelData.name)
+                    }
+                    LinkText {
+                        y: 2 * w.k
+                        visible: !!modelData.vpn
+                        usable: !w.busy.length
+                        text: "forget"
+                        onClicked: w.vpnForget(modelData.name)
+                    }
+                    LinkText {
+                        y: 2 * w.k
+                        visible: !!modelData.vpnFile
+                        usable: !w.busy.length
+                        text: "add this VPN"
+                        onClicked: w.vpnAdd(modelData.path)
                     }
                 }
             }

@@ -883,7 +883,11 @@ Regenerate with:
   "portal"), a notification offers Sign in, and "> sign in" stays in the
   launcher until you're through. It opens the page in your browser, looks
   again every few seconds for three minutes, and says once when you're
-  online. Bluetooth lists your
+  online. Your VPNs are listed under the networks, to switch on, off or
+  forget, and a WireGuard `.conf` or OpenVPN `.ovpn` file in Downloads (the
+  one a VPN service lets you download) is offered with "add this VPN": it
+  goes to NetworkManager switched off, named after the file, so it takes
+  over your traffic only when you switch it on. Bluetooth lists your
   devices and finds new ones, then pairs, trusts and connects in one go.
   Screens are drawn as they sit; change the size, zoom, turn and place of
   each (place can also be "same picture as" another screen, for a projector
@@ -1049,6 +1053,9 @@ Written without access to Arch's package repos, so check on first build:
   opening it shows the lock first, never the desktop (`inhibit_sleep = 3`).
 - Super+P with a real projector: each step, and that a mirrored screen
   goes back side by side cleanly.
+- VPNs with a real WireGuard and OpenVPN file: that the import names it after
+  the file, that it ends up off, and that switching it on and off from
+  Settings > Wi-Fi works; and the magnifier and Super+M with a real mic.
 - The bar's mic, eye and screen with a real call (Discord, a browser on
   Meet) and a screen share through the portal; the sharing bar's title as
   Firefox and Chrome write it today; a notification sent during the share

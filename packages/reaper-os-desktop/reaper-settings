@@ -9,6 +9,12 @@
 #   reaper-settings wifi-join NAME     a saved network, or a new one with its
 #                                      password on stdin (nothing for an open one)
 #   reaper-settings wifi-leave NAME | wifi-forget NAME
+#   reaper-settings wifi also lists     vpn, on, kind (wireguard|vpn), name for each
+#                                      saved VPN, and vpnfile, kind, path for each
+#                                      WireGuard .conf or OpenVPN .ovpn in Downloads
+#                                      not added yet
+#   reaper-settings vpn-up|vpn-down|vpn-forget NAME
+#   reaper-settings vpn-add FILE       a file from Downloads, added switched off
 #   reaper-settings bt [scan]          power<TAB>on|off|none, then one line per
 #                                      device: dev, address, paired, connected,
 #                                      kind, name
@@ -96,8 +102,72 @@ nm_split='
     for (i = 1; i <= n; i++) { gsub("\001", "\\", f[i]); gsub("\002", ":", f[i]); gsub("\t", " ", f[i]) }
 }'
 
+# VPNs are kept by NetworkManager too, so they show on the same page: the
+# ones you have, and the files a VPN service gave you, waiting in Downloads.
+downloads() {
+    local d=""
+    [ -r "${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs" ] \
+        && d=$(sed -n 's/^XDG_DOWNLOAD_DIR="\(.*\)"$/\1/p' "${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs" | sed "s|\$HOME|$HOME|")
+    printf '%s\n' "${d:-$HOME/Downloads}"
+}
+vpn_names() {
+    nmcli -t -e yes -f NAME,TYPE,ACTIVE connection show 2>/dev/null | awk "$nm_split"'
+        f[2] == "wireguard" || f[2] == "vpn" { print f[1] "\t" f[2] "\t" (f[3] == "yes" ? 1 : 0) }'
+}
+# What a file would be called once added: WireGuard names the connection
+# after the file, and that name is also its network device, at most 15
+# plain characters.
+vpn_stem() {
+    local b; b=$(basename "$1"); b=${b%.*}
+    printf '%s' "$b" | tr -c 'A-Za-z0-9_-' '-' | cut -c1-15
+}
+vpn_kind() {
+    case "$1" in
+        *.ovpn) [ -e /usr/lib/NetworkManager/VPN/nm-openvpn-service.name ] && grep -qiE '^[[:space:]]*(remote|client)\b' "$1" 2>/dev/null && echo openvpn ;;
+        *.conf) grep -qx '[[:space:]]*\[Interface\][[:space:]]*' "$1" 2>/dev/null && grep -qiE '^[[:space:]]*PrivateKey[[:space:]]*=' "$1" && echo wireguard ;;
+    esac
+}
+vpns() {
+    local have f k dir
+    have=$(vpn_names)
+    [ -n "$have" ] && printf '%s\n' "$have" | awk -F '\t' '{ print "vpn\t" $3 "\t" ($2 == "wireguard" ? "wireguard" : "vpn") "\t" $1 }'
+    dir=$(downloads)
+    [ -d "$dir" ] || return 0
+    for f in "$dir"/*.conf "$dir"/*.ovpn; do
+        [ -f "$f" ] && [ "$(stat -c %s "$f" 2>/dev/null || echo 0)" -lt 65536 ] || continue
+        k=$(vpn_kind "$f") || true
+        [ -n "$k" ] || continue
+        printf '%s\n' "$have" | cut -f1 | grep -qxF -- "$(vpn_stem "$f")" && continue
+        printf 'vpnfile\t%s\t%s\n' "$k" "$f"
+    done
+}
+vpn_is() { vpn_names | cut -f1 | grep -qxF -- "$1" || fail "no VPN by that name"; }
+vpn_add() {
+    local f="$1" dir k name tmp out
+    dir=$(downloads)
+    [ -n "$f" ] && [ -f "$f" ] || fail "which file?"
+    case "$(realpath -- "$f" 2>/dev/null)" in "$(realpath -- "$dir" 2>/dev/null)"/*) ;; *) fail "only a file in Downloads" ;; esac
+    k=$(vpn_kind "$f") || true
+    [ -n "$k" ] || fail "that isn't a WireGuard or OpenVPN file"
+    name=$(vpn_stem "$f")
+    [ -n "$name" ] || fail "its file name has no letters"
+    vpn_names | cut -f1 | grep -qxF -- "$name" && fail "$name is already added"
+    tmp=$(mktemp -d) || fail "no room to read it"
+    cp -- "$f" "$tmp/$name.${f##*.}" || { rm -rf "$tmp"; fail "couldn't read it"; }
+    out=$(nmcli connection import type "$k" file "$tmp/$name.${f##*.}" 2>&1)
+    local rc=$?
+    rm -rf "$tmp"
+    [ $rc -eq 0 ] || fail "$(printf '%s' "$out" | tail -n1)"
+    # Added, not switched on: NetworkManager starts a new WireGuard one by
+    # itself, and a VPN you didn't ask for yet would move all your traffic.
+    nmcli connection modify id "$name" connection.autoconnect no >/dev/null 2>&1
+    nmcli connection down id "$name" >/dev/null 2>&1
+    echo ok
+}
+
 wifi() {
     command -v nmcli >/dev/null || { printf 'radio\tnone\n'; return; }
+    vpns
     local radio dev
     dev=$(nmcli -t -f TYPE device 2>/dev/null | grep -cx wifi)
     if [ "${dev:-0}" -eq 0 ]; then printf 'radio\tnone\n'; return; fi
@@ -490,6 +560,10 @@ case "${1:-}" in
     wifi-join) wifi_join "${2:-}" ;;
     wifi-leave) nmcli connection down id "${2:-}" >/dev/null 2>&1 || fail "couldn't leave it"; echo ok ;;
     wifi-forget) nmcli connection delete id "${2:-}" >/dev/null 2>&1 || fail "couldn't forget it"; echo ok ;;
+    vpn-up) vpn_is "${2:-}"; out=$(nmcli -w 30 connection up id "$2" 2>&1) && echo ok || fail "$(printf '%s' "$out" | tail -n1)" ;;
+    vpn-down) vpn_is "${2:-}"; nmcli connection down id "$2" >/dev/null 2>&1 || fail "couldn't switch it off"; echo ok ;;
+    vpn-forget) vpn_is "${2:-}"; nmcli connection delete id "$2" >/dev/null 2>&1 || fail "couldn't forget it"; echo ok ;;
+    vpn-add) vpn_add "${2:-}" ;;
     bt) bt "${2:-}" ;;
     bt-power)
         [[ "${2:-}" =~ ^(on|off)$ ]] || fail "on or off"
@@ -511,5 +585,5 @@ case "${1:-}" in
     about) about ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
-    *) sed -n '2,54s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,61s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

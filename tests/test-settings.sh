@@ -11,6 +11,8 @@ cat >"$t/bin/nmcli" <<'EOF'
 case "$*" in
   "-t -f TYPE device") printf 'ethernet\nwifi\n' ;;
   "-t -f WIFI general") echo enabled ;;
+  *"NAME,TYPE,ACTIVE connection show"*) cat "$VPNS" 2>/dev/null || true ;;
+  *"connection import type"*) echo "nmcli $*" >>"$LOG"; f=${*##* }; n=$(basename "$f"); printf '%s:%s:no\n' "${n%.*}" "$( [ "${f##*.}" = conf ] && echo wireguard || echo vpn )" >>"$VPNS" ;;
   *"NAME,TYPE connection show"*) printf 'Home\\:Net:802-11-wireless\nWired:802-3-ethernet\nCafe:802-11-wireless\n' ;;
   *"device wifi list"*) printf '*:70:WPA2:Home\\:Net\n :82:WPA2:Home\\:Net\n :40::Cafe\n :55:WPA2 802.1X:Uni\n :30:WPA3:Crypt\n :20:WPA2:\n' ;;
   *"--ask device wifi connect"*) read -r p; echo "argv: $*" >>"$LOG"; [ "$p" = "bone dust" ] || { echo "Error: Secrets were required, but not provided." >&2; exit 4; } ;;
@@ -32,7 +34,7 @@ esac
 EOF
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
 chmod +x "$t/bin/"*
-export PATH="$t/bin:$PATH" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" LOG="$t/log"
+export PATH="$t/bin:$PATH" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" LOG="$t/log" VPNS="$t/vpns"
 : >"$LOG"
 tab=$(printf '\t')
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -50,6 +52,31 @@ grep -q 'connection delete id Crypt' "$LOG" || fail "a failed join leaves no hal
 [ "$(printf 'bone dust\n' | bash "$S" wifi-join Crypt)" = ok ] || fail "joining with the password"
 ! grep -q 'bone dust' "$LOG" || fail "the password never goes on a command line"
 [ "$(bash "$S" wifi-join Cafe </dev/null)" = ok ] && grep -q 'connection up id Cafe' "$LOG" || fail "a saved network comes up by name"
+
+# VPNs: the ones NetworkManager keeps, and the files in Downloads not added yet.
+printf 'Office:wireguard:yes\nHome\\:VPN:vpn:no\n' >"$VPNS"
+mkdir -p "$HOME/Downloads"
+printf '[Interface]\nPrivateKey = x\nAddress = 10.0.0.2/32\n[Peer]\n' >"$HOME/Downloads/my laptop (2).conf"
+printf '[Interface]\nPrivateKey = y\n' >"$HOME/Downloads/Office.conf"
+printf 'just some settings\n' >"$HOME/Downloads/app.conf"
+w=$(bash "$S" wifi)
+grep -qx "vpn${tab}1${tab}wireguard${tab}Office" <<<"$w" || fail "a WireGuard VPN that's on: $w"
+grep -qx "vpn${tab}0${tab}vpn${tab}Home:VPN" <<<"$w" || fail "another VPN, off, colon kept: $w"
+grep -qx "vpnfile${tab}wireguard${tab}$HOME/Downloads/my laptop (2).conf" <<<"$w" || fail "a WireGuard file in Downloads: $w"
+! grep -q 'Office.conf\|app.conf' <<<"$w" || fail "an added VPN's file and a file that isn't one stay out: $w"
+[ "$(bash "$S" vpn-add "$HOME/Downloads/my laptop (2).conf")" = ok ] || fail "adding a VPN file"
+grep -q 'connection import type wireguard file .*/my-laptop--2-.conf' "$LOG" || fail "the file is added under a plain name: $(cat "$LOG")"
+grep -q 'connection modify id my-laptop--2- connection.autoconnect no' "$LOG" && grep -q 'connection down id my-laptop--2-' "$LOG" \
+  || fail "a new VPN is added switched off"
+! bash "$S" wifi | grep -q '^vpnfile' || fail "an added file isn't offered again"
+printf '[Interface]\nPrivateKey = z\n' >"$t/elsewhere.conf"
+[ "$(bash "$S" vpn-add "$t/elsewhere.conf")" = "fail${tab}only a file in Downloads" ] || fail "only Downloads"
+[ "$(bash "$S" vpn-add "$HOME/Downloads/app.conf")" = "fail${tab}that isn't a WireGuard or OpenVPN file" ] || fail "not a VPN file"
+[ "$(bash "$S" vpn-up Office)" = ok ] && grep -q 'connection up id Office' "$LOG" || fail "switch a VPN on"
+[ "$(bash "$S" vpn-down 'Home:VPN')" = ok ] && grep -q 'connection down id Home:VPN' "$LOG" || fail "switch a VPN off"
+[ "$(bash "$S" vpn-forget Cafe)" = "fail${tab}no VPN by that name" ] || fail "vpn-forget only forgets VPNs"
+[ "$(bash "$S" vpn-forget Office)" = ok ] && grep -q 'connection delete id Office' "$LOG" || fail "forget a VPN"
+rm -f "$VPNS"
 
 b=$(bash "$S" bt)
 grep -qx "dev${tab}AA:BB:CC:DD:EE:01${tab}1${tab}1${tab}audio-headset${tab}Buds" <<<"$b" || fail "paired device: $b"
