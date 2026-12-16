@@ -164,6 +164,7 @@ PanelWindow {
         micApps: Sharing.micApps
         cameraApps: Sharing.cameraApps
         screenShared: Sharing.screen
+        vpnOn: Vpn.on
         quiet: Quiet.shown
         quietHeld: Quiet.held
         quietUntil: Quiet.endsAt > 0 ? Qt.formatDateTime(new Date(Quiet.endsAt), Look.timeFormat) : ""

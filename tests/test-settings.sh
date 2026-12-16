@@ -64,6 +64,8 @@ grep -qx "vpn${tab}1${tab}wireguard${tab}Office" <<<"$w" || fail "a WireGuard VP
 grep -qx "vpn${tab}0${tab}vpn${tab}Home:VPN" <<<"$w" || fail "another VPN, off, colon kept: $w"
 grep -qx "vpnfile${tab}wireguard${tab}$HOME/Downloads/my laptop (2).conf" <<<"$w" || fail "a WireGuard file in Downloads: $w"
 ! grep -q 'Office.conf\|app.conf' <<<"$w" || fail "an added VPN's file and a file that isn't one stay out: $w"
+[ "$(bash "$S" vpns)" = "vpn${tab}1${tab}wireguard${tab}Office
+vpn${tab}0${tab}vpn${tab}Home:VPN" ] || fail "vpns lists just the VPNs: $(bash "$S" vpns)"
 [ "$(bash "$S" vpn-add "$HOME/Downloads/my laptop (2).conf")" = ok ] || fail "adding a VPN file"
 grep -q 'connection import type wireguard file .*/my-laptop--2-.conf' "$LOG" || fail "the file is added under a plain name: $(cat "$LOG")"
 grep -q 'connection modify id my-laptop--2- connection.autoconnect no' "$LOG" && grep -q 'connection down id my-laptop--2-' "$LOG" \

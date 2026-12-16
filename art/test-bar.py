@@ -117,6 +117,15 @@ bar.setProperty("cameraApps", [])
 bar.setProperty("screenShared", False)
 QTest.qWait(20)
 assert not pv.isVisible(), "gone when nothing's in use"
+# A VPN switched on: a key, and its name on hover.
+bar.setProperty("vpnOn", ["Office"])
+QTest.qWait(20)
+assert pv.isVisible() and root.findChild(QQuickItem, "privacy-vpn").isVisible(), "the key shows while a VPN is on"
+assert not root.findChild(QQuickItem, "privacy-mic").isVisible()
+assert pl.property("text") == "VPN: Office", pl.property("text")
+bar.setProperty("vpnOn", [])
+QTest.qWait(20)
+assert not pv.isVisible(), "gone when the VPN is off"
 # Quiet: the bell, with what it held or when it ends; a click ends it.
 qt = root.findChild(QQuickItem, "quiet")
 ql = root.findChild(QQuickItem, "quiet-label")
@@ -220,4 +229,4 @@ assert src(4).endswith("candle-out.png"), src(4)
 bar.setProperty("urgent", [])
 QTest.qWait(50)
 assert src(3).endswith("candle-ember.png"), "the call ends once you've been there"
-print("bar tray, hourglass, quiet, mic, camera and screen in use, focus, phone, music, add-ons and candles that call: ok")
+print("bar tray, hourglass, quiet, mic, camera, screen and a VPN in use, focus, phone, music, add-ons and candles that call: ok")

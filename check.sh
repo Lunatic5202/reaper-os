@@ -1334,7 +1334,7 @@ else bad "bluetooth batteries"; fi
 # Empty the trash: offered in the launcher when something is in it, asked
 # about once more before anything is deleted.
 if node tests/test-trash.js $q/Trash.qml \
-  && grep -q '^pragma Singleton' $q/Trash.qml && grep -q "onOpenChanged: if (open) { Trash.look(); Drives.look() }" $q/Launcher.qml \
+  && grep -q '^pragma Singleton' $q/Trash.qml && grep -q "onOpenChanged: if (open) { Trash.look(); Drives.look()" $q/Launcher.qml \
   && grep -q 'Trash.count > 0 ? { id: "trash", name: "Empty the trash"' $q/Launcher.qml \
   && grep -q 'else if (id === "trash") Trash.empty()' $q/Launcher.qml \
   && grep -q '"-A", "empty=Empty it"' $q/Trash.qml && grep -q 'onExited: if (answer.text.trim() === "empty")' $q/Trash.qml \
@@ -1345,7 +1345,7 @@ else bad "empty the trash"; fi
 # Safely remove a USB drive: one launcher action for each drive mounted under
 # /run/media, every part unmounted before it's powered off.
 if node tests/test-drives.js $q/Drives.qml \
-  && grep -q '^pragma Singleton' $q/Drives.qml && grep -q 'readonly property var actions: liveActions.concat(driveActions, \[' $q/Launcher.qml \
+  && grep -q '^pragma Singleton' $q/Drives.qml && grep -q 'readonly property var actions: liveActions.concat(driveActions, ' $q/Launcher.qml \
   && grep -q 'else if (id.indexOf("eject ") === 0) Drives.eject(id.slice(6))' $q/Launcher.qml \
   && grep -q '"lsblk", "-J", "-l", "-o", "PATH,PKNAME,MOUNTPOINT,LABEL,HOTPLUG,RM,TYPE"' $q/Drives.qml \
   && grep -q 'udisksctl unmount -b "$p" --no-user-interaction' $q/Drives.qml && grep -q 'udisksctl power-off -b "$drive"' $q/Drives.qml \
@@ -1490,6 +1490,16 @@ if grep -q '^    vpn-add) vpn_add' $d/reaper-settings \
   && grep -q '"networkmanager-openvpn"' profile/airootfs/usr/local/share/reaper-os/install/plan.py; then
   ok "VPNs: switch on and off in Settings, add a file from Downloads"
 else bad "VPNs in Settings"; fi
+# A VPN switched on shows as a key in the bar, and the launcher switches
+# each one on or off; one nmcli monitor (Portal.qml's) tells Vpn.qml to look.
+if node tests/test-vpn.js $q/Vpn.qml >/dev/null \
+  && grep -q 'vpnOn: Vpn.on' $q/Bar.qml \
+  && grep -q 'Connections { target: Portal; function onChanged() { soon.restart() } }' $q/Vpn.qml \
+  && grep -q 'Vpn.toggle(id.slice(4))' $q/Launcher.qml \
+  && grep -q "'quickshell/Vpn.qml'" $d/PKGBUILD \
+  && [ "$(grep -c 'nmcli", "monitor"' $q/*.qml | awk -F: '{ n += $2 } END { print n }')" = 1 ]; then
+  ok "VPN: a key in the bar while one is on; the launcher switches them"
+else bad "VPN in the bar and launcher"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

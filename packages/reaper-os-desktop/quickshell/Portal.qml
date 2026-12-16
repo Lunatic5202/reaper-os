@@ -21,6 +21,9 @@ Singleton {
     // Looking again after the page was opened, for a few minutes at most.
     property int tries: 0
     property string address: "http://ping.archlinux.org/nm-check.txt"
+    // Any line from NetworkManager: something about the network changed
+    // (Vpn.qml reads its list again).
+    signal changed()
 
     // The state from `nmcli networking connectivity`, or a line of
     // `nmcli monitor` ("Connectivity is now 'portal'"); "" when it says nothing.
@@ -80,7 +83,7 @@ Singleton {
         id: monitor
         command: ["env", "LC_ALL=C", "nmcli", "monitor"]
         running: true
-        stdout: SplitParser { onRead: line => portal.seen(portal.read(line)) }
+        stdout: SplitParser { onRead: line => { portal.changed(); portal.seen(portal.read(line)) } }
         onExited: again.start()
     }
     Timer { id: again; interval: 30000; onTriggered: monitor.running = true }

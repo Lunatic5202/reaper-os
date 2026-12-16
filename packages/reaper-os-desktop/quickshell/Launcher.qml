@@ -15,7 +15,7 @@ Scope {
     property bool open: false
     // What's in the Trash and which drives are plugged in, looked at again
     // each time the launcher opens.
-    onOpenChanged: if (open) { Trash.look(); Drives.look() }
+    onOpenChanged: if (open) { Trash.look(); Drives.look(); Vpn.look() }
     // Apps start from Hyprland, not from the shell, so they get the session's
     // settings (like Qt following the graveyard palette) and live on if the
     // shell restarts. Field codes (%U and the like) mean nothing here.
@@ -126,7 +126,10 @@ Scope {
     ] : []
     // One for each USB drive or card that's mounted.
     readonly property var driveActions: Drives.list.map(o => ({ id: "eject " + o.drive, name: "Safely remove " + o.name, hint: "unmount it, then unplug it", keywords: ["eject", "usb", "drive", "stick", "card", "unmount", "unplug", "remove"] }))
-    readonly property var actions: liveActions.concat(driveActions, [
+    // One for each VPN you've added in Settings > Wi-Fi.
+    readonly property var vpnActions: Vpn.list.map(v => ({ id: "vpn " + v.name, name: (v.active ? "Switch off " : "Switch on ") + v.name,
+        hint: v.active ? "your VPN, on now" : "your VPN", keywords: ["vpn", "wireguard", "openvpn", "private", "tunnel"] }))
+    readonly property var actions: liveActions.concat(driveActions, vpnActions, [
         Portal.caught ? { id: "wifi-sign-in", name: "Sign in to this Wi-Fi", hint: "its page, in your browser", keywords: ["portal", "captive", "hotel", "airport", "login", "internet", "network", "wifi"] } : null,
         { id: "day", name: "Day", hint: "stay in daylight", keywords: ["light", "sun", "mode"] },
         { id: "night", name: "Night", hint: "stay in the dark", keywords: ["dark", "moon", "mode"] },
@@ -190,6 +193,7 @@ Scope {
         else if (id === "trash") Trash.empty()
         else if (id === "wifi-sign-in") Portal.open()
         else if (id.indexOf("eject ") === 0) Drives.eject(id.slice(6))
+        else if (id.indexOf("vpn ") === 0) Vpn.toggle(id.slice(4))
         else if (id === "force-close")
             // After a moment, so the launcher is gone before the click.
             Quickshell.execDetached(["sh", "-c", "sleep 0.2; notify-send -a 'Reaper OS' -t 4000 'Force close' 'Click the window that stopped answering. Esc cancels.'; exec hyprctl kill"])

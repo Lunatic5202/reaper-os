@@ -258,6 +258,8 @@ def bar_sprites():
         "lantern": ["...L...", "..LLL..", ".L...L.", ".L.W.L.", ".L.W.L.", ".L...L.", "..LLL..", "...L..."],
         # The phone in reach (KDE Connect): a handset, its screen dark.
         "phone": ["LLLLL", "LiiiL", "LiiiL", "LiiiL", "LiiiL", "LiiiL", "LLWLL", "LLLLL"],
+        # A VPN switched on: a key.
+        "key": [".........", ".LLL.....", "L...L....", "L.W.LLLLL", "L...L.L.L", ".LLL.....", "........."],
         "eye": [".........", "..LLLLL..", ".L..W..L.", "L..WWW..L", ".L..W..L.", "..LLLLL..", "........."],
         # Power mode: a candle flame. The microphone: a capsule on a stand.
         "flame": ["..L....", "..LL...", "..LWL.L", ".LWWLL.", ".LWWWL.", "LWWWWWL", ".LWWWL.", "..LLL.."],

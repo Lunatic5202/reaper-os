@@ -22,7 +22,8 @@ The graveyard gets its light.
   back and Super+0 returns to normal, for small print or a tiny button.
 - **VPNs:** Settings > Wi-Fi lists your VPNs to switch on and off, and
   offers the WireGuard or OpenVPN file your VPN service gave you, from
-  Downloads, to add with one click. A new one is added switched off.
+  Downloads, to add with one click. A new one is added switched off. A key
+  in the bar shows while one is on, and the launcher switches each by name.
 - **Force close:** Super+Shift+Q ends a window whose app stopped
   answering, and "Force close a window" in the launcher lets you click it.
   A check now keeps the key sheet within a 720-line screen.

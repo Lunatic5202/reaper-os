@@ -13,6 +13,7 @@
 #                                      saved VPN, and vpnfile, kind, path for each
 #                                      WireGuard .conf or OpenVPN .ovpn in Downloads
 #                                      not added yet
+#   reaper-settings vpns               just the vpn lines
 #   reaper-settings vpn-up|vpn-down|vpn-forget NAME
 #   reaper-settings vpn-add FILE       a file from Downloads, added switched off
 #   reaper-settings bt [scan]          power<TAB>on|off|none, then one line per
@@ -127,10 +128,13 @@ vpn_kind() {
         *.conf) grep -qx '[[:space:]]*\[Interface\][[:space:]]*' "$1" 2>/dev/null && grep -qiE '^[[:space:]]*PrivateKey[[:space:]]*=' "$1" && echo wireguard ;;
     esac
 }
+vpn_lines() {
+    awk -F '\t' 'NF >= 3 { print "vpn\t" $3 "\t" ($2 == "wireguard" ? "wireguard" : "vpn") "\t" $1 }'
+}
 vpns() {
     local have f k dir
     have=$(vpn_names)
-    [ -n "$have" ] && printf '%s\n' "$have" | awk -F '\t' '{ print "vpn\t" $3 "\t" ($2 == "wireguard" ? "wireguard" : "vpn") "\t" $1 }'
+    [ -n "$have" ] && printf '%s\n' "$have" | vpn_lines
     dir=$(downloads)
     [ -d "$dir" ] || return 0
     for f in "$dir"/*.conf "$dir"/*.ovpn; do
@@ -564,6 +568,7 @@ case "${1:-}" in
     vpn-down) vpn_is "${2:-}"; nmcli connection down id "$2" >/dev/null 2>&1 || fail "couldn't switch it off"; echo ok ;;
     vpn-forget) vpn_is "${2:-}"; nmcli connection delete id "$2" >/dev/null 2>&1 || fail "couldn't forget it"; echo ok ;;
     vpn-add) vpn_add "${2:-}" ;;
+    vpns) command -v nmcli >/dev/null && vpn_names | vpn_lines ;;
     bt) bt "${2:-}" ;;
     bt-power)
         [[ "${2:-}" =~ ^(on|off)$ ]] || fail "on or off"
@@ -585,5 +590,5 @@ case "${1:-}" in
     about) about ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
-    *) sed -n '2,61s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,62s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

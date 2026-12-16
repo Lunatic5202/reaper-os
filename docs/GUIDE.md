@@ -887,7 +887,9 @@ Regenerate with:
   forget, and a WireGuard `.conf` or OpenVPN `.ovpn` file in Downloads (the
   one a VPN service lets you download) is offered with "add this VPN": it
   goes to NetworkManager switched off, named after the file, so it takes
-  over your traffic only when you switch it on. Bluetooth lists your
+  over your traffic only when you switch it on. While one is on, a key
+  shows in the bar (hover for its name), and the launcher has "Switch on"
+  or "Switch off" for each. Bluetooth lists your
   devices and finds new ones, then pairs, trusts and connects in one go.
   Screens are drawn as they sit; change the size, zoom, turn and place of
   each (place can also be "same picture as" another screen, for a projector
