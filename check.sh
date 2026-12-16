@@ -512,11 +512,14 @@ for m in re.finditer(r'hl\.bind\("([^"]+)"', src):
     add(m.group(1))
 # The loops: arrows and workspaces 1-5.
 if 'for _, d in ipairs({ "left", "right", "up", "down" })' in src:
-    for k in ("left", "right", "up", "down"): add("SUPER + " + k)
+    for k in ("left", "right", "up", "down"):
+        add("SUPER + " + k)
+        if 'hl.bind(key("SHIFT + " .. d), hl.dsp.window.move({ direction = d }))' in src: add("SUPER + SHIFT + " + k)
 if "for i = 1, 5 do" in src:
     for i in range(1, 6): add(f"SUPER + {i}"); add(f"SUPER + SHIFT + {i}")
 names = {"SPACE": "SPACE", "ENTER": "RETURN", "ESC": "ESCAPE", "/": "SLASH", "ARROWS": "LEFT",
-         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA", ".": "PERIOD", "TAB": "TAB"}
+         "DRAG": "MOUSE:272", "RIGHT-DRAG": "MOUSE:273", "1-5": "1", "PRINT": "PRINT", ",": "COMMA", ".": "PERIOD", "TAB": "TAB",
+         "`": "GRAVE", "WHEEL": "MOUSE_DOWN"}
 caps = re.findall(r'\["([^"]+)", "', open(f"{d}/quickshell/KeysPanel.qml").read())
 assert caps
 for cap in caps:
@@ -1019,6 +1022,10 @@ grep -q '"gnome-keyring"' $I/user_configuration.json && grep -q 'pam_gnome_keyri
 grep -q 'QT_QPA_PLATFORM", "wayland;xcb"' $d/hyprland.lua && grep -q 'force_zero_scaling = true' $d/hyprland.lua \
     && grep -q '^    inhibit_sleep = 3$' $d/hypridle.conf \
     && ok "snags: Qt apps fall back to X, X apps sharp when scaled, sleep waits for the lock" || bad "Qt, XWayland or sleep lock"
+grep -q 'hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")' $d/hyprland.lua && grep -q 'hl.env("_JAVA_AWT_WM_NONREPARENTING", "1")' $d/hyprland.lua \
+    && grep -q 'hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")' $d/hyprland.lua \
+    && [[ $(grep -c 'ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")' $d/hyprland.lua) == 2 ]] \
+    && ok "snags: Electron apps sharp when scaled, Java apps not blank, Qt apps without a second title bar" || bad "Electron, Java or Qt frames"
 grep -q '"cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan"' $I/plan.py \
     && grep -q 'systemctl enable cups.socket avahi-daemon.service' $I/plan.py \
     && ( printf 'hosts: mymachines resolve [!UNAVAIL=return] files myhostname dns\n' > /tmp/rs-ns \
@@ -1174,7 +1181,9 @@ lrun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg REAPER_SYSROOT=$lt/root sh $
   && grep -q 'hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("reaper-lid open"), { locked = true })' $d/hyprland.lua \
   && grep -q "exec reaper-lid sync" $d/hyprland.lua && grep -q "'reaper-lid')" $d/PKGBUILD && grep -q 'install -Dm755 reaper-lid' $d/PKGBUILD \
   && grep -q 'XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")' $d/hyprland.lua ) \
-  && ok "laptop lid: a second screen takes over, the lid's screen comes back as set; the mic mute key" || bad "laptop lid"
+  && grep -q 'hl.dsp.workspace.toggle_special("pocket")' $d/hyprland.lua && grep -q 'hl.dsp.window.move({ workspace = "special:pocket" })' $d/hyprland.lua \
+  && grep -q 'hl.bind(key("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))' $d/hyprland.lua \
+  && ok "laptop lid: a second screen takes over, the lid's screen comes back as set; the mic mute key; the pocket and the wheel" || bad "laptop lid or keys"
 rm -rf "$lt"
 # Names in the shell mean one thing: the lock's session isn't its own IPC verb,
 # and each bar slot has its own name.

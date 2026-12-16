@@ -12,12 +12,21 @@ hl.env("XCURSOR_SIZE", "24")
 -- Qt apps on Wayland, and on X for the few that ship without Wayland support,
 -- instead of not starting at all.
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+-- Qt apps leave the window's frame to Hyprland instead of drawing a second
+-- title bar of their own.
+hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
+-- Electron apps (VS Code, Discord, Obsidian, Slack) run on Wayland, so their
+-- text is sharp at 125% and 150% instead of blurry.
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+-- Java apps (IntelliJ, Android Studio, the Minecraft launcher) open grey and
+-- empty under a tiling compositor without this.
+hl.env("_JAVA_AWT_WM_NONREPARENTING", "1")
 
 hl.on("hyprland.start", function()
     -- DISPLAY too, so the file picker can attach to apps that run through X
     -- (otherwise picking a file in them silently does nothing).
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
     hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
     hl.exec_cmd("systemctl --user start deathreaper-reaperd.service")
     -- Once a day, looks for a newer Reaper OS and tells you (reaper-update --notify).
@@ -170,7 +179,14 @@ hl.bind(key("CTRL + D"), hl.dsp.exec_cmd("qs -p /usr/share/deathreaper/quickshel
 
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(key(d), hl.dsp.focus({ direction = d }))
+    hl.bind(key("SHIFT + " .. d), hl.dsp.window.move({ direction = d }))
 end
+-- Super and the wheel walk through the workspaces that have windows.
+hl.bind(key("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(key("mouse_up"), hl.dsp.focus({ workspace = "e-1" }))
+-- The pocket: a window kept out of the way, there over anything on Super+`.
+hl.bind(key("grave"), hl.dsp.workspace.toggle_special("pocket"))
+hl.bind(key("SHIFT + grave"), hl.dsp.window.move({ workspace = "special:pocket" }))
 
 for i = 1, 5 do
     hl.bind(key(i), hl.dsp.focus({ workspace = i }))

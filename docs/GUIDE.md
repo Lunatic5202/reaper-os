@@ -242,6 +242,12 @@ want sound. Esc skips it; `> welcome` brings it back. It leaves
 **Super+/** (or `> keys`) shows every shortcut on one sheet. check.sh fails if
 the sheet lists a key hyprland.lua doesn't bind.
 
+Windows move from the keyboard too: Super+Shift and an arrow moves the window
+that way, and Super with the mouse wheel steps through the workspaces that
+have windows. The **pocket** keeps a window out of the way until you want it:
+Super+Shift+` puts the window there, and Super+` shows it over whatever is
+open and hides it again (a terminal or a music player is the usual one).
+
 **Sound** is off until you choose it in the welcome, on the Sounds and
 Ambience tiles in quick settings, or with `> sound` and
 `> ambience`. The clicks are soft and low: a small bell as a panel opens, two
@@ -833,6 +839,10 @@ Written without access to Arch's package repos, so check on first build:
   GitHub sign-in after a reboot); an NVIDIA desktop wakes from sleep with its
   screen; at 150%, an X app like Steam is sharp; closing a laptop lid and
   opening it shows the lock first, never the desktop (`inhibit_sleep = 3`).
+- Electron apps (VS Code, Discord) on Wayland with
+  `ELECTRON_OZONE_PLATFORM_HINT=auto`, sharp at 150%; a Java app (IntelliJ)
+  drawing its window rather than a grey box; the backtick key's name `grave`
+  for the pocket on non-US layouts.
 - On a laptop: the lid switch's name (`switch:on:Lid Switch`; some ARM
   laptops call it `gpio-keys`), and the laptop's screen going off and back on
   with a second screen plugged in.

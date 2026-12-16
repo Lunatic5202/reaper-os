@@ -99,6 +99,13 @@ The graveyard gets its light.
   pixel size, and Settings > Add-ons lists them with a switch each.
   `reaper-addon new NAME` starts one from the moon example, which shows the
   moon's phase in the bar and when it's next full.
+- **Sharp and whole app windows:** VS Code, Discord, Obsidian and other
+  Electron apps run on Wayland, so their text is sharp at 125% and 150%. Java
+  apps like IntelliJ open whole instead of grey, and Qt apps don't draw a
+  second title bar.
+- **More from the keyboard:** Super+Shift+arrows move a window, Super and the
+  wheel step through workspaces, and the pocket (Super+`) keeps a window out
+  of the way until you call it.
 - **A laptop on a desk:** with another screen plugged in, shutting the lid
   turns the laptop's screen off and its windows move over; opening it brings
   the screen back as you set it. The mic mute key works.

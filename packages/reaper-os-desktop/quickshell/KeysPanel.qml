@@ -43,11 +43,15 @@ FocusScope {
             ["Super F", "fullscreen"],
             ["Super T", "float or tile"],
             ["Super arrows", "move focus"],
+            ["Super Shift arrows", "move the window"],
+            ["Super `", "open the pocket"],
+            ["Super Shift `", "pocket the window"],
             ["Super drag", "move a window"],
             ["Super right-drag", "resize it"] ] },
         { name: "workspaces", keys: [
             ["Super 1-5", "go to one"],
-            ["Super Shift 1-5", "send the window there"] ] },
+            ["Super Shift 1-5", "send the window there"],
+            ["Super wheel", "step through them"] ] },
         { name: "and the rest", keys: [
             ["Super Shift D", "show or hide him"],
             ["Print", "screenshot a region"],
