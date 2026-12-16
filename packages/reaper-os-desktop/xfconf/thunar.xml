@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reaper OS: Thunar hands a drive that's plugged in to thunar-volman. -->
+<channel name="thunar" version="1.0">
+  <property name="misc-volume-management" type="bool" value="true"/>
+</channel>

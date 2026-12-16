@@ -102,6 +102,13 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Dialogs that float:** Save As, file pickers, the password ask and small
+  tools like the volume mixer open over their app instead of taking half
+  the screen. A video popped out of the browser sits in the corner on every
+  workspace.
+- **USB drives that open:** a USB stick or disc plugged in is mounted and
+  opened in Thunar, as the installer promised. Before, it only showed in
+  Thunar's sidebar until you clicked it. Thunar's windows open at once too.
 - **Typing in Settings:** Settings > Keyboard sets how fast a held key
   repeats (slowly, as usual or quickly) and whether Num Lock is on when you
   sign in.

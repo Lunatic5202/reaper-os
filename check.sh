@@ -1204,9 +1204,32 @@ crun data && crun clear && crun sensitive && [[ ! -e $ck/copied ]] \
   && : > "$ck/types" && crun nil && [[ $(cat "$ck/copied") == "second copy" ]] \
   && rm "$ck/copied" && : > "$ck/hist" && crun nil && [[ ! -e $ck/copied ]] \
   && grep -q '"wl-paste", "--watch", "reaper-clip-keep"' $q/Clipboard.qml \
-  && grep -q "'reaper-clip-keep')" $d/PKGBUILD && grep -q 'install -Dm755 reaper-clip-keep' $d/PKGBUILD \
+  && grep -q "'reaper-clip-keep'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-clip-keep' $d/PKGBUILD \
   && ok "clipboard: a copy stays after its app closes; a clear or a secret stays gone" || bad "clipboard keep"
 rm -rf "$ck"
+# A USB drive plugged in mounts and opens: Thunar waits in the background and
+# hands it to thunar-volman, whose defaults (from its own source's names) say so.
+python3 - "$d/xfconf" <<'PY' && grep -q "exec thunar --daemon" $d/hyprland.lua \
+  && grep -q "'xfconf/thunar-volman.xml' 'xfconf/thunar.xml'" $d/PKGBUILD \
+  && grep -q 'reaper-os/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar-volman.xml' $d/PKGBUILD && grep -q 'dbus-update-activation-environment --systemd .*XDG_CONFIG_DIRS' $d/hyprland.lua && grep -q '"thunar-volman"' $I/plan.py \
+  && ok "USB drives: mounted and opened when plugged in (thunar-volman defaults)" || bad "USB drives"
+import sys, xml.etree.ElementTree as ET
+v = ET.parse(sys.argv[1] + "/thunar-volman.xml").getroot()
+assert v.get("name") == "thunar-volman"
+for k in ("automount-drives", "automount-media", "autobrowse"):
+    e = v.find(f"property[@name='{k}']/property[@name='enabled']")
+    assert e is not None and e.get("type") == "bool" and e.get("value") == "true", k
+t = ET.parse(sys.argv[1] + "/thunar.xml").getroot()
+assert t.get("name") == "thunar" and t.find("property[@name='misc-volume-management']").get("value") == "true"
+PY
+# Dialogs and small tools float; a picture-in-picture video sits pinned in the
+# corner (rule and match names from Hyprland's own source).
+grep -q 'name = "reaper-float-dialogs"' $d/hyprland.lua && grep -q 'Save As|' $d/hyprland.lua \
+  && grep -q 'xdg-desktop-portal-gtk|' $d/hyprland.lua \
+  && python3 -c 'import re,sys; s=open(sys.argv[1]).read(); r=re.search(r"title = \"(\^\(Open\|Save[^\"]*)\"", s).group(1).replace("\\\\","\\"); assert all(re.match(r, t) for t in ("Open", "Save As", "File Upload", "Open File…", "Export...")) and not re.match(r, "Opened.txt - Mousepad")' $d/hyprland.lua \
+  && awk '/name = "reaper-picture-in-picture"/,/^}\)/' $d/hyprland.lua | grep -q 'pin = true' \
+  && awk '/name = "reaper-picture-in-picture"/,/^}\)/' $d/hyprland.lua | grep -q 'keep_aspect_ratio = true' \
+  && ok "dialogs float over their app; picture-in-picture stays pinned in the corner" || bad "floating dialogs"
 # Games: adaptive sync in fullscreen by default; tearing only when asked, only
 # for the game in front, and off again when it leaves.
 gwin steam_app_570 2 >/dev/null; : > "$gm/log"

@@ -25,8 +25,8 @@ hl.env("_JAVA_AWT_WM_NONREPARENTING", "1")
 hl.on("hyprland.start", function()
     -- DISPLAY too, so the file picker can attach to apps that run through X
     -- (otherwise picking a file in them silently does nothing).
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
     hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
     hl.exec_cmd("systemctl --user start deathreaper-reaperd.service")
     -- Once a day, looks for a newer Reaper OS and tells you (reaper-update --notify).
@@ -47,6 +47,9 @@ hl.on("hyprland.start", function()
     -- (once the notices are up), and >clean in the launcher clears it.
     hl.exec_cmd("sh -c 'sleep 20; exec reaper-clean --notify'")
     hl.exec_cmd("sh -c 'sleep 2; exec reaper-lid sync'")
+    -- Thunar waits in the background (where Everyday installed it), so its
+    -- windows open at once and a USB drive plugged in is mounted and opened.
+    hl.exec_cmd("sh -c 'command -v thunar >/dev/null && exec thunar --daemon'")
 end)
 
 hl.config({
@@ -145,6 +148,30 @@ hl.window_rule({
     match = { class = ".*" },
     no_wobble = true,
     no_glow = true,
+})
+
+-- Dialogs float over their app instead of taking half the screen: file
+-- pickers and Save As (the portal's and an app's own), and the small tools
+-- that open from the bar and Settings.
+hl.window_rule({
+    name = "reaper-float-dialogs",
+    match = { title = "^(Open|Save|Open Files?|Open Folder|Save File|Save As|Save Image|Select a File|Select Folder|Choose Files?|File Upload|Export|Import)(\\.\\.\\.|…)?$" },
+    float = true,
+})
+hl.window_rule({
+    name = "reaper-float-tools",
+    match = { class = "^(xdg-desktop-portal-gtk|org\\.pulseaudio\\.pavucontrol|pavucontrol|nm-connection-editor|blueman-manager|system-config-printer|hyprpolkitagent)$" },
+    float = true,
+})
+-- A video popped out of the browser stays small in the corner, on every
+-- workspace, at its own shape.
+hl.window_rule({
+    name = "reaper-picture-in-picture",
+    match = { title = "^(Picture-in-Picture|Picture in picture)$" },
+    float = true,
+    pin = true,
+    keep_aspect_ratio = true,
+    move = "monitor_w-window_w-24 monitor_h-window_h-24",
 })
 
 local mod = "SUPER"

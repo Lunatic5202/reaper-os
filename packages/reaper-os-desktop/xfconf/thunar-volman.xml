@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reaper OS: a USB drive or a disc plugged in is mounted and opened in
+     Thunar. Your own choices (thunar-volman-settings) are kept in
+     ~/.config/xfce4/xfconf and win over these. Read only in the Reaper
+     session, through its XDG_CONFIG_DIRS. -->
+<channel name="thunar-volman" version="1.0">
+  <property name="automount-drives" type="empty">
+    <property name="enabled" type="bool" value="true"/>
+  </property>
+  <property name="automount-media" type="empty">
+    <property name="enabled" type="bool" value="true"/>
+  </property>
+  <property name="autobrowse" type="empty">
+    <property name="enabled" type="bool" value="true"/>
+  </property>
+</channel>

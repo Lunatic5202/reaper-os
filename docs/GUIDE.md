@@ -339,7 +339,10 @@ Code and chat apps keep their sign-ins without asking for a second password.
 The SSD is trimmed weekly and pacman's cache keeps the last three versions of
 each package (`fstrim.timer`, `paccache.timer`). Everyday makes Thunar
 whole: picture and video thumbnails, phones over USB, USB drives that open
-when plugged in, and zips to open and extract. Everyday also brings printing: CUPS
+when plugged in (Thunar waits in the background with `thunar --daemon` and
+hands a new drive to thunar-volman, set by Reaper OS's defaults (in `/usr/share/reaper-os/xdg`, read only in this
+session) to mount it and open it; `thunar-volman-settings`
+changes that), and zips to open and extract. Everyday also brings printing: CUPS
 with Avahi finds a printer on the network or USB, and most print with no
 driver at all; `system-config-printer` (Print Settings) adds one by hand and
 Document Scanner (`simple-scan` with `sane-airscan`) scans over the network.
@@ -855,6 +858,12 @@ Written without access to Arch's package repos, so check on first build:
   `ELECTRON_OZONE_PLATFORM_HINT=auto`, sharp at 150%; a Java app (IntelliJ)
   drawing its window rather than a grey box; the backtick key's name `grave`
   for the pocket on non-US layouts.
+- In a session: a Save As dialog and the portal's file picker float, and
+  Firefox's picture-in-picture sits pinned in the bottom right corner
+  (`move` with `window_w`, `monitor_w`).
+- On hardware: a USB stick plugged in is mounted and opens in Thunar, which
+  rests on xfconfd, started over D-Bus, seeing the session's
+  `XDG_CONFIG_DIRS` and reading the defaults there.
 - In a session: an app that copies and then quits (copy in a browser, close
   it, paste in the terminal) leaves its copy to paste; `wl-paste --watch`
   reporting the empty clipboard as `nil` when its owner leaves.
