@@ -4,17 +4,24 @@
 # with it and asks before anything is installed.
 #
 #   reaper-get search WORDS   name<TAB>version<TAB>installed (0|1)<TAB>what it
-#                             is, best first, at most 8; #nolists when
-#                             pacman has no package lists yet
+#                             is, best first, at most 8; from Flathub the name
+#                             is flathub:ID and two more fields follow: flathub
+#                             and the app's own name. #nolists when pacman has
+#                             no package lists yet
 #   reaper-get install NAME   in a terminal: sudo pacman -S --needed NAME (sudo
-#                             asks for your password, pacman asks Y/n), then
-#                             where to find it
+#                             asks for your password, pacman asks Y/n), or
+#                             flatpak install flathub ID for flathub:ID
 #   reaper-get remove APP     in a terminal: the package an app's desktop
 #                             entry (APP, its id) came from, removed with what
-#                             only it needed (sudo pacman -Rns; pacman asks)
+#                             only it needed (sudo pacman -Rns; pacman asks),
+#                             or flatpak uninstall for a Flatpak
 #
-# Only the official repositories pacman already uses; nothing from the AUR.
+# The official repositories pacman already uses, and Flathub when Flatpak is
+# set up with it (the installer's Everyday pack does that); nothing from the AUR.
 pacman="${REAPER_PACMAN:-pacman}"
+flatpak="${REAPER_FLATPAK:-flatpak}"
+# Flathub is searched only when Flatpak is here and knows it.
+flathub() { command -v "$flatpak" >/dev/null 2>&1 && "$flatpak" remotes --columns=name 2>/dev/null | grep -qx flathub; }
 
 case "${1:-}" in
 search)
@@ -28,6 +35,7 @@ search)
     # finding nothing.
     db="${REAPER_PACMAN_DB:-/var/lib/pacman}"
     if ! ls "$db"/sync/*.db >/dev/null 2>&1; then echo "#nolists"; exit 0; fi
+    {
     # shellcheck disable=SC2086 # each word narrows the search, as pacman -Ss does
     timeout 3 "$pacman" -Ss -- $pat 2>/dev/null | awk -v q="$(printf '%s' "$q" | tr 'A-Z' 'a-z')" '
         /^[^ \t]/ {
@@ -44,9 +52,50 @@ search)
             if (name ~ /^(lib|lib32-|python-|perl-|haskell-|ruby-|r-|rust-|go-|nodejs-|ocaml-|java-|php-|lua-|texlive-|ttf-|otf-|noto-)/ || name ~ /-(docs?|debug|headers|devel|data|common|i18n|l10n.*|lang.*)$/) s -= 150
             printf "%d\t%s\t%s\t%d\t%s\n", s, name, ver, inst, desc
             name = ""
-        }' | sort -t "$(printf '\t')" -k1,1nr -k2,2 | head -n 8 | cut -f2- ;;
+        }'
+    # Flathub, for apps Arch doesn't carry (Spotify, Zoom, Slack): scored the
+    # same way by the app's own name, a little below Arch's on a tie.
+    if flathub; then
+        have=$("$flatpak" list --app --columns=application 2>/dev/null | tr '\n' ' ')
+        timeout 3 "$flatpak" search --columns=application,name,version,description,remotes -- "$q" 2>/dev/null \
+            | awk -F '\t' -v q="$(printf '%s' "$q" | tr 'A-Z' 'a-z')" -v have=" $have" '
+            NF >= 5 && $1 ~ /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/ && $1 !~ /\.(Locale|Debug|Sources)$/ && ("," $5 ",") ~ /,flathub,/ {
+                n = tolower($2); s = 70
+                if (n == q) s = 370
+                else if (index(n, q) == 1) s = 270
+                else if (index(n, q)) s = 170
+                inst = index(have, " " $1 " ") ? 1 : 0
+                printf "%d\tflathub:%s\t%s\t%d\t%s\tflathub\t%s\n", s, $1, ($3 == "" ? "-" : $3), inst, $4, $2
+            }'
+    fi
+    } | sort -t "$(printf '\t')" -k1,1nr -k2,2 | head -n 8 | cut -f2- ;;
 install)
     name="${2:-}"
+    case "$name" in flathub:*)
+        id="${name#flathub:}"
+        if ! printf '%s' "$id" | grep -qE '^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$' || [ ${#id} -gt 255 ]; then
+            echo "There's no app called \"$id\" on Flathub."
+        elif ! command -v "$flatpak" >/dev/null 2>&1; then
+            echo "Flatpak isn't installed: sudo pacman -S flatpak"
+        elif "$flatpak" info -- "$id" >/dev/null 2>&1; then
+            echo "$id is already installed."
+        else
+            echo "Installing $id from Flathub. Flatpak lists what comes with it and"
+            echo "asks before anything is installed; it may ask for your password."
+            echo
+            if "$flatpak" install flathub "$id"; then
+                echo
+                echo "Done. It's in the launcher (Super+Space)."
+            else
+                echo
+                echo "It didn't install. Flathub may be out of reach: check the network"
+                echo "and try again."
+            fi
+        fi
+        printf '\nPress Enter to close. '
+        read -r _
+        exit 0 ;;
+    esac
     if ! printf '%s' "$name" | grep -qE '^[a-z0-9@_+][a-z0-9@._+-]{0,99}$' || ! "$pacman" -Si -- "$name" >/dev/null 2>&1; then
         echo "There's no package called \"$name\" in Arch's repositories."
     elif "$pacman" -Qq -- "$name" >/dev/null 2>&1; then
@@ -88,7 +137,20 @@ remove)
         echo "There's no app called \"$id\" here any more."
     elif [ -z "$pkg" ]; then
         case "$file" in
-        */flatpak/exports/*) echo "$app is a Flatpak: remove it with  flatpak uninstall ${id}" ;;
+        */flatpak/exports/*)
+            # Yours alone or the whole computer's, by where its entry lives.
+            scope=--system
+            case "$file" in "${XDG_DATA_HOME:-$HOME/.local/share}"/*) scope=--user ;; esac
+            echo "Removing $app, a Flatpak. Flatpak asks first; your own files from"
+            echo "it, in your home folder, stay."
+            echo
+            if "$flatpak" uninstall "$scope" "$id"; then
+                echo
+                echo "Done. $app is gone."
+            else
+                echo
+                echo "It wasn't removed."
+            fi ;;
         *) echo "$app didn't come from pacman: its entry is $file" ;;
         esac
     elif printf '%s' "$pkg" | grep -qE '^(reaper-os.*|deathreaper)$'; then
@@ -110,5 +172,5 @@ remove)
     printf '\nPress Enter to close. '
     read -r _ ;;
 *)
-    sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

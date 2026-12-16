@@ -197,8 +197,10 @@ FocusScope {
                 return [{ kind: "get-help", name: "Arch's package lists aren't here yet", hint: "> update fetches them" }]
             return packages.slice(0, maxShown).map(l => {
                 const f = String(l).split("\t")
-                return { kind: "get", name: f[0], installed: f[2] === "1", hint: f[2] === "1" ? "installed" : (f[3] || "") }
-            }).filter(r => /^[a-z0-9@_+][a-z0-9@._+-]{0,99}$/.test(r.name))
+                const flat = f[4] === "flathub"
+                return { kind: "get", pkg: f[0], name: flat ? (f[5] || f[0]) : f[0], installed: f[2] === "1",
+                         hint: f[2] === "1" ? "installed" : (flat ? "Flathub: " : "") + (f[3] || "") }
+            }).filter(r => /^[a-z0-9@_+][a-z0-9@._+-]{0,99}$/.test(r.pkg) || /^flathub:[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$/.test(r.pkg))
         }
         if (raw.startsWith("-")) {
             const q = raw.slice(1).trim().toLowerCase()
@@ -263,7 +265,7 @@ FocusScope {
         else if (r.kind === "look") { input.text = "+" + r.words; input.cursorPosition = input.text.length }
         // One that's installed is looked for among the apps instead.
         else if (r.kind === "get" && r.installed) { input.text = r.name; input.cursorPosition = input.text.length }
-        else if (r.kind === "get") getApp(r.name)
+        else if (r.kind === "get") getApp(r.pkg)
         else if (r.kind === "remove") removeApp(r.index)
     }
     function openSelected() {

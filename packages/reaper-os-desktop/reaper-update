@@ -67,6 +67,14 @@ firmware() {
     timeout 60 fwupdmgr get-updates --json --no-unreported-check --no-metadata-check 2>/dev/null \
         | grep -o '"Releases"' | wc -l | tr -d ' ' || true   # fwupdmgr exits 2 when there's nothing
 }
+# Flatpak apps update with everything else; flatpak lists them and asks.
+flatpaks() {
+    command -v flatpak >/dev/null || return 0
+    printf '\n'
+    note "Flatpak apps:"
+    if [[ $yes == 1 ]]; then flatpak update -y --noninteractive || warn "Some Flatpak apps didn't update."
+    else flatpak update || warn "Some Flatpak apps didn't update."; fi
+}
 firmware_offer() {
     local n a
     n="$(firmware)"
@@ -237,12 +245,14 @@ if [[ ${#ups[@]} -eq 0 ]]; then
         fi
         system_update
         rm -f "$state/system-notified"
+        flatpaks
         firmware_offer
         printf '\n'
         say "Done."
         exit 0
     fi
     say "You're up to date."
+    flatpaks
     firmware_offer
     [[ $yes == 1 ]] && exit 0
     (( binary )) && exit 0
@@ -276,6 +286,7 @@ if (( binary )); then
     fi
     system_update
     rm -f "$state/update-notified" "$state/system-notified"
+    flatpaks
     firmware_offer
     printf '\n'
     say "Done. Log out and back in (Super+Escape) to see the new desktop."
@@ -305,6 +316,7 @@ if [[ -n $(installed_of deathreaper) && -d ${DEATHREAPER_SRC:-$HOME/deathreaper}
 fi
 sudo pacman -U --needed "$dest"/*.pkg.tar.zst
 rm -f "$state/update-notified" "$state/system-notified"
+flatpaks
 firmware_offer
 printf '\n'
 say "Done. Log out and back in (Super+Escape) to see the new desktop."

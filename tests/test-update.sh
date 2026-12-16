@@ -104,12 +104,13 @@ printf 'REPO_URL=%s\nBRANCH=main\nPKG_URL=https://example.invalid/repo\nHOLD_HYP
 stub bsdtar 'printf "%%NAME%%\nreaper-os-desktop\n\n%%VERSION%%\n0.11.0-1\n"'
 stub checkupdates 'printf "linux-zen 6.18.1-1 -> 6.18.2-1\nfirefox 146.0-1 -> 146.0.1-1\n"'
 stub fwupdmgr 'printf "{\n  \"Devices\" : [\n    {\n      \"Name\" : \"Dock\",\n      \"Releases\" : [ {} ]\n    }\n  ]\n}\n"'
+stub flatpak
 rm -rf "$t/state"
 : > "$log"; run --notify
 want "notify-send --app-name Reaper OS --category reaper.system-update --icon reaper-os Updates are ready 2 updates from Arch and a firmware update."
 : > "$log"; run --notify; wont "notify-send"                        # once a week
 : > "$log"; run --yes || { echo "Arch-only update failed"; cat "$t/out"; fail=1; }
-want "-Syu"; wont "fwupdmgr update"; wont "makepkg"
+want "-Syu"; wont "fwupdmgr update"; wont "makepkg"; want "flatpak update -y --noninteractive"
 grep -q "Arch has 2 updates" "$t/out" && grep -q "linux-zen  6.18.1-1 -> 6.18.2-1" "$t/out" \
     && grep -q "Firmware: one device has an update" "$t/out" || { echo "didn't list Arch's updates and the firmware"; cat "$t/out"; fail=1; }
 [[ ! -e $t/state/reaper-os/system-notified ]] || { echo "notice not reset after updating"; fail=1; }

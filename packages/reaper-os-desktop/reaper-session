@@ -13,6 +13,16 @@ fi
 # Reaper OS's own defaults, like the reaper in fastfetch, only inside this
 # session and only where you have no config of your own: nothing system-wide.
 export XDG_CONFIG_DIRS="/usr/share/reaper-os/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# Flatpak apps in the launcher and in Open With: their entries, as
+# /etc/profile.d/flatpak.sh adds them for a login shell, in case nothing
+# sourced it before this session.
+if command -v flatpak >/dev/null 2>&1; then
+  dirs="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+  for f in /var/lib/flatpak/exports/share "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share"; do
+    case ":$dirs:" in *":$f:"*) ;; *) dirs="$f:$dirs" ;; esac
+  done
+  export XDG_DATA_DIRS="$dirs"
+fi
 # Qt apps take their colours from the GTK theme (so the graveyard palette
 # too), unless you set a platform theme yourself or turned app colours off.
 if [ -z "${QT_QPA_PLATFORMTHEME:-}" ] && [ "$(reaper-apptheme status 2>/dev/null)" != off ] \

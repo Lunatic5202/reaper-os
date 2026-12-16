@@ -1392,8 +1392,8 @@ else bad "touchpad gestures"; fi
 # reaper-get, and only Enter on one opens pacman in a terminal.
 if bash tests/test-get.sh >/dev/null 2>&1 \
   && grep -q 'seek.command = \["reaper-get", "search", getter.words\]' $q/Launcher.qml \
-  && grep -qF 'Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name, "reaper-get", "install", name])' $q/Launcher.qml \
-  && grep -q '{ id: "get", name: "Get an app"' $q/Launcher.qml && grep -q 'r.kind === "get") getApp(r.name)' $q/LauncherPanel.qml \
+  && grep -qF 'Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name.replace(/^flathub:/, ""), "reaper-get", "install", name])' $q/Launcher.qml \
+  && grep -q '{ id: "get", name: "Get an app"' $q/Launcher.qml && grep -q 'r.kind === "get") getApp(r.pkg)' $q/LauncherPanel.qml \
   && grep -q 'r.id === "get") { input.text = "+"' $q/LauncherPanel.qml \
   && grep -q 'r.kind === "remove") removeApp(r.index)' $q/LauncherPanel.qml && grep -q 'r.id === "remove") { input.text = "-"' $q/LauncherPanel.qml \
   && grep -qF '"reaper-get", "remove", e.id])' $q/Launcher.qml && grep -q 'sudo "$pacman" -Rns -- "$pkg"' $d/reaper-get \
@@ -1407,7 +1407,7 @@ else bad "getting an app"; fi
 I=profile/airootfs/usr/local/share/reaper-os/install
 if grep -q 'timeout 120 checkupdates' $d/reaper-update && grep -q 'fwupdmgr get-updates --json --no-unreported-check --no-metadata-check' $d/reaper-update \
   && grep -q '(( now - last >= 7 \* 86400 )) || exit 0' $d/reaper-update && grep -q 'fwupdmgr update || warn' $d/reaper-update \
-  && grep -q 'pacman -S --noconfirm --needed fwupd && systemctl enable fwupd-refresh.timer' $I/plan.py \
+  && grep -q 'pack("firmware updates", \["fwupd"\])' $I/plan.py && grep -q 'systemctl enable fwupd-refresh.timer' $I/plan.py \
   && grep -q 'echo "updates: arch ' profile/airootfs/usr/local/bin/reaper-vmreport \
   && grep -q -- '--others) mode=others' $d/reaper-update && grep -q 'command: \["reaper-update", "--others"\]' $q/SettingsWindow.qml \
   && grep -q 'w.updState === "others" ? "You have the newest' $q/SettingsPanel.qml \
@@ -1415,6 +1415,33 @@ if grep -q 'timeout 120 checkupdates' $d/reaper-update && grep -q 'fwupdmgr get-
   && grep -q 'fwupd-refresh.timer' /tmp/rs-fw.json; then
   ok "Arch's own updates and firmware: > update takes them, fwupd installed, weekly notice"
 else bad "Arch updates and firmware"; fi
+# Flathub in "+": apps Arch doesn't carry, by their own names, installed and
+# removed through flatpak (which asks), updated with everything else.
+I=profile/airootfs/usr/local/share/reaper-os/install
+if grep -q '"$flatpak" install flathub "$id"' $d/reaper-get && grep -q '"$flatpak" uninstall "$scope" "$id"' $d/reaper-get \
+  && grep -q 'const flat = f\[4\] === "flathub"' $q/LauncherPanel.qml && grep -q 'flatpak update -y --noninteractive' $d/reaper-update \
+  && grep -q '"nss-mdns", "sane-airscan", "simple-scan",' $I/plan.py && grep -q '"flatpak"\],' $I/plan.py \
+  && grep -q 'flatpak remote-add --if-not-exists flathub' $I/plan.py \
+  && grep -q '/var/lib/flatpak/exports/share' $d/reaper-session \
+  && GPU= USES=everyday LOC=en_US UI=0 python3 -I $I/plan.py $I/user_configuration.json /tmp/rs-fp.json >/dev/null 2>&1 \
+  && grep -q 'remote-add --if-not-exists flathub' /tmp/rs-fp.json \
+  && REAPER_SYSROOT=/nonexistent XDG_DATA_DIRS=/usr/share PATH="/tmp/rs-fpbin:$PATH" sh -c 'mkdir -p /tmp/rs-fpbin; printf "#!/bin/sh\n" > /tmp/rs-fpbin/flatpak; chmod +x /tmp/rs-fpbin/flatpak; sed -n "/^if command -v flatpak/,/^fi/p" '"$d"'/reaper-session > /tmp/rs-fp.sh; . /tmp/rs-fp.sh; case ":$XDG_DATA_DIRS:" in *:/var/lib/flatpak/exports/share:*/usr/share:*) ;; *) exit 1 ;; esac'; then
+  ok "Flathub in +: Spotify and the like by name, flatpak asks, updated with the rest"
+else bad "Flathub in +"; fi
+# What GitHub's installer package check reads from plan.py: every
+# "pacman -S --noconfirm --needed ... ||" holds only package names.
+I=profile/airootfs/usr/local/share/reaper-os/install
+if USES="everyday coding gaming creative accessibility phone" GPU=nvidia INTEL=1 AMD=1 LOC=ja_JP UI=0 \
+     python3 -I $I/plan.py $I/user_configuration.json /tmp/rs-names.json >/dev/null 2>&1 \
+  && python3 -I - /tmp/rs-names.json <<'PY'
+import json, re, sys
+c = json.load(open(sys.argv[1]))
+names = [n for cmd in c["custom_commands"] for m in re.finditer(r"pacman -S --noconfirm --needed ([^|]+?) \|\|", cmd) for n in m.group(1).split()]
+bad = [n for n in names if not re.fullmatch(r"[a-z0-9@._+-]+", n)]
+sys.exit(1 if bad or not names else 0)
+PY
+then ok "installer: every pacman line the package check reads holds only package names"
+else bad "installer: a pacman line the package check reads holds something else"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

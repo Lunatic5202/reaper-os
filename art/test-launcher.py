@@ -193,6 +193,16 @@ QTest.keyClick(v, Qt.Key_Down)
 QTest.keyClick(v, Qt.Key_Return)
 QTest.qWait(20)
 want(p.property("query") == "krita" and root.property("log").toVariant()[-1:] == ["get gimp"], f"one installed is looked for among the apps: {p.property('query')!r}")
+p.setProperty("packages", ["gimp\t3.0.4-1\t0\tGNU Image Manipulation Program",
+                           "flathub:com.spotify.Client\t1.2.5\t0\tOnline music streaming service\tflathub\tSpotify",
+                           "flathub:com.x; rm\t1\t0\tx\tflathub\tBad"])
+r = rows("+spot")
+want([x["name"] for x in r] == ["gimp", "Spotify"] and r[1]["hint"] == "Flathub: Online music streaming service",
+     f"a Flathub app by its own name, a strange id left out: {r}")
+QTest.keyClick(v, Qt.Key_Down)
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(20)
+want(root.property("log").toVariant()[-1:] == ["get flathub:com.spotify.Client"], f"Enter gets it from Flathub: {root.property('log').toVariant()}")
 p.setProperty("packages", ["#nolists"])
 r = rows("+gimp ")
 want(len(r) == 1 and r[0]["kind"] == "get-help" and "update" in r[0]["hint"], f"no package lists yet says to update: {r}")
@@ -209,6 +219,8 @@ QTest.qWait(20)
 want(root.property("log").toVariant()[-1:] == ["remove 1"], f"Enter asks to remove it: {root.property('log').toVariant()}")
 want(rows("-5+3")[0]["kind"] == "sum", "a sum that starts with - is still a sum")
 if len(sys.argv) > 1:
+    p.setProperty("packages", ["gimp\t3.0.4-1\t0\tGNU Image Manipulation Program", "krita\t5.2-1\t1\tEdit and paint images",
+                               "flathub:org.gimp.GIMP.Plugin.Resynthesizer\t1.0\t0\tTexture synthesis for GIMP\tflathub\tResynthesizer"])
     rows("+gimp")
     QTest.qWait(50)
     v.grabWindow().save(str(Path(sys.argv[1]).with_name("launcher-get.png")))

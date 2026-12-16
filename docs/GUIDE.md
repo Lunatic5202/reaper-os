@@ -486,13 +486,21 @@ computer, "Look for it to install" does the same with what you typed, and
 or before the first update, pacman has no package lists yet, and the
 launcher says so (`reaper-get`).
 
+Apps Arch doesn't carry, like Spotify, Zoom or Slack, come from Flathub
+when Flatpak is set up with it (the installer's Everyday pack adds both).
+They show by their own names, marked "Flathub", a little below Arch's own
+when both have one; Enter runs `flatpak install flathub` for it, which
+lists what comes with it and asks first. `> update` updates them with
+everything else, and the session puts their entries in the launcher even
+if nothing else did.
+
 Start with `-` to remove one: `-gimp` lists your apps by that name, and
 Enter opens a terminal that finds the package the app came from and runs
 `sudo pacman -Rns` for it, which takes away what only it needed and asks
 first; pacman refuses if something else still needs it, and Reaper OS's own
 parts always stay. Your files in your home folder stay too. An app that
-didn't come from pacman says where it came from instead (a Flatpak says how
-to remove it). `> remove an app` starts one.
+didn't come from pacman says where it came from instead, and a Flatpak goes
+through `flatpak uninstall`, which asks first. `> remove an app` starts one.
 
 ### Focus
 
@@ -1060,6 +1068,9 @@ Written without access to Arch's package repos, so check on first build:
   laptop's pending firmware with a `Releases` entry per device as the count
   expects, and whether `fwupd-refresh.timer` has fetched the lists by the
   first weekly notice.
+- Flathub in `+`: whether `flatpak search` answers within the 3 seconds the
+  launcher waits, once its lists are fetched after the first install, and
+  whether a system install asks for the password through the shell's prompt.
 - The memory notice on a real machine that runs out: whether it comes before
   the desktop stalls, and whether the app it names is the one to close.
 - The idle times from Settings > Power on a real session: hypridle starting

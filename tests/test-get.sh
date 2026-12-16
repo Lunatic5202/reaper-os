@@ -61,6 +61,35 @@ rm_() { printf '\n' | XDG_DATA_HOME="$t/home" XDG_DATA_DIRS="$t/flat/flatpak/exp
 want 'rm_ ghost | grep -q "no app called"' "an app that isn't there says so"
 want 'rm_ "../../etc/passwd" | grep -q "no app called"' "a path is never looked up"
 want 'rm_ mine | grep -q "didn.t come from pacman"' "your own entry isn't pacman's to remove"
-want 'rm_ com.spotify.Client | grep -q "flatpak uninstall com.spotify.Client"' "a Flatpak says how it goes"
+# Flathub, through a pretend flatpak that knows it.
+cat >"$t/flatpak" <<'FP'
+#!/bin/sh
+echo "$*" >>"$(dirname "$0")/flatpak-calls"
+case "$1" in
+remotes) echo flathub ;;
+list) echo org.gimp.Extra ;;
+search) printf 'com.spotify.Client\tSpotify\t1.2.5\tOnline music streaming service\tflathub\n'
+        printf 'org.gimp.Extra\tGimp extra\t1\tMore for GIMP\tflathub\n'
+        printf 'org.other.App\tOther\t1\tFrom elsewhere\tsomewhere\n'
+        printf 'org.gimp.Extra.Locale\tLocale\t1\tTranslations\tflathub\n' ;;
+info) [ "$3" = org.gimp.Extra ] ;;
+install|uninstall) exit 0 ;;
+esac
+FP
+chmod +x "$t/flatpak"
+export REAPER_FLATPAK="$t/flatpak"
+out=$(REAPER_PACMAN="$t/pacman" sh "$get" search gimp)
+want '[ "$(printf "%s\n" "$out" | head -n1 | cut -f1)" = gimp ]' "Arch's exact name still comes first"
+want 'printf "%s\n" "$out" | grep -q "^flathub:com.spotify.Client	1.2.5	0	Online music streaming service	flathub	Spotify$"' "Flathub's apps come too, with their own names: $out"
+want 'printf "%s\n" "$out" | grep -q "^flathub:org.gimp.Extra	1	1	"' "and say when one is installed"
+want '! printf "%s\n" "$out" | grep -q "org.other.App\|Locale"' "only Flathub's apps, never their parts"
+o=$(printf '\n' | sh "$get" install flathub:com.spotify.Client)
+want 'grep -q "^install flathub com.spotify.Client$" "$t/flatpak-calls"' "a Flathub app installs through flatpak"
+o=$(printf '\n' | sh "$get" install 'flathub:com.x; rm -rf ~')
+want 'printf "%s" "$o" | grep -q "no app called"' "a strange Flathub id is never installed"
+o=$(printf '\n' | sh "$get" install flathub:org.gimp.Extra)
+want 'printf "%s" "$o" | grep -q "already installed"' "an installed Flathub app says so"
+want 'rm_ com.spotify.Client | grep -q "Removing Spotify, a Flatpak"' "a Flatpak goes through flatpak"
+want 'grep -q "^uninstall --system com.spotify.Client$" "$t/flatpak-calls"' "the computer's Flatpak, from the system"
 want 'rm_ reaper-settings.desktop | grep -q "part of Reaper OS itself"' "Reaper OS's own stays"
 exit $bad

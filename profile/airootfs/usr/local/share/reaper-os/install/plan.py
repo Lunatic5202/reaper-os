@@ -30,7 +30,9 @@ PACKS = {
     "everyday": ["firefox", "libreoffice-fresh", "mpv", "imv", "mousepad", "thunar", "gvfs", "gvfs-mtp", "tumbler", "ffmpegthumbnailer", "thunar-volman",
                  "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng",
                  # Printers and scanners on the network or USB, found by themselves.
-                 "cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan"],
+                 "cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan",
+                 # Apps Arch doesn't carry (Spotify, Zoom, Slack), from Flathub through "+".
+                 "flatpak"],
     "coding": ["base-devel", "git", "github-cli", "code", "neovim", "nodejs", "npm", "python-pipx"],
     "gaming": ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud"],
     "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity", "wf-recorder"],
@@ -75,8 +77,8 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
     pack("graphics driver", drv)
     # Firmware from the makers (laptops, docks, SSDs, mice): fwupd, and a timer
     # that fetches its update lists, so `> update` can offer them.
-    cmds.append("pacman -S --noconfirm --needed fwupd && systemctl enable fwupd-refresh.timer || echo "
-                f"'Reaper OS: firmware updates did not install. Later, run: sudo pacman -S fwupd' | tee -a {LOG}")
+    pack("firmware updates", ["fwupd"])
+    cmds.append("systemctl enable fwupd-refresh.timer 2>/dev/null || true")
     if gpu == "nvidia":
         # Waking from sleep to a black screen is the common NVIDIA complaint:
         # the card keeps its memory across sleep, with NVIDIA's own sleep
@@ -103,6 +105,9 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
             cmds.append("systemctl enable cups.socket avahi-daemon.service && sed -i -E "
                         "'/^hosts:/ { /mdns_minimal/! s/ (resolve|dns)/ mdns_minimal [NOTFOUND=return] \\1/ }' "
                         "/etc/nsswitch.conf || true")
+            cmds.append("command -v flatpak >/dev/null && flatpak remote-add --if-not-exists flathub "
+                        "https://dl.flathub.org/repo/flathub.flatpakrepo || echo 'Reaper OS: Flathub was not added. "
+                        f"Later, run: flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo' | tee -a {LOG}")
         if use == "accessibility":
             cmds.append("install -d /etc/reaper-os && : > /etc/reaper-os/screen-reader")
 

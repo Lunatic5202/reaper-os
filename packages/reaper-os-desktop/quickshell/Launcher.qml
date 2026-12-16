@@ -267,7 +267,7 @@ Scope {
                     if (e && /^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,149}$/.test(e.id || ""))
                         Quickshell.execDetached(["reaper-terminal", "--title", "Remove " + e.name, "reaper-get", "remove", e.id])
                 }
-                onGetApp: name => { root.open = false; Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name, "reaper-get", "install", name]) }
+                onGetApp: name => { root.open = false; Quickshell.execDetached(["reaper-terminal", "--title", "Get " + name.replace(/^flathub:/, ""), "reaper-get", "install", name]) }
                 onOpenFile: path => { root.open = false; Quickshell.execDetached(["xdg-open", path]) }
                 // Picked by hand, never on its own: the words go to DuckDuckGo in your browser.
                 onSearch: words => { root.open = false; Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(words)]) }
