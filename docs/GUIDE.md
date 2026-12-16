@@ -496,7 +496,9 @@ lost in the sofa. From a terminal: `reaper-phone send FILE`.
 
 Print takes a region, Shift+Print the whole screen, and Super+Shift+S opens
 the capture panel (region, window, screen, or record). Each screenshot is
-copied and kept in Pictures/Screenshots. Its notice has a Mark up button, and
+copied and kept in Pictures/Screenshots. To catch a menu that closes when you
+press a key, type `screenshot 5` in the launcher: the whole screen is taken
+5 seconds later (2 to 60). Its notice has a Mark up button, and
 Super+Shift+M marks up the last one: a quill, boxes, arrows, words, a crop,
 and the veil, which turns what's under it into coarse blocks so a password or
 an address can't be read back. Enter copies it and saves it beside the

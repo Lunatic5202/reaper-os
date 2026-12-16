@@ -33,6 +33,7 @@ FocusScope {
     signal act(string id)              // an action's id
     signal copy(string text)           // a worked-out sum, for the clipboard
     signal timer(int seconds, bool focus)   // "timer 25": turn the hourglass; "focus 50": for focus
+    signal shot(int seconds)                // "screenshot 5": the whole screen in 5 seconds
     signal quiet(int seconds)               // "quiet 1h": notifications wait that long; "quiet": until turned off
     property string barDir: "/usr/share/reaper-os/bar"
     signal find(string words)          // "/thesis": look for files named like it
@@ -138,6 +139,13 @@ FocusScope {
         const s = Math.round(parseFloat(m[1]) * (u === "h" ? 3600 : 60))
         return s >= 60 && s <= 24 * 3600 ? s : -1
     }
+    // A screenshot after a wait, if the query asks: "screenshot 5", "shot in 10s". Seconds, or -1.
+    function shotOf(q) {
+        const m = /^(?:screenshot|screen shot|shot)\s+(?:in\s+)?(\d+)\s*(?:s|secs?|seconds?)?$/i.exec(q.trim())
+        if (!m) return -1
+        const s = parseInt(m[1])
+        return s >= 2 && s <= 60 ? s : -1
+    }
     function spell(s) {
         if (s % 3600 === 0) return (s / 3600) + (s === 3600 ? " hour" : " hours")
         if (s % 60 === 0) return (s / 60) + (s === 60 ? " minute" : " minutes")
@@ -160,6 +168,9 @@ FocusScope {
             return [{ kind: "timer", name: focus ? "Focus" : "Turn the hourglass",
                       hint: spell(secs) + (focus ? ", notifications wait" : ""), value: secs, focus: focus }]
         }
+        const wait = shotOf(raw)
+        if (wait > 0)
+            return [{ kind: "shot", name: "Screenshot in " + spell(wait), value: wait, hint: "the whole screen, saved and copied" }]
         const hush = quietOf(raw)
         if (hush >= 0)
             return [{ kind: "quiet", name: "Quiet notifications", value: hush,
@@ -216,6 +227,7 @@ FocusScope {
         else if (r.kind === "sum") copy(r.value)
         else if (r.kind === "timer") timer(r.value, r.focus === true)
         else if (r.kind === "quiet") quiet(r.value)
+        else if (r.kind === "shot") shot(r.value)
         else if (r.kind === "file") openFile(r.path)
         else if (r.kind === "web") search(r.words)
     }
@@ -406,19 +418,21 @@ FocusScope {
                 }
                 TapHandler { onTapped: panel.choose(row.modelData) }
                 // Actions and sums get a small glyph where an app has its icon,
-                // a timer the hourglass, quiet the bell.
+                // a timer the hourglass, quiet the bell, a screenshot the frame.
                 Image {
                     x: 8 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.app.kind === "timer" || row.app.kind === "quiet"
-                    source: !visible ? "" : "file://" + panel.barDir + (row.app.kind === "quiet" ? "/bell.png" : row.app.focus ? "/focus-0.png" : "/hourglass-0.png")
-                    width: 7 * panel.k; height: 9 * panel.k
-                    sourceSize: Qt.size(7, 9); smooth: false
+                    visible: row.app.kind === "timer" || row.app.kind === "quiet" || row.app.kind === "shot"
+                    source: !visible ? "" : "file://" + panel.barDir + (row.app.kind === "shot" ? "/region.png" : row.app.kind === "quiet" ? "/bell.png" : row.app.focus ? "/focus-0.png" : "/hourglass-0.png")
+                    // Each at its own pixel size: the frame 9 by 7, the bell 7 by 8, the hourglass 7 by 9.
+                    readonly property size px: row.app.kind === "shot" ? Qt.size(9, 7) : row.app.kind === "quiet" ? Qt.size(7, 8) : Qt.size(7, 9)
+                    width: px.width * panel.k; height: px.height * panel.k
+                    sourceSize: px; smooth: false
                 }
                 Text {
                     x: 9 * panel.k
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.app.kind !== "app" && row.app.kind !== "timer" && row.app.kind !== "quiet"
+                    visible: row.app.kind !== "app" && row.app.kind !== "timer" && row.app.kind !== "quiet" && row.app.kind !== "shot"
                     text: row.app.kind === "sum" ? "=" : row.app.kind === "file" ? "/" : row.app.kind === "web" ? "?" : ">"
                     color: "#c7582e"
                     font.family: panel.fontFamily; font.pixelSize: Math.round(13 * panel.fontScale); font.bold: panel.fontBold

@@ -689,7 +689,7 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
         && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass; candles that call" || bad "bar tray test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
-        && ok "launcher: apps, sums, conversions, the web, the hourglass in minutes, seconds and hours, actions" || bad "launcher test"
+        && ok "launcher: apps, sums, conversions, the web, the hourglass, quiet for a while, a screenshot after a wait, actions" || bad "launcher test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-lock.py >/dev/null 2>&1 \
         && ok "lock screen answers typing, Enter, a wrong and a right password, music buttons, no caret left in an empty entry" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 300 xvfb-run -a -s "-screen 0 2400x1400x24" "$qtpy" art/test-scaling.py 1.5 1.25 >/dev/null 2>&1 \
@@ -1261,6 +1261,7 @@ rm -rf "$lt"
 python3 - $q/Launcher.qml <<'PY' && grep -q 'onQuiet: seconds => { if (seconds > 0) Quiet.setFor(seconds); else Quiet.set(true); root.open = false }' $q/Launcher.qml \
   && grep -q 'quietUntil: Quiet.endsAt > 0' $q/QuickSettings.qml && grep -q 'quietUntil: Quiet.endsAt > 0' $q/Bar.qml \
   && grep -q 'const inside = Look.nights && (h >= 23 || h < 7)' $q/Quiet.qml && grep -q '"nights " + (nights ? "on" : "off")' $q/Look.qml && grep -q 'onLoaded: quiet.parse(text())' $q/Quiet.qml \
+  && grep -q '"ipc", "call", "capture", "later", String(seconds)' $q/Launcher.qml && grep -q 'function later(seconds: int): void { root.takeIn(seconds) }' $q/Capture.qml \
   && ok "launcher actions all wired; quiet for a while and quiet nights reach the bar and quick settings" || bad "launcher action without a handler, or quiet unwired"
 import re, sys
 s = open(sys.argv[1]).read()

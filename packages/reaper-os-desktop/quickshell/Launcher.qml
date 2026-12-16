@@ -208,6 +208,7 @@ Scope {
                 onAct: id => root.run(id)
                 onCopy: text => { Quickshell.clipboardText = text; root.open = false }
                 onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }
+                onShot: seconds => { root.open = false; Quickshell.execDetached(["qs", "-p", "/usr/share/reaper-os/quickshell", "ipc", "call", "capture", "later", String(seconds)]) }
                 onQuiet: seconds => { if (seconds > 0) Quiet.setFor(seconds); else Quiet.set(true); root.open = false }
                 files: finder.found
                 onFind: words => finder.look(words)

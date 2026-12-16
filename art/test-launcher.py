@@ -30,6 +30,7 @@ Rectangle {{
         actions: [{{ id: "lock", name: "Lock", hint: "", keywords: ["screen"] }},
                   {{ id: "hourglass", name: "Hourglass", hint: "type timer 25", keywords: ["timer"] }}]
         onQuiet: s => log = log.concat(["quiet " + s])
+        onShot: s => log = log.concat(["shot " + s])
         onTimer: (s, f) => log = log.concat([(f ? "focus " : "timer ") + s])
         onCopy: t => log = log.concat(["copy " + t])
         onAct: id => log = log.concat(["act " + id])
@@ -110,6 +111,18 @@ rows("quiet 45")
 QTest.keyClick(v, Qt.Key_Return)
 QTest.qWait(20)
 want(root.property("log").toVariant()[-1:] == ["quiet 2700"], f"Enter turns quiet on: {root.property('log').toVariant()}")
+# A screenshot after a wait, to open a menu first.
+for q, secs in [("screenshot 5", 5), ("Shot in 10s", 10), ("screenshot in 3 seconds", 3), ("screen shot 30", 30)]:
+    r = rows(q)
+    want(len(r) == 1 and r[0]["kind"] == "shot" and r[0]["value"] == secs, f"{q}: {r}")
+want(rows("screenshot 5")[0]["name"] == "Screenshot in 5 seconds", f"shot name: {rows('screenshot 5')}")
+for q in ("screenshot 1", "screenshot 99", "screenshot", "shot 5 minutes"):
+    r = rows(q)
+    want(not r or r[0]["kind"] != "shot", f"not a delayed shot: {q}: {r}")
+rows("screenshot 5")
+QTest.keyClick(v, Qt.Key_Return)
+QTest.qWait(20)
+want(root.property("log").toVariant()[-1:] == ["shot 5"], f"Enter waits and takes it: {root.property('log').toVariant()}")
 r = rows("> hour")
 want(r and r[0]["id"] == "hourglass", f"the hourglass action: {r}")
 QTest.keyClick(v, Qt.Key_Return)
@@ -154,4 +167,4 @@ want(root.property("log").toVariant()[-1:] == ["web bread <b>recipe</b>"], f"Ent
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("launcher: apps, a sum, conversions, the hourglass in minutes, seconds and hours, focus, quiet for a while, actions, files, the web")
+print("launcher: apps, a sum, conversions, the hourglass in minutes, seconds and hours, focus, quiet for a while, a screenshot after a wait, actions, files, the web")

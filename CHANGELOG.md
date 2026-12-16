@@ -18,6 +18,8 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **A screenshot after a wait:** `screenshot 5` in the launcher takes the
+  whole screen 5 seconds later, time to open the menu you want in it.
 - **Quiet nights:** Settings > Time can hold notifications and sounds every
   night from 23:00 to 07:00. In the morning one notice says how many came in.
 - **Keep a window on top:** Super+K floats the window and keeps it over every

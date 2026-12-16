@@ -7,7 +7,8 @@
 //                  notice has a "Mark up" button too
 //   Super+Shift+C  pick a colour off the screen: its hex is copied
 //   Super+Shift+T  copy the words in a region (tesseract, if installed)
-// Also `qs ipc call capture region|window|screen|record|stop|toggle|colour|text|edit [file]`.
+//   "screenshot 5" in the launcher: the whole screen after 5 seconds, time to open a menu
+// Also `qs ipc call capture region|window|screen|record|stop|toggle|colour|text|edit [file]|later SECONDS`.
 // The work is done by reaper-shot (grim, slurp and wf-recorder). Screenshots
 // are saved and copied; a recording shows a blinking dot and its time on the
 // bar until it's stopped.
@@ -50,6 +51,21 @@ Scope {
         function colour(): void { root.take("colour") }
         function text(): void { root.take("text") }
         function edit(file: string): void { root.edit(file) }
+        function later(seconds: int): void { root.takeIn(seconds) }
+    }
+
+    // The whole screen after a few seconds: a notice says so and is gone before the shot.
+    function takeIn(seconds) {
+        const s = Math.max(2, Math.min(60, Math.round(seconds)))
+        open = false
+        countdown.interval = s * 1000
+        countdown.restart()
+        Quickshell.execDetached(["notify-send", "-a", "Screenshots", "-t", String(s * 1000 - 1200),
+                                 "Screenshot in " + s + " seconds", "Open what you want in it."])
+    }
+    Timer {
+        id: countdown
+        onTriggered: root.take("screen")
     }
 
     // -- Mark up --
