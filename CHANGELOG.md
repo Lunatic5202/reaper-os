@@ -102,6 +102,9 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **When it locks and sleeps:** Settings > Power sets how long the
+  computer waits before it locks, turns the screen off and sleeps, on battery
+  and plugged in, or never. A desktop can sleep by itself now too.
 - **Conversions and the web in the launcher:** type `5 ft in cm` or
   `70 f to c` and the answer is there, for length, weight, volume, speed,
   time, data and temperature. Enter copies it. "Search the web" sits last in

@@ -165,4 +165,27 @@ mv "$t/bin/timedatectl" "$t/timedatectl.real"; printf '#!/bin/sh\nexit 1\n' >"$t
 [ "$(REAPER_SYSROOT=$zs bash "$S" time-zones)" = "$(printf 'America/Argentina/Salta\nEurope/Paris')" ] || fail "zones from zoneinfo without timedated"
 mv "$t/timedatectl.real" "$t/bin/timedatectl"
 
-echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, about, refusals"
+# Idle times: read with defaults, set one, refused when odd, and the rules
+# reaper-idle builds from them.
+printf '#!/bin/sh\necho "reaper-idle $*" >>"$LOG"\n' >"$t/bin/reaper-idle"; chmod +x "$t/bin/reaper-idle"
+[ "$(bash "$S" idle)" = "$(printf 'lock\t10\noff\t15\nsleep\t20\nplugged\t0\nown\t0')" ] || fail "idle defaults"
+[ "$(bash "$S" idle lock 5)" = ok ] && grep -qx 'reaper-idle restart' "$LOG" || fail "lock after 5 restarts the idle rules"
+[ "$(bash "$S" idle plugged 30)" = ok ] && [ "$(bash "$S" idle | sed -n '1p;4p')" = "$(printf 'lock\t5\nplugged\t30')" ] || fail "idle read back"
+[ "$(bash "$S" idle off 7)" = "fail${tab}minutes: 0 (never), 1, 2, 3, 5, 10, 15, 20, 30, 45, 60 or 120" ] || fail "odd minutes refused"
+[ "$(bash "$S" idle nap 5)" = "fail${tab}lock, off, sleep or plugged" ] || fail "odd idle rule refused"
+[ "$(bash "$S" idle lock '5; reboot')" != ok ] || fail "idle minutes are only digits"
+I="$here/packages/reaper-os-desktop/reaper-idle"
+c=$(REAPER_IDLE_BASE="$here/packages/reaper-os-desktop/hypridle.conf" sh "$I" conf)
+grep -B1 -q 'on-timeout = loginctl lock-session' <<<"$c" && [ "$(grep -B1 'on-timeout = loginctl lock-session' <<<"$c" | head -1)" = "    timeout = 300" ] || fail "lock after 5 minutes: $c"
+[ "$(grep -B1 'on-timeout = reaper-idle dim' <<<"$c" | head -1)" = "    timeout = 270" ] || fail "dims before the lock"
+[ "$(grep -B1 'on-timeout = reaper-idle sleep-plugged' <<<"$c" | head -1)" = "    timeout = 1800" ] || fail "sleep plugged in after 30"
+bash "$S" idle off 0 >/dev/null && bash "$S" idle sleep 0 >/dev/null
+c=$(REAPER_IDLE_BASE="$here/packages/reaper-os-desktop/hypridle.conf" sh "$I" conf)
+! grep -q 'action = "off"' <<<"$c" && ! grep -q 'reaper-idle sleep$' <<<"$c" || fail "never leaves those rules out: $c"
+grep -q 'ipc call reaper doze' <<<"$c" && grep -q '^general {' <<<"$c" || fail "the rest stays"
+rm -f "$XDG_CONFIG_HOME/reaper-os/idle"
+[ "$(REAPER_IDLE_BASE="$here/packages/reaper-os-desktop/hypridle.conf" sh "$I" conf)" = "$(cat "$here/packages/reaper-os-desktop/hypridle.conf")" ] || fail "no settings, the shipped rules as they are"
+: >"$XDG_CONFIG_HOME/reaper-os/hypridle.conf"; [ "$(bash "$S" idle | tail -1)" = "own${tab}1" ] || fail "your own hypridle.conf noticed"
+rm -f "$XDG_CONFIG_HOME/reaper-os/hypridle.conf"
+
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, idle times, about, refusals"

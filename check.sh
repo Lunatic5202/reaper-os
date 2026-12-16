@@ -1268,6 +1268,13 @@ PY
 # the session's display is in the user manager's environment.
 grep -qF "systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_CONFIG_DIRS; exec systemctl --user start xdg-desktop-autostart.target" $d/hyprland.lua \
   && ok "apps set to start at sign-in start, after the session is known" || bad "autostart"
+# Idle times: Settings > Power writes ~/.config/reaper-os/idle, reaper-idle builds
+# hypridle's rules from it and starts again (both run in tests/test-settings.sh).
+grep -q '"reaper-settings", "idle"' $q/SettingsWindow.qml && grep -q 'reaper-idle restart' $d/reaper-settings \
+  && grep -q 'sleep-plugged) on_battery || systemctl suspend' $d/reaper-idle \
+  && grep -q '"lock-stepper"' $q/SettingsPanel.qml && grep -q '"plugged-stepper"' $q/SettingsPanel.qml \
+  && ok "idle: lock, screen off and sleep times set from Settings > Power" || bad "idle times"
+
 # The time: Settings > Time moves the time zone and the hardware clock through
 # timedated (tests/test-settings.sh), and every clock on the desktop follows
 # Look's 12 or 24 hours: no clock is left with a fixed format.

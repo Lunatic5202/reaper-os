@@ -2,11 +2,15 @@
 # Lock after 10 minutes idle and before sleep, screen off after 15. On
 # battery it also dims after 5 minutes and sleeps after 20, so a laptop left
 # open doesn't run flat; plugged in, it never sleeps by itself. Not on the
-# live ISO, whose user has no password to unlock with. Your own
-# ~/.config/reaper-os/hypridle.conf wins.
+# live ISO, whose user has no password to unlock with. Settings > Power
+# changes the times (kept in ~/.config/reaper-os/idle), and your own
+# ~/.config/reaper-os/hypridle.conf wins over both.
 #   reaper-idle             start hypridle with the right rules
+#   reaper-idle conf        print the rules it would start with
+#   reaper-idle restart     start again after the times changed
 #   reaper-idle dim|undim   dim the panel on battery, and put it back
 #   reaper-idle sleep       suspend, on battery only
+#   reaper-idle sleep-plugged   suspend, plugged in only
 on_battery() {
     # On mains if any charger says it's online; a desktop with no battery counts as mains.
     for s in /sys/class/power_supply/*; do
@@ -24,10 +28,74 @@ case "$1" in
     dim) on_battery && brightnessctl -q -s -c backlight set 20% && : > "${XDG_RUNTIME_DIR:-/tmp}/reaper-dimmed"; exit 0 ;;
     undim) m="${XDG_RUNTIME_DIR:-/tmp}/reaper-dimmed"; [ -e "$m" ] && rm -f "$m" && brightnessctl -q -r; exit 0 ;;
     sleep) on_battery && systemctl suspend ; exit 0 ;;
+    sleep-plugged) on_battery || systemctl suspend ; exit 0 ;;
+esac
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os"
+own="$dir/hypridle.conf"
+base="${REAPER_IDLE_BASE:-/usr/share/reaper-os/hypr/hypridle.conf}"
+
+# The shipped rules with the times from Settings: minutes, 0 for never. A
+# rule set to never is left out; sleeping plugged in is added only when set.
+rules() {
+    awk -v prefs="$dir/idle" '
+        BEGIN {
+            m["lock"] = 10; m["off"] = 15; m["sleep"] = 20; m["plugged"] = 0
+            while ((getline l < prefs) > 0) {
+                split(l, f, " ")
+                if ((f[1] in m) && f[2] ~ /^[0-9]+$/ && f[2] <= 1440) m[f[1]] = f[2] + 0
+            }
+            # Dim a little before the first of locking and the screen going off.
+            first = 0
+            if (m["lock"]) first = m["lock"] * 60
+            if (m["off"] && (!first || m["off"] * 60 < first)) first = m["off"] * 60
+            dim = 300
+            if (first && first - 30 < dim) dim = (first > 60) ? first - 30 : 30
+        }
+        function out(   i, k, t) {
+            k = ""
+            for (i = 1; i <= n; i++) {
+                if (b[i] ~ /on-timeout = loginctl lock-session/) k = "lock"
+                else if (b[i] ~ /on-timeout = .*action = "off"/) k = "off"
+                else if (b[i] ~ /on-timeout = reaper-idle sleep$/) k = "sleep"
+                else if (b[i] ~ /on-timeout = reaper-idle dim$/) k = "dim"
+            }
+            if (k != "" && k != "dim" && !m[k]) { n = 0; return }
+            t = (k == "dim") ? dim : (k != "" ? m[k] * 60 : -1)
+            for (i = 1; i <= n; i++) {
+                if (t >= 0 && b[i] ~ /^ *timeout = /) sub(/timeout = [0-9]+/, "timeout = " t, b[i])
+                print b[i]
+            }
+            n = 0
+        }
+        /^listener *\{/ { inb = 1 }
+        inb { b[++n] = $0; if ($0 ~ /^\}/) { inb = 0; out() }; next }
+        { print }
+        END {
+            if (m["plugged"]) {
+                print ""
+                print "# Plugged in, sleep after the time set in Settings."
+                print "listener {"
+                print "    timeout = " m["plugged"] * 60
+                print "    on-timeout = reaper-idle sleep-plugged"
+                print "}"
+            }
+        }' "$base"
+}
+
+case "$1" in
+    conf) rules; exit 0 ;;
+    restart)
+        pkill -x -u "$(id -u)" hypridle 2>/dev/null
+        setsid -f "$0" >/dev/null 2>&1 </dev/null
+        exit 0 ;;
 esac
 [ -d /run/archiso ] && exit 0
-own="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/hypridle.conf"
 if [ -f "$own" ]; then
     exec hypridle --config "$own"
 fi
-exec hypridle --config /usr/share/reaper-os/hypr/hypridle.conf
+run="${XDG_RUNTIME_DIR:-/tmp}/reaper-os-hypridle.conf"
+if rules >"$run.new" 2>/dev/null && [ -s "$run.new" ]; then
+    mv -f "$run.new" "$run"
+    exec hypridle --config "$run"
+fi
+exec hypridle --config "$base"

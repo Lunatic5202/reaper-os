@@ -41,6 +41,7 @@ Scope {
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false })
     property var keys: ({ repeat: "normal", numlock: false })
     property var battery: ({ battery: false, limitable: false, limit: 100 })
+    property var idle: ({ lock: 10, off: 15, sleep: 20, plugged: 0, own: false })
     property var clock: ({ zone: "UTC", windows: false })
     property var zones: []
 
@@ -106,7 +107,7 @@ Scope {
         else if (page === "screens") monRead.running = true
         else if (page === "keyboard") { kbRead.running = true; keysRead.running = true }
         else if (page === "mouse") pointerRead.running = true
-        else if (page === "power") batteryRead.running = true
+        else if (page === "power") { batteryRead.running = true; idleRead.running = true }
         else if (page === "time") { timeRead.running = true; if (!zones.length) zoneList.running = true }
         else if (page === "about") aboutRead.running = true
         else if (page === "addons") Addons.reload()
@@ -207,6 +208,21 @@ Scope {
                     else if (f[0] === "limit" && ["60", "80", "100"].includes(f[1])) b.limit = Number(f[1])
                 }
                 root.battery = b
+            }
+        }
+    }
+    Process {
+        id: idleRead
+        command: ["reaper-settings", "idle"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const v = { lock: 10, off: 15, sleep: 20, plugged: 0, own: false }
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "own") v.own = f[1] === "1"
+                    else if (f[0] in v && /^[0-9]+$/.test(f[1] || "")) v[f[0]] = Number(f[1])
+                }
+                root.idle = v
             }
         }
     }
@@ -401,6 +417,7 @@ Scope {
                 pointer: root.pointer
                 keys: root.keys
                 battery: root.battery
+                idle: root.idle
                 clock: root.clock
                 zones: root.zones
                 look: ({ font: Look.font, size: Look.size, titles: Look.titles, reduceMotion: Look.reduceMotion,
@@ -504,6 +521,9 @@ Scope {
                 onKeysSet: (repeat, numlock) => root.run(["keys", repeat, numlock ? "1" : "0", "save"], "Changing the keys...",
                     "Done.", "Couldn't change the keys",
                     ok => { if (ok) root.keys = { repeat: repeat, numlock: numlock } })
+                onIdleSet: (which, minutes) => root.run(["idle", which, String(minutes)], "Changing the wait...",
+                    "Done.", "Couldn't change it",
+                    ok => { if (ok) { const v = Object.assign({}, root.idle); v[which] = minutes; root.idle = v } })
                 onBatteryLimitSet: limit => root.run(["battery", String(limit)], "Setting the battery...",
                     limit === 100 ? "Done. It charges full." : "Done. It stops at " + limit + "%.", "Couldn't set the battery",
                     ok => { if (ok) root.battery = { battery: true, limitable: true, limit: limit } })

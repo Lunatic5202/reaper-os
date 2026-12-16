@@ -37,12 +37,18 @@
 #                                      your password
 #   reaper-settings time-windows 0|1   keep the hardware clock in local time, so
 #                                      Windows on the same computer shows it right
+#   reaper-settings idle               lock, off, sleep, plugged: minutes idle before
+#                                      the lock, the screen going off, sleep on
+#                                      battery and sleep plugged in (0 never); own
+#                                      (0|1: your own hypridle.conf wins)
+#   reaper-settings idle WHICH MINUTES kept in ~/.config/reaper-os/idle
 #   reaper-settings about              name, version, kind (os or rice), kernel,
 #                                      desktop, shell (the rice's version), up
 #
 # Screens, the keyboard and the pointer change at once through Hyprland; with
 # "save" they are also written to ~/.config/reaper-os/settings.lua, which the Reaper
-# Hyprland config reads at login. Nothing else in $HOME is touched.
+# Hyprland config reads at login. The idle times go in ~/.config/reaper-os/idle.
+# Nothing else in $HOME is touched.
 set -u
 export LC_ALL=C
 tab=$(printf '\t')
@@ -296,6 +302,30 @@ battery() {
     echo ok
 }
 
+# How long the computer waits before it locks, turns the screen off and
+# sleeps. reaper-idle builds hypridle's rules from these and starts again.
+idle() {
+    local f="$conf_dir/idle" k v lock=10 off=15 sleep=20 plugged=0 own=0
+    if [ -r "$f" ]; then
+        while read -r k v; do
+            [[ "$v" =~ ^[0-9]{1,4}$ ]] || continue
+            case "$k" in lock) lock=$v ;; off) off=$v ;; sleep) sleep=$v ;; plugged) plugged=$v ;; esac
+        done <"$f"
+    fi
+    [ -f "$conf_dir/hypridle.conf" ] && own=1
+    if [ $# -eq 0 ]; then
+        printf 'lock\t%s\noff\t%s\nsleep\t%s\nplugged\t%s\nown\t%s\n' "$lock" "$off" "$sleep" "$plugged" "$own"
+        return
+    fi
+    [[ "${1:-}" =~ ^(lock|off|sleep|plugged)$ ]] || fail "lock, off, sleep or plugged"
+    [[ "${2:-}" =~ ^(0|1|2|3|5|10|15|20|30|45|60|120)$ ]] || fail "minutes: 0 (never), 1, 2, 3, 5, 10, 15, 20, 30, 45, 60 or 120"
+    case "$1" in lock) lock=$2 ;; off) off=$2 ;; sleep) sleep=$2 ;; plugged) plugged=$2 ;; esac
+    mkdir -p "$conf_dir" || fail "can't write $conf_dir"
+    printf 'lock %s\noff %s\nsleep %s\nplugged %s\n' "$lock" "$off" "$sleep" "$plugged" >"$f.new" && mv -f "$f.new" "$f" || fail "can't write $f"
+    reaper-idle restart >/dev/null 2>&1
+    echo ok
+}
+
 # The time zone, and where the hardware clock keeps its time. timedated
 # changes both, and asks polkit, so it may ask for your password.
 zoneinfo() { printf '%s' "${REAPER_SYSROOT:-}/usr/share/zoneinfo"; }
@@ -367,6 +397,7 @@ case "${1:-}" in
     time-zones) time_zones ;;
     time-zone) time_zone "${2:-}" ;;
     time-windows) time_windows "${2:-}" ;;
+    idle) shift; idle "$@" ;;
     about) about ;;
-    *) sed -n '2,45s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,51s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

@@ -759,7 +759,10 @@ Regenerate with:
   (`hypridle.conf`, through `reaper-idle`): the reaper dozes at 2 minutes, on
   battery the panel dims at 5, the screen locks at 10 and goes dark at 15,
   and on battery the laptop sleeps at 20. Plugged in, it never sleeps by
-  itself. Brightness keys use the laptop panel, or a monitor over DDC/CI
+  itself. Settings > Power changes each of these: lock after 1 minute to an
+  hour or never, the screen off the same, sleep on battery and sleep plugged
+  in (a desktop's one sleep). They're kept in `~/.config/reaper-os/idle`,
+  and the panel dims a little before the first of them. Brightness keys use the laptop panel, or a monitor over DDC/CI
   with ddcutil.
 - **Look and Access** (two pages of Settings): pick the font every panel
   uses (Pixel, Jersey 10, set on the same grid as the art; Blackletter,
@@ -890,6 +893,8 @@ Written without access to Arch's package repos, so check on first build:
 - The time zone changing on the clocks already showing, without signing in
   again; the polkit password prompt for it; Windows showing the right time
   after a dual boot with the Windows switch on.
+- The idle times from Settings > Power on a real session: hypridle starting
+  again with the new rules, and a desktop sleeping plugged in.
 - Apps set to start at sign-in, on a real login: which of the
   `/etc/xdg/autostart` entries Everyday's packages bring start too, and
   whether any of them opens a window nobody asked for.

@@ -46,6 +46,7 @@ FocusScope {
     property var keys: ({ repeat: "normal", numlock: false })
     property var battery: ({ battery: false, limitable: false, limit: 100 })
     property var clock: ({ zone: "UTC", windows: false })   // reaper-settings time
+    property var idle: ({ lock: 10, off: 15, sleep: 20, plugged: 0, own: false })   // reaper-settings idle
     property var zones: []                     // every time zone, like "Europe/Paris"
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
@@ -83,6 +84,7 @@ FocusScope {
     signal pointerSet(real speed, bool natural, bool tap)
     signal keysSet(string repeat, bool numlock)
     signal batteryLimitSet(int limit)
+    signal idleSet(string which, int minutes)
     signal zoneSet(string zone)
     signal windowsClockSet(bool on)
     signal updateCheck()
@@ -312,6 +314,30 @@ FocusScope {
         const i = Math.max(0, Math.min(2, limitIndex + d))
         if (i !== limitIndex) batteryLimitSet(limits[i])
     }
+    // How long before it locks, turns the screen off and sleeps. A desktop has
+    // no battery, so its one sleep is the plugged-in one. Up and Down pick the
+    // row, Left and Right change it.
+    readonly property var idleChoices: ({ lock: [1, 2, 3, 5, 10, 15, 30, 60, 0], off: [1, 2, 3, 5, 10, 15, 30, 60, 0],
+                                          sleep: [5, 10, 15, 20, 30, 60, 120, 0], plugged: [15, 30, 60, 120, 0] })
+    readonly property var powerRows: (battery.battery ? ["limit", "lock", "off", "sleep", "plugged"] : ["lock", "off", "plugged"])
+    property int powerRow: 0
+    readonly property string powerSel: powerRows[Math.max(0, Math.min(powerRows.length - 1, powerRow))]
+    function idleText(m) {
+        if (!m) return "never"
+        return m < 60 ? m + " min" : m === 60 ? "an hour" : (m / 60) + " hours"
+    }
+    function idleBy(which, d) {
+        if (idle.own || busy.length) return
+        const c = idleChoices[which], now = idle[which]
+        let i = c.indexOf(now)
+        if (i < 0) i = now ? Math.max(0, c.findIndex(m => m && m >= now)) : c.length - 1
+        const j = Math.max(0, Math.min(c.length - 1, i + d))
+        if (c[j] !== now) idleSet(which, c[j])
+    }
+    function powerBy(d) {
+        if (powerSel === "limit") limitBy(d)
+        else idleBy(powerSel, d)
+    }
 
     // -- Time: the time zone, found by typing part of its name, and whether
     // the hardware clock keeps local time for Windows on the same computer.
@@ -426,6 +452,8 @@ FocusScope {
             soundSel = soundAll[Math.max(0, Math.min(soundAll.length - 1, soundIndex + d))].id
         } else if (page === "keyboard") {
             kbSel = Math.max(0, Math.min(layouts.length - 1, kbSel + d))
+        } else if (page === "power") {
+            powerRow = Math.max(0, Math.min(powerRows.length - 1, powerRow + d))
         } else if (page === "addons" && addons.length) {
             addonSel = addons[Math.max(0, Math.min(addons.length - 1, addonIndex + d))].name
         }
@@ -449,8 +477,8 @@ FocusScope {
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) enter()
         else if (page === "mouse" && key === Qt.Key_Left) speedBy(-1)
         else if (page === "mouse" && key === Qt.Key_Right) speedBy(1)
-        else if (page === "power" && key === Qt.Key_Left) limitBy(-1)
-        else if (page === "power" && key === Qt.Key_Right) limitBy(1)
+        else if (page === "power" && key === Qt.Key_Left) powerBy(-1)
+        else if (page === "power" && key === Qt.Key_Right) powerBy(1)
         else if (page === "look" && key === Qt.Key_Left) fontBy(-1)
         else if (page === "look" && key === Qt.Key_Right) fontBy(1)
         else if (page === "access" && key === Qt.Key_Left) sizeBy(-1)
@@ -662,12 +690,13 @@ FocusScope {
         property string label
         property string text
         property bool usable: true
+        property bool chosen: false
         signal step(int d)
         width: w.tw * w.k; height: Math.max(13 * w.k, Math.round(13 * w.fontScale) + 6)
         opacity: usable ? 1 : 0.45
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: st.label; color: w.text3
+            text: st.label; color: st.chosen ? w.text1 : w.text3
             font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
             renderType: Text.NativeRendering
         }
@@ -1261,6 +1290,7 @@ FocusScope {
         Stepper {
             objectName: "limit-stepper"
             visible: w.battery.battery
+            chosen: w.powerSel === "limit"
             label: "charge to"
             text: ({ 100: "full", 80: "80%, lasts longer", 60: "60%, always plugged in" })[w.limits[w.limitIndex]]
             usable: w.battery.limitable && !w.busy.length
@@ -1273,6 +1303,49 @@ FocusScope {
             font.pixelSize: Math.round(12 * w.fontScale)
             text: !w.battery.limitable ? "This laptop doesn't let its charge be limited."
                 : "A battery kept below full wears out slower. Kept after a restart."
+        }
+        Item { width: 1; height: 3 * w.k }
+        Stepper {
+            objectName: "lock-stepper"
+            chosen: w.powerSel === "lock"
+            label: "lock"
+            text: w.idle.lock ? "after " + w.idleText(w.idle.lock) : "never"
+            usable: !w.idle.own && !w.busy.length
+            onStep: d => w.idleBy("lock", d)
+        }
+        Stepper {
+            objectName: "off-stepper"
+            chosen: w.powerSel === "off"
+            label: "screen off"
+            text: w.idle.off ? "after " + w.idleText(w.idle.off) : "never"
+            usable: !w.idle.own && !w.busy.length
+            onStep: d => w.idleBy("off", d)
+        }
+        Stepper {
+            objectName: "sleep-stepper"
+            visible: w.battery.battery
+            chosen: w.powerSel === "sleep"
+            label: "sleep"
+            text: w.idle.sleep ? "on battery, " + w.idleText(w.idle.sleep) : "never on battery"
+            usable: !w.idle.own && !w.busy.length
+            onStep: d => w.idleBy("sleep", d)
+        }
+        Stepper {
+            objectName: "plugged-stepper"
+            chosen: w.powerSel === "plugged"
+            label: "sleep"
+            text: w.idle.plugged ? (w.battery.battery ? "plugged in, " : "after ") + w.idleText(w.idle.plugged)
+                : (w.battery.battery ? "never plugged in" : "never")
+            usable: !w.idle.own && !w.busy.length
+            onStep: d => w.idleBy("plugged", d)
+        }
+        Label {
+            objectName: "idle-note"
+            width: w.tw * w.k
+            color: w.text3
+            font.pixelSize: Math.round(12 * w.fontScale)
+            text: w.idle.own ? "Your own hypridle.conf decides these, so they're greyed out here."
+                : "Counted from the last key or touch. A playing video keeps it awake in most apps."
         }
     }
 
