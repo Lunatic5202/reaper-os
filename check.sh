@@ -1528,12 +1528,24 @@ W
   run; grep -qx -- '--audio=alsa_output.pci-0000_00_1f.3.analog-stereo.monitor' "$t/args"; grep -qx -- '-o' "$t/args"
   run mic; grep -qx -- '--audio=alsa_input.usb-Mic-00.mono-fallback' "$t/args"
   run quiet; ! grep -q -- '--audio' "$t/args"
+  cat >"$t/bin/pactl" <<P
+#!/bin/sh
+echo "\$*" >>"$t/pactl"
+case "\$1" in load-module) echo \$\$ ;; get-default-sink) echo alsa_output.speakers ;; esac
+P
+  chmod +x "$t/bin/pactl"
+  run both; grep -qx -- '--audio=reaper-record.monitor' "$t/args"
+  [ "$(grep -c '^load-module module-loopback' "$t/pactl")" = 2 ] && grep -q 'source=alsa_input.usb-Mic-00.mono-fallback sink=reaper-record' "$t/pactl"
+  [ "$(grep -c '^unload-module' "$t/pactl")" = 3 ]
+  ! grep -q set-default-sink "$t/pactl"
+  rm "$t/bin/pactl"; run both; grep -qx -- '--audio=alsa_input.usb-Mic-00.mono-fallback' "$t/args"
   printf '#!/bin/sh\nexit 1\n' >"$t/bin/wpctl"
   run; ! grep -q -- '--audio' "$t/args"
   grep -q 'function recordVoice(): void' $q/Capture.qml
   grep -q 'rec.command = \["reaper-shot", "record"\].concat(id.slice(7).split("-"))' $q/Capture.qml
-  grep -q '"record-voice": \["capture", "recordVoice"\]' $q/Launcher.qml
-  rm -rf "$t" ) && ok "recordings: the computer's sound by default, your voice from the launcher, none without sound" || bad "recording sound"
+  grep -q '"record-voice": \["capture", "recordVoice"\]' $q/Launcher.qml; grep -q 'root.take("record-screen-both")' $q/Capture.qml
+  grep -q "'libpulse'" $d/PKGBUILD
+  rm -rf "$t" ) && ok "recordings: the computer's sound by default, mixed with your voice from the launcher, none without sound" || bad "recording sound"
 
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \

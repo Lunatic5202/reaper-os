@@ -591,9 +591,10 @@ back, 1 to 6 pick the tools and C the colour.
 Super+Shift+R records the screen, and pressing it again stops (the red dot
 in the bar stops it too). A recording hears the computer's own sound, so a
 game, a video or a call comes through; "Record the screen and your voice" in
-the launcher takes your microphone instead, for a walkthrough. Recordings are
+the launcher mixes in your microphone too, for a game review or a
+walkthrough (headphones keep the speakers out of the mic). Recordings are
 kept in Videos/Recordings. From a terminal: `reaper-shot record screen
-[sound|mic|quiet]`.
+[sound|mic|both|quiet]`.
 
 Super+Shift+C picks a colour off the screen (also the last tile on the
 capture panel): click any pixel and its hex, like `#c7582e`, is copied, with
@@ -1072,6 +1073,9 @@ Written without access to Arch's package repos, so check on first build:
 - VPNs with a real WireGuard and OpenVPN file: that the import names it after
   the file, that it ends up off, and that switching it on and off from
   Settings > Wi-Fi works; and the magnifier and Super+M with a real mic.
+- A recording with your voice on real hardware: that the game and the mic
+  both come through in step, and that your sound stays on your speakers
+  afterwards.
 - The hotspot with a real adapter and a phone: that it starts, that the
   phone joins with the password in the notification and gets online, and
   that the next login doesn't start it by itself.

@@ -1,10 +1,11 @@
 #!/bin/sh
 # Screenshots and screen recordings for Reaper OS.
 #   reaper-shot region|window|screen   take a screenshot
-#   reaper-shot record region|screen [sound|mic|quiet]
+#   reaper-shot record region|screen [sound|mic|both|quiet]
 #                                      record the screen until stopped, with
 #                                      the computer's sound (what's playing, a
-#                                      game, a call), your microphone, or none
+#                                      game, a call), your microphone, both
+#                                      mixed, or none
 #   reaper-shot stop                   stop a recording
 #   reaper-shot edit [file]            mark up a screenshot (the newest by default)
 #   reaper-shot last                   print the newest screenshot's path
@@ -65,13 +66,39 @@ region | window | screen)
 record)
     command -v wf-recorder >/dev/null || { echo "reaper-shot: recording needs wf-recorder (sudo pacman -S wf-recorder)" >&2; exit 3; }
     file="$(folder VIDEOS Videos Recordings)/$(stamp).mp4" || exit 1
-    snd=$(hears "${3:-sound}")
+    how=${3:-sound} mods= snd=
+    if [ "$how" = both ]; then
+        # Both: a quiet sink of its own that the speakers' sound and the mic
+        # are copied into, taken away again when the recording ends.
+        snd_out=$(hears sound) snd_in=$(hears mic)
+        was=$(pactl get-default-sink 2>/dev/null)
+        if [ -n "$snd_out" ] && [ -n "$snd_in" ] && command -v pactl >/dev/null \
+            && m=$(pactl load-module module-null-sink sink_name=reaper-record sink_properties=device.description=Reaper-recording 2>/dev/null); then
+            mods=$m
+            for src in "$snd_out" "$snd_in"; do
+                m=$(pactl load-module module-loopback "source=$src" sink=reaper-record latency_msec=30 2>/dev/null) && mods="$m $mods"
+            done
+            # Never left as where your sound plays.
+            [ -n "$was" ] && [ "$(pactl get-default-sink 2>/dev/null)" = reaper-record ] && pactl set-default-sink "$was"
+            snd=reaper-record.monitor
+        else
+            snd=${snd_in:-$snd_out}
+        fi
+    else
+        snd=$(hears "$how")
+    fi
     case "${2:-screen}" in
     region) geo=$(pick) || exit 1; set -- -g "$geo" ;;
     *) out=$(focused); set -- ${out:+-o "$out"} ;;
     esac
     printf '%s\n' "$file"
     # Stopped by SIGINT (reaper-shot stop), which wf-recorder takes as "finish the file".
+    if [ -n "$mods" ]; then
+        trap 'for m in $mods; do pactl unload-module "$m" 2>/dev/null; done' EXIT
+        trap 'exit 130' INT TERM HUP
+        wf-recorder -y -c libx264 -p preset=veryfast -p crf=23 --audio="$snd" "$@" -f "$file" >/dev/null 2>&1
+        exit $?
+    fi
     exec wf-recorder -y -c libx264 -p preset=veryfast -p crf=23 ${snd:+"--audio=$snd"} "$@" -f "$file" >/dev/null 2>&1
     ;;
 stop) pkill -INT -x wf-recorder ;;

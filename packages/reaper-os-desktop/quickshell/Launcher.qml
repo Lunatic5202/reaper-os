@@ -162,7 +162,7 @@ Scope {
         { id: "shot-region", name: "Screenshot a region", hint: "saved and copied; Print", keywords: ["screenshot", "capture", "grab", "snip"] },
         { id: "shot-screen", name: "Screenshot the screen", hint: "saved and copied; Shift+Print", keywords: ["screenshot", "capture", "grab"] },
         { id: "record", name: "Record the screen", hint: "with the computer's sound, or stop recording; Super+Shift+R", keywords: ["video", "screencast", "capture", "recording", "clip"] },
-        { id: "record-voice", name: "Record the screen and your voice", hint: "with your microphone, for a walkthrough or a voice-over", keywords: ["video", "screencast", "capture", "recording", "mic", "microphone", "narrate", "voiceover", "tutorial"] },
+        { id: "record-voice", name: "Record the screen and your voice", hint: "the computer's sound and your mic, for a game review or a walkthrough; headphones keep out the echo", keywords: ["video", "screencast", "capture", "recording", "mic", "microphone", "narrate", "voiceover", "tutorial"] },
         { id: "markup", name: "Mark up a screenshot", hint: "the last one; Super+Shift+M", keywords: ["annotate", "draw", "arrow", "blur", "hide", "edit", "crop"] },
         { id: "text", name: "Copy text from the screen", hint: "drag over words; Super+Shift+T", keywords: ["ocr", "read", "scan", "extract", "words"] },
         { id: "colour", name: "Pick a colour", hint: "click a pixel, its hex is copied; Super+Shift+C", keywords: ["color", "picker", "eyedropper", "hex", "rgb"] },

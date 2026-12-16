@@ -7,7 +7,7 @@ arch=('any')
 backup=('etc/pam.d/reaper-lock' 'etc/pam.d/reaper-lock-finger' 'etc/reaper-os/update.conf')
 license=('LicenseRef-Proprietary')
 depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quickshell'
-         'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse'
+         'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse' 'libpulse'
          'libnotify' 'ttf-dejavu' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
          'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config' 'cliphist' 'xdg-user-dirs' 'xdg-utils' 'hyprsunset'
          'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch' 'fontconfig' 'adw-gtk-theme')

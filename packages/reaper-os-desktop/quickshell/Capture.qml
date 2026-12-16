@@ -47,7 +47,7 @@ Scope {
         function window(): void { root.take("window") }
         function screen(): void { root.take("screen") }
         function record(): void { root.recording ? root.stop() : root.take("record-screen") }
-        function recordVoice(): void { root.recording ? root.stop() : root.take("record-screen-mic") }
+        function recordVoice(): void { root.recording ? root.stop() : root.take("record-screen-both") }
         function stop(): void { root.stop() }
         function colour(): void { root.take("colour") }
         function text(): void { root.take("text") }
@@ -144,7 +144,7 @@ Scope {
             } else if (id === "text") {
                 if (!reader.running) reader.running = true
             } else if (id.startsWith("record-")) {
-                // record-screen, record-region, or either with "-mic" for your voice.
+                // record-screen, record-region, or either with "-mic" or "-both" for your voice.
                 rec.command = ["reaper-shot", "record"].concat(id.slice(7).split("-"))
                 rec.running = true
             } else if (!shot.running) {
