@@ -491,6 +491,11 @@ window tear while game mode is on: the frame shows the moment it's ready, at the
 the desktop never tears. Both are kept as `sync` and `tearing` in
 `~/.config/reaper-os/look`.
 
+Steam's small windows (the friends list, settings, a game's properties, an
+install) float over the library instead of each taking half the screen, and
+its toasts ("a friend is now online") sit in the bottom right corner without
+taking the keyboard from what you're playing.
+
 ### The admin password
 
 When an app asks to do something only the admin can (an update, the
@@ -1094,6 +1099,8 @@ Written without access to Arch's package repos, so check on first build:
 - Earbuds' battery with real headphones: most report it only with BlueZ's
   battery support (`Experimental = true` on older BlueZ); a Sony or AirPods
   pair as a test.
+- The Steam rules with Steam itself: its titles were taken from what Steam
+  shows, never checked on a running Steam here.
 - Safely remove with real USB sticks and SD cards: two partitions, a
   locked (LUKS) stick, and one held open by a terminal in it.
 - Empty the trash with a file manager's Trash on a second drive, and with

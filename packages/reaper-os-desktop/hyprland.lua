@@ -186,6 +186,24 @@ hl.window_rule({
     move = "monitor_w-window_w-24 monitor_h-window_h-24",
 })
 
+-- Steam's small windows (friends, settings, a game's properties, the
+-- installer) float over the library instead of each taking half the screen,
+-- and its "friend is now online" toasts sit in the corner without taking
+-- the keyboard from your game.
+hl.window_rule({
+    name = "reaper-steam-small-windows",
+    match = { class = "^steam$", title = "^(Friends List|Steam Settings|Special Offers|Steam - News.*|Game Servers|Players|Screenshot Manager|Steam Guard.*|Properties - .*|Product Activation|Install - .*|Uninstall .*|Steam - Self Updater)$" },
+    float = true,
+})
+hl.window_rule({
+    name = "reaper-steam-toasts",
+    match = { class = "^steam$", title = "^notificationtoasts_[0-9]+_desktop$" },
+    float = true,
+    pin = true,
+    no_initial_focus = true,
+    move = "monitor_w-window_w-24 monitor_h-window_h-24",
+})
+
 -- The bar a browser shows while it shares your screen or camera ("Stop
 -- sharing") floats small at the top instead of taking half the screen, and
 -- stays on every workspace so you can always stop it.

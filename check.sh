@@ -1412,6 +1412,28 @@ grep -q 'name = "reaper-float-dialogs"' $d/hyprland.lua && grep -q 'Save As|' $d
   && awk '/name = "reaper-picture-in-picture"/,/^}\)/' $d/hyprland.lua | grep -q 'pin = true' \
   && awk '/name = "reaper-picture-in-picture"/,/^}\)/' $d/hyprland.lua | grep -q 'keep_aspect_ratio = true' \
   && ok "dialogs float over their app; picture-in-picture stays pinned in the corner" || bad "floating dialogs"
+# Steam's small windows float, its toasts sit in the corner without focus; the
+# patterns match Steam's real titles and leave the library and a game alone.
+python3 - $d/hyprland.lua <<'PY' && ok "Steam's friends, settings and toasts float instead of tiling" || bad "Steam window rules"
+import re, sys
+s = open(sys.argv[1]).read()
+def rule(name):
+    m = re.search(r'hl\.window_rule\(\{\n    name = "' + name + r'",\n(.*?)\n\}\)', s, re.S)
+    assert m, name
+    return m.group(1)
+def title(body):
+    return re.search(r'title = "([^"]*)"', body).group(1).replace("\\\\", "\\")
+small, toast = rule("reaper-steam-small-windows"), rule("reaper-steam-toasts")
+assert 'class = "^steam$"' in small and 'class = "^steam$"' in toast and "float = true" in small
+r = title(small)
+for t in ("Friends List", "Steam Settings", "Properties - Hades", "Install - Celeste", "Steam - News (1 of 3)"):
+    assert re.match(r, t), t
+for t in ("Steam", "Hades", "Friends List - Chat"):
+    assert not re.match(r, t), t
+r = title(toast)
+assert re.match(r, "notificationtoasts_17_desktop") and not re.match(r, "Steam")
+assert "no_initial_focus = true" in toast and "pin = true" in toast
+PY
 # Default apps: links and PDFs in Firefox, folders in Thunar, pictures in imv,
 # songs and videos in mpv, text in Mousepad; each one from the Everyday pack.
 python3 - $d/mimeapps.list $I/plan.py <<'PY' && grep -q 'reaper-os/xdg/mimeapps.list' $d/PKGBUILD && grep -q "'mimeapps.list'" $d/PKGBUILD \
