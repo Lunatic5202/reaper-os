@@ -148,6 +148,11 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
     if grep -aq "VMREPORT: hyprland: an app didn't start the launcher's way" "$work/desktop-serial.log"; then
       echo "::warning title=Launcher::An app sent to Hyprland the launcher's way didn't start."
     fi
+    # A script error in the shell (a call to something that isn't there) keeps
+    # the desktop up but quietly breaks what it was for, so name each one.
+    grep -a 'VMREPORT: .*\(TypeError\|ReferenceError\|Unable to assign \[undefined\]\)' "$work/desktop-serial.log" \
+      | sed 's/\x1b\[[0-9;]*m//g; s/^.*VMREPORT: *//; s/^ *WARN scene: //' | sort -u | head -n 20 \
+      | while read -r line; do echo "::warning title=Shell script error::$line"; done
     # A shell that failed to load falls back to a still wallpaper and looks
     # almost fine in the pictures, so fail the step on it.
     if grep -aqE 'VMREPORT: .*(caused by @|is not a type|Type [A-Za-z]+ unavailable)' "$work/desktop-serial.log"; then

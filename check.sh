@@ -650,6 +650,28 @@ for hm in 0530 0650 1200 1720 1845 0005; do
 done
 rm -rf "$t"
 [[ $phases == "dawn day day dusk night night " ]] && ok "dawn and dusk come at the right times" || bad "reaper-mode phase: $phases"
+# Quickshell reads "pragma Singleton" only above a file's first "{", comments
+# included (a "{" in a comment once left Sound a plain type, so no sound ever
+# played), and an IpcHandler can only hand out functions.
+python3 - "$q" <<'PY2' && ok "shell singletons are seen as singletons, and IPC hands out only functions" || bad "a singleton Quickshell won't see, or a property inside an IpcHandler"
+import re, sys, pathlib
+bad = []
+for f in sorted(pathlib.Path(sys.argv[1]).glob("*.qml")):
+    lines = f.read_text().split("\n")
+    if "pragma Singleton" in (l.strip() for l in lines):
+        for l in lines:
+            if l.strip() == "pragma Singleton": break
+            if "{" in l: bad.append(f"{f.name}: a {{ before pragma Singleton"); break
+    src = f.read_text()
+    for m in re.finditer(r"IpcHandler\s*\{", src):
+        depth, i = 1, m.end()
+        while depth and i < len(src):
+            depth += {"{": 1, "}": -1}.get(src[i], 0); i += 1
+        body = src[m.end():i]
+        if re.search(r"^\s*(readonly\s+)?property\s", body, re.M): bad.append(f"{f.name}: a property inside an IpcHandler")
+for b in bad: print(b)
+sys.exit(1 if bad else 0)
+PY2
 # Click through the panels offscreen when Qt for Python and a virtual display are here.
 qtpy=${REAPER_QT_PYTHON:-python3}
 if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/null; then

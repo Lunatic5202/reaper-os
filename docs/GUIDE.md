@@ -46,9 +46,9 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | Phase | What | State |
 | --- | --- | --- |
 | 0 | reaperd system feed, overlay reactions | In deathreaper `reaper/system-feed`; try it on your laptop |
-| 1 | First live ISO: Hyprland, reaper in Ember, autologin | Drafted here; not yet built or booted |
+| 1 | First live ISO: Hyprland, reaper in Ember, autologin | Built and booted in a VM on GitHub on every push; not yet on hardware |
 | 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
-| 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | Drafted here; not yet run |
+| 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | GitHub's install test installs to an empty VM disk and boots it to the login; not yet on hardware |
 | 2 | Two ways in: the whole OS, or just the rice on an Arch you already have (`install-rice.sh`, with an undo) | Drafted here; both paths walked through with stubbed commands |
 | 3 | Branding: boot menu art, animated Plymouth splash, living wallpaper, login slash, icons, greeter text | Drafted here; slash shader tested in Qt, the rest not yet seen on a screen |
 | 3 | Day and night: a daylight graveyard, switching by the clock or by hand, day lock screen | Drafted here; rendered through Qt offscreen |
@@ -56,7 +56,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 3 | Motion pass: panels dither in and out, gliding selection, storm cloud, grave candles, embers | Drafted here; reel rendered through Qt offscreen |
 | 3 | Quick settings, dusk and dawn, a reaper who reacts, a living lock screen, a gothic boot splash | Drafted here; panels, scenes and the lock tested through Qt offscreen |
 | 3 | First-boot welcome, Super+/ key sheet, sound (off until chosen) | Drafted here; welcome and key sheet clicked through offscreen, sounds made |
-| 3 | The name and the splash everywhere: Reaper OS in os-release (live and installed, not the rice), the reaper splash on the live medium too | Drafted here; wiring checked, not yet booted |
+| 3 | The name and the splash everywhere: Reaper OS in os-release (live and installed, not the rice), the reaper splash on the live medium too | Booted in the VM test, pictured in its boot sheet |
 | 2 | Build check on GitHub: checks and the ISO on every push, posted as "Latest build" | Working; ISOs build on GitHub (without the companion until the token is added) |
 | 2 | Updates: `reaper-update`, a daily look, the reaper glad at the news | Drafted here; walked through against a throwaway repo |
 | 2 | A light live USB: rescue tools, servers and VM agents out, xz, NetworkManager live | Built and booted in a VM on GitHub |

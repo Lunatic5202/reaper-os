@@ -69,18 +69,7 @@ Singleton {
 
     IpcHandler {
         target: "addons"
-        // What a panel is given (addon.js binds the ones it declares).
-    readonly property QtObject api: QtObject {
-        readonly property string fontFamily: Look.family
-        readonly property string titleFamily: Look.titleFamily
-        readonly property real fontScale: Look.scale
-        readonly property bool fontBold: Look.bold
-        readonly property int pixel: 2
-        readonly property var colors: root.colors
-        readonly property bool animate: !Motion.reduced
-    }
-
-    function reload(): void { root.reload() }
+        function reload(): void { root.reload() }
         function toggle(name: string): void { root.toggle(name) }
         function list(): string { return root.all.map(a => a.name + (a.on ? "" : " (off)")).join("\n") }
     }

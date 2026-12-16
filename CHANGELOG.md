@@ -102,6 +102,13 @@ The graveyard gets its light.
 - **Copies that stay:** copy something, close the app, and it still pastes.
   The clipboard used to empty with the app; now the newest copy goes back on
   it. A password manager's clear stays cleared.
+- **Sounds play, fixed:** a brace in a comment at the top of the sound
+  file hid it from the shell as a single shared thing, so no sound ever
+  played and the Sounds tiles in quick settings, the welcome and Settings
+  read as blank. Found in the VM test's own log; check.sh now catches it, and
+  the build page lists any script error the shell logs.
+- **Add-ons' command line, tidied:** the add-on panel's settings had slipped
+  inside the add-ons' command handler, which logged a warning at every start.
 - **Checked against the real Hyprland:** the VM test now reads the screens
   the way Super+P and the lid do, and starts an app the way the launcher
   does, and warns on the build if either comes back empty.

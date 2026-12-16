@@ -19,15 +19,17 @@ say() {
     echo "$f (lines with WARN, ERROR, qml, or ipc; last 60):"
     grep -aiE 'warn|error|\.qml|ipc|fail|cannot|undefined|not a' "$p" | tail -n 60
   done
+  # The shell answers on the desktop's own Wayland display.
+  wl=$(ls "/run/user/$uid" 2>/dev/null | grep -m1 -x 'wayland-[0-9]*')
   echo "ipc targets:"
-  runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+  runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" WAYLAND_DISPLAY="${wl:-wayland-1}" \
     qs -p /usr/share/reaper-os/quickshell ipc show 2>&1 | head -n 60
   # What the scripts read from and send to Hyprland, against the real thing:
   # the screens as Super+P and the lid see them, and an app started the way
   # the launcher starts one (a dispatch, which Hyprland reads as Lua).
   sig=$(ls "/run/user/$uid/hypr" 2>/dev/null | head -n1)
   if [[ -n $sig ]]; then
-    hy() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" HYPRLAND_INSTANCE_SIGNATURE="$sig" "$@"; }
+    hy() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" WAYLAND_DISPLAY="${wl:-wayland-1}" HYPRLAND_INSTANCE_SIGNATURE="$sig" "$@"; }
     echo "hyprland: screens as the scripts read them: $(hy reaper-project list 2>&1 | paste -sd ';')"
     ok="/run/user/$uid/reaper-dispatch-ok"; rm -f "$ok"
     hy hyprctl dispatch "hl.dsp.exec_cmd(\"touch '$ok'\")" >/dev/null 2>&1

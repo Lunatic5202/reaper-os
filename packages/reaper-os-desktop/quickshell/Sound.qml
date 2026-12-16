@@ -1,15 +1,17 @@
+pragma Singleton
+// Quickshell reads the pragma only above the first "{" in a file, comments
+// included, so it stays on the first line.
 // Reaper OS sound: short pixel sounds for panels, notifications, the lock and
 // its unlock cut-ins,
 // and a quiet graveyard ambience (wind and candle crackle by night, a soft
 // breeze and the odd bird by day). Both are off until you turn them on: in the
 // welcome, the Sounds and Ambience tiles in quick settings, or "> sound" and
 // "> ambience" in the launcher. The choice lives in
-// ~/.config/reaper-os/sound.json ({"ui": true, "ambience": false, "volume": 0.35}).
+// ~/.config/reaper-os/sound.json, as "ui", "ambience" and "volume" (0.35).
 //
 // Light on purpose: nothing is decoded or held in the shell. Each sound is a
 // short pw-play of a small WAV, and the ambience is one pw-play that stops
 // while the screen is locked, you're away, or quiet hours are on.
-pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
