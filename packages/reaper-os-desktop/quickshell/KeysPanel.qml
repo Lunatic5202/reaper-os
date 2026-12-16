@@ -36,6 +36,12 @@ FocusScope {
             ["Super L", "lock"],
             ["Super Esc", "power menu"],
             ["Super /", "this sheet"] ] },
+        { name: "workspaces", keys: [
+            ["Super 1-5", "go to one"],
+            ["Super Shift 1-5", "send the window there"],
+            ["Super wheel", "step through them"],
+            ["Super `", "open the pocket"],
+            ["Super Shift `", "pocket the window"] ] },
         { name: "windows", keys: [
             ["Super Tab", "every open window"],
             ["Alt Tab", "the next window"],
@@ -49,12 +55,6 @@ FocusScope {
             ["Super Ctrl arrows", "resize the window"],
             ["Super drag", "move a window"],
             ["Super right-drag", "resize it"] ] },
-        { name: "workspaces", keys: [
-            ["Super 1-5", "go to one"],
-            ["Super Shift 1-5", "send the window there"],
-            ["Super wheel", "step through them"],
-            ["Super `", "open the pocket"],
-            ["Super Shift `", "pocket the window"] ] },
         { name: "the touchpad", keys: [
             ["3 fingers side", "the next workspace"],
             ["3 fingers up", "every open window"],
