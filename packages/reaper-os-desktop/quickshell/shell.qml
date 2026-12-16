@@ -66,6 +66,18 @@ ShellRoot {
 
     LockScreen {}
 
+    // The admin password prompt in the graveyard's look (AdminPrompt.qml),
+    // built only when this quickshell has Polkit; without it, Hyprland starts
+    // hyprpolkitagent and that asks instead.
+    Scope {
+        id: admin
+        Component.onCompleted: {
+            const c = Qt.createComponent("AdminPrompt.qml")
+            if (c.status === Component.Ready) c.createObject(admin)
+            else console.warn("admin prompt: hyprpolkitagent asks instead: " + c.errorString())
+        }
+    }
+
     QuickSettings {
         id: settings
         onMoreRequested: page => prefs.show(page)

@@ -482,6 +482,20 @@ window tear while game mode is on: the frame shows the moment it's ready, at the
 the desktop never tears. Both are kept as `sync` and `tearing` in
 `~/.config/reaper-os/look`.
 
+### The admin password
+
+When an app asks to do something only the admin can (an update, the
+battery limit in Settings > Power, a disk tool), it asks through Polkit,
+and the desktop puts the question in the middle of a dimmed screen: what
+the app wants, whose password allows it, and a box for the password. Enter
+or Allow hands it straight to Polkit and empties the box; a wrong one says
+"That wasn't it. Try again."; Esc or Refuse says no.
+
+The prompt is the shell's own when Arch's quickshell was built with Polkit.
+Once it's registered it leaves `$XDG_RUNTIME_DIR/reaper-polkit`; if that
+isn't there twelve seconds into the session, Hyprland starts
+hyprpolkitagent instead, so something always asks.
+
 ### Phone
 
 Pick Phone in the installer (or `sudo pacman -S kdeconnect`), install the KDE
@@ -1063,7 +1077,9 @@ Written without access to Arch's package repos, so check on first build:
 - Snapshots on real hardware: a big update's snapshot and the boot
   partition's room for three kernel copies (1 GiB is plenty for the zen
   kernel, tighter with NVIDIA's initramfs), and the keep prompt's `pkexec`
-  through hyprpolkitagent.
+  through the shell's admin prompt.
+- The admin prompt with a real `pkexec`: a wrong password and a second try,
+  fingerprint as the first step (fprintd), and two admins to choose from.
 - reaper-update against the real GitHub repo (sign-in for a private repo),
   and the user timer starting from `exec-once`.
 - The GitHub build's first full run: mkarchiso inside a privileged Docker

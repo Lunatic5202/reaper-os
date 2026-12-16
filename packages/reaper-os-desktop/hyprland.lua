@@ -27,7 +27,9 @@ hl.on("hyprland.start", function()
     -- (otherwise picking a file in them silently does nothing).
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")
-    hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
+    -- The admin password prompt: the shell's own when it registers with Polkit
+    -- (it leaves $XDG_RUNTIME_DIR/reaper-polkit), hyprpolkitagent otherwise.
+    hl.exec_cmd("sh -c 'f=\"$XDG_RUNTIME_DIR/reaper-polkit\"; rm -f \"$f\"; sleep 12; [ -e \"$f\" ] || exec systemctl --user start hyprpolkitagent.service'")
     -- Apps set to start when you sign in (Discord, Steam, a sync client:
     -- ~/.config/autostart and /etc/xdg/autostart) start, through systemd's
     -- autostart target, once they can see the session; ones meant only for

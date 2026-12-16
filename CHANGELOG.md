@@ -18,6 +18,11 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **The admin password, asked in the graveyard's look:** when an app asks
+  to act as the admin (an update, the battery limit, a disk tool), the
+  desktop itself asks for your password over a dimmed screen, says plainly
+  when it was wrong, and Esc refuses. If the shell can't, hyprpolkitagent
+  asks as before.
 - **Nothing private on a shared screen:** while you share your screen,
   notifications are held like quiet mode, and one notice afterwards says how
   many came in.

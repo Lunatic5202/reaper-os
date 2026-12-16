@@ -949,7 +949,7 @@ q=packages/reaper-os-desktop/quickshell
 grep -q 'onTimer: (seconds, focus) => { Hourglass.start(seconds, focus); root.open = false }' $q/Launcher.qml \
     && grep -q 'id: "hourglass-stop"' $q/Launcher.qml && grep -q 'onHourglassClicked: Hourglass.stop()' $q/Bar.qml \
     && grep -q 'running: hg.running' $q/Hourglass.qml && grep -q '"--category", "reaper.timer"' $q/Hourglass.qml \
-    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml \\$' packages/reaper-os-desktop/PKGBUILD && grep -q "'quickshell/Hourglass.qml'" packages/reaper-os-desktop/PKGBUILD \
     && ( for i in 0 1 2 3; do [[ -f packages/reaper-os-desktop/bar/hourglass-$i.png ]] || exit 1; done ) \
     && ok "hourglass timer: launcher starts it, bar shows and stops it, it ticks only while running" || bad "hourglass wiring"
 # Focus: the hourglass turned for focus holds notifications and sounds, sets the
@@ -1284,7 +1284,7 @@ grep -q '^pragma Singleton' $q/Sharing.qml && grep -q 'readonly property var mic
   && grep -q 'screenShared: Sharing.screen' $q/Bar.qml && ! grep -q 'PwObjectTracker { objects: win.pwWatched }' $q/Bar.qml \
   && grep -q 'objectName: "privacy"' $q/BarContent.qml \
   && grep -q 'GameMode.on || Hourglass.focus || Sharing.screen$' $q/Quiet.qml && grep -q 'came in while you shared your screen' $q/Sharing.qml \
-  && grep -q "'quickshell/Sharing.qml'" $d/PKGBUILD && grep -q 'Resume.qml Sharing.qml' $d/PKGBUILD \
+  && grep -q "'quickshell/Sharing.qml'" $d/PKGBUILD && grep -q 'Resume.qml Sharing.qml AdminPrompt.qml' $d/PKGBUILD \
   && grep -q 'name = "reaper-sharing-indicator"' $d/hyprland.lua \
   && python3 -c '
 import re, sys
@@ -1293,6 +1293,22 @@ r = re.search(r"name = \"reaper-sharing-indicator\",\n    match = \{ title = \"(
 assert all(re.match(r, t) for t in ("Firefox — Sharing Indicator", "meet.google.com is sharing your screen."))
 assert not any(re.match(r, t) for t in ("Firefox", "Sharing Indicator.txt - Mousepad"))' $d/hyprland.lua \
   && ok "in use: mic, camera and screen sharing in the bar; the sharing bar floats" || bad "privacy indicators"
+# The admin password prompt: the shell's own through Polkit when this quickshell
+# has it, hyprpolkitagent when not, and never neither.
+if QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-admin.py >/dev/null 2>&1 \
+  && grep -q '^import Quickshell.Services.Polkit' $q/AdminPrompt.qml && ! grep -q 'Quickshell.Services.Polkit' $q/shell.qml \
+  && grep -q 'const c = Qt.createComponent("AdminPrompt.qml")' $q/shell.qml && grep -q 'if (c.status === Component.Ready) c.createObject(admin)' $q/shell.qml \
+  && grep -q 'onIsRegisteredChanged: if (isRegistered && root.runtime) mark.setText("shell\\n")' $q/AdminPrompt.qml \
+  && grep -q 'path: root.runtime + "/reaper-polkit"' $q/AdminPrompt.qml \
+  && grep -q 'onSubmitted: text => { root.failed = false; if (root.flow) root.flow.submit(text) }' $q/AdminPrompt.qml \
+  && grep -q 'onCancelled: if (root.flow) root.flow.cancelAuthenticationRequest()' $q/AdminPrompt.qml \
+  && grep -q 'WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive' $q/AdminPrompt.qml \
+  && grep -qF 'rm -f \"$f\"; sleep 12; [ -e \"$f\" ] || exec systemctl --user start hyprpolkitagent.service' $d/hyprland.lua \
+  && ! grep -q 'hl.exec_cmd("systemctl --user start hyprpolkitagent.service")' $d/hyprland.lua \
+  && grep -q "'hyprpolkitagent'" $d/PKGBUILD && grep -q 'AdminPrompt.qml AdminPanel.qml' $d/PKGBUILD \
+  && grep -q 'polkit: nothing asks' profile/airootfs/usr/local/bin/reaper-vmreport && grep -q 'title=Admin prompt' .github/boot-test.sh; then
+  ok "admin password prompt: the shell's own through Polkit, hyprpolkitagent when it can't, typed password handed over and cleared"
+else bad "admin password prompt"; fi
 # Pick up where you left off: last session's apps, offered back once.
 if node tests/test-resume.js $q/Resume.qml \
   && grep -q '^pragma Singleton' $q/Resume.qml && grep -q 'readonly property bool resume: Resume.enabled' $q/shell.qml \

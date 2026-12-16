@@ -34,6 +34,11 @@ say() {
     # Hyprland reads our config as Lua: anything it couldn't read shows here.
     errs=$(hy hyprctl configerrors 2>&1 | sed '/^[[:space:]]*$/d' | head -n 20 | paste -sd ';')
     [[ -n $errs ]] && echo "hyprland: config errors: $errs" || echo "hyprland: no config errors"
+    # Who asks for the admin password: the shell's own prompt leaves a mark
+    # once Polkit takes it; otherwise hyprpolkitagent should be running.
+    if [[ -e /run/user/$uid/reaper-polkit ]]; then echo "polkit: the shell asks for the admin password"
+    elif pgrep -u "$user" -f hyprpolkitagent >/dev/null 2>&1; then echo "polkit: hyprpolkitagent asks for the admin password"
+    else echo "polkit: nothing asks for the admin password"; fi
     ok="/run/user/$uid/reaper-dispatch-ok"; rm -f "$ok"
     hy hyprctl dispatch "hl.dsp.exec_cmd(\"touch '$ok'\")" >/dev/null 2>&1
     sleep 2

@@ -145,6 +145,9 @@ s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
     if grep -a 'VMREPORT: hyprland: screens as the scripts read them:' "$work/desktop-serial.log" | tr -d '\r' | grep -q 'them: *$'; then
       echo "::warning title=Screens unread::Super+P and the lid found no screen in Hyprland's real list."
     fi
+    if grep -aq 'VMREPORT: polkit: nothing asks' "$work/desktop-serial.log"; then
+      echo "::warning title=Admin prompt::Nothing on the desktop asks for the admin password, so pkexec and updates can't."
+    fi
     if grep -aq 'VMREPORT: hyprland: config errors:' "$work/desktop-serial.log"; then
       echo "::warning title=Config errors::Hyprland couldn't read part of the desktop's config: $(grep -a 'VMREPORT: hyprland: config errors:' "$work/desktop-serial.log" | tr -d '\r' | head -n1 | cut -c1-400)"
     fi
