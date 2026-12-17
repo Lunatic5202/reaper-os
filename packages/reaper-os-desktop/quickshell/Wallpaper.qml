@@ -92,7 +92,8 @@ PanelWindow {
 
     Image {
         anchors.fill: parent
-        source: "file://" + win.share + (win.day ? "/wallpaper-day.png" : "/wallpaper.png")
+        // Let go of the full-size picture once the layers are up (8 MB a screen).
+        source: scenes.ready ? "" : "file://" + win.share + (win.day ? "/wallpaper-day.png" : "/wallpaper.png")
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: false

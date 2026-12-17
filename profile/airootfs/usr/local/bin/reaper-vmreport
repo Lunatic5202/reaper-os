@@ -93,9 +93,16 @@ say() {
       || pgrep -o -u "$user" "^$p" 2>/dev/null) || { echo "speed: $p not running"; continue; }
     t0=$(awk '{print $14 + $15}' "/proc/$pid/stat"); sleep 10; t1=$(awk '{print $14 + $15}' "/proc/$pid/stat")
     echo "speed: $p rss $(( $(awk '/^VmRSS/ {print $2}' "/proc/$pid/status") / 1024 )) MiB, cpu $(awk -v a="$t0" -v b="$t1" -v hz="$(getconf CLK_TCK)" 'BEGIN {printf "%.1f", (b - a) / hz / 10 * 100}')% over 10 s"
+    # RSS counts shared libraries in full; its own share (pss) splits into
+    # private memory (anon), files and libraries (file), and window buffers (shmem).
+    echo "speed: $p $(awk '/^(Pss|Pss_Anon|Pss_File|Pss_Shmem):/ {sub(":", "", $1); printf "%s %d MiB, ", tolower($1), $2 / 1024}' "/proc/$pid/smaps_rollup" 2>/dev/null)biggest files: $(awk '$6 ~ /^\// {f = $6} /^Rss:/ && f {r[f] += $2} END {for (k in r) print r[k], k}' "/proc/$pid/smaps" 2>/dev/null | sort -rn | head -n 4 | awk '{n = split($2, a, "/"); printf "%s %d MiB, ", a[n], $1 / 1024}')"
   done
+  # What draws the screen: a real GPU, or the CPU (llvmpipe) as in most VMs.
+  echo "speed: drawing with $(grep -ho 'Renderer: .*' /run/user/"$uid"/hypr/*/hyprland.log 2>/dev/null | head -n1 | cut -c11-), drm $(for c in /sys/class/drm/card[0-9]; do basename "$(readlink -f "$c/device/driver")"; done 2>/dev/null | paste -sd ' '), render node $(ls /dev/dri/renderD* >/dev/null 2>&1 && echo yes || echo no)"
   echo "speed: kernel $(uname -r), scheduler $(cat /sys/kernel/sched_ext/state 2>/dev/null || echo 'no sched_ext') $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null)"
   echo "speed: slowest to start: $(systemd-analyze blame 2>/dev/null | head -n 5 | awk '{print $2 " " $1}' | paste -sd ',' | sed 's/,/, /g')"
+  # What the desktop actually waited for, in order (blame counts things that ran alongside).
+  echo "speed: waited for: $(systemd-analyze critical-chain --no-pager graphical.target 2>/dev/null | tail -n +3 | grep -o '[^ └─│]*\.[a-z]*[^ ]* [@+][^ ]*\( +[^ ]*\)\?' | paste -sd ',' | sed 's/,/, /g')"
   # The power menu asks logind this, word for word, to show sleep and hibernate.
   echo "power: $(for w in CanSuspend CanHibernate; do printf '%s %s; ' "$w" "$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager $w 2>&1)"; done)"
   # Clean up my voice, switched on and off again on the real PipeWire (last,

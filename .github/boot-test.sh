@@ -42,7 +42,7 @@ done
 # (reaper-vmreport, about 130 s in) time to arrive.
 if [[ $result == "reached the login" ]]; then
   # The speed lines come last, about 25 s after the rest.
-  for _ in $(seq 1 75); do grep -qa 'VMREPORT: speed: slowest' "$work/serial.log" && { sleep 3; break; }; sleep 3; done
+  for _ in $(seq 1 75); do grep -qa 'VMREPORT: speed: waited for' "$work/serial.log" && { sleep 3; break; }; sleep 3; done
 fi
 kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
 echo "serial boot: $result"

@@ -1234,6 +1234,11 @@ grep -qx 'linux-zen' profile/packages.x86_64 && ! grep -qx 'linux' profile/packa
     && grep -q 'scx_lavd is not on the live medium' .github/ci-build.sh \
     && grep -q 'o.floating === false' packages/reaper-os-desktop/quickshell/Wallpaper.qml \
     && ok "speed: zen kernel, scx_lavd on Reaper OS only, zram tuned, measured on every build" || bad "speed setup"
+grep -q 'smaps_rollup' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && grep -q 'critical-chain --no-pager graphical.target' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && grep -q 'speed: drawing with' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && grep -q 'source: scenes.ready ? "" :' packages/reaper-os-desktop/quickshell/Wallpaper.qml \
+    && ok "speed: the build measures the shell's own memory, what the desktop waited for and what draws it" || bad "speed measure"
 # Hyprland and Quickshell wait on Reaper OS until a build passes with them.
 grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland . out/repo/tested.txt' .github/ci-build.sh \
     && grep -q 'curl -fsSL --max-time 20 -o "$work/tested.txt" "$PKG_URL/tested.txt"' packages/reaper-os-desktop/reaper-update \
