@@ -261,6 +261,7 @@ def bar_sprites():
         # A VPN switched on: a key.
         "key": [".........", ".LLL.....", "L...L....", "L.W.LLLLL", "L...L.L.L", ".LLL.....", "........."],
         # A hotspot: a mast sending out its waves.
+        "caps": ["...L...", "..LWL..", ".LW.WL.", "LW...WL", "LLW.WLL", "..LWL..", "..LLL.."],
         "turn": ["..LLLL...", ".L....L..", "L......L.", "L.....LLL", "L......L.", ".L.......", "..LLL...."],
         "keys": [".LLLLLLL.", "L.......L", "L.W.W.W.L", "L.......L", "L.WWWWW.L", "L.......L", ".LLLLLLL."],
         "pad": ["LLLLLLLLL", "L.......L", "L....W..L", "L.......L", "LLLLLLLLL", "L...L...L", "LLLLLLLLL"],

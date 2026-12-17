@@ -443,7 +443,8 @@ the screen back as you last set it in Settings > Screens, or left off if you
 turned it off there. With no other screen, the lid sleeps the laptop as
 always. The mic mute key mutes the microphone, the keyboard light keys step
 its backlight and show how bright it is on the popup, and a calculator or
-search key opens the launcher.
+search key opens the launcher. Caps Lock and Num Lock say on the popup
+which way they went, for the many laptops with no light for them.
 
 Super+P (or the laptop's screen key, or "second screen" in the launcher)
 steps through what a second screen shows: side by side, the same picture on

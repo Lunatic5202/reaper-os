@@ -370,6 +370,10 @@ hl.bind("XF86TouchpadOn", hl.dsp.exec_cmd("reaper-settings touchpad on"), { lock
 hl.bind("XF86TouchpadOff", hl.dsp.exec_cmd("reaper-settings touchpad off"), { locked = true })
 -- A 2-in-1's rotation lock button: hold the screen as it is, or let it turn.
 hl.bind("XF86RotationLockToggle", hl.dsp.exec_cmd("reaper-rotate toggle"), { locked = true })
+-- Caps Lock and Num Lock say which way they went on the popup, for keyboards
+-- with no light for them. The key still reaches the app.
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("reaper-lockkeys caps"), { non_consuming = true, release = true, ignore_mods = true })
+hl.bind("Num_Lock", hl.dsp.exec_cmd("reaper-lockkeys num"), { non_consuming = true, release = true, ignore_mods = true })
 -- What a second screen shows, in turn: side by side, the same picture, only
 -- the other screen, only the laptop's (reaper-project).
 hl.bind(key("P"), hl.dsp.exec_cmd("reaper-project"))

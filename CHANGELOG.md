@@ -21,6 +21,8 @@ The graveyard gets its light.
 - **Screen rotation on 2-in-1 laptops:** the screen, touchscreen and pen
   turn as you turn the laptop, and the rotation lock button or the launcher
   holds it as it is.
+- **Caps Lock and Num Lock popup:** each says which way it went, for
+  laptops with no light for them.
 - **Keyboard light popup:** the keys that step a laptop keyboard's own
   light now show how bright it is, as the screen brightness keys do.
 - **The touchpad key:** turns the touchpad off while a mouse does the

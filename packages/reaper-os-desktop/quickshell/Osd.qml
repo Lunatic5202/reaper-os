@@ -65,6 +65,8 @@ Scope {
         function touchpad(on: bool): void { root.show("touchpad", 0, !on) }
         // reaper-rotate lock|unlock: a 2-in-1's screen held or free to turn.
         function rotation(locked: bool): void { root.show("rotation", 0, locked) }
+        // reaper-lockkeys: Caps Lock (caps) or Num Lock (num), on or off.
+        function lockkey(which: string, on: bool): void { if (which === "caps" || which === "num") root.show(which, 0, !on) }
     }
 
     LazyLoader {

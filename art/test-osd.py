@@ -16,7 +16,7 @@ qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Rectangle {{
-    width: 260; height: 340; color: "#0b0a0e"
+    width: 260; height: 380; color: "#0b0a0e"
     Column {{
         x: 10; y: 10; spacing: 6
         OsdPanel {{ objectName: "vol"; barDir: "{pkg / 'bar'}"; animate: false; kind: "volume"; value: 0.62 }}
@@ -27,6 +27,7 @@ Rectangle {{
         OsdPanel {{ objectName: "padoff"; barDir: "{pkg / 'bar'}"; animate: false; kind: "touchpad"; value: 0; muted: true }}
         OsdPanel {{ objectName: "keys"; barDir: "{pkg / 'bar'}"; animate: false; kind: "keylight"; value: 0.5 }}
         OsdPanel {{ objectName: "held"; barDir: "{pkg / 'bar'}"; animate: false; kind: "rotation"; value: 0; muted: true }}
+        OsdPanel {{ objectName: "caps"; barDir: "{pkg / 'bar'}"; animate: false; kind: "caps"; value: 0; muted: false }}
     }}
 }}
 '''
@@ -39,7 +40,7 @@ if v.errors():
     for e in v.errors():
         print(e.toString())
     sys.exit(1)
-v.resize(QSize(260, 340))
+v.resize(QSize(260, 380))
 v.show()
 app.processEvents()
 
@@ -68,6 +69,9 @@ if shown_texts(air) != ["airplane mode on"] or shown_texts(ground) != ["airplane
 padoff = root.findChild(QQuickItem, "padoff")
 keys = root.findChild(QQuickItem, "keys")
 held = root.findChild(QQuickItem, "held")
+caps = root.findChild(QQuickItem, "caps")
+if shown_texts(caps) != ["CAPS LOCK ON"]:
+    bad.append("caps lock: " + repr(shown_texts(caps)))
 if shown_texts(held) != ["rotation locked"]:
     bad.append("rotation: " + repr(shown_texts(held)))
 if "50" not in shown_texts(keys) or keys.property("lit") != 8:

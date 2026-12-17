@@ -1566,6 +1566,15 @@ if bash tests/test-rotate.sh >/dev/null && node tests/test-screenturn.js $q/Scre
    && grep -q 'function rotation(locked: bool)' $q/Osd.qml && grep -q '"/turn.png"' $q/OsdPanel.qml; then
   ok "2-in-1 laptops: the screen, touch and pen turn with it, a lock holds it, nothing runs without an accelerometer"
 else bad "screen rotation"; fi
+# Caps Lock and Num Lock on the popup: the bind lets the key through, and the
+# main keyboard's state is read after the key comes up.
+if bash tests/test-lockkeys.sh >/dev/null \
+   && grep -qF 'hl.bind("Caps_Lock", hl.dsp.exec_cmd("reaper-lockkeys caps"), { non_consuming = true, release = true, ignore_mods = true })' $d/hyprland.lua \
+   && grep -qF 'hl.bind("Num_Lock", hl.dsp.exec_cmd("reaper-lockkeys num")' $d/hyprland.lua \
+   && grep -q 'install -Dm755 reaper-lockkeys' $d/PKGBUILD && grep -q "'reaper-lockkeys'" $d/PKGBUILD && grep -q ' caps[ )]' $d/PKGBUILD \
+   && grep -q 'function lockkey(which: string, on: bool)' $q/Osd.qml && grep -q '"CAPS LOCK ON"' $q/OsdPanel.qml; then
+  ok "Caps Lock and Num Lock say which way they went, for keyboards with no light"
+else bad "lock keys popup"; fi
 
 # Recordings hear the computer's sound, or your voice from the launcher:
 # stand-ins for wpctl and wf-recorder show which device wf-recorder gets.

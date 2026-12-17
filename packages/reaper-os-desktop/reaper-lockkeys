@@ -1,0 +1,18 @@
+#!/bin/sh
+# Caps Lock and Num Lock on the popup, for the many laptops with no light for
+# them. Hyprland runs this as the key comes back up, through a bind that lets
+# the key itself through to the app.
+#   reaper-lockkeys caps|num
+case "${1:-}" in
+    caps) field=capsLock kind=caps ;;
+    num) field=numLock kind=num ;;
+    *) sed -n '2,5s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac
+# The main keyboard's state, from Hyprland's JSON: each keyboard lists its
+# locks before saying whether it's the main one.
+on=$(hyprctl -j devices 2>/dev/null | awk -v f="\"$field\":" '
+    /"keyboards"/ { kb = 1 }
+    kb && index($0, f) { v = ($0 ~ /true/) }
+    kb && /"main":[[:space:]]*true/ { print (v ? "true" : "false"); exit }')
+[ -n "$on" ] || exit 0
+qs -p /usr/share/reaper-os/quickshell ipc call osd lockkey "$kind" "$on" >/dev/null 2>&1 || true
