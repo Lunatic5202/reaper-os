@@ -40,6 +40,9 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start reaper-update-check.timer")
     -- Every few hours, says so if the disk is nearly full (reaper-disk --notify).
     hl.exec_cmd("systemctl --user start reaper-disk-check.timer")
+    -- A Bluetooth headset's own play, pause and skip buttons reach the music
+    -- player (bluez's mpris-proxy); without it they do nothing.
+    hl.exec_cmd("systemctl --user start mpris-proxy.service")
     -- Living wallpaper and the login slash; falls back to a still image if it can't run.
     hl.exec_cmd("reaper-desktop")
     hl.exec_cmd("reaper-overlay")

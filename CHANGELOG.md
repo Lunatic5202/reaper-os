@@ -26,6 +26,8 @@ The graveyard gets its light.
   copied.
 - **Clean up my voice:** a switch in Settings > Sound takes keyboard clicks,
   fans and echo out of your microphone for every app, calls included.
+- **Headset buttons work:** a Bluetooth headset's play, pause and skip
+  buttons control the music player.
 - **A headset for music or for calls:** Settings > Sound shows which a
   Bluetooth headset is set to and switches it, picking its best codec, so
   music no longer stays thin after a call.

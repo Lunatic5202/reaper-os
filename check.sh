@@ -1090,6 +1090,9 @@ grep -q '"gnome-keyring"' $I/user_configuration.json && grep -q 'pam_gnome_keyri
     && grep -q 'export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"' $d/reaper-session \
     && grep -q '"git", "openssh"' $I/plan.py && grep -q 'echo "ssh: agent' profile/airootfs/usr/local/bin/reaper-vmreport \
     && ok "snags: an SSH agent from the keyring, known to apps and terminals" || bad "SSH agent"
+grep -q 'hl.exec_cmd("systemctl --user start mpris-proxy.service")' $d/hyprland.lua && grep -q "'bluez-utils'" $d/PKGBUILD \
+    && grep -q 'headset buttons (mpris-proxy)' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && ok "snags: a Bluetooth headset's play and skip buttons reach the music player" || bad "headset buttons"
 grep -q 'QT_QPA_PLATFORM", "wayland;xcb"' $d/hyprland.lua && grep -q 'force_zero_scaling = true' $d/hyprland.lua \
     && grep -q '^    inhibit_sleep = 3$' $d/hypridle.conf \
     && ok "snags: Qt apps fall back to X, X apps sharp when scaled, sleep waits for the lock" || bad "Qt, XWayland or sleep lock"

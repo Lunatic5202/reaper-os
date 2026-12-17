@@ -78,6 +78,7 @@ say() {
   # The SSH agent the session hands to apps, and whether it answers.
   hp=$(pgrep -o -u "$user" -x Hyprland 2>/dev/null)
   sock=$([ -n "$hp" ] && tr '\0' '\n' <"/proc/$hp/environ" | sed -n 's/^SSH_AUTH_SOCK=//p')
+  echo "bluetooth: headset buttons (mpris-proxy) $(runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user is-active mpris-proxy.service 2>&1), unit $(ls /usr/lib/systemd/user/mpris-proxy.service 2>/dev/null || echo missing)"
   echo "ssh: agent ${sock:-none}, $([ -n "$sock" ] && [ -S "$sock" ] && echo listening || echo 'no socket'), ssh-agent $(command -v ssh-agent || echo missing)"
   # A made-up saved network, shown as a code and then forgotten.
   nmcli connection add type wifi con-name reaper-qr-check ifname '*' ssid 'Crypt;5G' wifi-sec.key-mgmt wpa-psk wifi-sec.psk 'not a real one' >/dev/null 2>&1
