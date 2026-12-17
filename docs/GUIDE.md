@@ -870,6 +870,10 @@ lock screen's clock pick the nearest whole number of real pixels the same way
 (3 at 125%) (art/test-scaling.py), and so do mark up, add-on panels and the
 game mode cut-in. A marked-up screenshot is saved at its own pixels whatever
 the scaling (art/test-markup.py at 125% and 150%).
+The graveyard's layers are drawn one texel per art pixel into one picture,
+lined up on the art's grid, and that picture is blown up to the screen with no
+smoothing: the same pixels as drawing every layer at screen size, for about
+half the CPU when there's no graphics card (art/test-wallpaper-cost.py).
 Regenerate with:
 
     python3 art/reaper_sprite.py      # companion sprite sheets

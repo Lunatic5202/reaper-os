@@ -745,6 +745,9 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "lock screen answers typing, Enter, a wrong and a right password, music buttons, no caret left in an empty entry" || bad "lock screen test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 300 xvfb-run -a -s "-screen 0 2400x1400x24" "$qtpy" art/test-scaling.py 1.5 1.25 >/dev/null 2>&1 \
         && ok "fractional scaling: at 125% and 150% the graveyard, bar and panels keep whole, even pixels" || bad "fractional scaling test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 300 xvfb-run -a -s "-screen 0 2000x1200x24" "$qtpy" art/test-wallpaper-cost.py >/dev/null 2>&1 \
+        && grep -q 'property bool lowRes: true' packages/reaper-os-desktop/quickshell/DayNight.qml \
+        && ok "wallpaper: drawn at art size and blown up, the same pixels for about half the work" || bad "wallpaper cost test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-welcome.py >/dev/null 2>&1 \
         && ok "welcome and key sheet answer keys, picks, a click and Esc" || bad "welcome test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-installer.py >/dev/null 2>&1 \
@@ -1237,6 +1240,7 @@ grep -qx 'linux-zen' profile/packages.x86_64 && ! grep -qx 'linux' profile/packa
 grep -q 'smaps_rollup' profile/airootfs/usr/local/bin/reaper-vmreport \
     && grep -q 'critical-chain --no-pager graphical.target' profile/airootfs/usr/local/bin/reaper-vmreport \
     && grep -q 'speed: drawing with' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && grep -q 's after power on"' profile/airootfs/usr/local/bin/reaper-vmreport \
     && grep -q 'source: scenes.ready ? "" :' packages/reaper-os-desktop/quickshell/Wallpaper.qml \
     && ok "speed: the build measures the shell's own memory, what the desktop waited for and what draws it" || bad "speed measure"
 # Hyprland and Quickshell wait on Reaper OS until a build passes with them.

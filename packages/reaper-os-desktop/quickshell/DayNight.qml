@@ -29,6 +29,10 @@ Item {
     property bool day: false
     property string phase: day ? "day" : "night"    // night | dawn | day | dusk
     property int duration: 3200
+    // Every layer is drawn one texel per art pixel, then the one picture is
+    // blown up to the screen without smoothing: the same pixels on screen,
+    // a tenth of the drawing, which matters most with no graphics card.
+    property bool lowRes: true
     // Real pixels per logical pixel: 1.5 with fractional scaling at 150%.
     // The window's own figure first; on Wayland the screen may report 2 for
     // a 1.5 scale. Read again when the window moves to another screen.
@@ -111,12 +115,30 @@ Item {
             // fractional scaling (1.25, 1.5) every art pixel still covers a
             // whole number of real pixels instead of alternating 4 and 5.
             sourceComponent: Item {
-              Scene {
-                id: scene
-                width: parent.width * dn.dpr
-                height: parent.height * dn.dpr
+              id: box
+              Item {
+                // Starts on the art's own grid and is whole art pixels wide
+                // and high, so each texel is exactly one art pixel.
+                readonly property int padX: (scene.k - scene.ox % scene.k) % scene.k
+                readonly property int padY: (scene.k - scene.oy % scene.k) % scene.k
+                x: -padX / dn.dpr
+                y: -padY / dn.dpr
+                width: Math.ceil((scene.width + padX) / scene.k) * scene.k
+                height: Math.ceil((scene.height + padY) / scene.k) * scene.k
                 scale: 1 / dn.dpr
                 transformOrigin: Item.TopLeft
+                layer.enabled: dn.lowRes && !slot.isOver
+                layer.smooth: false
+                layer.textureSize: Qt.size(width / scene.k, height / scene.k)
+              Scene {
+                id: scene
+                x: parent.padX
+                y: parent.padY
+                // The last texel at an edge reaches past the screen; it shows
+                // the art pixel that the screen's last pixels are part of.
+                clip: !dn.lowRes
+                width: box.width * dn.dpr
+                height: box.height * dn.dpr
                 dir: dn.share + dn.dirs[slot.modelData]
                 companionDir: dn.share + "/companion"
                 meta: dn.metaOf(slot.modelData)
@@ -144,6 +166,7 @@ Item {
                     origin: Qt.point(scene.ox, scene.oy)
                     axis: Qt.point(0.5, 0)
                 }
+              }
               }
             }
         }
