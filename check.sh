@@ -1421,6 +1421,14 @@ if node tests/test-hush.js $q/Hush.qml >/dev/null \
   && grep -q 'else if (id.indexOf("unhush ") === 0) Hush.set(id.slice(7), false)' $q/Launcher.qml && grep -q 'hushActions, hotspotActions' $q/Launcher.qml; then
   ok "hush an app: its notifications go only to the dashboard, and the launcher lets it back in"
 else bad "hushing an app's notifications"; fi
+# Every file of the shell is in the package, both where it's fetched and where
+# it's installed: one left out is a ReferenceError on the desktop.
+left=""
+for f in $q/*; do
+  b=$(basename "$f")
+  grep -q "'quickshell/$b'" $d/PKGBUILD && grep -qE "[ ]$b( |\\\\|$)" $d/PKGBUILD || left="$left $b"
+done
+[ -z "$left" ] && ok "the package carries every file of the shell" || bad "the package leaves out of the shell:$left"
 # A word before memory runs out: the app holding the most, and a button that
 # asks only that app's windows to close.
 if node tests/test-memory.js $q/Memory.qml \
