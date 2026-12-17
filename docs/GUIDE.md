@@ -634,7 +634,13 @@ a notice showing the first line. It needs tesseract and a language for it
 and reads up to three installed languages, English first. All of it happens
 on your computer.
 
-The launcher's `>` actions reach these too: `> text`, `> colour`,
+Super+Shift+B reads a QR code or barcode: drag over it, on a web page, a
+photo or a video call. A link is copied and its notice has **Open**. A Wi-Fi
+code names the network and offers **Join**, and its password never goes into
+the clipboard. Anything else is copied as text. It needs zbar (`sudo pacman
+-S zbar`; the Everyday pack has it).
+
+The launcher's `>` actions reach these too: `> text`, `> scan`, `> colour`,
 `> mark up` and `> notes`.
 
 ### Pick up where you left off

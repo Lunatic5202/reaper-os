@@ -28,7 +28,7 @@ MULTILIB = ("grep -q '^\\[multilib\\]' /etc/pacman.conf || printf '\\n[multilib]
 
 PACKS = {
     "everyday": ["firefox", "libreoffice-fresh", "mpv", "imv", "mousepad", "thunar", "gvfs", "gvfs-mtp", "tumbler", "ffmpegthumbnailer", "thunar-volman",
-                 "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng",
+                 "thunar-archive-plugin", "xarchiver", "unzip", "7zip", "wf-recorder", "tesseract", "tesseract-data-eng", "zbar",
                  # USB drives formatted on Windows or a camera, and shared folders on the network.
                  "ntfs-3g", "exfatprogs", "gvfs-smb",
                  # OpenVPN files a VPN service gives you, added from Settings > Wi-Fi.

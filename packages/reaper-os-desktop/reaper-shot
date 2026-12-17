@@ -12,6 +12,10 @@
 #   reaper-shot colour                 pick a colour off the screen: click a
 #                                      pixel; its hex is copied and printed
 #   reaper-shot text                   copy the words in a region (tesseract)
+#   reaper-shot code                   read a QR code or barcode in a region
+#                                      (zbar): a link is copied and can be
+#                                      opened, a Wi-Fi code can be joined,
+#                                      anything else is copied
 # Screenshots go to Screenshots in your Pictures folder and are copied, ready
 # for Ctrl+V; recordings go to Recordings in your Videos folder. The saved
 # file's path is printed. Esc while picking a region cancels, saving nothing.
@@ -124,6 +128,66 @@ text)
     first=$(printf '%s\n' "$words" | grep -m1 . | cut -c1-60)
     notify-send -a "Copy text" "Copied $n line$([ "$n" = 1 ] || echo s)" "$first" </dev/null >/dev/null 2>&1 &
     printf '%s\n' "$words"
+    ;;
+code)
+    command -v zbarimg >/dev/null || { echo "reaper-shot: scanning a code needs zbar (sudo pacman -S zbar)" >&2; exit 3; }
+    geo=$(pick) || exit 1
+    img="${XDG_RUNTIME_DIR:-/tmp}/reaper-code.png"
+    # Twice the screen's pixels, so a small code on a scaled screen still reads.
+    grim -s 2 -g "$geo" -t png "$img" 2>/dev/null || { rm -f "$img"; exit 1; }
+    found=$(zbarimg --raw -q "$img" 2>/dev/null)
+    rm -f "$img"
+    if [ -z "$found" ]; then
+        notify-send -a "Scan a code" "No code found there" "Drag over the whole code, with a little room around it" </dev/null >/dev/null 2>&1 &
+        exit 4
+    fi
+    short=$(printf '%s\n' "$found" | head -n 1 | cut -c1-80)
+    case "$found" in
+    WIFI:*)
+        # WIFI:T:WPA;S:name;P:password;H:true;; with \ ; , : " escaped by a
+        # backslash. Nothing is copied: the password stays out of the clipboard.
+        net=$(printf '%s' "$found" | awk '
+            { s = s (NR > 1 ? "\n" : "") $0 }
+            END {
+                s = substr(s, 6); k = ""; v = ""; key = 1
+                for (i = 1; i <= length(s); i++) {
+                    c = substr(s, i, 1)
+                    if (c == "\\" && i < length(s)) { i++; c = substr(s, i, 1); if (key) k = k c; else v = v c; continue }
+                    if (key) { if (c == ":") key = 0; else if (c == ";") k = ""; else k = k c; continue }
+                    if (c == ";") { f[k] = v; k = ""; v = ""; key = 1; continue }
+                    v = v c
+                }
+                if (f["S"] == "" || f["S"] ~ /[\t\n]/ || f["P"] ~ /[\t\n]/) exit 1
+                printf "%s\t%s\t%s\t%s", f["S"], (f["T"] == "" ? "nopass" : f["T"]), f["P"], f["H"]
+            }') || net=
+        if [ -z "$net" ]; then
+            notify-send -a "Scan a code" "That Wi-Fi code doesn't read right" "It has no network name" </dev/null >/dev/null 2>&1 &
+            exit 4
+        fi
+        ssid=$(printf '%s' "$net" | cut -f1)
+        (
+            act=$(timeout 300 notify-send -a "Scan a code" -A join=Join "Wi-Fi: $ssid" "A code for this network. Join it?") || exit 0
+            [ "$act" = join ] || exit 0
+            r=$(printf '%s\n' "$(printf '%s' "$net" | cut -f3)" | reaper-settings wifi-join "$ssid" | tail -n 1)
+            if [ "$r" = ok ]; then notify-send -a "Scan a code" "Joined $ssid"
+            else notify-send -a "Scan a code" "Couldn't join $ssid" "${r#fail	}"; fi
+        ) </dev/null >/dev/null 2>&1 &
+        printf 'wifi\t%s\n' "$ssid"
+        ;;
+    http://* | https://*)
+        printf '%s' "$found" | wl-copy
+        (
+            act=$(timeout 300 notify-send -a "Scan a code" -A open=Open "Copied a link" "$short") || exit 0
+            [ "$act" = open ] && exec xdg-open "$found"
+        ) </dev/null >/dev/null 2>&1 &
+        printf '%s\n' "$found"
+        ;;
+    *)
+        printf '%s' "$found" | wl-copy
+        notify-send -a "Scan a code" "Copied the code's text" "$short" </dev/null >/dev/null 2>&1 &
+        printf '%s\n' "$found"
+        ;;
+    esac
     ;;
 colour | color)
     # One pixel under the click, at the screen's own pixels (-s 1 keeps a

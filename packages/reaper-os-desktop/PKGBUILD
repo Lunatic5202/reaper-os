@@ -27,6 +27,7 @@ optdepends=('deathreaper: the reaper companion in the corner and the system feed
             'wf-recorder: screen recording, on Super+Shift+R'
             'udisks2: safely remove USB drives from the launcher (Everyday brings it with gvfs)'
             'tesseract: copy text from the screen, on Super+Shift+T (with a tesseract-data language)'
+            'zbar: read a QR code or barcode on the screen, on Super+Shift+B'
             'gtk3: Qt apps follow the graveyard palette too (through the GTK theme)'
             'kitty: used instead of foot when you have a kitty.conf of your own'
             'btrfs-progs: a snapshot before each update, bootable from the boot menu (Reaper OS disk layout)')

@@ -7,6 +7,7 @@
 //                  notice has a "Mark up" button too
 //   Super+Shift+C  pick a colour off the screen: its hex is copied
 //   Super+Shift+T  copy the words in a region (tesseract, if installed)
+//   Super+Shift+B  read a QR code or barcode in a region (zbar, if installed)
 //   "screenshot 5" in the launcher: the whole screen after 5 seconds, time to open a menu
 // Also `qs ipc call capture region|window|screen|record|stop|toggle|colour|text|edit [file]|later SECONDS`.
 // The work is done by reaper-shot (grim, slurp and wf-recorder). Screenshots
@@ -37,6 +38,7 @@ Scope {
     GlobalShortcut { appid: "reaper"; name: "screenshot"; description: "Take a screenshot of a region"; onPressed: root.take("region") }
     GlobalShortcut { appid: "reaper"; name: "screenshot-screen"; description: "Take a screenshot of the screen"; onPressed: root.take("screen") }
     GlobalShortcut { appid: "reaper"; name: "text"; description: "Copy the words in a region"; onPressed: root.take("text") }
+    GlobalShortcut { appid: "reaper"; name: "code"; description: "Read a QR code or barcode on the screen"; onPressed: root.take("code") }
     GlobalShortcut { appid: "reaper"; name: "colour"; description: "Pick a colour off the screen"; onPressed: root.take("colour") }
     GlobalShortcut { appid: "reaper"; name: "markup"; description: "Mark up the last screenshot"; onPressed: root.edit("") }
     GlobalShortcut { appid: "reaper"; name: "record"; description: "Record the screen, or stop recording"; onPressed: root.recording ? root.stop() : root.take("record-screen") }
@@ -51,6 +53,7 @@ Scope {
         function stop(): void { root.stop() }
         function colour(): void { root.take("colour") }
         function text(): void { root.take("text") }
+        function code(): void { root.take("code") }
         function edit(file: string): void { root.edit(file) }
         function later(seconds: int): void { root.takeIn(seconds) }
     }
@@ -143,6 +146,8 @@ Scope {
                 if (!picker.running) picker.running = true
             } else if (id === "text") {
                 if (!reader.running) reader.running = true
+            } else if (id === "code") {
+                if (!scanner.running) scanner.running = true
             } else if (id.startsWith("record-")) {
                 // record-screen, record-region, or either with "-mic" or "-both" for your voice.
                 rec.command = ["reaper-shot", "record"].concat(id.slice(7).split("-"))
@@ -169,6 +174,17 @@ Scope {
             if (code === 0) { Sound.play("shutter"); Reaper.glance() }
             else if (code === 3) Quickshell.execDetached(["notify-send", "-a", "Copy text", "Copying text needs tesseract",
                                                           "Install it with: sudo pacman -S tesseract tesseract-data-eng"])
+        }
+    }
+    // A QR code or barcode in a region: reaper-shot reads it (zbar) and offers
+    // what fits: open a link, join a Wi-Fi network, or the text copied.
+    Process {
+        id: scanner
+        command: ["reaper-shot", "code"]
+        onExited: code => {
+            if (code === 0) { Sound.play("shutter"); Reaper.glance() }
+            else if (code === 3) Quickshell.execDetached(["notify-send", "-a", "Scan a code", "Scanning a code needs zbar",
+                                                          "Install it with: sudo pacman -S zbar"])
         }
     }
     function stop() { if (recording) Quickshell.execDetached(["reaper-shot", "stop"]) }

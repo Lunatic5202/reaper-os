@@ -21,6 +21,9 @@ The graveyard gets its light.
 - **Reply from a notification:** a message from a chat app that takes quick
   replies, your phone's texts through KDE Connect among them, gets "reply" on
   its card. Type, and Enter sends it.
+- **Scan a code on the screen:** Super+Shift+B, then drag over a QR code or
+  barcode. A link can be opened, a Wi-Fi code joined, and anything else is
+  copied.
 - **A headset for music or for calls:** Settings > Sound shows which a
   Bluetooth headset is set to and switches it, picking its best codec, so
   music no longer stays thin after a call.

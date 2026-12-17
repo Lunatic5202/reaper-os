@@ -69,7 +69,7 @@ FocusScope {
             ["Shift Print", "screenshot the screen"],
             ["Super Shift S", "capture panel"],
             ["Super Shift R", "record or stop"],
-            ["Super Shift M", "mark up a screenshot"], ["Super Shift C", "pick a colour off the screen"], ["Super Shift T", "copy text from the screen"],
+            ["Super Shift M", "mark up a screenshot"], ["Super Shift C", "pick a colour off the screen"], ["Super Shift T", "copy text from the screen"], ["Super Shift B", "read a QR code or barcode"],
             ["Super P", "switch the second screen"],
             ["Super M", "mute the microphone"],
             ["Super Alt S", "screen reader on or off"],

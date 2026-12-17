@@ -14,7 +14,7 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
          packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project \
-         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh; do
+         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh tests/test-scancode.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -229,6 +229,16 @@ EOF
   printf '#!/bin/sh\n[ "$1" = --list-langs ] && exit 0; cat >/dev/null; printf "\\n  \\n"\n' >"$t/bin/tesseract"
   set +e; PATH=$t/bin:$PATH sh $d/reaper-shot text >/dev/null 2>&1; c=$?; set -e; [[ $c == 4 ]]
   rm -rf "$t" ) && ok "copy text: Super+Shift+T reads a region's words and copies them; no tesseract or no words says so" || bad "copy text"
+# Scan a code: a QR code or barcode in a region, read by zbar; a link opens,
+# a Wi-Fi code joins without its password reaching the clipboard.
+if ( d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell; bash tests/test-scancode.sh >/dev/null 2>&1 \
+  && [[ $(grep -c 'key("SHIFT + B")' $d/hyprland.lua) == 1 ]] && grep -q 'hl.bind(key("SHIFT + B"), hl.dsp.global("reaper:code"))' $d/hyprland.lua \
+  && grep -q 'name: "code"; description' $q/Capture.qml && grep -q 'command: \["reaper-shot", "code"\]' $q/Capture.qml \
+  && grep -q 'function code(): void { root.take("code") }' $q/Capture.qml && grep -q '"Super Shift B", "read a QR code or barcode"' $q/KeysPanel.qml \
+  && grep -q 'code: \["capture", "code"\]' $q/Launcher.qml && grep -q "'zbar: " $d/PKGBUILD \
+  && grep -q '"tesseract-data-eng", "zbar"' profile/airootfs/usr/local/share/reaper-os/install/plan.py ); then
+    ok "scan a code: Super+Shift+B reads a QR code or barcode; links open, Wi-Fi joins, text is copied"
+else bad "scan a code"; fi
 # The window overview on Super+Tab: still pictures only while it's open.
 ( set -e
   d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
