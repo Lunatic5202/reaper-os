@@ -112,6 +112,8 @@ Item {{
             {{ id: 52, name: "Raven headphones", inUse: false, volume: 0.35, muted: false, bt: "AA:BB:CC:DD:EE:01" }}
         ]
         btAudio: ({{ "AA:BB:CC:DD:EE:01": "music" }})
+        voice: "off"
+        onVoiceSet: on => {{ note("voice " + on); voice = on ? "on" : "off" }}
         onSoundBtMode: (a, m) => {{ note("btmode " + a + " " + m); const b = Object.assign({{}}, btAudio); b[a] = m; btAudio = b }}
         inputs: [{{ id: 60, name: "Built-in microphone", inUse: true, volume: 0.8, muted: true }}]
         pointer: ({{ speed: 0, natural: true, tap: true, touchpad: true }})
@@ -501,6 +503,16 @@ QTest.qWait(30)
 want(shown("for music") and shown("35%  for calls, mic on"), "then says so, and offers music back")
 shot("sound-headset")
 want(click_text("for music") and last() == "btmode AA:BB:CC:DD:EE:01 music", "and back to music: " + last())
+# Noise and echo out of the microphone.
+press("voice-toggle", 4)
+want(last() == "voice true", "clean up my voice switches on: " + last())
+shot("sound-voice")
+press("voice-toggle", 4)
+want(last() == "voice false", "and off: " + last())
+w.setProperty("voice", "none")
+QTest.qWait(30)
+want(not shown("clean up my voice: keyboard, fans and echo taken out"), "no switch when it isn't installed")
+w.setProperty("voice", "off")
 key(Qt.Key_Down)
 want(w.property("soundSel") == 60, "Down walks on to the microphone")
 key(Qt.Key_Return)

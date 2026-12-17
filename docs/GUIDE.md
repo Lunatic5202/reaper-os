@@ -289,6 +289,10 @@ A Bluetooth headset shows whether it's set **for music** (its best sound,
 microphone off) or **for calls** (microphone on, thinner sound), and its row
 switches between them. A call app turns the microphone on by itself; switch
 back to music afterwards if the sound stays thin.
+**Clean up my voice**, under the microphones, takes keyboard clicks, fans
+and echo out of what apps hear (PipeWire's WebRTC echo cancelling). It adds
+a microphone called "Your voice, cleaned up" and makes it the one apps use;
+the sound stops for a moment while it switches.
 
 ## Install to disk
 
@@ -1272,6 +1276,8 @@ Written without access to Arch's package repos, so check on first build:
 - A real Bluetooth headset switching between music and calls
   (`reaper-settings bt-audio`, tested with a stand-in `pactl`), and whether
   `api.bluez5.address` is on its PipeWire node so the row finds it.
+- How much noise Clean up my voice takes out on a real microphone, and
+  whether it stays the default after a Bluetooth headset connects.
 - hypridle's two-minute `ipc call reaper doze` and `wake` listener.
 - The welcome, key sheet and sound inside Quickshell: `Process` exit codes
   for the welcome mark, `GlobalShortcut` `reaper:keys` with `bind = $mod,

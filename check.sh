@@ -14,7 +14,7 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
          packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project \
-         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh tests/test-scancode.sh; do
+         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh tests/test-scancode.sh tests/test-voice.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -1415,6 +1415,14 @@ if bash tests/test-startup.sh >/dev/null 2>&1 \
   && grep -q 'function onStartupShown() { panel.show("apps"); panel.appsView = "start" }' $q/SettingsWindow.qml; then
   ok "startup apps: Settings > Apps lists what starts at sign-in, switches it and adds more"
 else bad "startup apps in Settings"; fi
+# Clean up my voice: PipeWire's WebRTC echo cancelling as a microphone of its
+# own, made the one apps hear, and gone again when switched off.
+if bash tests/test-voice.sh >/dev/null 2>&1 && grep -q 'voice) if \[ -n "${2:-}" \]; then voice_set "$2"; else voice; fi' $d/reaper-settings \
+  && grep -q 'command: \["reaper-settings", "voice"\]' $q/SettingsWindow.qml && grep -q 'onVoiceSet: on => root.run(\["voice", on ? "on" : "off"\]' $q/SettingsWindow.qml \
+  && grep -q 'objectName: "voice-toggle"' $q/SettingsPanel.qml && grep -q 'want(last() == "voice true"' art/test-settings.py \
+  && grep -q 'echo "sound: clean voice' profile/airootfs/usr/local/bin/reaper-vmreport; then
+    ok "sound: clean up my voice takes noise and echo out of the microphone, and switches back"
+else bad "clean up my voice"; fi
 # A Bluetooth headset's music or calls, each with its best codec, from the
 # headset's row in Settings > Sound.
 if bash tests/test-btaudio.sh >/dev/null 2>&1 && grep -q 'bt-audio) bt_audio "${2:-}" "${3:-}"' $d/reaper-settings \

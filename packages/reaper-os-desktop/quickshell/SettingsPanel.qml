@@ -44,6 +44,7 @@ FocusScope {
     property var updOthers: ({ arch: 0, firmware: 0 })   // reaper-update --others, when Reaper OS is current
     property var outputs: []                   // { id, name, inUse, volume 0-1, muted, bt }: speakers, headphones
     property var btAudio: ({})                 // headset address: music, calls or off
+    property string voice: "none"              // noise and echo out of the mic: on, off, none
     property var inputs: []                    // the same, for microphones
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false, enabled: true })
@@ -137,6 +138,7 @@ FocusScope {
     signal soundVolume(int id, real volume)
     signal soundMute(int id, bool muted)
     signal soundBtMode(string address, string mode)
+    signal voiceSet(bool on)
     signal pointerSet(real speed, bool natural, bool tap)
     signal pointerHideSet(bool on)
     signal touchpadSet(bool on)
@@ -1368,6 +1370,17 @@ FocusScope {
                 Label { text: "Microphones"; color: w.text3; font.pixelSize: Math.round(12 * w.fontScale) }
                 Label { visible: !w.inputs.length; text: "No microphone found."; width: w.tw * w.k }
                 Repeater { model: w.page === "sound" ? w.inputs : []; SoundRow {} }
+                Item { visible: w.voice !== "none"; width: 1; height: 3 * w.k }
+                Row {
+                    visible: w.voice !== "none"
+                    spacing: 8 * w.k
+                    Toggle {
+                        objectName: "voice-toggle"
+                        on: w.voice === "on"
+                        onToggled: if (!w.busy.length) w.voiceSet(w.voice !== "on")
+                    }
+                    Label { text: "clean up my voice: keyboard, fans and echo taken out" }
+                }
             }
             WheelHandler { onWheel: e => soundFlick.flick(0, e.angleDelta.y * 6) }
         }

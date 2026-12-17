@@ -34,6 +34,10 @@
 #   reaper-settings bt-audio           btaudio, address, music|calls|off for each
 #                                      connected headset that can do both
 #   reaper-settings bt-audio ADDRESS music|calls   best sound, or its microphone on
+#   reaper-settings voice              voice, on|off|none: the microphone with
+#                                      noise and echo taken out (PipeWire's
+#                                      WebRTC echo cancelling)
+#   reaper-settings voice on|off       on makes it the microphone apps hear
 #   reaper-settings screen OUTPUT MODE POSITION SCALE ROTATION ON [save]
 #                                      ROTATION 0-3 (quarter turns), ON 1 or 0;
 #                                      POSITION mirror:OTHER shows OTHER's picture
@@ -437,6 +441,58 @@ bt_audio() {
     pick=$(bt_cards "$want" "$mac")
     [ -n "$pick" ] || fail "that headset isn't connected, or can't do both"
     pactl set-card-profile "${pick%%$'\t'*}" "${pick#*$'\t'}" >/dev/null 2>&1 || fail "it didn't switch"
+    echo ok
+}
+
+# Noise and echo out of the microphone: PipeWire's echo-cancel module, with
+# WebRTC's noise suppression, as a microphone of its own ("Your voice, cleaned
+# up") that listens to what's playing so it can take it out again. A file in
+# PipeWire's own config folder, so it's back after every sign-in.
+voice_conf="${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/reaper-voice.conf"
+voice_lib=${REAPER_SPA:-/usr/lib/spa-0.2}/aec/libspa-aec-webrtc.so
+voice() {
+    if [ ! -e "$voice_lib" ]; then printf 'voice\tnone\n'
+    elif [ -e "$voice_conf" ]; then printf 'voice\ton\n'
+    else printf 'voice\toff\n'; fi
+}
+voice_set() {
+    local on="${1:-}" i
+    [[ "$on" =~ ^(on|off)$ ]] || fail "on or off"
+    [ -e "$voice_lib" ] || fail "PipeWire's echo cancelling isn't installed"
+    if [ "$on" = on ]; then
+        mkdir -p "${voice_conf%/*}" || fail "couldn't write the setting"
+        cat >"$voice_conf.new" <<'CONF' && mv -f "$voice_conf.new" "$voice_conf" || fail "couldn't write the setting"
+# Written by Reaper OS (Settings > Sound > clean up my voice). Delete it, or
+# switch that off, to hear the microphone as it is.
+context.modules = [
+    { name = libpipewire-module-echo-cancel
+        args = {
+            library.name = aec/libspa-aec-webrtc
+            monitor.mode = true
+            aec.args = {
+                webrtc.noise_suppression = true
+                webrtc.high_pass_filter = true
+                webrtc.extended_filter = true
+                webrtc.gain_control = false
+            }
+            capture.props = { node.name = "reaper_voice_capture" node.passive = true }
+            source.props = { node.name = "reaper_voice" node.description = "Your voice, cleaned up" }
+        }
+    }
+]
+CONF
+    else
+        rm -f "$voice_conf" || fail "couldn't change the setting"
+    fi
+    systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service >/dev/null 2>&1 \
+        || fail "the sound didn't start again; sign out and in"
+    if [ "$on" = on ]; then
+        for i in $(seq 1 20); do
+            pactl list short sources 2>/dev/null | cut -f2 | grep -qx reaper_voice && break
+            sleep 0.25
+        done
+        pactl set-default-source reaper_voice >/dev/null 2>&1 || fail "it's set, but the cleaned-up microphone didn't show"
+    fi
     echo ok
 }
 
@@ -917,6 +973,7 @@ case "${1:-}" in
         bluetoothctl power "$2" >/dev/null 2>&1 || fail "Bluetooth didn't switch"; echo ok ;;
     bt-pair|bt-connect|bt-disconnect|bt-forget) bt_do "$1" "${2:-}" ;;
     bt-audio) bt_audio "${2:-}" "${3:-}" ;;
+    voice) if [ -n "${2:-}" ]; then voice_set "$2"; else voice; fi ;;
     screen) shift; screen "$@" ;;
     keyboard-layouts) keyboard_layouts ;;
     keyboard) keyboard "${2:-}" "${3:-}" ;;

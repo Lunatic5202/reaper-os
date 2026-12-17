@@ -103,7 +103,19 @@ Scope {
     property var btAudio: ({})
     readonly property string btAddrs: outputs.map(o => o.bt).filter(a => a).join(" ")
     onBtAddrsChanged: btAudioLater.restart()
-    onSoundShownChanged: if (soundShown) btAudioLater.restart(); else btAudio = ({})
+    onSoundShownChanged: if (soundShown) { btAudioLater.restart(); if (!voiceRead.running) voiceRead.running = true } else btAudio = ({})
+    // Noise and echo out of the microphone: on, off, or none (not installed).
+    property string voice: "none"
+    Process {
+        id: voiceRead
+        command: ["reaper-settings", "voice"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = root.fields(text.trim())
+                root.voice = f[0] === "voice" && f[1] ? f[1] : "none"
+            }
+        }
+    }
     Timer { id: btAudioLater; interval: 250; onTriggered: if (root.soundShown && root.btAddrs && !btAudioRead.running) btAudioRead.running = true }
     Process {
         id: btAudioRead
@@ -630,6 +642,12 @@ Scope {
                 onSoundVolume: (id, v) => { const n = root.soundNode(id); if (n && n.audio) { n.audio.muted = false; n.audio.volume = v } }
                 onSoundMute: (id, m) => { const n = root.soundNode(id); if (n && n.audio) n.audio.muted = m }
                 btAudio: root.btAudio
+                voice: root.voice
+                onVoiceSet: on => root.run(["voice", on ? "on" : "off"],
+                    on ? "Cleaning up your voice; the sound stops for a moment..." : "Back to the plain microphone; the sound stops for a moment...",
+                    on ? "Done. Apps hear your voice with the noise and echo taken out." : "Done. Apps hear your microphone as it is.",
+                    "Couldn't change the microphone",
+                    ok => { if (ok) root.voice = on ? "on" : "off" })
                 onSoundBtMode: (addr, mode) => root.run(["bt-audio", addr, mode],
                     mode === "calls" ? "Switching the headset to calls..." : "Switching the headset to music...",
                     mode === "calls" ? "Done. Its microphone is on, and music sounds thinner until you switch back."
