@@ -31,6 +31,9 @@
 #                                      kind, name
 #   reaper-settings bt-power on|off
 #   reaper-settings bt-pair|bt-connect|bt-disconnect|bt-forget ADDRESS
+#   reaper-settings bt-audio           btaudio, address, music|calls|off for each
+#                                      connected headset that can do both
+#   reaper-settings bt-audio ADDRESS music|calls   best sound, or its microphone on
 #   reaper-settings screen OUTPUT MODE POSITION SCALE ROTATION ON [save]
 #                                      ROTATION 0-3 (quarter turns), ON 1 or 0;
 #                                      POSITION mirror:OTHER shows OTHER's picture
@@ -392,6 +395,48 @@ bt_do() {
         bt-disconnect) bluetoothctl disconnect "$mac" >/dev/null 2>&1 || fail "it didn't let go" ;;
         bt-forget) bluetoothctl remove "$mac" >/dev/null 2>&1 || fail "couldn't forget it" ;;
     esac
+    echo ok
+}
+
+# A Bluetooth headset plays music in high quality with its microphone off, or
+# carries calls with the microphone on and thinner sound. PipeWire switches to
+# calls by itself when an app opens the microphone; this picks either by hand,
+# each time the best codec the headset offers for it.
+bt_cards() {
+    pactl list cards 2>/dev/null | awk -v want="${1:-}" -v addr="${2:-}" '
+    function done(   a, mode) {
+        if (card != "" && mb != "" && cb != "") {
+            a = substr(card, 12); gsub("_", ":", a)
+            if (want == "") {
+                mode = act ~ /^(a2dp-sink|bap-sink)/ ? "music" : act ~ /^(headset-head-unit|bap-duplex)/ ? "calls" : "off"
+                print "btaudio\t" a "\t" mode
+            } else if (toupper(a) == toupper(addr)) print card "\t" (want == "music" ? mb : cb)
+        }
+        card = ""; act = ""; mb = ""; cb = ""; mp = -1; cp = -1; inp = 0
+    }
+    BEGIN { done() }
+    /^Card #/ { done() }
+    /^\tName: bluez_card\./ { card = $2 }
+    /^\tProfiles:/ { inp = 1; next }
+    /^\t[^\t]/ { inp = 0 }
+    /^\tActive Profile: / { act = substr($0, index($0, ": ") + 2) }
+    inp && /^\t\t[^\t]/ {
+        n = $1; sub(/:$/, "", n)
+        if ($0 ~ /available: no/) next
+        p = 0; if (match($0, /priority: [0-9]+/)) p = substr($0, RSTART + 10, RLENGTH - 10) + 0
+        if (n ~ /^(a2dp-sink|bap-sink)/ && p > mp) { mp = p; mb = n }
+        if (n ~ /^(headset-head-unit|bap-duplex)/ && p > cp) { cp = p; cb = n }
+    }
+    END { done() }'
+}
+bt_audio() {
+    local mac="${1:-}" want="${2:-}" pick
+    [ -n "$mac" ] || { bt_cards; return 0; }
+    [[ "$mac" =~ ^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$ ]] || fail "which headset?"
+    [[ "$want" =~ ^(music|calls)$ ]] || fail "music or calls"
+    pick=$(bt_cards "$want" "$mac")
+    [ -n "$pick" ] || fail "that headset isn't connected, or can't do both"
+    pactl set-card-profile "${pick%%$'\t'*}" "${pick#*$'\t'}" >/dev/null 2>&1 || fail "it didn't switch"
     echo ok
 }
 
@@ -871,6 +916,7 @@ case "${1:-}" in
         [ "$2" = on ] && rfkill unblock bluetooth >/dev/null 2>&1
         bluetoothctl power "$2" >/dev/null 2>&1 || fail "Bluetooth didn't switch"; echo ok ;;
     bt-pair|bt-connect|bt-disconnect|bt-forget) bt_do "$1" "${2:-}" ;;
+    bt-audio) bt_audio "${2:-}" "${3:-}" ;;
     screen) shift; screen "$@" ;;
     keyboard-layouts) keyboard_layouts ;;
     keyboard) keyboard "${2:-}" "${3:-}" ;;
@@ -891,5 +937,5 @@ case "${1:-}" in
     startup-set) startup_set "${2:-}" "${3:-}" ;;
     startup-add) startup_add "${2:-}" ;;
     startup-remove) startup_remove "${2:-}" ;;
-    *) sed -n '2,79s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) awk 'NR > 1 { if ($0 == "#" && seen) exit; if (/reaper-settings /) seen = 1; sub(/^# ?/, ""); print }' "$0" >&2; exit 2 ;;
 esac

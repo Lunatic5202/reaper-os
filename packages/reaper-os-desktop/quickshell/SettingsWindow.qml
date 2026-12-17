@@ -92,10 +92,33 @@ Scope {
         volume: n.audio ? n.audio.volume : 0, muted: n.audio ? n.audio.muted : false }))
     function soundOf(n, def) {
         return { id: n.id, name: n.description || n.nickname || n.name, inUse: n === def,
-                 volume: n.audio ? n.audio.volume : 0, muted: n.audio ? n.audio.muted : false }
+                 volume: n.audio ? n.audio.volume : 0, muted: n.audio ? n.audio.muted : false,
+                 bt: (n.properties || {})["api.bluez5.address"] || "" }
     }
     readonly property var outputs: soundNodes.filter(n => n.isSink).map(n => soundOf(n, Pipewire.defaultAudioSink))
     readonly property var inputs: soundNodes.filter(n => !n.isSink).map(n => soundOf(n, Pipewire.defaultAudioSource))
+    // A Bluetooth headset's mode (music or calls), by its address. Read again
+    // whenever the speakers change, since a switch replaces the headset's node,
+    // and PipeWire moves it to calls by itself when an app opens its microphone.
+    property var btAudio: ({})
+    readonly property string btAddrs: outputs.map(o => o.bt).filter(a => a).join(" ")
+    onBtAddrsChanged: btAudioLater.restart()
+    onSoundShownChanged: if (soundShown) btAudioLater.restart(); else btAudio = ({})
+    Timer { id: btAudioLater; interval: 250; onTriggered: if (root.soundShown && root.btAddrs && !btAudioRead.running) btAudioRead.running = true }
+    Process {
+        id: btAudioRead
+        command: ["reaper-settings", "bt-audio"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = {}
+                for (const line of text.split("\n")) {
+                    const f = root.fields(line)
+                    if (f[0] === "btaudio" && f.length >= 3) m[f[1].toUpperCase()] = f[2]
+                }
+                root.btAudio = m
+            }
+        }
+    }
     function soundNode(id) { return soundNodes.find(n => n.id === id) || streamNodes.find(n => n.id === id) || null }
 
     GlobalShortcut {
@@ -606,6 +629,13 @@ Scope {
                 }
                 onSoundVolume: (id, v) => { const n = root.soundNode(id); if (n && n.audio) { n.audio.muted = false; n.audio.volume = v } }
                 onSoundMute: (id, m) => { const n = root.soundNode(id); if (n && n.audio) n.audio.muted = m }
+                btAudio: root.btAudio
+                onSoundBtMode: (addr, mode) => root.run(["bt-audio", addr, mode],
+                    mode === "calls" ? "Switching the headset to calls..." : "Switching the headset to music...",
+                    mode === "calls" ? "Done. Its microphone is on, and music sounds thinner until you switch back."
+                                     : "Done. Music sounds its best, and its microphone is off.",
+                    "Couldn't switch the headset",
+                    ok => { if (ok) { const m = Object.assign({}, root.btAudio); m[addr.toUpperCase()] = mode; root.btAudio = m } })
                 bond: Bond.known
                 onForgetMe: Bond.forget()
                 onUpdateCheck: root.updateCheck()

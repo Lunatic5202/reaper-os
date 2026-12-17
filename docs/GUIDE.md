@@ -285,6 +285,10 @@ Settings > Sound picks the speakers and the microphone, and under **Playing
 now** lists each app that's making sound with its own volume and mute, so
 the browser can be quieter than the game without touching the speakers.
 Picking an app never moves where the sound goes.
+A Bluetooth headset shows whether it's set **for music** (its best sound,
+microphone off) or **for calls** (microphone on, thinner sound), and its row
+switches between them. A call app turns the microphone on by itself; switch
+back to music afterwards if the sound stays thin.
 
 ## Install to disk
 
@@ -1259,6 +1263,9 @@ Written without access to Arch's package repos, so check on first build:
 - Settings > Sound's apps: PipeWire stream nodes with `media.class`
   `Stream/Output/Audio` and their own volume; the page was clicked through
   offscreen with stand-in streams.
+- A real Bluetooth headset switching between music and calls
+  (`reaper-settings bt-audio`, tested with a stand-in `pactl`), and whether
+  `api.bluez5.address` is on its PipeWire node so the row finds it.
 - hypridle's two-minute `ipc call reaper doze` and `wake` listener.
 - The welcome, key sheet and sound inside Quickshell: `Process` exit codes
   for the welcome mark, `GlobalShortcut` `reaper:keys` with `bind = $mod,

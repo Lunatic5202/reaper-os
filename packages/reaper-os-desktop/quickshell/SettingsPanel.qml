@@ -42,7 +42,8 @@ FocusScope {
     property string updState: ""               // "" | looking | none | some | others | failed
     property var updList: []                   // "package have want" lines from reaper-update --check
     property var updOthers: ({ arch: 0, firmware: 0 })   // reaper-update --others, when Reaper OS is current
-    property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
+    property var outputs: []                   // { id, name, inUse, volume 0-1, muted, bt }: speakers, headphones
+    property var btAudio: ({})                 // headset address: music, calls or off
     property var inputs: []                    // the same, for microphones
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false, enabled: true })
@@ -135,6 +136,7 @@ FocusScope {
     signal soundUse(int id)
     signal soundVolume(int id, real volume)
     signal soundMute(int id, bool muted)
+    signal soundBtMode(string address, string mode)
     signal pointerSet(real speed, bool natural, bool tap)
     signal pointerHideSet(bool on)
     signal touchpadSet(bool on)
@@ -359,8 +361,12 @@ FocusScope {
     readonly property var soundPicked: soundIndex >= 0 ? soundAll[soundIndex] : null
     function soundHint(d) {
         const v = d.muted ? "muted" : Math.round(d.volume * 100) + "%"
-        return d.inUse ? "in use  " + v : d.app ? "playing  " + v : v
+        const m = btMode(d)
+        const how = m === "music" ? "  for music" : m === "calls" ? "  for calls, mic on" : ""
+        return (d.inUse ? "in use  " + v : d.app ? "playing  " + v : v) + how
     }
+    // A headset that does both: "" for anything else.
+    function btMode(d) { return d && d.bt ? (btAudio[d.bt.toUpperCase()] || "") : "" }
     // Five-point steps, like the volume keys.
     function soundStep(d, delta) {
         soundVolume(d.id, Math.max(0, Math.min(1, Math.round((d.volume + delta) * 20) / 20)))
@@ -729,13 +735,15 @@ FocusScope {
         }
         Text {
             x: 13 * w.k; y: 4 * w.k
-            width: parent.width - 80 * w.k; elide: Text.ElideRight
+            // Room for the hint on the right, however long it runs.
+            width: Math.min(parent.width - 80 * w.k, parent.width - rhint.implicitWidth - 24 * w.k); elide: Text.ElideRight
             text: r.name
             color: r.current || r.strong ? w.text1 : w.text2
             font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold && (r.current || r.strong)
             renderType: Text.NativeRendering
         }
         Text {
+            id: rhint
             anchors.right: parent.right; anchors.rightMargin: 5 * w.k
             y: 5 * w.k
             text: r.hint
@@ -1325,6 +1333,13 @@ FocusScope {
             LinkText { text: "quieter"; usable: sr.modelData.volume > 0; onClicked: w.soundStep(sr.modelData, -0.05) }
             LinkText { text: "louder"; usable: sr.modelData.volume < 1; onClicked: w.soundStep(sr.modelData, 0.05) }
             LinkText { text: sr.modelData.muted ? "unmute" : "mute"; onClicked: w.soundMute(sr.modelData.id, !sr.modelData.muted) }
+            LinkText {
+                objectName: "bt-mode"
+                readonly property string mode: w.btMode(sr.modelData)
+                visible: mode !== ""
+                text: mode === "music" ? "for calls" : "for music"
+                onClicked: w.soundBtMode(sr.modelData.bt, mode === "music" ? "calls" : "music")
+            }
         }
     }
     Item {

@@ -14,7 +14,7 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
          packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project \
-         packages/reaper-os-desktop/reaper-get tests/test-get.sh; do
+         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -1405,6 +1405,15 @@ if bash tests/test-startup.sh >/dev/null 2>&1 \
   && grep -q 'function onStartupShown() { panel.show("apps"); panel.appsView = "start" }' $q/SettingsWindow.qml; then
   ok "startup apps: Settings > Apps lists what starts at sign-in, switches it and adds more"
 else bad "startup apps in Settings"; fi
+# A Bluetooth headset's music or calls, each with its best codec, from the
+# headset's row in Settings > Sound.
+if bash tests/test-btaudio.sh >/dev/null 2>&1 && grep -q 'bt-audio) bt_audio "${2:-}" "${3:-}"' $d/reaper-settings \
+  && grep -q 'bt: (n.properties || {})\["api.bluez5.address"\]' $q/SettingsWindow.qml && grep -q 'command: \["reaper-settings", "bt-audio"\]' $q/SettingsWindow.qml \
+  && grep -q 'onSoundBtMode: (addr, mode) => root.run(\["bt-audio", addr, mode\]' $q/SettingsWindow.qml \
+  && grep -q 'objectName: "bt-mode"' $q/SettingsPanel.qml && grep -q 'btmode AA:BB:CC:DD:EE:01 calls' art/test-settings.py \
+  && [ "$(bash $d/reaper-settings nope 2>&1 | tail -1 | tr -s ' ')" = " desktop, shell (the rice's version), up" ]; then
+    ok "sound: a Bluetooth headset switches between music and calls, and the usage prints whole"
+else bad "Bluetooth headset modes"; fi
 # A saved network or the hotspot as a code a phone's camera joins, its
 # password escaped and handed to qrencode on stdin.
 if bash tests/test-wifiqr.sh >/dev/null 2>&1 \
