@@ -1,0 +1,116 @@
+#!/bin/bash
+# Hibernate: everything open is written to the disk and the computer turns
+# fully off, so it uses no battery; switching it on brings it all back. It
+# needs a swap file as big as the memory, in a Btrfs subvolume of its own
+# (@swap at /swap, so snapshots leave it out), the boot menu told where that
+# file starts, and a start-up image that can read it back (mkinitcpio's
+# resume hook). On a laptop, sleep then turns into hibernate by itself
+# before the battery runs out. The installer sets this up when the disk has
+# room (at least 40 GiB, and four times the memory); on a system installed
+# before, run: sudo reaper-hibernate setup
+#   reaper-hibernate                on, or off and why
+#   reaper-hibernate setup          set it up (as root); prints ok or fail and why
+#   reaper-hibernate setup --later  the same, leaving mkinitcpio -P to the caller
+# Exit codes: 0 done, 3 this computer can't (no room, no Btrfs, no
+# systemd-boot), 1 something went wrong.
+# REAPER_ROOT puts every file it reads and writes under another directory,
+# for tests.
+set -u
+export LC_ALL=C
+r=${REAPER_ROOT:-}
+fstab=$r/etc/fstab
+hooks=$r/etc/mkinitcpio.conf
+
+entries() { ls "$r"/boot/loader/entries/*.conf 2>/dev/null; }
+ram_gib() { awk '/^MemTotal:/ { print int(($2 + 1048575) / 1048576); exit }' "$r/proc/meminfo"; }
+cant() { printf 'fail\t%s\n' "$1"; exit 3; }
+fail() { printf 'fail\t%s\n' "$1"; exit 1; }
+
+status() {
+    if grep -qs '^/swap/swapfile[[:space:]]' "$fstab" && [ -n "$(entries)" ] && ! grep -Ls 'resume_offset=' $(entries) | grep -q .; then
+        echo on
+    else
+        echo "off, sudo reaper-hibernate setup sets it up"
+    fi
+}
+
+setup() {
+    [ "$(id -u)" = 0 ] || [ -n "$r" ] || fail "run it as root: sudo reaper-hibernate setup"
+    [ "$(findmnt -no FSTYPE /)" = btrfs ] || cant "it needs the system on Btrfs, as Reaper OS installs it"
+    [ -n "$(entries)" ] || cant "it needs systemd-boot, as Reaper OS installs it"
+    local ram size dev uuid top off root
+    ram=$(ram_gib)
+    size=$(df -BG --output=size / | tail -n 1 | tr -dc 0-9)
+    [ "${ram:-0}" -ge 1 ] || fail "can't read how much memory there is"
+    [ "${size:-0}" -ge 40 ] && [ "$size" -ge $((ram * 4)) ] \
+        || cant "the disk is too small: ${ram} GiB of memory needs a ${ram} GiB swap file, on a disk of $(( ram * 4 > 40 ? ram * 4 : 40 )) GiB or more (this one is ${size} GiB)"
+    # The start-up image has to read the hibernated memory back before it
+    # mounts anything: the resume hook with the busybox hooks, nothing to add
+    # with the systemd ones.
+    if grep -qE '^HOOKS=.*[( ]udev[ )]' "$hooks"; then
+        [ -e "$r/usr/lib/initcpio/install/resume" ] || fail "mkinitcpio has no resume hook"
+    elif ! grep -qE '^HOOKS=.*[( ]systemd[ )]' "$hooks"; then
+        cant "mkinitcpio.conf's HOOKS are neither the usual busybox nor systemd ones"
+    fi
+
+    # @swap at the top of the Btrfs volume, next to @ and @home.
+    dev=$(findmnt -no SOURCE / | sed 's/\[.*//')
+    uuid=$(findmnt -no UUID / 2>/dev/null)
+    [ -n "$uuid" ] || uuid=$(blkid -s UUID -o value "$dev" 2>/dev/null)
+    [ -n "$dev" ] && [ -n "$uuid" ] || fail "can't tell which disk / is on"
+    top=$(mktemp -d)
+    mount -o subvolid=5 "$dev" "$top" || { rmdir "$top"; fail "can't mount the top of the Btrfs volume"; }
+    if [ ! -d "$top/@swap" ]; then
+        btrfs subvolume create "$top/@swap" >/dev/null || { umount "$top"; rmdir "$top"; fail "can't make the @swap subvolume"; }
+    fi
+    if [ ! -e "$top/@swap/swapfile" ]; then
+        # mkswapfile makes it NOCOW and uncompressed, as the kernel needs.
+        btrfs filesystem mkswapfile --size "${ram}g" "$top/@swap/swapfile" >/dev/null \
+            || { rm -f "$top/@swap/swapfile"; umount "$top"; rmdir "$top"; fail "can't make the swap file"; }
+    fi
+    off=$(btrfs inspect-internal map-swapfile -r "$top/@swap/swapfile")
+    umount "$top"; rmdir "$top"
+    case $off in ''|*[!0-9]*) fail "can't find where the swap file starts" ;; esac
+
+    mkdir -p "$r/swap"
+    grep -qs '^[^#]*[[:space:]]/swap[[:space:]]' "$fstab" \
+        || printf '\n# Reaper OS: the swap file for hibernate, left out of snapshots\nUUID=%s\t/swap\tbtrfs\tsubvol=/@swap,noatime\t0 0\n' "$uuid" >>"$fstab"
+    # Low priority: zram stays the swap used day to day; this one holds the
+    # hibernated memory.
+    grep -qs '^/swap/swapfile[[:space:]]' "$fstab" \
+        || printf '/swap/swapfile\tnone\tswap\tdefaults,pri=-2,nofail\t0 0\n' >>"$fstab"
+
+    # Every boot menu entry resumes from it, snapshots' too: booting any of
+    # them past a hibernated system would mount its disk twice.
+    local e
+    for e in $(entries); do
+        root=$(sed -n 's/^options.*[[:space:]]root=\([^[:space:]]*\).*/\1/p' "$e" | head -n 1)
+        [ -n "$root" ] || continue
+        sed -i -E '/^options/ { s/ resume=[^ ]*//g; s/ resume_offset=[^ ]*//g; s/[[:space:]]*$/ resume='"$root"' resume_offset='"$off"'/ }' "$e"
+    done
+    if grep -qE '^HOOKS=.*[( ]udev[ )]' "$hooks" && ! grep -qE '^HOOKS=.*[( ]resume[ )]' "$hooks"; then
+        sed -i -E '/^HOOKS=/ s/([( ])filesystems([ )])/\1resume filesystems\2/' "$hooks"
+    fi
+    # A laptop asleep hibernates before its battery runs out (systemd works
+    # out when), and the lid sleeps that way too.
+    if grep -qsx Battery "$r"/sys/class/power_supply/*/type; then
+        mkdir -p "$r/etc/systemd/logind.conf.d"
+        printf '# Reaper OS (reaper-hibernate): asleep on battery, hibernate before it runs out.\n[Login]\nHandleLidSwitch=suspend-then-hibernate\n' \
+            >"$r/etc/systemd/logind.conf.d/reaper-hibernate.conf"
+    fi
+    [ "${1:-}" = --later ] || mkinitcpio -P >/dev/null || fail "mkinitcpio -P failed"
+    # On a running system (not while installing), use it now.
+    if [ -z "$r" ] && ! systemd-detect-virt -q --chroot; then
+        findmnt -no TARGET /swap >/dev/null || mount /swap
+        swapon --show=NAME --noheadings | grep -qx /swap/swapfile || swapon /swap/swapfile
+        printf 'ok\t%s GiB, ready after a restart\n' "$ram"
+        return
+    fi
+    printf 'ok\t%s GiB\n' "$ram"
+}
+
+case "${1:-}" in
+    '') status ;;
+    setup) setup "${2:-}" ;;
+    *) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0" >&2; exit 2 ;;
+esac

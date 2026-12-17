@@ -3,7 +3,9 @@
 # where it runs on each of the next three boots (GitHub's install test):
 #   1. normal boot: save a snapshot, change the system, boot the snapshot next
 #   2. the snapshot: check it's the old system on a RAM layer, then keep it
-#   3. normal boot again: check the kept snapshot is now the system
+#   3. normal boot again: check the kept snapshot is now the system, then
+#      hibernate, where the installer set it up
+#   4. switching on again resumes: a mark kept only in memory is still there
 # State lives on the boot partition, which every boot shares. Powers off after
 # each stage so the test can boot the next one.
 state=/boot/reaper-snaptest
@@ -43,6 +45,30 @@ case $stage in
     [[ -e /etc/reaper-snaptest-write ]] && say "RAM layer LEAKED" || say "RAM layer gone"
     echo done > "$state"
     say "done"
+    swapon --show=NAME --noheadings | grep -qx /swap/swapfile || { say "hibernate: no swap file, not set up"; systemctl poweroff; exit 0; }
+    # /dev/shm is memory only: the mark survives a resume, never a fresh boot.
+    echo "$$" > /dev/shm/reaper-snaptest
+    printf '#!/bin/sh\n[ "$1" = post ] && : > /dev/shm/reaper-snaptest-resumed\nexit 0\n' > /usr/lib/systemd/system-sleep/reaper-snaptest
+    chmod 755 /usr/lib/systemd/system-sleep/reaper-snaptest
+    say "hibernate: logind $(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate 2>&1), $(grep -o 'resume[a-z_]*=[^ ]*' /proc/cmdline | tr '\n' ' ')hooks $(lsinitcpio /boot/initramfs-linux-zen.img 2>/dev/null | grep -c 'hooks/resume$')"
+    echo 4 > "$state"
+    say "hibernating"
+    if ! out=$(systemctl hibernate 2>&1); then
+        say "hibernate FAILED: $out"; echo done > "$state"; systemctl poweroff; exit 0
+    fi
+    # systemctl returns once logind has the job; wait for the way back.
+    for _ in $(seq 1 300); do [ -e /dev/shm/reaper-snaptest-resumed ] && break; sleep 1; done
+    if [ -e /dev/shm/reaper-snaptest-resumed ]; then
+        say "resumed: mark $( [ "$(cat /dev/shm/reaper-snaptest 2>/dev/null)" = "$$" ] && echo kept || echo LOST), swap $(swapon --show=NAME --noheadings | tr '\n' ' ')"
+    else
+        say "hibernate: never went"
+    fi
+    echo done > "$state"
+    rm -f /usr/lib/systemd/system-sleep/reaper-snaptest
+    ;;
+4)
+    say "boot 4: a fresh boot, not a resume"
+    echo done > "$state"
     ;;
 *) exit 0 ;;
 esac

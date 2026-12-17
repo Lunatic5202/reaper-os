@@ -128,6 +128,10 @@ def plan(c, gpu, amd, intel, uses, loc, ui):
             cmd += f" && echo LANG=$(grep -m1 -oE '^{loc}(\\.UTF-8)?' /etc/locale.gen) > /etc/locale.conf"
         cmds.append(cmd)
 
+    # Hibernate, where the disk has room: a swap file in its own subvolume and
+    # the boot entries told where it is (reaper-hibernate). The snapshot step
+    # below makes the initramfs again, with the resume hook in it.
+    cmds.append(f"reaper-hibernate setup --later 2>&1 | sed 's/^/hibernate: /' | tee -a {LOG} || true")
     # Undo for updates: the initramfs learns to boot a snapshot, and the boot
     # menu's entry says Reaper OS.
     cmds.append("install -d /etc/mkinitcpio.conf.d && printf 'HOOKS+=(reaper-snapshot)\\n' "

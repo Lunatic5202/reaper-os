@@ -11,6 +11,8 @@
 #   reaper-idle dim|undim   dim the panel on battery, and put it back
 #   reaper-idle sleep       suspend, on battery only
 #   reaper-idle sleep-plugged   suspend, plugged in only
+#   reaper-idle suspend     suspend now; a laptop that can hibernate
+#                           (reaper-hibernate) does so before its battery runs out
 on_battery() {
     # On mains if any charger says it's online; a desktop with no battery counts as mains.
     for s in /sys/class/power_supply/*; do
@@ -24,11 +26,22 @@ on_battery() {
     done
     return 1
 }
+# Asleep on a laptop that can hibernate, systemd hibernates it before the
+# battery runs out; where it can't (no swap file), logind says no at once
+# and it sleeps as always.
+go_to_sleep() {
+    if grep -qsx Battery /sys/class/power_supply/*/type; then
+        systemctl suspend-then-hibernate 2>/dev/null || systemctl suspend
+    else
+        systemctl suspend
+    fi
+}
 case "$1" in
     dim) on_battery && brightnessctl -q -s -c backlight set 20% && : > "${XDG_RUNTIME_DIR:-/tmp}/reaper-dimmed"; exit 0 ;;
     undim) m="${XDG_RUNTIME_DIR:-/tmp}/reaper-dimmed"; [ -e "$m" ] && rm -f "$m" && brightnessctl -q -r; exit 0 ;;
-    sleep) on_battery && systemctl suspend ; exit 0 ;;
-    sleep-plugged) on_battery || systemctl suspend ; exit 0 ;;
+    sleep) on_battery && go_to_sleep ; exit 0 ;;
+    sleep-plugged) on_battery || go_to_sleep ; exit 0 ;;
+    suspend) go_to_sleep ; exit 0 ;;
 esac
 dir="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os"
 own="$dir/hypridle.conf"

@@ -94,7 +94,7 @@ _cutin=(mid big huge band speed arrow portrait eyes cutline padlock padlock-big 
 for _c in "${_cutin[@]}"; do _files+=("cutin-$_c.png::lock/cutin/$_c.png"); done
 _files+=('cutin.json::lock/cutin/cutin.json')
 _files+=('fastfetch-logo.txt::fastfetch/logo.txt' 'fastfetch.jsonc::fastfetch/config.jsonc')
-_files+=('xdg-terminals.list' 'reaper-clean' 'reaper-get' 'reaper-disk' 'reaper-disk-check.service' 'reaper-disk-check.timer' 'reaper-lid' 'reaper-rotate' 'reaper-lockkeys' 'reaper-project' 'reaper-clip-keep' 'xfconf/thunar-volman.xml' 'xfconf/thunar.xml' 'mimeapps.list' 'reaper-battery-limit' 'org.reaperos.battery-limit.policy')
+_files+=('xdg-terminals.list' 'reaper-clean' 'reaper-get' 'reaper-disk' 'reaper-disk-check.service' 'reaper-disk-check.timer' 'reaper-lid' 'reaper-hibernate' 'reaper-rotate' 'reaper-lockkeys' 'reaper-project' 'reaper-clip-keep' 'xfconf/thunar-volman.xml' 'xfconf/thunar.xml' 'mimeapps.list' 'reaper-battery-limit' 'org.reaperos.battery-limit.policy')
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done
 for _b in "${_bar[@]}"; do _files+=("bar/$_b.png"); done
 for _s in "${_sounds[@]}"; do _files+=("sound/$_s.wav"); done
@@ -127,6 +127,8 @@ package() {
   install -Dm755 reaper-clean "$pkgdir/usr/bin/reaper-clean"
   # Lid shut with another screen plugged in: the laptop's screen goes off.
   install -Dm755 reaper-lid "$pkgdir/usr/bin/reaper-lid"
+  # Hibernate: a swap file in @swap and the boot set up to resume from it.
+  install -Dm755 reaper-hibernate "$pkgdir/usr/bin/reaper-hibernate"
   install -Dm755 reaper-rotate "$pkgdir/usr/bin/reaper-rotate"
   install -Dm755 reaper-lockkeys "$pkgdir/usr/bin/reaper-lockkeys"
   install -Dm755 reaper-project "$pkgdir/usr/bin/reaper-project"

@@ -16,7 +16,8 @@ done
 base=(-machine q35 -m 6144 -smp 2 -no-reboot -bios "$ovmf" -display none -vga std
       -drive "file=$work/disk.qcow2,if=virtio,format=qcow2" -nic user,model=virtio-net-pci)
 [[ -r /dev/kvm && -w /dev/kvm ]] && base+=(-enable-kvm -cpu host)
-qemu-img create -f qcow2 "$work/disk.qcow2" 30G >/dev/null
+# 48 GiB: room enough that the installer sets up hibernate (4x the memory).
+qemu-img create -f qcow2 "$work/disk.qcow2" 48G >/dev/null
 
 # -- 1. the unattended install from the live medium --
 uuid=$(blkid -p -s UUID -o value "$iso")
@@ -87,9 +88,23 @@ if grep -qa 'SNAPTEST: next boot is snapshot 1' "$work/firstboot.log"; then
 else
   snap="no snapshot saved on the first boot"
 fi
-cat "$work"/firstboot.log "$work"/snapboot.log "$work"/keptboot.log 2>/dev/null | grep -a 'SNAPTEST:' \
+# The third boot then hibernates, where the installer set it up; the fourth
+# switches on again and should resume (snaptest.sh).
+hib="not tried"
+if grep -qa 'SNAPTEST: hibernating' "$work/keptboot.log" 2>/dev/null; then
+  boot_disk "$work/resumeboot.log"
+  if grep -qa 'SNAPTEST: resumed: mark kept' "$work/resumeboot.log"; then hib=ok
+  elif grep -qa 'SNAPTEST: resumed' "$work/resumeboot.log"; then hib="resumed, but what was in memory was lost"
+  elif grep -qa 'SNAPTEST: boot 4' "$work/resumeboot.log"; then hib="it started afresh instead of resuming"
+  else hib="switching on again didn't finish ($result)"; fi
+elif grep -qa 'SNAPTEST: hibernate' "$work/keptboot.log" 2>/dev/null; then
+  hib=$(grep -a 'SNAPTEST: hibernate' "$work/keptboot.log" | tail -n 1 | sed 's/\x1b\[[0-9;]*m//g; s/^.*SNAPTEST: hibernate: //')
+fi
+cat "$work"/firstboot.log "$work"/snapboot.log "$work"/keptboot.log "$work"/resumeboot.log 2>/dev/null | grep -a 'SNAPTEST:' \
   | sed 's/\x1b\[[0-9;]*m//g; s/^.*SNAPTEST: /SNAPTEST: /' | awk '!seen[$0]++' | tee -a "$work/report.txt"
 echo "undo for updates: $snap" | tee -a "$work/report.txt"
 [[ $snap == ok ]] || echo "::warning::Undo for updates: $snap; see install-report.txt"
+echo "hibernate: $hib" | tee -a "$work/report.txt"
+[[ $hib == ok ]] || echo "::warning::Hibernate: $hib; see install-report.txt"
 grep -q 'MISSING\|LEAKED\|did not install' "$work/report.txt" && echo "::warning::The install test found something missing; see install-report.txt"
 [[ $first == "reached the login" ]]

@@ -412,6 +412,20 @@ X stay sharp at 125% and 150% (they draw at their own size), Qt apps without
 Wayland support start through X instead of not at all, and sleep waits for
 the lock screen to be up, so waking never shows the desktop first.
 
+Hibernate, where the disk has room for it (at least 40 GiB, and four times
+the memory): the installer runs `reaper-hibernate setup`, which makes a swap
+file as big as the memory in a Btrfs subvolume of its own (`@swap` at
+`/swap`, so snapshots leave it out, and a low priority, so zram stays the
+swap used day to day), adds `resume=` and `resume_offset=` to every boot
+entry, snapshots' included, and puts mkinitcpio's `resume` hook before
+`filesystems`. The power menu then shows a hibernate stone. On a laptop,
+sleeping on battery (the lid, the idle timer or the sleep stone) becomes
+suspend-then-hibernate, so systemd hibernates it before the battery runs
+out; where hibernate isn't set up, logind says no at once and it sleeps as
+always. On a system installed before this, or a disk that was too small then
+and has grown, run `sudo reaper-hibernate setup` and restart;
+`reaper-hibernate` alone says whether it's on.
+
 archinstall then has Reaper OS settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
 Asia/Kolkata, the Reaper packages from the repo on the ISO, and greetd with
 tuigreet starting `reaper-session`. You still pick the disk, create your user

@@ -57,7 +57,7 @@ Scope {
         else if (id === "restart") Quickshell.execDetached(["systemctl", "reboot"])
         else if (id === "poweroff") Quickshell.execDetached(["systemctl", "poweroff"])
         // The lock comes up first either way (hypridle's before_sleep_cmd).
-        else if (id === "sleep") Quickshell.execDetached(["systemctl", "suspend"])
+        else if (id === "sleep") Quickshell.execDetached(["reaper-idle", "suspend"])
         else if (id === "hibernate") Quickshell.execDetached(["systemctl", "hibernate"])
     }
 

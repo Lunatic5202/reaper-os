@@ -14,7 +14,7 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
          packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project \
-         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh tests/test-scancode.sh tests/test-voice.sh; do
+         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh tests/test-scancode.sh tests/test-voice.sh packages/reaper-os-desktop/reaper-hibernate tests/test-hibernate.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -596,12 +596,18 @@ grep -qF 'hl.bind(key("SPACE"), hl.dsp.global("reaper:launcher"))' packages/reap
 grep -qF 'hl.bind(key("Escape"), hl.dsp.global("reaper:session"))' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session' $q/shell.qml \
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
-grep -q 'else if (id === "sleep") Quickshell.execDetached(\["systemctl", "suspend"\])' $q/SessionMenu.qml \
+grep -q 'else if (id === "sleep") Quickshell.execDetached(\["reaper-idle", "suspend"\])' $q/SessionMenu.qml \
     && grep -q 'else if (id === "hibernate") Quickshell.execDetached(\["systemctl", "hibernate"\])' $q/SessionMenu.qml \
     && grep -q 'for w in CanSuspend CanHibernate; do busctl call org.freedesktop.login1' $q/SessionMenu.qml \
     && grep -q 'canHibernate: root.canHibernate' $q/SessionMenu.qml && grep -q 'before_sleep_cmd = loginctl lock-session' packages/reaper-os-desktop/hypridle.conf \
     && grep -q '"sleep", "suspend", "hibernate"' $q/Launcher.qml \
     && ok "power menu: sleep, and hibernate where it can, both behind the lock" || bad "power menu sleep"
+( d=packages/reaper-os-desktop; I=profile/airootfs/usr/local/share/reaper-os/install
+  bash tests/test-hibernate.sh >/dev/null 2>&1 && grep -q "'reaper-hibernate'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-hibernate' $d/PKGBUILD \
+  && grep -q 'reaper-hibernate setup --later' $I/plan.py && grep -q 'systemctl suspend-then-hibernate 2>/dev/null || systemctl suspend' $d/reaper-idle \
+  && grep -q 'SNAPTEST: hibernating' .github/install-test.sh && grep -q 'say "hibernating"' $I/snaptest.sh \
+  && grep -q 'qemu-img create -f qcow2 "$work/disk.qcow2" 48G' .github/install-test.sh ) \
+    && ok "hibernate: a swap file in @swap, every boot entry resumes, laptops hibernate before the battery runs out" || bad "hibernate"
 grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd "${what:-brightness}"' packages/reaper-os-desktop/reaper-brightness \
     && grep -qF 'hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("reaper-brightness keys up")' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'function keylight(percent: int)' $q/Osd.qml && grep -q '"/keys.png"' $q/OsdPanel.qml && grep -q ' keys[ )]' packages/reaper-os-desktop/PKGBUILD \
@@ -1846,7 +1852,7 @@ grep -qF "systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURREN
 # Idle times: Settings > Power writes ~/.config/reaper-os/idle, reaper-idle builds
 # hypridle's rules from it and starts again (both run in tests/test-settings.sh).
 grep -q '"reaper-settings", "idle"' $q/SettingsWindow.qml && grep -q 'reaper-idle restart' $d/reaper-settings \
-  && grep -q 'sleep-plugged) on_battery || systemctl suspend' $d/reaper-idle \
+  && grep -q 'sleep-plugged) on_battery || go_to_sleep' $d/reaper-idle \
   && grep -q '"lock-stepper"' $q/SettingsPanel.qml && grep -q '"plugged-stepper"' $q/SettingsPanel.qml \
   && ok "idle: lock, screen off and sleep times set from Settings > Power" || bad "idle times"
 grep -q 'hide_on_key_press = \$on' $d/reaper-settings && grep -q '"hide-toggle"' $q/SettingsPanel.qml \

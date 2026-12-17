@@ -43,6 +43,7 @@ if mount -o subvol=@ "${disk}2" "$mnt"; then
             say "MISSING $p"
         fi
     done
+    say "hibernate: $(grep -h '^hibernate:' "$mnt/var/log/reaper-os-install.log" 2>/dev/null | tail -n 1), swap lines $(grep -c '^/swap/swapfile\|[[:space:]]/swap[[:space:]]' "$mnt/etc/fstab"), resume hook $(grep -c '^HOOKS=.* resume ' "$mnt/etc/mkinitcpio.conf")"
     [[ -e $mnt/usr/lib/systemd/user/gcr-ssh-agent.socket ]] && say "ssh agent socket present" || say "MISSING ssh agent socket"
     say "greetd: $(systemctl --root="$mnt" is-enabled greetd 2>&1); display-manager: $(readlink "$mnt/etc/systemd/system/display-manager.service")"
     say "default target: $(readlink "$mnt/etc/systemd/system/default.target")"
@@ -73,6 +74,7 @@ if mount "${disk}1" "$boot"; then
     sed -i '/^options/ s/$/ console=tty0 console=ttyS0,115200 plymouth.enable=0 systemd.show_status=1 systemd.journald.forward_to_console=1/' \
         "$boot"/loader/entries/*.conf && say "boot entries: $(ls "$boot"/loader/entries | tr '\n' ' ')"
     say "boot menu titles: $(sed -n 's/^title[[:space:]]*//p' "$boot"/loader/entries/*.conf | tr '\n' ';')"
+    say "boot entries that resume: $(grep -l 'resume_offset=' "$boot"/loader/entries/*.conf 2>/dev/null | wc -l) of $(ls "$boot"/loader/entries/*.conf | wc -l)"
     umount "$boot"
 else
     say "could not mount ${disk}1"
