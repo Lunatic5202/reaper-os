@@ -40,7 +40,7 @@ _scene_day=(sky sparkle clouds sun streak scud ruins fog-far pines-far fog-mid p
 _seasonal=(tree-winter ground-winter front-winter tree-spring ground-spring front-spring leaf-spring
            tree-summer ground-summer front-summer leaf-summer)
 _scene+=("${_seasonal[@]}"); _scene_day+=("${_seasonal[@]}"); _scene_dusk+=("${_seasonal[@]}"); _scene_dawn+=("${_seasonal[@]}")
-_stones=(lock logout restart poweroff)
+_stones=(lock sleep hibernate logout restart poweroff)
 _moods=(idle sleeping curious working excited concerned alert rain snow listening)
 _icons=(16 22 24 32 48 64 128 256 512)
 # The desktop's fonts, all under the SIL Open Font License.

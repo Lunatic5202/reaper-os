@@ -311,12 +311,15 @@ SESSION_GLYPHS = {
     "logout": ["XXXXX....", "X...X....", "X...X..X.", "X...XXXXX", "X...X..X.", "X...X....", "XXXXX....", "........."],
     "restart": ["..XXXX.X.", ".X....XX.", "X....XXX.", "X........", "X.......X", "X.......X", ".X.....X.", "..XXXXX.."],
     "poweroff": ["....X....", "..X.X.X..", ".X..X..X.", "X...X...X", "X.......X", "X.......X", ".X.....X.", "..XXXXX.."],
+    # Sleep: a crescent moon. Hibernate: frost, the long winter sleep.
+    "sleep": ["...XXX...", ".XXX.....", ".XX......", "XXX......", "XXX......", ".XX.....X", ".XXX..XX.", "...XXXX.."],
+    "hibernate": ["....X....", ".X..X..X.", "..X.X.X..", "...XXX...", "XXXX.XXXX", "...XXX...", "..X.X.X..", ".X..X..X."],
 }
 
 
 def session_sprites():
     """Gravestones for the power menu, each engraved with its glyph: lock, log
-    out, restart, shut down. 24x32, lit from the right like everything else."""
+    out, restart, shut down, sleep and hibernate. 24x32, lit from the right like everything else."""
     dest = ROOT / "packages/reaper-os-desktop/session"
     dest.mkdir(parents=True, exist_ok=True)
     W, H = 24, 32

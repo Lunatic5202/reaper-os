@@ -596,6 +596,12 @@ grep -qF 'hl.bind(key("SPACE"), hl.dsp.global("reaper:launcher"))' packages/reap
 grep -qF 'hl.bind(key("Escape"), hl.dsp.global("reaper:session"))' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session' $q/shell.qml \
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
+grep -q 'else if (id === "sleep") Quickshell.execDetached(\["systemctl", "suspend"\])' $q/SessionMenu.qml \
+    && grep -q 'else if (id === "hibernate") Quickshell.execDetached(\["systemctl", "hibernate"\])' $q/SessionMenu.qml \
+    && grep -q 'for w in CanSuspend CanHibernate; do busctl call org.freedesktop.login1' $q/SessionMenu.qml \
+    && grep -q 'canHibernate: root.canHibernate' $q/SessionMenu.qml && grep -q 'before_sleep_cmd = loginctl lock-session' packages/reaper-os-desktop/hypridle.conf \
+    && grep -q '"sleep", "suspend", "hibernate"' $q/Launcher.qml \
+    && ok "power menu: sleep, and hibernate where it can, both behind the lock" || bad "power menu sleep"
 grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd "${what:-brightness}"' packages/reaper-os-desktop/reaper-brightness \
     && grep -qF 'hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("reaper-brightness keys up")' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'function keylight(percent: int)' $q/Osd.qml && grep -q '"/keys.png"' $q/OsdPanel.qml && grep -q ' keys[ )]' packages/reaper-os-desktop/PKGBUILD \
@@ -711,6 +717,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && grep -q 'onVpnToggled: Vpn.quick()' $q/QuickSettings.qml && grep -q 'onHotspotToggled: Hotspot.toggle()' $q/QuickSettings.qml \
         && ok "quick settings answer clicks, drags and Esc; airplane mode, a VPN and the hotspot get tiles" || bad "quick settings panel test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-session.py >/dev/null 2>&1 \
+        && ok "power menu: sleep and hibernate stones stand where they can, all fully risen" || bad "power menu test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-osd.py >/dev/null 2>&1 \
         && ok "popup: volume fills its embers; the microphone, airplane mode and the touchpad say which way" || bad "popup test"
     nt=$(QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-notify.py 2>&1)
@@ -892,7 +900,7 @@ for d, mode in (("scene", "night"), ("scene-day", "day"), ("scene-dusk", "dusk")
                             capture_output=True, text=True).stdout.split()
     assert set(listed) == names, (d, set(listed) ^ names)
 assert json.load(open("packages/reaper-os-desktop/scene-day/scene.json"))["birds"]
-for n in ("lock", "logout", "restart", "poweroff"):
+for n in ("lock", "sleep", "hibernate", "logout", "restart", "poweroff"):
     assert Image.open(f"packages/reaper-os-desktop/session/stone-{n}.png").size == (24, 32)
 for n in ("sun", "moon"):
     assert Image.open(f"packages/reaper-os-desktop/bar/{n}.png").size == (7, 7)

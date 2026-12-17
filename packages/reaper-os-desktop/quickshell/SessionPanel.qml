@@ -1,5 +1,6 @@
-// The power menu's face: four gravestones in the grass, engraved lock, log
-// out, restart and shut down. A candle burns on the one Enter will choose.
+// The power menu's face: gravestones in the grass, engraved lock, sleep,
+// hibernate, log out, restart and shut down. Sleep and hibernate stand only
+// where this computer can do them (canSleep, canHibernate). A candle burns on the one Enter will choose.
 // Left and Right (or Tab) move it, Enter or a click chooses, Esc closes.
 // As it opens (reveal 0 to 1) the stones rise out of the grass one after
 // another; the candle glides from stone to stone.
@@ -27,12 +28,13 @@ FocusScope {
     // Screen pixels per art pixel: 3, or with fractional scaling the nearest
     // whole number of real pixels (3 at 125%), so every pixel stays even.
     readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(3, Math.round(3 * d)) / d }
-    readonly property var items: [
-        { id: "lock", name: "lock" },
-        { id: "logout", name: "log out" },
-        { id: "restart", name: "restart" },
-        { id: "poweroff", name: "shut down" }
-    ]
+    property bool canSleep: true
+    property bool canHibernate: false
+    readonly property var items: [{ id: "lock", name: "lock" }]
+        .concat(canSleep ? [{ id: "sleep", name: "sleep" }] : [])
+        .concat(canHibernate ? [{ id: "hibernate", name: "hibernate" }] : [])
+        .concat([{ id: "logout", name: "log out" }, { id: "restart", name: "restart" }, { id: "poweroff", name: "shut down" }])
+    onItemsChanged: if (selected >= items.length) selected = 0
     function move(d) { selected = (selected + d + items.length) % items.length }
 
     width: row.width
@@ -48,8 +50,9 @@ FocusScope {
     property int flame: 0
     Timer { interval: 160; repeat: true; running: panel.animate && panel.visible; onTriggered: panel.flame = (panel.flame + 1) % 4 }
 
-    // How far stone i has risen, 0..1: each starts a little after the last.
-    function risen(i) { return Math.max(0, Math.min(1, reveal * 1.6 - i * 0.2)) }
+    // How far stone i has risen, 0..1: each starts a little after the last,
+    // and the last is up when reveal reaches 1, however many stand.
+    function risen(i) { return Math.max(0, Math.min(1, reveal * (1 + 0.2 * (items.length - 1)) - i * 0.2)) }
     // The candle glides between stones.
     property real candleX: selected * (24 + 14) * k
     Behavior on candleX { enabled: panel.animate; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }

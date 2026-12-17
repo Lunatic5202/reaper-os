@@ -96,6 +96,8 @@ say() {
   done
   echo "speed: kernel $(uname -r), scheduler $(cat /sys/kernel/sched_ext/state 2>/dev/null || echo 'no sched_ext') $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null)"
   echo "speed: slowest to start: $(systemd-analyze blame 2>/dev/null | head -n 5 | awk '{print $2 " " $1}' | paste -sd ',' | sed 's/,/, /g')"
+  # The power menu asks logind this, word for word, to show sleep and hibernate.
+  echo "power: $(for w in CanSuspend CanHibernate; do printf '%s %s; ' "$w" "$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager $w 2>&1)"; done)"
   # Clean up my voice, switched on and off again on the real PipeWire (last,
   # since it starts the sound again). The source should be there in between.
   uv() { runuser -u "$user" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" "$@"; }

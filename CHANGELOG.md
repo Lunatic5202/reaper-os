@@ -9,6 +9,9 @@ as a pre-release.
 
 The graveyard gets its light.
 
+- **Sleep in the power menu:** a stone with a crescent moon puts the computer
+  to sleep, and where it can hibernate, a frosted stone does that too. Both
+  come back to the lock screen.
 - **The weather outside:** with your town on the dashboard, the graveyard
   rains when it rains, in three depths with splashes on the ridge, storms with
   forked pixel bolts striking behind the ruins, fogs low over the graves and snows when it

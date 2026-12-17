@@ -169,7 +169,7 @@ Scope {
         { id: "welcome", name: "Welcome again", hint: "the first-boot tour", keywords: ["tour", "intro", "help", "start"] },
         { id: "sound", name: "Sound on or off", hint: "clicks for panels, notifications, the lock", keywords: ["audio", "clicks", "mute"] },
         { id: "ambience", name: "Graveyard ambience", hint: "wind and candles, very low", keywords: ["sound", "wind", "ambient", "music"] },
-        { id: "power", name: "Power", hint: "log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off"] },
+        { id: "power", name: "Power", hint: "sleep, log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off", "sleep", "suspend", "hibernate"] },
         { id: "dashboard", name: "Dashboard", hint: "calendar, music, notices; Super+D", keywords: ["calendar", "date", "music", "notifications", "cpu", "memory"] },
         { id: "overview", name: "Every window", hint: "the overview; Super+Tab", keywords: ["windows", "overview", "expose", "workspaces"] },
         { id: "clipboard", name: "Clipboard history", hint: "what you copied; Super+V", keywords: ["copy", "paste", "history"] },

@@ -6,11 +6,30 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Io
 
 Scope {
     id: root
     property bool open: false
     function toggle() { open = !open }
+
+    // What this computer can do: logind's answer, read at login and each
+    // time the menu opens (a swap file can come or go, a laptop can be docked).
+    property bool canSleep: true
+    property bool canHibernate: false
+    Process {
+        id: can
+        command: ["sh", "-c", "for w in CanSuspend CanHibernate; do busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager $w 2>/dev/null || echo none; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim().split("\n")
+                root.canSleep = (l[0] || "").indexOf('"yes"') >= 0 || (l[0] || "") === "none"
+                root.canHibernate = (l[1] || "").indexOf('"yes"') >= 0
+            }
+        }
+    }
+    Component.onCompleted: can.running = true
+    onOpenChanged: if (open && !can.running) can.running = true
 
     property real reveal: open ? 1 : 0
     Behavior on reveal { NumberAnimation { duration: Motion.ms(root.open ? 320 : 180); easing.type: root.open ? Easing.OutCubic : Easing.InCubic } }
@@ -37,6 +56,9 @@ Scope {
         else if (id === "logout") Hyprland.dispatch("hl.dsp.exit()")
         else if (id === "restart") Quickshell.execDetached(["systemctl", "reboot"])
         else if (id === "poweroff") Quickshell.execDetached(["systemctl", "poweroff"])
+        // The lock comes up first either way (hypridle's before_sleep_cmd).
+        else if (id === "sleep") Quickshell.execDetached(["systemctl", "suspend"])
+        else if (id === "hibernate") Quickshell.execDetached(["systemctl", "hibernate"])
     }
 
     LazyLoader {
@@ -65,6 +87,8 @@ Scope {
                 x: Math.round((win.width - width) / 2)
                 y: Math.round((win.height - height) / 2)
                 reveal: root.reveal
+                canSleep: root.canSleep
+                canHibernate: root.canHibernate
                 animate: !Motion.reduced
                 focus: true
                 Component.onCompleted: forceActiveFocus()

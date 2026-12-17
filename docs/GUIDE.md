@@ -1065,9 +1065,12 @@ Regenerate with:
   the launcher the wheel walks the list, the mouse only picks a row when it
   actually moves, and Ctrl+N/P, Ctrl+J/K, Page Up and Page Down work too.
 - **Power menu**: `Super+Escape`, right-click the hood, or `>power` in the
-  launcher. Four gravestones rise out of the dark: lock, log out, restart,
-  shut down. A candle sits on the chosen one; Left and Right move it, Enter
-  picks, Esc closes.
+  launcher. Gravestones rise out of the dark: lock, sleep, hibernate, log
+  out, restart, shut down. Sleep stands where the computer can sleep and
+  hibernate only where it can hibernate (logind's CanSuspend and
+  CanHibernate, asked each time the menu opens). Sleep and hibernate lock
+  the screen first, so waking always comes back to the lock. A candle sits
+  on the chosen one; Left and Right move it, Enter picks, Esc closes.
 - **Volume and brightness**: a small pixel plate of 16 embers at the bottom
   when the volume, mute or brightness changes, gone after a moment. The
   brightness keys run `reaper-brightness`, which needs `brightnessctl`.
