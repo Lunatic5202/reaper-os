@@ -262,6 +262,8 @@ def bar_sprites():
         "key": [".........", ".LLL.....", "L...L....", "L.W.LLLLL", "L...L.L.L", ".LLL.....", "........."],
         # A hotspot: a mast sending out its waves.
         "beam": [".L.....L.", "L..L.L..L", "L.L.W.L.L", "L..L.L..L", ".L..W..L.", "....W....", "...WWW..."],
+        # Airplane mode: a plane from above, nose up.
+        "plane": ["....W....", "...LWL...", "LLLLWLLLL", ".LLLWLLL.", "....W....", "...LWL...", "..LL.LL.."],
         "eye": [".........", "..LLLLL..", ".L..W..L.", "L..WWW..L", ".L..W..L.", "..LLLLL..", "........."],
         # Power mode: a candle flame. The microphone: a capsule on a stand.
         "flame": ["..L....", "..LL...", "..LWL.L", ".LWWLL.", ".LWWWL.", "LWWWWWL", ".LWWWL.", "..LLL.."],

@@ -1,5 +1,5 @@
 """Click through the panels the way a person would, offscreen, and check that
-each answers: quick settings tiles (sound, night light, keep awake, power mode, the microphone, a VPN and the hotspot too), sliders, music buttons and Esc.
+each answers: quick settings tiles (sound, night light, keep awake, power mode, the microphone, airplane mode, a VPN and the hotspot too), sliders, music buttons and Esc.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-panels.py
 """
@@ -38,6 +38,7 @@ Item {{
         onVpnToggled: note("vpn")
         onVpnMore: note("vpn-more")
         onHotspotToggled: note("hotspot")
+        onAirplaneToggled: note("airplane")
         power: "balanced"; hasMic: true
         onVolumeSet: v => note("vol " + v.toFixed(2))
         onBrightnessSet: v => note("light " + v.toFixed(2))
@@ -156,4 +157,21 @@ QTest.qWait(20)
 if "Office" not in texts(panel) or "Reaper-box" not in texts(panel):
     print("a VPN that's on and the hotspot show their names:", texts(panel))
     sys.exit(1)
-print("panels answer:", len(want) + 3, "actions; the earbuds' battery shows; a VPN and the hotspot get a row")
+# Airplane mode: its tile comes first in the row, and the hotspot moves down one.
+panel.setProperty("airplaneCan", True)
+QTest.qWait(200)
+if panel.height() != h0 + 2 * (22 + 4) * k:
+    print("airplane mode takes a tile and the hotspot a row more:", h0, panel.height())
+    sys.exit(1)
+root.setProperty("log", [])
+click(pad * k + tw / 2, tile_y + 5 * (th + 4 * k) + th / 2)               # airplane
+click(pad * k + tw / 2, tile_y + 6 * (th + 4 * k) + th / 2)               # hotspot, a row down
+if root.property("log").toVariant() != ["airplane", "hotspot"]:
+    print("the airplane tile answers:", root.property("log").toVariant())
+    sys.exit(1)
+panel.setProperty("airplaneOn", True)
+QTest.qWait(20)
+if "radios off" not in texts(panel):
+    print("airplane mode on says so:", texts(panel))
+    sys.exit(1)
+print("panels answer:", len(want) + 4, "actions; the earbuds' battery shows; airplane mode, a VPN and the hotspot get tiles")

@@ -52,6 +52,7 @@ Item {
     property bool screenShared: false
     property var vpnOn: []                 // the VPNs switched on, by name
     property string hotspotOn: ""          // the hotspot's name while it's on
+    property bool airplaneOn: false        // every radio off
     property int quietHeld: 0               // notifications held back meanwhile
     property string quietUntil: ""          // "14:30" when it was turned on for a while
     property string phoneName: ""           // the paired phone in reach (KDE Connect), "" for none
@@ -395,12 +396,20 @@ Item {
             }
         }
 
-        Row {  // in use: the microphone, a camera, the screen shared, a VPN; who or which, on hover
+        Row {  // in use: the microphone, a camera, the screen shared, a VPN; airplane mode; who or which, on hover
             objectName: "privacy"
-            visible: bar.micApps.length > 0 || bar.cameraApps.length > 0 || bar.screenShared || bar.vpnOn.length > 0 || bar.hotspotOn !== ""
+            visible: bar.micApps.length > 0 || bar.cameraApps.length > 0 || bar.screenShared || bar.vpnOn.length > 0 || bar.hotspotOn !== "" || bar.airplaneOn
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3 * bar.k
             HoverHandler { id: pvHover }
+            Image {
+                objectName: "privacy-airplane"
+                visible: bar.airplaneOn
+                anchors.verticalCenter: parent.verticalCenter
+                source: "file://" + bar.dir + "/plane.png"
+                smooth: false
+                width: 9 * bar.k; height: 7 * bar.k
+            }
             Image {
                 objectName: "privacy-hotspot"
                 visible: bar.hotspotOn !== ""
@@ -447,6 +456,7 @@ Item {
                 visible: pvHover.hovered
                 text: {
                     const say = []
+                    if (bar.airplaneOn) say.push("airplane mode")
                     if (bar.hotspotOn) say.push("sharing your internet as " + bar.hotspotOn)
                     if (bar.vpnOn.length) say.push("VPN: " + bar.vpnOn.join(", "))
                     if (bar.screenShared) say.push("screen shared, notifications held")

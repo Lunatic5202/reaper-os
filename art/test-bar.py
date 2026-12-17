@@ -135,6 +135,14 @@ assert pl.property("text") == "sharing your internet as Reaper-box", pl.property
 bar.setProperty("hotspotOn", "")
 QTest.qWait(20)
 assert not pv.isVisible(), "gone when the hotspot is off"
+# Airplane mode: a plane, and the words on hover.
+bar.setProperty("airplaneOn", True)
+QTest.qWait(20)
+assert pv.isVisible() and root.findChild(QQuickItem, "privacy-airplane").isVisible(), "the plane shows in airplane mode"
+assert pl.property("text") == "airplane mode", pl.property("text")
+bar.setProperty("airplaneOn", False)
+QTest.qWait(20)
+assert not pv.isVisible(), "gone when airplane mode is off"
 # Quiet: the bell, with what it held or when it ends; a click ends it.
 qt = root.findChild(QQuickItem, "quiet")
 ql = root.findChild(QQuickItem, "quiet-label")
@@ -238,4 +246,4 @@ assert src(4).endswith("candle-out.png"), src(4)
 bar.setProperty("urgent", [])
 QTest.qWait(50)
 assert src(3).endswith("candle-ember.png"), "the call ends once you've been there"
-print("bar tray, hourglass, quiet, mic, camera, screen, a VPN and the hotspot in use, focus, phone, music, add-ons and candles that call: ok")
+print("bar tray, hourglass, quiet, mic, camera, screen, a VPN, the hotspot and airplane mode in use, focus, phone, music, add-ons and candles that call: ok")

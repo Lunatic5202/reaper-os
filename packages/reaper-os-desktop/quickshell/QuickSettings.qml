@@ -250,6 +250,9 @@ Scope {
                 hotspotOn: Hotspot.on
                 hotspotName: Hotspot.name
                 onHotspotToggled: Hotspot.toggle()
+                airplaneCan: Airplane.can
+                airplaneOn: Airplane.on
+                onAirplaneToggled: Airplane.toggle()
                 onVolumeSet: v => { if (root.sink && root.sink.audio) { root.sink.audio.muted = false; root.sink.audio.volume = v } }
                 onMuteToggled: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
                 onBrightnessSet: v => root.setBrightness(v)

@@ -872,8 +872,8 @@ Regenerate with:
 - **Quick settings** (`Super+A`, or click the network or battery in the bar):
   a pixel panel with Wi-Fi, Bluetooth, day and night, quiet mode, sounds and
   ambience tiles, a VPN tile once you've added one (it switches off the one
-  that's on, or on the first you added) and a hotspot tile on a computer
-  with Wi-Fi
+  that's on, or on the first you added), a hotspot tile on a computer
+  with Wi-Fi and an airplane mode tile
   (right-click Wi-Fi, Bluetooth or VPN for the Settings window), volume and
   brightness sliders of ember cells (drag, click or scroll), and whatever is
   playing, with previous, play and next. Quiet mode holds back everything but
@@ -904,7 +904,11 @@ Regenerate with:
   friend's laptop; a notification gives its name and password, which stay
   the same each time, and a small mast shows in the bar until "Stop sharing
   your internet". Most adapters can't join a network and share at once, so
-  it suits a computer on a cable. Bluetooth lists your
+  it suits a computer on a cable. Airplane mode switches every radio off
+  at once: the laptop's airplane key, its quick settings tile or "Airplane
+  mode on" in the launcher. A small plane shows in the bar and the popup
+  says which way it went; switching it off brings the Wi-Fi back, and
+  Bluetooth only if it was on before. Bluetooth lists your
   devices and finds new ones, then pairs, trusts and connects in one go.
   Screens are drawn as they sit; change the size, zoom, turn and place of
   each (place can also be "same picture as" another screen, for a projector
@@ -1081,6 +1085,9 @@ Written without access to Arch's package repos, so check on first build:
 - A recording with your voice on real hardware: that the game and the mic
   both come through in step, and that your sound stays on your speakers
   afterwards.
+- The airplane key on real laptops: that it reaches Hyprland as
+  XF86RFKill rather than being handled by the firmware too, which would
+  switch the radios twice.
 - The hotspot with a real adapter and a phone: that it starts, that the
   phone joins with the password in the notification and gets online, and
   that the next login doesn't start it by itself.

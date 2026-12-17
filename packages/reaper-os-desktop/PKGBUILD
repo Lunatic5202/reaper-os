@@ -49,7 +49,7 @@ _fontlicenses=(Jersey10 Jacquard12 JacquardaBastarda9 AtkinsonHyperlegible Lexen
 _cursors=(default pointer grab grabbing text crosshair not-allowed ew-resize ns-resize nwse-resize nesw-resize move help wait progress)
 _sounds=(open close notify critical lock unlock wrong ambience-night ambience-day
          cutin-slash cutin-stage cutin-banner cutin-fight cutin-battle shutter record)
-_bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3 phone mk-pen mk-box mk-arrow mk-veil mk-text mk-crop dropper key beam)
+_bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3 phone mk-pen mk-box mk-arrow mk-veil mk-text mk-crop dropper key beam plane)
 _files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find' 'gamemode/gamemode.png' 'gamemode/gamemode.json' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-addon' 'addon-bar.qml::addons/example/bar.qml' 'addon-panel.qml::addons/example/panel.qml' 'addon-moon.js::addons/example/moon.js' 'addon-about::addons/example/about'
         'reaper-apptheme' 'gtk-colors.css::gtk/colors.css' 'gtk-gtk3.css::gtk/gtk3.css' 'gtk-gtk4.css::gtk/gtk4.css'
@@ -72,7 +72,7 @@ _files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find
         'quickshell/PickerPanel.qml' 'quickshell/Clipboard.qml' 'quickshell/Emoji.qml' 'emoji.json'
         'quickshell/Capture.qml' 'quickshell/CapturePanel.qml' 'quickshell/Markup.qml' 'quickshell/Notes.qml' 'quickshell/NotesPanel.qml' 'quickshell/Overview.qml' 'quickshell/OverviewPanel.qml'
         'quickshell/NightLight.qml' 'quickshell/Awake.qml' 'quickshell/Weather.qml' 'quickshell/weather.js' 'quickshell/Hourglass.qml'
-        'quickshell/Bond.qml' 'quickshell/bond.js' 'quickshell/Addons.qml' 'quickshell/addon.js' 'quickshell/Resume.qml' 'quickshell/Sharing.qml' 'quickshell/AdminPrompt.qml' 'quickshell/AdminPanel.qml' 'quickshell/Gear.qml' 'quickshell/BtBattery.qml' 'quickshell/Trash.qml' 'quickshell/Drives.qml' 'quickshell/Portal.qml' 'quickshell/Memory.qml' 'quickshell/Vpn.qml' 'quickshell/Hotspot.qml'
+        'quickshell/Bond.qml' 'quickshell/bond.js' 'quickshell/Addons.qml' 'quickshell/addon.js' 'quickshell/Resume.qml' 'quickshell/Sharing.qml' 'quickshell/AdminPrompt.qml' 'quickshell/AdminPanel.qml' 'quickshell/Gear.qml' 'quickshell/BtBattery.qml' 'quickshell/Trash.qml' 'quickshell/Drives.qml' 'quickshell/Portal.qml' 'quickshell/Memory.qml' 'quickshell/Vpn.qml' 'quickshell/Hotspot.qml' 'quickshell/Airplane.qml'
         'snapshot/reaper-snapshot' 'snapshot/reaper-snapshot-prompt' 'snapshot/initcpio-install' 'snapshot/initcpio-hook'
         'snapshot/reaper-snapshot.hook'
         'pam-reaper-lock' 'pam-reaper-lock-finger' 'lock/lock.json' 'lock/clock.png' 'lock/font.png' 'lock/entry.png' 'lock/bullet.png' 'lock/shade.png'
@@ -197,7 +197,7 @@ package() {
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Phone.qml BatterySaver.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
     SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
     Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml Look.qml \
-    Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Markup.qml Notes.qml NotesPanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml Gear.qml BtBattery.qml Trash.qml Drives.qml Portal.qml Memory.qml Vpn.qml Hotspot.qml \
+    Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Emoji.qml Capture.qml CapturePanel.qml Markup.qml Notes.qml NotesPanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml Gear.qml BtBattery.qml Trash.qml Drives.qml Portal.qml Memory.qml Vpn.qml Hotspot.qml Airplane.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png
   # Fonts: Jersey 10 for text, Jacquard 12 for titles, and the readable choices in Settings > Look.
   install -Dm644 -t "$pkgdir/usr/share/fonts/reaper-os" "${_fonts[@]/%/.ttf}"

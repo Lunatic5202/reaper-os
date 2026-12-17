@@ -1,5 +1,5 @@
-"""The volume, microphone and brightness popup, offscreen: the microphone
-says in words whether it's muted and shows no level; volume still fills its
+"""The volume, microphone, brightness and airplane popup, offscreen: the
+microphone and airplane mode say in words which way they went and show no level; volume still fills its
 embers. With a path, it saves osd.png there.
 
     QSG_RHI_BACKEND=opengl xvfb-run -a python3 art/test-osd.py [/tmp/osd.png]
@@ -16,12 +16,14 @@ qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Rectangle {{
-    width: 260; height: 130; color: "#0b0a0e"
+    width: 260; height: 180; color: "#0b0a0e"
     Column {{
         x: 10; y: 10; spacing: 6
         OsdPanel {{ objectName: "vol"; barDir: "{pkg / 'bar'}"; animate: false; kind: "volume"; value: 0.62 }}
         OsdPanel {{ objectName: "off"; barDir: "{pkg / 'bar'}"; animate: false; kind: "mic"; value: 0.8; muted: true }}
         OsdPanel {{ objectName: "on"; barDir: "{pkg / 'bar'}"; animate: false; kind: "mic"; value: 0.8; muted: false }}
+        OsdPanel {{ objectName: "air"; barDir: "{pkg / 'bar'}"; animate: false; kind: "airplane"; value: 0; muted: true }}
+        OsdPanel {{ objectName: "ground"; barDir: "{pkg / 'bar'}"; animate: false; kind: "airplane"; value: 0; muted: false }}
     }}
 }}
 '''
@@ -34,7 +36,7 @@ if v.errors():
     for e in v.errors():
         print(e.toString())
     sys.exit(1)
-v.resize(QSize(260, 130))
+v.resize(QSize(260, 180))
 v.show()
 app.processEvents()
 
@@ -57,6 +59,9 @@ if shown_texts(off) != ["microphone muted"]:
     bad.append("mic muted: " + repr(shown_texts(off)))
 if shown_texts(on) != ["microphone on"]:
     bad.append("mic on: " + repr(shown_texts(on)))
+air, ground = (root.findChild(QQuickItem, n) for n in ("air", "ground"))
+if shown_texts(air) != ["airplane mode on"] or shown_texts(ground) != ["airplane mode off"] or air.property("lit") != 0:
+    bad.append("airplane: " + repr(shown_texts(air)) + repr(shown_texts(ground)))
 if off.property("lit") != 0 or on.property("lit") != 0 or vol.property("lit") != 10:
     bad.append(f"embers lit: vol {vol.property('lit')}, mic {off.property('lit')}/{on.property('lit')}")
 if len(sys.argv) > 1:
@@ -64,4 +69,4 @@ if len(sys.argv) > 1:
 if bad:
     print("\n".join(bad))
     sys.exit(1)
-print("osd: volume fills its embers; the microphone says muted or on, with no level")
+print("osd: volume fills its embers; the microphone and airplane mode say which way, with no level")

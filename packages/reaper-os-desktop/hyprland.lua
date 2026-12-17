@@ -356,6 +356,8 @@ hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q -d '*::kbd_ba
 -- The calculator and search keys open the launcher, which does sums,
 -- conversions and finding things.
 hl.bind("XF86Calculator", hl.dsp.global("reaper:launcher"))
+-- The airplane key: every radio off, or back on (Bluetooth only if it was on).
+hl.bind("XF86RFKill", hl.dsp.exec_cmd("reaper-settings airplane toggle"), { locked = true })
 hl.bind("XF86Search", hl.dsp.global("reaper:launcher"))
 -- What a second screen shows, in turn: side by side, the same picture, only
 -- the other screen, only the laptop's (reaper-project).

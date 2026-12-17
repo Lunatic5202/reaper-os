@@ -697,7 +697,7 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
     fi
     QSG_RHI_BACKEND=opengl xvfb-run -a "$qtpy" art/test-panels.py >/dev/null 2>&1 \
         && grep -q 'onVpnToggled: Vpn.quick()' $q/QuickSettings.qml && grep -q 'onHotspotToggled: Hotspot.toggle()' $q/QuickSettings.qml \
-        && ok "quick settings answer clicks, drags and Esc; a VPN and the hotspot get tiles" || bad "quick settings panel test"
+        && ok "quick settings answer clicks, drags and Esc; airplane mode, a VPN and the hotspot get tiles" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-osd.py >/dev/null 2>&1 \
         && ok "popup: volume fills its embers; the microphone says muted or on" || bad "popup test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
@@ -1519,11 +1519,24 @@ if node tests/test-hotspot.js $q/Hotspot.qml >/dev/null \
    && grep -q 'hotspotOn: Hotspot.on ? Hotspot.name : ""' $q/Bar.qml \
    && grep -q 'objectName: "privacy-hotspot"' $q/BarContent.qml \
    && grep -q 'else if (id === "hotspot") Hotspot.toggle()' $q/Launcher.qml \
-   && grep -q "'quickshell/Hotspot.qml'" $d/PKGBUILD && grep -q ' Hotspot.qml ' $d/PKGBUILD && grep -q ' beam)' $d/PKGBUILD \
+   && grep -q "'quickshell/Hotspot.qml'" $d/PKGBUILD && grep -q ' Hotspot.qml ' $d/PKGBUILD && grep -q ' beam[ )]' $d/PKGBUILD \
    && grep -q 'connection.autoconnect no' <(sed -n '/^hotspot_on()/,/^}/p' $d/reaper-settings) \
    && grep -q 'hotspot-on) hotspot_on' $d/reaper-settings; then
   ok "hotspot: the launcher shares your internet, says the name and password, and a mast shows in the bar"
 else bad "hotspot"; fi
+# Airplane mode: the laptop's key, a tile, the launcher, a plane in the bar
+# and the popup; rfkill wakes it only when a radio changes.
+if node tests/test-airplane.js $q/Airplane.qml >/dev/null \
+   && grep -qF 'hl.bind("XF86RFKill", hl.dsp.exec_cmd("reaper-settings airplane toggle"), { locked = true })' $d/hyprland.lua \
+   && grep -q 'command: \["rfkill", "event"\]' $q/Airplane.qml \
+   && grep -q 'airplaneOn: Airplane.on' $q/Bar.qml && grep -q 'objectName: "privacy-airplane"' $q/BarContent.qml \
+   && grep -q 'onAirplaneToggled: Airplane.toggle()' $q/QuickSettings.qml \
+   && grep -q 'else if (id === "airplane") Airplane.toggle()' $q/Launcher.qml \
+   && grep -q 'root.show("airplane", 0, Airplane.on)' $q/Osd.qml \
+   && grep -q "'quickshell/Airplane.qml'" $d/PKGBUILD && grep -q ' Airplane.qml ' $d/PKGBUILD && grep -q ' plane)' $d/PKGBUILD \
+   && grep -q 'airplane-bluetooth' <(sed -n '/^airplane_set()/,/^}/p' $d/reaper-settings); then
+  ok "airplane mode: the key, a tile, the launcher, a plane in the bar, and Bluetooth back only if it was on"
+else bad "airplane mode"; fi
 
 # Recordings hear the computer's sound, or your voice from the launcher:
 # stand-ins for wpctl and wf-recorder show which device wf-recorder gets.

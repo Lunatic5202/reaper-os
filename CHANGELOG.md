@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Airplane mode:** the laptop's airplane key, a quick settings tile or
+  the launcher switches every radio off at once, with a plane in the bar
+  and a popup. Switching it off brings Bluetooth back only if it was on.
 - **Touchpad gestures:** on a laptop, three fingers sideways change
   workspace, up show every window and down open the launcher, and a
   three-finger pinch zooms the magnifier. Four fingers handle the window

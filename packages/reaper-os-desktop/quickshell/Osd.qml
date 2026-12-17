@@ -1,5 +1,5 @@
 // Shows OsdPanel near the bottom of the focused screen for a moment when the
-// volume changes or the microphone is muted (PipeWire), or the brightness changes (reaper-brightness tells
+// volume changes or the microphone is muted (PipeWire), airplane mode switches, or the brightness changes (reaper-brightness tells
 // it over Quickshell's IPC). Nothing runs while it's hidden.
 import QtQuick
 import Quickshell
@@ -47,6 +47,13 @@ Scope {
     Connections {
         target: root.source && root.source.audio ? root.source.audio : null
         function onMutedChanged() { if (root.ready) root.show("mic", root.source.audio.volume, root.source.audio.muted) }
+    }
+
+    // Airplane mode, from the key, quick settings or the launcher: which way
+    // it went. The first read at login sets it without a popup.
+    Connections {
+        target: Airplane
+        function onOnChanged() { if (root.ready && Airplane.ready) root.show("airplane", 0, Airplane.on) }
     }
 
     IpcHandler {

@@ -1,6 +1,7 @@
-// Quick settings, the panel's face: eight stone tiles (Wi-Fi, Bluetooth, day
-// or night, quiet, sounds, graveyard air, night light, keep awake), ember sliders for sound and brightness, and the music
-// that's playing. Pure QtQuick, fed by QuickSettings.qml, so it can be
+// Quick settings, the panel's face: stone tiles (Wi-Fi, Bluetooth, day or
+// night, quiet, sounds, graveyard air, night light, keep awake, power, the
+// microphone, and airplane mode, a VPN and the hotspot where there are any),
+// ember sliders for sound and brightness, and the music that's playing. Pure QtQuick, fed by QuickSettings.qml, so it can be
 // previewed without Quickshell. Two screen pixels to the art pixel.
 //
 // Tap a tile to switch it; right-click Wi-Fi or Bluetooth for the full
@@ -48,6 +49,8 @@ Item {
     property bool hotspotCan: false         // a Wi-Fi adapter to share from
     property bool hotspotOn: false
     property string hotspotName: ""
+    property bool airplaneCan: false        // rfkill knows a radio
+    property bool airplaneOn: false
     property real volume: 0.5
     property bool muted: false
     property real brightness: -1            // 0..1, -1 without a backlight
@@ -77,6 +80,7 @@ Item {
     signal vpnToggled()
     signal vpnMore()
     signal hotspotToggled()
+    signal airplaneToggled()
     signal volumeSet(real v)
     signal muteToggled()
     signal soundMore()
@@ -93,8 +97,8 @@ Item {
     readonly property int artW: 152
     readonly property int tileW: (artW - 2 * pad - 4) / 2
     readonly property int tileH: 22
-    // Ten tiles, and a row more for a VPN and the hotspot when there are any.
-    readonly property int tiles: 10 + (vpns.length > 0 ? 1 : 0) + (hotspotCan ? 1 : 0)
+    // Ten tiles, and more for airplane mode, a VPN and the hotspot when there are any.
+    readonly property int tiles: 10 + (airplaneCan ? 1 : 0) + (vpns.length > 0 ? 1 : 0) + (hotspotCan ? 1 : 0)
     readonly property int tileRows: Math.ceil(tiles / 2)
     readonly property int tilesH: tileH * tileRows + 4 * (tileRows - 1)
     readonly property int headH: 12
@@ -290,6 +294,15 @@ Item {
             on: q.hasMic && !q.micMuted
             sub: !q.hasMic ? "none" : q.micMuted ? "muted" : "listening"
             onClicked: q.micToggled()
+        }
+        Tile {
+            objectName: "tile-airplane"
+            visible: q.airplaneCan
+            glyph: "plane"; glyphW: 9; glyphH: 7
+            label: "Airplane"
+            on: q.airplaneOn
+            sub: q.airplaneOn ? "radios off" : "off"
+            onClicked: q.airplaneToggled()
         }
         Tile {
             objectName: "tile-vpn"

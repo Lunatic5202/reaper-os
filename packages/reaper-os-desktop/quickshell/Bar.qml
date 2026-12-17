@@ -166,6 +166,7 @@ PanelWindow {
         screenShared: Sharing.screen
         vpnOn: Vpn.on
         hotspotOn: Hotspot.on ? Hotspot.name : ""
+        airplaneOn: Airplane.on
         quiet: Quiet.shown
         quietHeld: Quiet.held
         quietUntil: Quiet.endsAt > 0 ? Qt.formatDateTime(new Date(Quiet.endsAt), Look.timeFormat) : ""

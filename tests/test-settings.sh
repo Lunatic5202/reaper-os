@@ -25,7 +25,7 @@ EOF
 cat >"$t/bin/bluetoothctl" <<'EOF'
 #!/bin/bash
 case "$*" in
-  show) printf 'Controller 00:11:22:33:44:55 (public)\n\tPowered: yes\n' ;;
+  show) printf 'Controller 00:11:22:33:44:55 (public)\n\tPowered: %s\n' "${BTPOWER:-yes}" ;;
   "devices Paired") printf 'Device AA:BB:CC:DD:EE:01 Buds\n' ;;
   "devices Connected") printf 'Device AA:BB:CC:DD:EE:01 Buds\n' ;;
   devices) printf 'Device AA:BB:CC:DD:EE:01 Buds\nDevice 11:22:33:44:55:66 11-22-33-44-55-66\nDevice 11:22:33:44:55:77 Bell\n' ;;
@@ -36,8 +36,19 @@ case "$*" in
 esac
 EOF
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
+# rfkill over a file of "type soft hard" lines.
+cat >"$t/bin/rfkill" <<'EOF'
+#!/bin/bash
+echo "rfkill $*" >>"$LOG"
+case "$*" in
+  "-n -o SOFT,HARD") awk '{ print $2, $3 }' "$RF" ;;
+  "block all") awk '{ $2 = "blocked"; print }' "$RF" >"$RF.n" && mv "$RF.n" "$RF" ;;
+  "unblock all") awk '{ $2 = "unblocked"; print }' "$RF" >"$RF.n" && mv "$RF.n" "$RF" ;;
+  "block "*|"unblock "*) awk -v t="$2" -v w="$1" '$1 == t { $2 = (w == "block" ? "blocked" : "unblocked") } { print }' "$RF" >"$RF.n" && mv "$RF.n" "$RF" ;;
+esac
+EOF
 chmod +x "$t/bin/"*
-export PATH="$t/bin:$PATH" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" LOG="$t/log" VPNS="$t/vpns"
+export PATH="$t/bin:$PATH" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" LOG="$t/log" VPNS="$t/vpns" RF="$t/rf"
 : >"$LOG"
 tab=$(printf '\t')
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -92,6 +103,19 @@ grep -q "device wifi hotspot con-name Reaper hotspot ssid Reaper-" "$LOG" && gre
 : >"$LOG"; [ "$(bash "$S" hotspot-on)" = ok ] && grep -q 'connection up id Reaper hotspot' "$LOG" && ! grep -q 'device wifi hotspot' "$LOG" || fail "the same hotspot again"
 [ "$(bash "$S" hotspot-off)" = ok ] && grep -q 'connection down id Reaper hotspot' "$LOG" || fail "hotspot off"
 ! bash "$S" vpns | grep -q hotspot || fail "the hotspot isn't a VPN"
+# Airplane mode: every radio off, and Bluetooth back only if it was on.
+: >"$RF"; [ "$(bash "$S" airplane)" = "airplane${tab}none" ] || fail "no radios: $(bash "$S" airplane)"
+printf 'wlan unblocked unblocked\nbluetooth unblocked unblocked\n' >"$RF"
+[ "$(bash "$S" airplane)" = "airplane${tab}off" ] || fail "radios on: $(bash "$S" airplane)"
+[ "$(bash "$S" airplane on)" = ok ] && [ "$(bash "$S" airplane)" = "airplane${tab}on" ] || fail "airplane on: $(cat "$RF")"
+[ "$(bash "$S" airplane off)" = ok ] && ! grep -q ' blocked ' "$RF" || fail "airplane off brings Bluetooth back when it was on: $(cat "$RF")"
+printf 'wlan unblocked unblocked\nbluetooth blocked unblocked\n' >"$RF"
+[ "$(bash "$S" airplane)" = "airplane${tab}off" ] || fail "Wi-Fi still on is not airplane mode"
+[ "$(BTPOWER=no bash "$S" airplane toggle)" = ok ] && [ "$(bash "$S" airplane)" = "airplane${tab}on" ] || fail "toggle on"
+[ "$(bash "$S" airplane toggle)" = ok ] && grep -q '^wlan unblocked' "$RF" && grep -q '^bluetooth blocked' "$RF" \
+  || fail "Bluetooth that was off stays off after airplane mode: $(cat "$RF")"
+printf 'wlan unblocked blocked\n' >"$RF"; [ "$(bash "$S" airplane)" = "airplane${tab}on" ] || fail "a switch on the side counts"
+case "$(bash "$S" airplane sideways || true)" in fail*) ;; *) fail "airplane takes on, off or toggle" ;; esac
 rm -f "$VPNS"
 
 b=$(bash "$S" bt)
@@ -146,6 +170,17 @@ printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; [ "$1" = devices ] && printf "m
 p=$(bash "$S" pointer)
 [ "$p" = "$(printf 'speed\t-0.5\nnatural\t0\ntap\t1\ntouchpad\t1\nhide\t0')" ] || fail "pointer read back: $p"
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
+# rfkill over a file of "type soft hard" lines.
+cat >"$t/bin/rfkill" <<'EOF'
+#!/bin/bash
+echo "rfkill $*" >>"$LOG"
+case "$*" in
+  "-n -o SOFT,HARD") awk '{ print $2, $3 }' "$RF" ;;
+  "block all") awk '{ $2 = "blocked"; print }' "$RF" >"$RF.n" && mv "$RF.n" "$RF" ;;
+  "unblock all") awk '{ $2 = "unblocked"; print }' "$RF" >"$RF.n" && mv "$RF.n" "$RF" ;;
+  "block "*|"unblock "*) awk -v t="$2" -v w="$1" '$1 == t { $2 = (w == "block" ? "blocked" : "unblocked") } { print }' "$RF" >"$RF.n" && mv "$RF.n" "$RF" ;;
+esac
+EOF
 [ "$(bash "$S" pointer 3 1 1)" = "fail${tab}speed is -1 to 1 in quarter steps" ] || fail "odd speed refused"
 [ "$(bash "$S" pointer 0 yes 1)" = "fail${tab}natural scrolling and tapping are 0 or 1" ] || fail "odd switch refused"
 [ "$(bash "$S" pointer-hide 1 save)" = ok ] && grep -qF 'hl.config({ cursor = { hide_on_key_press = true } }) -- hide' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "hide while typing saved"
