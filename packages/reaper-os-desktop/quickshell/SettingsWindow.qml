@@ -52,11 +52,15 @@ Scope {
         loaded = true
         const start = p === "startup"
         if (start) p = "apps"
+        // "wificode" is the Wi-Fi page, at the code of the network you're on.
+        const code = p === "wificode"
+        if (code) p = "wifi"
         if (p) page = p
         message = ""; messageBad = false
         open = true
         readPage()
         if (start) startupShown()
+        if (code) readCode(["wifi-qr"])
         if (!allLayouts.length) layoutList.running = true
     }
     function hide() {

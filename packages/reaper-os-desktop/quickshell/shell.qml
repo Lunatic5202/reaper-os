@@ -63,6 +63,7 @@ ShellRoot {
         onSettingsRequested: prefs.show("")
         onAboutRequested: prefs.show("about")
         onStartupRequested: prefs.show("startup")
+        onWifiCodeRequested: prefs.show("wificode")
         live: installer.live
         onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") }
     }

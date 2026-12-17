@@ -901,7 +901,8 @@ Regenerate with:
   on a command line), saved ones can be left or forgotten. "share" on a
   saved network shows it as a code: point a phone's camera at it and the
   phone joins without anyone typing the password ("share the hotspot" does
-  the same while the hotspot is on; Esc goes back to the list). A network
+  the same while the hotspot is on; Esc goes back to the list). "Share this
+  Wi-Fi as a code" in the launcher opens it for the network you're on. A network
   that needs a user name too can't be shared this way. On a hotel,
   airport or café network that shows a sign-in page first (NetworkManager's
   connectivity check, which Arch points at `ping.archlinux.org`, comes back

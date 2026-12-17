@@ -1402,7 +1402,9 @@ if bash tests/test-wifiqr.sh >/dev/null 2>&1 \
   && grep -q 'objectName: "wifi-code"' $q/SettingsPanel.qml && grep -q 'if (key === Qt.Key_Escape && qr) qrClosed()' $q/SettingsPanel.qml \
   && grep -q 'onWifiShare: name => root.readCode(\["wifi-qr", name\])' $q/SettingsWindow.qml && grep -q 'onHotspotShare: root.readCode(\["hotspot-qr"\])' $q/SettingsWindow.qml \
   && grep -q 'hotspotOn: Hotspot.on' $q/SettingsWindow.qml && grep -q '"share Graveyard"' art/test-settings.py \
-  && grep -q "settings: wifi code" profile/airootfs/usr/local/bin/reaper-vmreport; then
+  && grep -q "settings: wifi code" profile/airootfs/usr/local/bin/reaper-vmreport \
+  && grep -q 'else if (id === "wificode") wifiCodeRequested()' $q/Launcher.qml && grep -q 'onWifiCodeRequested: prefs.show("wificode")' $q/shell.qml \
+  && grep -q 'if (code) readCode(\["wifi-qr"\])' $q/SettingsWindow.qml; then
   ok "Wi-Fi codes: a saved network or the hotspot shows as a code a phone joins"
 else bad "Wi-Fi codes in Settings"; fi
 # A word before memory runs out: the app holding the most, and a button that

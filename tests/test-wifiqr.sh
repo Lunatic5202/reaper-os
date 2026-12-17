@@ -18,6 +18,7 @@ NETS
 cat >"$t/bin/nmcli" <<NM
 #!/bin/bash
 sec=0; field=""; id=""
+[[ " \$* " == *" --active "* ]] && { cat "$t/active" 2>/dev/null; exit 0; }
 while [ \$# -gt 0 ]; do
     case "\$1" in
     -s) sec=1 ;;
@@ -67,8 +68,14 @@ want '[ "$(cat "$t/text")" = "WIFI:T:WEP;S:Old;P:abcde;;" ]' "WEP"
 out=$(run hotspot-qr)
 want '[ "$(head -n1 <<<"$out")" = "qr	21	Reaper-box" ] && [ "$(cat "$t/text")" = "WIFI:T:WPA;S:Reaper-box;P:s3cretpw;;" ]' "the hotspot"
 want '[[ $(run wifi-qr Work) == fail*"user name"* ]]' "enterprise refused"
+# With no name, the network you're on, else the hotspot while it's on.
+printf 'Reaper hotspot:802-11-wireless\nWired:802-3-ethernet\nBack\\:room:802-11-wireless\n' >"$t/active"
+want '[ "$(run wifi-qr | head -n1)" = "qr	21	Back\\room \"2\"" ]' "the network you're on: $(run wifi-qr | head -n1)"
+printf 'Wired:802-3-ethernet\nReaper hotspot:802-11-wireless\n' >"$t/active"
+want '[ "$(run wifi-qr | head -n1)" = "qr	21	Reaper-box" ]' "else the hotspot"
+printf 'Wired:802-3-ethernet\n' >"$t/active"
+want '[[ $(run wifi-qr) == fail*"not on a Wi-Fi"* ]]' "on a cable only"
 want '[[ $(run wifi-qr Locked) == fail*"password"* ]]' "no readable password"
 want '[[ $(run wifi-qr Nowhere) == fail*"saved Wi-Fi"* ]]' "not saved"
-want '[[ $(run wifi-qr) == fail* ]]' "no name"
 [ $bad = 0 ] && echo "wifi-qr: ok"
 exit $bad

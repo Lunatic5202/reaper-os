@@ -18,9 +18,10 @@
 #   reaper-settings vpn-add FILE       a file from Downloads, added switched off
 #   reaper-settings hotspot            hotspot, on|off|none, name, password (once made)
 #   reaper-settings hotspot-on|hotspot-off   share this computer's internet over Wi-Fi
-#   reaper-settings wifi-qr NAME | hotspot-qr   a saved network (or the hotspot) as
-#                                      a code a phone's camera joins: qr, size,
-#                                      name, then one line of 1 (dark) and 0 per row
+#   reaper-settings wifi-qr [NAME] | hotspot-qr   a saved network (the one you're
+#                                      on, else the hotspot while it's on) as a code
+#                                      a phone's camera joins: qr, size, name, then
+#                                      one line of 1 (dark) and 0 per row
 #   reaper-settings airplane           airplane, on|off|none: every radio switched off
 #   reaper-settings airplane on|off|toggle   Bluetooth comes back only if it was on
 #   reaper-settings touchpad           touchpad, on|off|none
@@ -229,9 +230,14 @@ hotspot_on() {
 # on stdin, so it never shows in ps.
 wifi_qr() {
     local id="$1" ssid kind key="" hidden t text out size n
-    [ -n "$id" ] || fail "which network?"
     command -v qrencode >/dev/null || fail "qrencode isn't installed"
     command -v nmcli >/dev/null || fail "NetworkManager isn't running"
+    if [ -z "$id" ]; then
+        id=$(nmcli -t -e yes -f NAME,TYPE connection show --active 2>/dev/null | awk "$nm_split"'
+            f[2] == "802-11-wireless" { if (f[1] == "'"$hs"'") h = f[1]; else { print f[1]; done = 1; exit } }
+            END { if (!done && h != "") print h }')
+        [ -n "$id" ] || fail "you're not on a Wi-Fi network"
+    fi
     [ "$(nmcli -g connection.type connection show id "$id" 2>/dev/null | head -n1)" = 802-11-wireless ] \
         || fail "$id isn't a saved Wi-Fi network"
     ssid=$(nmcli -e no -g 802-11-wireless.ssid connection show id "$id" 2>/dev/null | head -n1)
