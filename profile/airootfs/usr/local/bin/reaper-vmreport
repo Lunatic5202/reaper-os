@@ -73,6 +73,8 @@ say() {
   # many could open it.
   apps=$(runuser -u "$user" -- env HOME="$home" XDG_CONFIG_DIRS="/usr/share/reaper-os/xdg:/etc/xdg" reaper-settings apps 2>&1)
   echo "settings: apps $(awk -F'\t' '$1 == "kind" { k[++n] = $2; now[$2] = ($3 == "" ? "none" : $3) } $1 == "app" { c[$2]++ } END { for (i = 1; i <= n; i++) printf "%s%s=%s(%d)", (i > 1 ? " " : ""), k[i], now[k[i]], c[k[i]] }' <<<"$apps")"
+  # What starts at sign-in, and whether each is on.
+  echo "settings: startup $(runuser -u "$user" -- env HOME="$home" XDG_CURRENT_DESKTOP=Hyprland reaper-settings startup 2>&1 | awk -F'\t' '$1 == "start" { printf "%s%s=%s", (n++ ? " " : ""), $2, ($3 == 1 ? "on" : "off") }')"
   # How light it is: boot time, memory, the shell's idle use, the scheduler.
   echo "speed: $(systemd-analyze time 2>/dev/null | head -n1)"
   echo "speed: memory used $(free -m | awk '/^Mem:/ {print $3}') MiB of $(free -m | awk '/^Mem:/ {print $2}') MiB; swap $(swapon --noheadings --show=NAME,SIZE 2>/dev/null | tr '\n' ' ')"

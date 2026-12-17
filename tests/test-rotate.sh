@@ -41,7 +41,7 @@ else echo "hyprctl $*" >>"$LOG"; echo ok; fi
 EOF
 cat >"$t/bin/monitor-sensor" <<'EOF'
 #!/bin/bash
-printf '    Waiting for iio-sensor-proxy to appear\n+++ iio-sensor-proxy appeared\n=== Has accelerometer (orientation: normal)\n'
+printf '    Waiting for iio-sensor-proxy to appear\n+++ iio-sensor-proxy appeared\n=== Has accelerometer (orientation: normal, tilt: vertical)\n'
 printf '    Accelerometer orientation changed: left-up\n    Accelerometer orientation changed: bottom-up\n'
 EOF
 chmod +x "$t/bin/"*

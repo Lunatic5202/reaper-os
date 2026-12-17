@@ -1376,11 +1376,21 @@ else bad "Wi-Fi sign-in pages"; fi
 # change written to your own mimeapps.list with the rest of it kept.
 if bash tests/test-apps.sh >/dev/null 2>&1 \
   && grep -q '\["apps", "Apps"\]' $q/SettingsPanel.qml && grep -q 'signal appDefault(string kind, string id)' $q/SettingsPanel.qml \
-  && grep -q 'else if (page === "apps") appsRead.running = true' $q/SettingsWindow.qml \
+  && grep -q 'else if (page === "apps") { appsRead.running = true' $q/SettingsWindow.qml \
   && grep -q 'root.run(\["app-default", kind, id\]' $q/SettingsWindow.qml && grep -q 'defaults: root.defaults' $q/SettingsWindow.qml \
   && grep -q "settings: apps" profile/airootfs/usr/local/bin/reaper-vmreport && grep -q "\"app browser chromium.desktop\"" art/test-settings.py; then
   ok "default apps: Settings > Apps picks the browser, file manager, viewers and editor"
 else bad "default apps in Settings"; fi
+# What starts when you sign in: the system's switched off by a hidden copy of
+# yours, which goes again when switched back on; apps added and removed.
+if bash tests/test-startup.sh >/dev/null 2>&1 \
+  && grep -q 'signal startupSet(string id, bool on)' $q/SettingsPanel.qml && grep -q 'objectName: "startup-page"' $q/SettingsPanel.qml \
+  && grep -q 'command: \["reaper-settings", "startup"\]' $q/SettingsWindow.qml && grep -q 'root.run(\["startup-set", id, on ? "on" : "off"\]' $q/SettingsWindow.qml \
+  && grep -q 'startRead.running = true }' $q/SettingsWindow.qml && grep -q 'DesktopEntries.applications.values' $q/SettingsWindow.qml \
+  && grep -q "settings: startup" profile/airootfs/usr/local/bin/reaper-vmreport && grep -q '"startadd steam.desktop"' art/test-settings.py \
+  && grep -q 'startup-remove ID' $d/reaper-settings; then
+  ok "startup apps: Settings > Apps lists what starts at sign-in, switches it and adds more"
+else bad "startup apps in Settings"; fi
 # A word before memory runs out: the app holding the most, and a button that
 # asks only that app's windows to close.
 if node tests/test-memory.js $q/Memory.qml \

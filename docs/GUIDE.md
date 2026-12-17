@@ -376,7 +376,15 @@ wins). Settings > Apps changes them: for the web, mail, folders, pictures,
 music, video, text and PDFs, Left and Right step through the installed apps
 that open that kind, and the choice goes into your own `mimeapps.list`
 (`reaper-settings app-default`), every type of that kind at once, with the
-rest of the file left as it was. Everyday also brings printing: CUPS
+rest of the file left as it was. The page's other half, "what starts
+when you sign in", lists every app that starts by itself (the XDG autostart
+entries that systemd starts at sign-in, leaving out ones meant for another
+desktop): a switch for each, "remove" for one you added, and a box to find an
+installed app and start it too (`reaper-settings startup`). One that came
+with the system is switched off by a copy of it in `~/.config/autostart`
+marked hidden, and switching it back on takes that copy away again, so an
+update to the system's own still reaches you. A change counts from the next
+sign-in. Everyday also brings printing: CUPS
 with Avahi finds a printer on the network or USB, and most print with no
 driver at all; `system-config-printer` (Print Settings) adds one by hand and
 Document Scanner (`simple-scan` with `sane-airscan`) scans over the network.
@@ -1246,6 +1254,9 @@ Written without access to Arch's package repos, so check on first build:
 - Settings > Apps against a full desktop's apps: Chromium and Firefox both
   installed, and an app that hands the web to another (an Electron app's
   own links).
+- Settings > Apps > what starts when you sign in, with Discord or Steam's
+  own "start with the computer" switch: whether turning it off here and the
+  app's switch agree.
 - The Wi-Fi sign-in offer on a real captive portal, and whether
   `NetworkManager --print-config` gives the check address without root.
 - The Steam rules with Steam itself: its titles were taken from what Steam

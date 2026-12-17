@@ -64,6 +64,32 @@ FocusScope {
     // reaper-settings apps: [{ kind: "browser", current: "firefox.desktop", apps: [{ id, name }] }]
     property var defaults: []
     property int appRow: 0                     // the kind Left and Right change
+    // The Apps page's other half: what starts when you sign in.
+    property string appsView: "open"           // open | start
+    property var startups: []                  // reaper-settings startup: { id, on, who (mine|system|changed), name }
+    property bool startupsRead: false
+    property var installed: []                 // { id: "x.desktop", name }: apps that can be added
+    property string startFilter: ""
+    property int startRow: 0
+    onStartupsChanged: startRow = Math.max(0, Math.min(startRow, startups.length - 1))
+    readonly property var startMatches: {
+        const f = startFilter.trim().toLowerCase()
+        if (!f.length) return []
+        const has = {}
+        for (const s of startups) if (s.on) has[s.id] = true
+        const hits = installed.filter(a => !has[a.id] && a.name.toLowerCase().indexOf(f) >= 0)
+        const first = hits.filter(a => a.name.toLowerCase().startsWith(f))
+        return first.concat(hits.filter(a => first.indexOf(a) < 0)).slice(0, 3)
+    }
+    // Called last from a found app's row, which goes away as the list changes.
+    function addStart(id) {
+        if (busy.length) return
+        startField.input.text = ""
+        startupAdd(id)
+    }
+    function startHint(s) {
+        return s.who === "mine" ? "you added it" : s.who === "changed" ? "came with it, changed" : "came with it"
+    }
     property string bond: ""                   // how long the reaper has known you (Bond.qml)
     property bool forgetAsk: false             // "make him forget you" pressed once
     // How the desktop reads, from Look.qml and Sound.qml.
@@ -110,6 +136,9 @@ FocusScope {
     signal zoneSet(string zone)
     signal windowsClockSet(bool on)
     signal appDefault(string kind, string id)
+    signal startupSet(string id, bool on)
+    signal startupAdd(string id)
+    signal startupRemove(string id)
     signal updateCheck()
     signal updateRun()
     signal forgetMe()
@@ -516,6 +545,8 @@ FocusScope {
             kbSel = Math.max(0, Math.min(layouts.length - 1, kbSel + d))
         } else if (page === "power") {
             powerRow = Math.max(0, Math.min(powerRows.length - 1, powerRow + d))
+        } else if (page === "apps" && appsView === "start" && startups.length) {
+            startRow = Math.max(0, Math.min(startups.length - 1, startRow + d))
         } else if (page === "apps" && defaults.length) {
             appRow = Math.max(0, Math.min(defaults.length - 1, appRow + d))
         } else if (page === "addons" && addons.length) {
@@ -528,6 +559,7 @@ FocusScope {
         else if (page === "screens") { if (screenState === "confirm") screenKeep(); else screenApply() }
         else if (page === "sound") soundGo()
         else if (page === "addons" && addonIndex >= 0) addonSet(addonSel, !addons[addonIndex].on)
+        else if (page === "apps" && appsView === "start" && startups[startRow] && !busy.length) startupSet(startups[startRow].id, !startups[startRow].on)
         else if (page === "about") { if (updState === "some" || updState === "others") updateRun(); else if (updState !== "looking") updateCheck() }
     }
     focus: true
@@ -545,8 +577,8 @@ FocusScope {
         else if (page === "power" && key === Qt.Key_Right) powerBy(1)
         else if (page === "look" && key === Qt.Key_Left) fontBy(-1)
         else if (page === "look" && key === Qt.Key_Right) fontBy(1)
-        else if (page === "apps" && key === Qt.Key_Left && defaults[appRow]) appStep(defaults[appRow], -1)
-        else if (page === "apps" && key === Qt.Key_Right && defaults[appRow]) appStep(defaults[appRow], 1)
+        else if (page === "apps" && appsView === "open" && key === Qt.Key_Left && defaults[appRow]) appStep(defaults[appRow], -1)
+        else if (page === "apps" && appsView === "open" && key === Qt.Key_Right && defaults[appRow]) appStep(defaults[appRow], 1)
         else if (page === "access" && key === Qt.Key_Left) sizeBy(-1)
         else if (page === "access" && key === Qt.Key_Right) sizeBy(1)
         else return
@@ -823,6 +855,13 @@ FocusScope {
             usable: !w.wifiLooking
             text: w.wifiLooking ? "looking..." : "look again"
             onClicked: w.wifiScan()
+        }
+        LinkText {
+            y: w.k
+            objectName: "apps-view"
+            visible: w.page === "apps"
+            text: w.appsView === "open" ? "what starts when you sign in" : "what opens your files"
+            onClicked: { w.appsView = w.appsView === "open" ? "start" : "open"; startField.input.text = "" }
         }
         LinkText {
             y: w.k
@@ -1562,7 +1601,7 @@ FocusScope {
         x: w.tx * w.k; y: w.cy * w.k
         width: w.tw * w.k
         spacing: 3 * w.k
-        visible: w.page === "apps"
+        visible: w.page === "apps" && w.appsView === "open"
         Repeater {
             model: w.defaults
             Stepper {
@@ -1587,6 +1626,114 @@ FocusScope {
             color: w.text3
             font.pixelSize: Math.round(12 * w.fontScale)
             text: "What opens a link, a folder or a file of each kind. Open with, in the file manager, still picks another for one file."
+        }
+    }
+
+    // -- Apps that start when you sign in ---------------------------------------
+    Item {
+        id: startPage
+        objectName: "startup-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "apps" && w.appsView === "start"
+        Label {
+            id: startNote
+            width: parent.width
+            color: w.text3
+            font.pixelSize: Math.round(12 * w.fontScale)
+            text: !w.startupsRead ? "Looking at what starts..."
+                : w.startups.length ? "These start by themselves when you sign in. A change counts from the next sign-in."
+                : "Nothing starts by itself when you sign in. Add an app below."
+        }
+        ListView {
+            id: startList
+            y: startNote.height + 4 * w.k
+            width: parent.width
+            height: Math.max(0, Math.min(contentHeight, parent.height - y - addBox.height - 6 * w.k))
+            clip: true
+            spacing: w.k
+            boundsBehavior: Flickable.StopAtBounds
+            model: startPage.visible ? w.startups : []
+            currentIndex: w.startRow
+            delegate: Item {
+                id: sr
+                required property var modelData
+                required property int index
+                objectName: "start-" + modelData.id
+                width: startList.width; height: 12 * w.k
+                Rectangle {
+                    anchors.fill: parent
+                    color: sr.index === w.startRow ? w.well : "transparent"
+                }
+                Toggle {
+                    objectName: "start-toggle-" + sr.modelData.id
+                    x: 3 * w.k; y: w.k
+                    on: sr.modelData.on
+                    onToggled: { w.startRow = sr.index; if (!w.busy.length) w.startupSet(sr.modelData.id, !sr.modelData.on) }
+                }
+                Text {
+                    x: 40 * w.k; anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 40 * w.k - hintText.width - 8 * w.k; elide: Text.ElideRight
+                    text: sr.modelData.name
+                    color: sr.modelData.on ? w.text1 : w.text3
+                    font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
+                    renderType: Text.NativeRendering
+                }
+                Text {
+                    id: hintText
+                    anchors.right: parent.right; anchors.rightMargin: 4 * w.k
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: sr.modelData.who !== "mine"
+                    text: visible ? w.startHint(sr.modelData) : ""
+                    color: w.text3
+                    font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
+                    renderType: Text.NativeRendering
+                }
+                LinkText {
+                    anchors.right: parent.right; anchors.rightMargin: 4 * w.k
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: sr.modelData.who === "mine"
+                    usable: !w.busy.length
+                    text: "remove"
+                    onClicked: w.startupRemove(sr.modelData.id)
+                }
+            }
+        }
+        Column {
+            id: addBox
+            y: startList.y + startList.height + 6 * w.k
+            width: parent.width
+            spacing: w.k
+            Field {
+                id: startField
+                objectName: "start-field"
+                width: parent.width
+                label: "add an app: type its name"
+                onEdited: t => w.startFilter = t
+                onAccepted: if (w.startMatches.length) w.addStart(w.startMatches[0].id)
+            }
+            Repeater {
+                model: w.startMatches
+                Item {
+                    required property var modelData
+                    width: addBox.width; height: 11 * w.k
+                    Text {
+                        x: 4 * w.k; anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 40 * w.k; elide: Text.ElideRight
+                        text: modelData.name
+                        color: w.text2
+                        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
+                        renderType: Text.NativeRendering
+                    }
+                    LinkText {
+                        anchors.right: parent.right; anchors.rightMargin: 4 * w.k
+                        anchors.verticalCenter: parent.verticalCenter
+                        usable: !w.busy.length
+                        text: "start it too"
+                        onClicked: w.addStart(modelData.id)
+                    }
+                }
+            }
         }
     }
 

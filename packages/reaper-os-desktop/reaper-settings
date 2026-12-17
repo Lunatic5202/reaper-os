@@ -57,6 +57,12 @@
 #                                      app<TAB>KIND<TAB>id<TAB>name for each that opens it
 #   reaper-settings app-default KIND ID   ID (firefox.desktop) opens that kind
 #                                      from now on, in ~/.config/mimeapps.list
+#   reaper-settings startup            start, id, on (0|1), who (mine|system|
+#                                      changed: the system's, switched by you),
+#                                      name: what starts when you sign in
+#   reaper-settings startup-set ID on|off   from the next sign-in
+#   reaper-settings startup-add ID     an installed app (firefox.desktop) starts too
+#   reaper-settings startup-remove ID  one you added, gone from the list
 #   reaper-settings time-zone ZONE     through timedatectl, which may ask for
 #                                      your password
 #   reaper-settings time-windows 0|1   keep the hardware clock in local time, so
@@ -71,8 +77,9 @@
 #
 # Screens, the keyboard and the pointer change at once through Hyprland; with
 # "save" they are also written to ~/.config/reaper-os/settings.lua, which the Reaper
-# Hyprland config reads at login. The idle times go in ~/.config/reaper-os/idle.
-# Nothing else in $HOME is touched.
+# Hyprland config reads at login. The idle times go in ~/.config/reaper-os/idle,
+# default apps in ~/.config/mimeapps.list and what starts when you sign in in
+# ~/.config/autostart. Nothing else in $HOME is touched.
 set -u
 export LC_ALL=C
 tab=$(printf '\t')
@@ -658,6 +665,124 @@ app_default() {
     echo ok
 }
 
+# What starts when you sign in: the XDG autostart entries that systemd's
+# generator turns into services at sign-in. Yours, in ~/.config/autostart, hide
+# the system's of the same name, which is how one of the system's is switched
+# off: a copy of it with Hidden=true. Ones meant for another desktop, ones
+# systemd skips and ones whose program is gone never start here, so they stay
+# out of the list.
+auto_mine() { printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}/autostart"; }
+auto_dirs() {
+    local d IFS=:
+    auto_mine; echo
+    for d in ${XDG_CONFIG_DIRS:-/etc/xdg}; do printf '%s\n' "$d/autostart"; done
+}
+# The system's copy of ID, the first after yours, if there is one.
+auto_system() {
+    local d first=1
+    while read -r d; do
+        [ "$first" = 1 ] && { first=0; continue; }
+        [ -f "$d/$1" ] && { printf '%s\n' "$d/$1"; return 0; }
+    done < <(auto_dirs)
+    return 1
+}
+# on<TAB>name<TAB>tryexec for an entry that would start in this desktop.
+auto_fields() {
+    awk -v desk="${XDG_CURRENT_DESKTOP:-Hyprland}" '
+        BEGIN { n = split(desk, d, ":"); for (i = 1; i <= n; i++) here[d[i]] = 1 }
+        /^\[/ { main = ($0 == "[Desktop Entry]"); next }
+        !main { next }
+        /^Hidden=/ { hidden = (substr($0, 8) == "true") }
+        /^X-systemd-skip=true/ { skip = 1 }
+        /^Type=/ { type = substr($0, 6) }
+        /^Name=/ && name == "" { name = substr($0, 6); gsub(/\t/, " ", name) }
+        /^TryExec=/ { te = substr($0, 9) }
+        /^OnlyShowIn=/ { only = 1; k = split(substr($0, 12), t, ";"); for (i = 1; i <= k; i++) if (t[i] in here) fits = 1 }
+        /^NotShowIn=/ { k = split(substr($0, 11), t, ";"); for (i = 1; i <= k; i++) if (t[i] in here) nothere = 1 }
+        END {
+            if (skip || nothere || (only && !fits) || (type != "" && type != "Application") || name == "") exit 1
+            printf "%d\t%s\t%s\n", hidden ? 0 : 1, name, te
+        }' "$1"
+}
+startup() {
+    local mine d f id seen=" " who fields on te name
+    mine=$(auto_mine)
+    while read -r d; do
+        for f in "$d"/*.desktop; do
+            [ -f "$f" ] || continue
+            id="${f##*/}"
+            [[ "$seen" == *" $id "* ]] && continue
+            seen="$seen$id "
+            fields=$(auto_fields "$f") || continue
+            IFS="$tab" read -r on name te <<<"$fields"
+            if [ -n "$te" ]; then
+                case "$te" in /*) [ -x "$te" ] ;; *) command -v "$te" >/dev/null ;; esac || continue
+            fi
+            who=system
+            if [ "$d" = "$mine" ]; then who=mine; auto_system "$id" >/dev/null && who=changed; fi
+            printf 'start\t%s\t%s\t%s\t%s\n' "$id" "$on" "$who" "$name"
+        done
+    done < <(auto_dirs)
+}
+# FILE true|false: its Hidden line, right under [Desktop Entry].
+auto_hide() {
+    local tmp
+    tmp=$(mktemp "${1%/*}/.autostart.XXXXXX") || fail "can't write ${1%/*}"
+    awk -v h="$2" '
+        /^\[/ { main = ($0 == "[Desktop Entry]"); print; if (main && h == "true") print "Hidden=true"; next }
+        main && /^Hidden=/ { next }
+        { print }' "$1" >"$tmp" && mv -f "$tmp" "$1" || { rm -f "$tmp"; fail "couldn't change it"; }
+}
+auto_id() { [[ "$1" =~ ^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,149}\.desktop$ ]] || fail "no app by that name"; }
+auto_reload() { systemctl --user daemon-reload >/dev/null 2>&1 || true; }
+startup_set() {
+    local id="$1" want="$2" mine f sys
+    auto_id "$id"
+    [[ "$want" =~ ^(on|off)$ ]] || fail "on or off"
+    mine=$(auto_mine); f="$mine/$id"
+    sys=$(auto_system "$id") || sys=
+    [ -f "$f" ] || [ -n "$sys" ] || fail "nothing starts by that name"
+    mkdir -p "$mine" || fail "can't write $mine"
+    if [ "$want" = off ]; then
+        [ -f "$f" ] || cp "$sys" "$f" || fail "can't write $mine"
+        auto_hide "$f" true
+    else
+        if [ -f "$f" ]; then
+            # Your copy of the system's, only switched off: gone, so the
+            # system's own comes back as it is.
+            if [ -n "$sys" ] && grep -v '^Hidden=' "$f" | cmp -s - "$sys"; then rm -f "$f"
+            else auto_hide "$f" false; fi
+        fi
+        if [ ! -f "$f" ] && [ -n "$sys" ] && grep -q '^Hidden=true' "$sys"; then
+            cp "$sys" "$f" || fail "can't write $mine"
+            auto_hide "$f" false
+        fi
+    fi
+    auto_reload
+    echo ok
+}
+startup_add() {
+    local id="$1" mine app
+    auto_id "$id"
+    mine=$(auto_mine)
+    if [ -f "$mine/$id" ] || auto_system "$id" >/dev/null; then startup_set "$id" on; return; fi
+    app=$(app_file "$id") || fail "no app by that name"
+    mkdir -p "$mine" && cp "$app" "$mine/$id" || fail "can't write $mine"
+    auto_hide "$mine/$id" false
+    auto_reload
+    echo ok
+}
+startup_remove() {
+    local id="$1" mine
+    auto_id "$id"
+    mine=$(auto_mine)
+    [ -f "$mine/$id" ] || fail "you didn't add that one"
+    auto_system "$id" >/dev/null && fail "it came with the system: switch it off instead"
+    rm -f "$mine/$id" || fail "couldn't remove it"
+    auto_reload
+    echo ok
+}
+
 about() {
     local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
     if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
@@ -713,5 +838,9 @@ case "${1:-}" in
     about) about ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
-    *) sed -n '2,70s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    startup) startup ;;
+    startup-set) startup_set "${2:-}" "${3:-}" ;;
+    startup-add) startup_add "${2:-}" ;;
+    startup-remove) startup_remove "${2:-}" ;;
+    *) sed -n '2,76s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

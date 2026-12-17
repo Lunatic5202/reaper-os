@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **What starts when you sign in:** Settings > Apps has a second half
+  that lists every app that starts by itself, with a switch for each, and
+  finds any installed app to start it too.
 - **Screen rotation on 2-in-1 laptops:** the screen, touchscreen and pen
   turn as you turn the laptop, and the rotation lock button or the launcher
   holds it as it is.

@@ -111,7 +111,7 @@ Scope {
         else if (page === "power") { batteryRead.running = true; idleRead.running = true }
         else if (page === "time") { timeRead.running = true; if (!zones.length) zoneList.running = true }
         else if (page === "about") aboutRead.running = true
-        else if (page === "apps") appsRead.running = true
+        else if (page === "apps") { appsRead.running = true; startRead.running = true }
         else if (page === "addons") Addons.reload()
     }
     Timer {
@@ -307,6 +307,30 @@ Scope {
         command: ["reaper-settings", "apps"]
         stdout: StdioCollector { onStreamFinished: root.defaults = root.readDefaults(text) }
     }
+    // start<TAB>id<TAB>on<TAB>who<TAB>name, for each app that starts at sign-in.
+    property var startups: []
+    property bool startupsRead: false
+    Process {
+        id: startRead
+        command: ["reaper-settings", "startup"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = []
+                for (const line of text.split("\n")) {
+                    const f = line.split("\t")
+                    if (f[0] === "start" && f.length >= 5 && /\.desktop$/.test(f[1]))
+                        out.push({ id: f[1], on: f[2] === "1", who: f[3], name: f.slice(4).join("\t") })
+                }
+                root.startups = out
+                root.startupsRead = true
+            }
+        }
+    }
+    // The apps that could start too, as the launcher sees them.
+    readonly property var installedApps: page === "apps" ? DesktopEntries.applications.values
+        .filter(e => e && !e.noDisplay && /^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,140}$/.test(e.id || ""))
+        .map(e => ({ id: e.id + ".desktop", name: e.name || e.id }))
+        .sort((a, b) => a.name.localeCompare(b.name)) : []
     Process {
         id: aboutRead
         command: ["reaper-settings", "about"]
@@ -468,6 +492,25 @@ Scope {
                 clock: root.clock
                 zones: root.zones
                 defaults: root.defaults
+                startups: root.startups
+                startupsRead: root.startupsRead
+                installed: root.installedApps
+                onStartupSet: (id, on) => {
+                    const s = root.startups.find(x => x.id === id)
+                    root.run(["startup-set", id, on ? "on" : "off"], "Changing it...",
+                             (s ? s.name : "It") + (on ? " starts when you sign in." : " won't start by itself any more."), "Couldn't change it",
+                             ok => { if (ok) startRead.running = true })
+                }
+                onStartupAdd: id => {
+                    const a = root.installedApps.find(x => x.id === id)
+                    root.run(["startup-add", id], "Adding it...", (a ? a.name : "It") + " starts when you sign in.", "Couldn't add it",
+                             ok => { if (ok) startRead.running = true })
+                }
+                onStartupRemove: id => {
+                    const s = root.startups.find(x => x.id === id)
+                    root.run(["startup-remove", id], "Removing it...", (s ? s.name : "It") + " won't start by itself any more.", "Couldn't remove it",
+                             ok => { if (ok) startRead.running = true })
+                }
                 onAppDefault: (kind, id) => {
                     const d = root.defaults.find(x => x.kind === kind)
                     const a = d ? d.apps.find(x => x.id === id) : null

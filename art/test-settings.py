@@ -112,6 +112,15 @@ Item {{
             note("app " + kind + " " + id)
             defaults = defaults.map(d => d.kind === kind ? Object.assign({{}}, d, {{ current: id }}) : d)
         }}
+        startupsRead: true
+        startups: [{{ id: "discord.desktop", on: true, who: "mine", name: "Discord" }},
+                   {{ id: "gnome-keyring-secrets.desktop", on: true, who: "system", name: "Secret Storage Service" }},
+                   {{ id: "xdg-user-dirs.desktop", on: false, who: "changed", name: "User folders update" }}]
+        installed: [{{ id: "discord.desktop", name: "Discord" }}, {{ id: "steam.desktop", name: "Steam" }},
+                    {{ id: "org.keepassxc.KeePassXC.desktop", name: "KeePassXC" }}, {{ id: "nextcloud.desktop", name: "Nextcloud Desktop" }}]
+        onStartupSet: (id, on) => {{ note("start " + id + " " + on); startups = startups.map(s => s.id === id ? Object.assign({{}}, s, {{ on: on }}) : s) }}
+        onStartupAdd: id => {{ note("startadd " + id); startups = startups.concat([{{ id: id, on: true, who: "mine", name: installed.find(a => a.id === id).name }}]) }}
+        onStartupRemove: id => {{ note("startremove " + id); startups = startups.filter(s => s.id !== id) }}
         onKeysSet: (rp, nl) => {{ note("keys " + rp + " " + nl); keys = {{ repeat: rp, numlock: nl }} }}
         onSoundUse: id => note("use " + id)
         onSoundVolume: (id, vol) => note("vol " + id + " " + vol.toFixed(2))
@@ -672,6 +681,41 @@ want(after == before, "one app for folders: nothing to step to")
 key(Qt.Key_Down)
 key(Qt.Key_Right)
 want(last() == "app pdf firefox.desktop", "none set steps to the first: " + last())
+# What starts when you sign in, the page's other half.
+want(click_text("what starts when you sign in"), "a link to what starts")
+want(w.property("appsView") == "start", "the link shows what starts")
+want(shown("Discord") and shown("Secret Storage Service") and shown("User folders update"), "each app that starts, by name")
+want(shown("came with it") and shown("came with it, changed") and shown("remove"), "whose each is")
+want(shown("These start by themselves when you sign in. A change counts from the next sign-in."), "says when a change counts")
+shot("apps-startup")
+key(Qt.Key_Down)
+key(Qt.Key_Return)
+want(last() == "start gnome-keyring-secrets.desktop false", "Enter switches the picked one off: " + last())
+tg = next((it for it in (lambda o: (lambda f: f(f, o))(lambda f, o: [x for c in o.childItems() for x in [c] + f(f, c)]))(w)
+           if it.objectName() == "start-toggle-xdg-user-dirs.desktop"), None)
+want(tg is not None, "a switch for each")
+if tg:
+    p_ = tg.mapToScene(QPointF(tg.width() / 4, tg.height() / 2))
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+    QTest.qWait(30)
+    want(last() == "start xdg-user-dirs.desktop true", "its switch turns it on: " + last())
+want(click_text("remove"), "remove one you added")
+want(last() == "startremove discord.desktop", "removed: " + last())
+sf = root.findChild(QObject, "start-field")
+p_ = sf.mapToScene(QPointF(sf.width() / 2, sf.height() / 2))
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p_.x()), int(p_.y())))
+QTest.qWait(30)
+typed("st")
+want(shown("Steam") and not shown("KeePassXC"), "typing finds apps by name")
+shot("apps-startup-add")
+want(click_text("start it too"), "a link to add it")
+want(last() == "startadd steam.desktop", "Steam starts too: " + last())
+typed("nextc")
+key(Qt.Key_Return)
+want(last() == "startadd nextcloud.desktop", "Enter adds the first found: " + last())
+key(Qt.Key_Escape)
+want(click_text("what opens your files"), "back to what opens files")
+want(w.property("appsView") == "open" and shown("Firefox"), "the default apps again")
 # -- Look --
 key(Qt.Key_Tab)
 want(w.property("page") == "look", "Tab goes to Look")
@@ -825,4 +869,4 @@ want(last() == "close", "Esc closes it")
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks, VPNs on and off, a VPN file added; Bluetooth pair, connect, forget; screens apply, keep, go back by itself, mirror; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; look and access; about, updates and the reaper's bond")
+print("settings: Wi-Fi join, password, forget, work networks, VPNs on and off, a VPN file added; Bluetooth pair, connect, forget; screens apply, keep, go back by itself, mirror; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; default apps and what starts at sign-in; look and access; about, updates and the reaper's bond")
