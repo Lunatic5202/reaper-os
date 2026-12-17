@@ -25,7 +25,9 @@ Item {
     property real timeout: 6000        // ms; 0 = stays until dismissed
     property string portraitDir: "/usr/share/reaper-os/notify"
     property bool animate: true
+    property bool canHush: false
     signal dismissed()
+    signal hushed()
     signal expired()
 
     // Screen pixels per art pixel: 2, or with fractional scaling the nearest
@@ -100,7 +102,7 @@ Item {
         width: card.width - x - 5 * k
         spacing: k
         Text {
-            width: parent.width
+            width: parent.width - (hushLink.visible ? hushLink.width + 4 * k : 0)
             text: card.appName.toUpperCase()
             visible: text.length > 0
             color: card.hi
@@ -135,6 +137,23 @@ Item {
             textFormat: Text.PlainText
             renderType: Text.NativeRendering
         }
+    }
+
+    // "hush", while you hover: no more pop-ups from this app.
+    Text {
+        id: hushLink
+        objectName: "hush"
+        x: textCol.x + textCol.width - width
+        y: textCol.y
+        visible: card.canHush && hoverAll.hovered && !card.leaving
+        text: "hush"
+        color: hushHover.hovered ? "#ebcfb1" : card.hi
+        font.family: card.fontFamily
+        font.pixelSize: Math.round(10 * card.fontScale)
+        font.underline: hushHover.hovered
+        renderType: Text.NativeRendering
+        HoverHandler { id: hushHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: { card.hushed(); card.leave("dismiss") } }
     }
 
     // Actions: small pixel buttons under the text.
@@ -191,7 +210,7 @@ Item {
         running: card.timeout > 0
         from: 1; to: 0
         duration: Math.max(1, card.timeout)
-        paused: hoverAll.hovered
+        paused: card.timeout > 0 && hoverAll.hovered
         onFinished: card.leave("expire")
     }
 

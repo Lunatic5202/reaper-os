@@ -3,6 +3,7 @@
 // first screen as pixel cards with the reaper's portrait. Click one to dismiss
 // it; hover to keep it. Critical ones stay until you dismiss them. While
 // Quiet is on, only critical ones pop up; the others are counted as held.
+// An app you've hushed (Hush.qml) goes straight to the dashboard's list.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -22,10 +23,11 @@ Scope {
         imageSupported: false
         persistenceSupported: true
         onNotification: n => {
+            History.add(n.appName, n.summary, n.body, root.urgencyOf(n))
+            if (Hush.holds(n.appName, root.urgencyOf(n))) return
             if (root.isUpdate(n)) Reaper.cheer()
             else Reaper.notice(root.urgencyOf(n))
             Sound.play(root.urgencyOf(n) >= 2 ? "critical" : "notify", root.urgencyOf(n) >= 2)
-            History.add(n.appName, n.summary, n.body, root.urgencyOf(n))
             if (Quiet.active && root.urgencyOf(n) < 2) { Quiet.held += 1; return }
             n.tracked = true
         }
@@ -35,6 +37,16 @@ Scope {
     function isUpdate(n) {
         const cat = n.hints ? n.hints["category"] : ""
         return n.appName === "Reaper OS" && (cat === "reaper.update" || (n.summary || "").indexOf("A new Reaper OS") === 0)
+    }
+    // Hush the card's app: its notifications on screen go, and you're told
+    // once where they go now and how to let it back in.
+    function hush(n) {
+        const app = Hush.name(n.appName)
+        Hush.set(app, true)
+        for (const m of server.trackedNotifications.values.slice())
+            if (m !== n && Hush.name(m.appName) === app && urgencyOf(m) < 2) m.dismiss()
+        Quickshell.execDetached(["notify-send", "-a", "Reaper OS", "-i", "notification-disabled", "Hushed " + app,
+            "Its notifications go to the dashboard's list now. Type hush in the launcher to let it back in."])
     }
     function urgencyOf(n) {
         if (n.urgency === NotificationUrgency.Critical) return 2
@@ -85,6 +97,8 @@ Scope {
                     urgency: root.urgencyOf(modelData)
                     timeout: root.timeoutOf(modelData)
                     actions: modelData.actions
+                    canHush: Hush.can(modelData.appName) && root.urgencyOf(modelData) < 2
+                    onHushed: root.hush(modelData)
                     onDismissed: modelData.dismiss()
                     onExpired: modelData.expire()
                 }

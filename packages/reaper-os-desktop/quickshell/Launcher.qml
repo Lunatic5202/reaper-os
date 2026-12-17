@@ -129,6 +129,9 @@ Scope {
     // One for each VPN you've added in Settings > Wi-Fi.
     readonly property var vpnActions: Vpn.list.map(v => ({ id: "vpn " + v.name, name: (v.active ? "Switch off " : "Switch on ") + v.name,
         hint: v.active ? "your VPN, on now" : "your VPN", keywords: ["vpn", "wireguard", "openvpn", "private", "tunnel"] }))
+    // One for each app whose notifications you've hushed.
+    readonly property var hushActions: Hush.apps.map(a => ({ id: "unhush " + a, name: "Let " + a + " notify you again",
+        hint: "its notifications are hushed", keywords: ["hush", "hushed", "notifications", "mute", "unmute", "pop-ups", a.toLowerCase()] }))
     // Share this computer's internet over Wi-Fi, when it has an adapter.
     readonly property var hotspotActions: !Hotspot.can ? [] : Hotspot.on
         ? [{ id: "hotspot", name: "Stop sharing your internet", hint: "the hotspot " + Hotspot.name + ", on now", keywords: ["hotspot", "tether", "share", "wifi", "phone", "access point"] }]
@@ -143,7 +146,7 @@ Scope {
     readonly property var rotationActions: !ScreenTurn.can ? [] : ScreenTurn.locked
         ? [{ id: "rotation", name: "Let the screen turn", hint: "it's held as it is now", keywords: ["rotate", "rotation", "tablet", "portrait", "landscape", "unlock"] }]
         : [{ id: "rotation", name: "Lock the screen's rotation", hint: "hold it as it is, for reading in bed", keywords: ["rotate", "rotation", "tablet", "portrait", "landscape", "lock"] }]
-    readonly property var actions: liveActions.concat(driveActions, vpnActions, hotspotActions, airplaneActions, touchpadActions, rotationActions, [
+    readonly property var actions: liveActions.concat(driveActions, vpnActions, hushActions, hotspotActions, airplaneActions, touchpadActions, rotationActions, [
         Portal.caught ? { id: "wifi-sign-in", name: "Sign in to this Wi-Fi", hint: "its page, in your browser", keywords: ["portal", "captive", "hotel", "airport", "login", "internet", "network", "wifi"] } : null,
         { id: "day", name: "Day", hint: "stay in daylight", keywords: ["light", "sun", "mode"] },
         { id: "night", name: "Night", hint: "stay in the dark", keywords: ["dark", "moon", "mode"] },
@@ -213,6 +216,7 @@ Scope {
         else if (id === "wifi-sign-in") Portal.open()
         else if (id.indexOf("eject ") === 0) Drives.eject(id.slice(6))
         else if (id.indexOf("vpn ") === 0) Vpn.toggle(id.slice(4))
+        else if (id.indexOf("unhush ") === 0) Hush.set(id.slice(7), false)
         else if (id === "hotspot") Hotspot.toggle()
         else if (id === "airplane") Airplane.toggle()
         else if (id === "touchpad") Touchpad.toggle()

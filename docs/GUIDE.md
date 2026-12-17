@@ -534,6 +534,12 @@ ends), and a click on it ends quiet mode. Settings > Time can make every
 night quiet, 23:00 to 07:00; in the morning a notification says how many
 came in overnight, and a click on the bell ends tonight's early.
 
+One app too chatty? Hover its notification and press "hush". Its pop-ups
+and chimes stop for good, while its notifications still land in the
+dashboard's list and its critical ones still come through. "Let ... notify
+you again" in the launcher (type `hush`) undoes it. The list is
+`~/.config/reaper-os/hushed`, one app a line.
+
 ### Game mode
 
 When the focused window goes fullscreen and is a game (a Steam game, gamescope,

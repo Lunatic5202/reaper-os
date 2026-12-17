@@ -18,6 +18,10 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Hush an app:** "hush" on a notification (it shows while you hover)
+  stops that app's pop-ups and chimes. Its notifications still go to the
+  dashboard's list, critical ones still come through, and "Let ... notify you
+  again" in the launcher undoes it.
 - **Share a Wi-Fi network as a code:** "share" on a saved network in
   Settings > Wi-Fi, "share the hotspot", or "Share this Wi-Fi as a code" in
   the launcher, shows a code a phone's camera reads to join without typing

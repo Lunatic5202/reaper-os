@@ -703,6 +703,9 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "quick settings answer clicks, drags and Esc; airplane mode, a VPN and the hotspot get tiles" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-osd.py >/dev/null 2>&1 \
         && ok "popup: volume fills its embers; the microphone, airplane mode and the touchpad say which way" || bad "popup test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-notify.py 2>&1 | grep -q "^notifications: hush shows" \
+        && ! QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-notify.py 2>&1 | grep -q "QML .*:" \
+        && ok "notification cards: hush shows on hover and hushes the app; hovering a card that stays warns of nothing" || bad "notification card test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
         && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass; candles that call" || bad "bar tray test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
@@ -1407,6 +1410,15 @@ if bash tests/test-wifiqr.sh >/dev/null 2>&1 \
   && grep -q 'if (code) readCode(\["wifi-qr"\])' $q/SettingsWindow.qml; then
   ok "Wi-Fi codes: a saved network or the hotspot shows as a code a phone joins"
 else bad "Wi-Fi codes in Settings"; fi
+# Hush an app: its notifications skip the screen, the chime and the reaper,
+# land in the dashboard's list, and critical ones still come through.
+if node tests/test-hush.js $q/Hush.qml >/dev/null \
+  && grep -q '^pragma Singleton' $q/Hush.qml && grep -q 'if (Hush.holds(n.appName, root.urgencyOf(n))) return' $q/Notifications.qml \
+  && [ "$(grep -n 'History.add(n.appName' $q/Notifications.qml | cut -d: -f1)" -lt "$(grep -n 'Hush.holds(n.appName' $q/Notifications.qml | cut -d: -f1)" ] \
+  && grep -q 'onHushed: root.hush(modelData)' $q/Notifications.qml && grep -q 'signal hushed()' $q/NotificationCard.qml \
+  && grep -q 'else if (id.indexOf("unhush ") === 0) Hush.set(id.slice(7), false)' $q/Launcher.qml && grep -q 'hushActions, hotspotActions' $q/Launcher.qml; then
+  ok "hush an app: its notifications go only to the dashboard, and the launcher lets it back in"
+else bad "hushing an app's notifications"; fi
 # A word before memory runs out: the app holding the most, and a button that
 # asks only that app's windows to close.
 if node tests/test-memory.js $q/Memory.qml \
