@@ -75,6 +75,10 @@ say() {
   echo "settings: apps $(awk -F'\t' '$1 == "kind" { k[++n] = $2; now[$2] = ($3 == "" ? "none" : $3) } $1 == "app" { c[$2]++ } END { for (i = 1; i <= n; i++) printf "%s%s=%s(%d)", (i > 1 ? " " : ""), k[i], now[k[i]], c[k[i]] }' <<<"$apps")"
   # What starts at sign-in, and whether each is on.
   echo "settings: startup ($(ls /etc/xdg/autostart 2>/dev/null | wc -l) system files) $(runuser -u "$user" -- env HOME="$home" XDG_CURRENT_DESKTOP=Hyprland reaper-settings startup 2>&1 | awk -F'\t' '$1 == "start" { printf "%s%s=%s", (n++ ? " " : ""), $2, ($3 == 1 ? "on" : "off") }')"
+  # The SSH agent the session hands to apps, and whether it answers.
+  hp=$(pgrep -o -u "$user" -x Hyprland 2>/dev/null)
+  sock=$([ -n "$hp" ] && tr '\0' '\n' <"/proc/$hp/environ" | sed -n 's/^SSH_AUTH_SOCK=//p')
+  echo "ssh: agent ${sock:-none}, $([ -n "$sock" ] && [ -S "$sock" ] && echo listening || echo 'no socket'), ssh-agent $(command -v ssh-agent || echo missing)"
   # A made-up saved network, shown as a code and then forgotten.
   nmcli connection add type wifi con-name reaper-qr-check ifname '*' ssid 'Crypt;5G' wifi-sec.key-mgmt wpa-psk wifi-sec.psk 'not a real one' >/dev/null 2>&1
   echo "settings: wifi code $(HOME=/root reaper-settings wifi-qr reaper-qr-check 2>&1 | awk -F'\t' 'NR == 1 { head = $1 " " $2 " " $3 } NR > 1 { rows++ } END { print head ", " rows " rows" }')"

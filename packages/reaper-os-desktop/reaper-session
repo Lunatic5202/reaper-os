@@ -23,6 +23,13 @@ if command -v flatpak >/dev/null 2>&1; then
   done
   export XDG_DATA_DIRS="$dirs"
 fi
+# SSH keys unlock once a sign-in: GNOME Keyring's agent, where it's installed,
+# asks for a key's passphrase the first time and can keep it with your login.
+# An agent of your own (SSH_AUTH_SOCK already set) wins.
+if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -e /usr/lib/systemd/user/gcr-ssh-agent.socket ] \
+   && command -v ssh-agent >/dev/null 2>&1 && systemctl --user start gcr-ssh-agent.socket >/dev/null 2>&1; then
+  export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"
+fi
 # Qt apps take their colours from the GTK theme (so the graveyard palette
 # too), unless you set a platform theme yourself or turned app colours off.
 if [ -z "${QT_QPA_PLATFORMTHEME:-}" ] && [ "$(reaper-apptheme status 2>/dev/null)" != off ] \

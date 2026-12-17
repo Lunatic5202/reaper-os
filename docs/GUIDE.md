@@ -359,6 +359,8 @@ built in. The file picker (`xdg-desktop-portal-gtk`) is there, so picking a
 file in Chrome, a Flatpak or OBS works, and those apps go dark with the
 desktop. A keyring (`gnome-keyring`) unlocks with your login, so browsers, VS
 Code and chat apps keep their sign-ins without asking for a second password.
+The same keyring runs an SSH agent (`gcr-ssh-agent`), so a key's passphrase
+is asked once per login and git, terminals and VS Code all use it.
 The SSD is trimmed weekly and pacman's cache keeps the last three versions of
 each package (`fstrim.timer`, `paccache.timer`). Everyday makes Thunar
 whole: picture and video thumbnails, phones over USB, USB drives that open

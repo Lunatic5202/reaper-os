@@ -1074,12 +1074,18 @@ grep -q '"gnome-keyring"' $I/user_configuration.json && grep -q 'pam_gnome_keyri
     && grep -q 'systemctl enable fstrim.timer paccache.timer' $I/user_configuration.json \
     && grep -q '"tumbler", "ffmpegthumbnailer"' $I/plan.py \
     && ok "snags: keyring unlocks at login, weekly SSD trim and cache trim, thumbnails" || bad "keyring, timers or thumbnails"
+# The keyring's SSH agent: one key passphrase per login, shared with git and every terminal.
+[ "$(grep -c 'ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING SSH_AUTH_SOCK")' $d/hyprland.lua)" = 2 ] \
+    && grep -q 'systemctl --user start gcr-ssh-agent.socket' $d/reaper-session \
+    && grep -q 'export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"' $d/reaper-session \
+    && grep -q '"git", "openssh"' $I/plan.py && grep -q 'echo "ssh: agent' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && ok "snags: an SSH agent from the keyring, known to apps and terminals" || bad "SSH agent"
 grep -q 'QT_QPA_PLATFORM", "wayland;xcb"' $d/hyprland.lua && grep -q 'force_zero_scaling = true' $d/hyprland.lua \
     && grep -q '^    inhibit_sleep = 3$' $d/hypridle.conf \
     && ok "snags: Qt apps fall back to X, X apps sharp when scaled, sleep waits for the lock" || bad "Qt, XWayland or sleep lock"
 grep -q 'hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")' $d/hyprland.lua && grep -q 'hl.env("_JAVA_AWT_WM_NONREPARENTING", "1")' $d/hyprland.lua \
     && grep -q 'hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")' $d/hyprland.lua \
-    && [[ $(grep -c 'ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING")' $d/hyprland.lua) == 2 ]] \
+    && [[ $(grep -c 'ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING SSH_AUTH_SOCK")' $d/hyprland.lua) == 2 ]] \
     && ok "snags: Electron apps sharp when scaled, Java apps not blank, Qt apps without a second title bar" || bad "Electron, Java or Qt frames"
 grep -q '"cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan"' $I/plan.py \
     && grep -q 'systemctl enable cups.socket avahi-daemon.service' $I/plan.py \

@@ -21,6 +21,9 @@ The graveyard gets its light.
 - **Reply from a notification:** a message from a chat app that takes quick
   replies, your phone's texts through KDE Connect among them, gets "reply" on
   its card. Type, and Enter sends it.
+- **One SSH passphrase per login:** the keyring's SSH agent starts with the
+  session, so git pushes and ssh in any terminal stop asking for a key's
+  passphrase every time.
 - **Hush an app:** "hush" on a notification (it shows while you hover)
   stops that app's pop-ups and chimes. Its notifications still go to the
   dashboard's list, critical ones still come through, and "Let ... notify you
