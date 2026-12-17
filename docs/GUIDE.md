@@ -534,6 +534,10 @@ ends), and a click on it ends quiet mode. Settings > Time can make every
 night quiet, 23:00 to 07:00; in the morning a notification says how many
 came in overnight, and a click on the bell ends tonight's early.
 
+A chat app that takes quick replies (KDE Connect's texts, Telegram, Signal
+and others that ask for it) gets "reply" on its notification: type, Enter
+sends it, Esc puts the line away, and the card waits while you type.
+
 One app too chatty? Hover its notification and press "hush". Its pop-ups
 and chimes stop for good, while its notifications still land in the
 dashboard's list and its critical ones still come through. "Let ... notify

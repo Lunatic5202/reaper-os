@@ -26,8 +26,13 @@ Item {
     property string portraitDir: "/usr/share/reaper-os/notify"
     property bool animate: true
     property bool canHush: false
+    // A chat app's quick reply: "reply" opens a line to type in, Enter sends.
+    property bool canReply: false
+    property string replyHint: ""
+    property bool replying: false
     signal dismissed()
     signal hushed()
+    signal replied(string text)
     signal expired()
 
     // Screen pixels per art pixel: 2, or with fractional scaling the nearest
@@ -40,6 +45,8 @@ Item {
 
     width: 180 * k
     height: Math.max(portraitBox.height, textCol.implicitHeight) + 12 * k + (actionRow.visible ? actionRow.height + 4 * k : 0)
+            + (replyBox.visible ? replyBox.height + 4 * k : 0)
+    onReplyingChanged: if (replying) replyInput.forceActiveFocus(); else replyInput.text = ""
 
     // Slide in from the right in whole art pixels.
     property real slide: animate ? width : 0
@@ -162,8 +169,27 @@ Item {
         x: textCol.x
         y: Math.max(portraitBox.y + portraitBox.height, textCol.y + textCol.implicitHeight) + 3 * k
         spacing: 3 * k
-        visible: card.actions && card.actions.length > 0
+        visible: ((card.actions && card.actions.length > 0) || card.canReply) && !card.replying
         height: 11 * k
+        Item {
+            objectName: "reply"
+            visible: card.canReply
+            width: replyLabel.implicitWidth + 8 * k
+            height: 11 * k
+            PixelFrame { k: card.k; steps: [1]; fill: replyHover.hovered ? "#3b3533" : "#24262d"; edge: fill; lip: "#5d534f"; lipRow: 0 }
+            Text {
+                id: replyLabel
+                anchors.centerIn: parent
+                text: "reply"
+                color: "#ebcfb1"
+                font.family: card.fontFamily
+                font.pixelSize: Math.round(11 * card.fontScale)
+                renderType: Text.NativeRendering
+            }
+            HoverHandler { id: replyHover }
+            // On the press, so the card's own tap sees it and stays.
+            TapHandler { onPressedChanged: if (pressed) card.replying = true }
+        }
         Repeater {
             model: card.actions
             Item {
@@ -184,6 +210,48 @@ Item {
                 TapHandler { onTapped: modelData.invoke() }
             }
         }
+    }
+
+    // The line you type a reply in: Enter sends it, Esc puts it away.
+    Item {
+        id: replyBox
+        objectName: "reply-box"
+        x: textCol.x
+        y: Math.max(portraitBox.y + portraitBox.height, textCol.y + textCol.implicitHeight) + 3 * k
+        width: card.width - x - 5 * k
+        height: 13 * k
+        visible: card.replying
+        PixelFrame { k: card.k; steps: [1]; fill: "#1f1d22"; edge: "#3b3533" }
+        TextInput {
+            id: replyInput
+            objectName: "reply-input"
+            x: 4 * card.k; y: Math.round((parent.height - height) / 2)
+            width: parent.width - 8 * card.k
+            clip: true
+            color: "#ebcfb1"
+            selectionColor: "#5d534f"
+            selectedTextColor: "#ebcfb1"
+            font.family: card.fontFamily
+            font.pixelSize: Math.round(12 * card.fontScale)
+            renderType: Text.NativeRendering
+            cursorDelegate: Rectangle { width: card.k; color: "#c7582e"; visible: replyInput.activeFocus }
+            Keys.onReturnPressed: card.send()
+            Keys.onEnterPressed: card.send()
+            Keys.onEscapePressed: card.replying = false
+            Text {
+                visible: !replyInput.text.length
+                text: card.replyHint || "reply, then Enter"
+                color: "#6b5f59"
+                font: replyInput.font
+                renderType: Text.NativeRendering
+            }
+        }
+    }
+    function send() {
+        const t = replyInput.text.trim()
+        if (!t.length || leaving) return
+        replied(t)
+        leave("dismiss")
     }
 
     // The fuse: a line of fire along the bottom edge that burns down in art pixels.
@@ -210,13 +278,13 @@ Item {
         running: card.timeout > 0
         from: 1; to: 0
         duration: Math.max(1, card.timeout)
-        paused: card.timeout > 0 && hoverAll.hovered
+        paused: card.timeout > 0 && (hoverAll.hovered || card.replying)
         onFinished: card.leave("expire")
     }
 
     HoverHandler { id: hoverAll }
     TapHandler {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onTapped: card.leave("dismiss")
+        onTapped: if (!card.replying) card.leave("dismiss")
     }
 }

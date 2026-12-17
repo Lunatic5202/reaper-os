@@ -703,9 +703,11 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "quick settings answer clicks, drags and Esc; airplane mode, a VPN and the hotspot get tiles" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-osd.py >/dev/null 2>&1 \
         && ok "popup: volume fills its embers; the microphone, airplane mode and the touchpad say which way" || bad "popup test"
-    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-notify.py 2>&1 | grep -q "^notifications: hush shows" \
-        && ! QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-notify.py 2>&1 | grep -q "QML .*:" \
-        && ok "notification cards: hush shows on hover and hushes the app; hovering a card that stays warns of nothing" || bad "notification card test"
+    nt=$(QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-notify.py 2>&1)
+    grep -q "reply opens a line and Enter sends it$" <<<"$nt" && ! grep -q "QML .*:" <<<"$nt" \
+        && grep -q 'inlineReplySupported: true' $q/Notifications.qml && grep -q 'onReplied: text => modelData.sendInlineReply(text)' $q/Notifications.qml \
+        && grep -q 'WlrLayershell.keyboardFocus: root.replyCard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None' $q/Notifications.qml \
+        && ok "notification cards: hush on hover hushes the app; a chat app's reply is typed and sent from the card; no warnings" || bad "notification card test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
         && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass; candles that call" || bad "bar tray test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \

@@ -13,6 +13,8 @@ Scope {
     id: root
     property string share: "/usr/share/reaper-os"
     readonly property int maxShown: 4
+    // The card you're typing a reply on: the cards take the keyboard only then.
+    property Item replyCard: null
 
     NotificationServer {
         id: server
@@ -22,6 +24,7 @@ Scope {
         bodyMarkupSupported: false
         imageSupported: false
         persistenceSupported: true
+        inlineReplySupported: true
         onNotification: n => {
             History.add(n.appName, n.summary, n.body, root.urgencyOf(n))
             if (Hush.holds(n.appName, root.urgencyOf(n))) return
@@ -74,7 +77,7 @@ Scope {
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "reaper-notifications"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.replyCard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Column {
             id: column
@@ -84,6 +87,7 @@ Scope {
             Repeater {
                 model: server.trackedNotifications
                 NotificationCard {
+                    id: card
                     fontFamily: Look.family; fontScale: Look.scale; fontBold: Look.bold
                     titleFamily: Look.titleFamily; titleScale: Look.titleScale
                     required property var modelData
@@ -99,6 +103,14 @@ Scope {
                     actions: modelData.actions
                     canHush: Hush.can(modelData.appName) && root.urgencyOf(modelData) < 2
                     onHushed: root.hush(modelData)
+                    canReply: !!modelData.hasInlineReply
+                    replyHint: modelData.inlineReplyPlaceholder || ""
+                    onReplied: text => modelData.sendInlineReply(text)
+                    onReplyingChanged: {
+                        if (replying) { if (root.replyCard && root.replyCard !== card) root.replyCard.replying = false; root.replyCard = card }
+                        else if (root.replyCard === card) root.replyCard = null
+                    }
+                    Component.onDestruction: if (root.replyCard === card) root.replyCard = null
                     onDismissed: modelData.dismiss()
                     onExpired: modelData.expire()
                 }

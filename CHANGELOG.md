@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Reply from a notification:** a message from a chat app that takes quick
+  replies, your phone's texts through KDE Connect among them, gets "reply" on
+  its card. Type, and Enter sends it.
 - **Hush an app:** "hush" on a notification (it shows while you hover)
   stops that app's pop-ups and chimes. Its notifications still go to the
   dashboard's list, critical ones still come through, and "Let ... notify you
