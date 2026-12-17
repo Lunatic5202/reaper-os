@@ -36,13 +36,14 @@ mkdir -p "$mnt"
 if mount -o subvol=@ "${disk}2" "$mnt"; then
     mount -o subvol=@log "${disk}2" "$mnt/var/log" || say "could not mount @log"
     say "choices: $(tr '\n' ' ' < "$mnt/etc/reaper-os/install-choices" 2>/dev/null)"
-    for p in reaper-os-desktop foot steam lib32-mesa code base-devel orca fcitx5-m17n noto-fonts-emoji fwupd; do
+    for p in reaper-os-desktop foot openssh steam lib32-mesa code base-devel orca fcitx5-m17n noto-fonts-emoji fwupd; do
         if pacman -Q --root "$mnt" --dbpath "$mnt/var/lib/pacman" "$p" >/dev/null 2>&1; then
             say "has $p"
         else
             say "MISSING $p"
         fi
     done
+    [[ -e $mnt/usr/lib/systemd/user/gcr-ssh-agent.socket ]] && say "ssh agent socket present" || say "MISSING ssh agent socket"
     say "greetd: $(systemctl --root="$mnt" is-enabled greetd 2>&1); display-manager: $(readlink "$mnt/etc/systemd/system/display-manager.service")"
     say "default target: $(readlink "$mnt/etc/systemd/system/default.target")"
     say "firmware lists: fwupd-refresh.timer $(systemctl --root="$mnt" is-enabled fwupd-refresh.timer 2>&1)"
