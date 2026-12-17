@@ -46,12 +46,17 @@ Scope {
     property var zones: []
     property var defaults: []
 
+    // "startup" is the Apps page, at what starts when you sign in.
+    signal startupShown()
     function show(p) {
         loaded = true
+        const start = p === "startup"
+        if (start) p = "apps"
         if (p) page = p
         message = ""; messageBad = false
         open = true
         readPage()
+        if (start) startupShown()
         if (!allLayouts.length) layoutList.running = true
     }
     function hide() {
@@ -571,6 +576,7 @@ Scope {
                 Connections {
                     target: root
                     function onOpenChanged() { if (root.open) { panel.show(root.page); panel.forceActiveFocus() } }
+                    function onStartupShown() { panel.show("apps"); panel.appsView = "start" }
                 }
                 Component.onCompleted: { show(root.page); forceActiveFocus() }
                 onPageShown: p => { if (root.page !== p) { root.page = p; root.readPage() } }

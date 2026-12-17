@@ -238,8 +238,9 @@ EOF
   grep -q 'active: root.open || root.reveal > 0' $q/Overview.qml
   grep -q 'Overview {' $q/shell.qml
   for f in Overview OverviewPanel; do grep -q "'quickshell/$f.qml'" $d/PKGBUILD; grep -q " $f.qml" $d/PKGBUILD; done
-  grep -q '"Super Tab", "every open window"' $q/KeysPanel.qml ) \
-  && ok "window overview: Super+Tab, still pictures only while open, packaged, on the key sheet" || bad "overview wiring"
+  grep -q '"Super Tab", "every open window"' $q/KeysPanel.qml
+  grep -q 'hl.bind("ALT + SHIFT + Tab", function()' $d/hyprland.lua && grep -q '"Alt Shift Tab", "the one before"' $q/KeysPanel.qml ) \
+  && ok "window overview: Super+Tab, still pictures only while open, packaged, on the key sheet; Alt+Shift+Tab goes back" || bad "overview wiring"
 # Power mode (power-profiles-daemon) and the microphone in quick settings.
 ( set -e
   d=packages/reaper-os-desktop q=packages/reaper-os-desktop/quickshell
@@ -1388,7 +1389,9 @@ if bash tests/test-startup.sh >/dev/null 2>&1 \
   && grep -q 'command: \["reaper-settings", "startup"\]' $q/SettingsWindow.qml && grep -q 'root.run(\["startup-set", id, on ? "on" : "off"\]' $q/SettingsWindow.qml \
   && grep -q 'startRead.running = true }' $q/SettingsWindow.qml && grep -q 'DesktopEntries.applications.values' $q/SettingsWindow.qml \
   && grep -q "settings: startup" profile/airootfs/usr/local/bin/reaper-vmreport && grep -q '"startadd steam.desktop"' art/test-settings.py \
-  && grep -q 'startup-remove ID' $d/reaper-settings; then
+  && grep -q 'startup-remove ID' $d/reaper-settings \
+  && grep -q 'else if (id === "startup") startupRequested()' $q/Launcher.qml && grep -q 'onStartupRequested: prefs.show("startup")' $q/shell.qml \
+  && grep -q 'function onStartupShown() { panel.show("apps"); panel.appsView = "start" }' $q/SettingsWindow.qml; then
   ok "startup apps: Settings > Apps lists what starts at sign-in, switches it and adds more"
 else bad "startup apps in Settings"; fi
 # A word before memory runs out: the app holding the most, and a button that
@@ -1573,7 +1576,8 @@ if bash tests/test-rotate.sh >/dev/null && node tests/test-screenturn.js $q/Scre
    && grep -q "'iio-sensor-proxy'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-rotate' $d/PKGBUILD \
    && grep -q "'quickshell/ScreenTurn.qml'" $d/PKGBUILD && grep -q ' ScreenTurn.qml ' $d/PKGBUILD && grep -q ' turn[ )]' $d/PKGBUILD \
    && grep -q 'else if (id === "rotation") ScreenTurn.toggle()' $q/Launcher.qml \
-   && grep -q 'function rotation(locked: bool)' $q/Osd.qml && grep -q '"/turn.png"' $q/OsdPanel.qml; then
+   && grep -q 'function rotation(locked: bool)' $q/Osd.qml && grep -q '"/turn.png"' $q/OsdPanel.qml \
+   && grep -q 'objectName: "tile-rotate"' $q/QuickPanel.qml && grep -q 'onRotateToggled: ScreenTurn.toggle()' $q/QuickSettings.qml; then
   ok "2-in-1 laptops: the screen, touch and pen turn with it, a lock holds it, nothing runs without an accelerometer"
 else bad "screen rotation"; fi
 # Battery health on the Power page: from energy or charge, in words.

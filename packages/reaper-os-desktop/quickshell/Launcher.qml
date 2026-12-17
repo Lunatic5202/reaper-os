@@ -154,6 +154,7 @@ Scope {
         { id: "remove", name: "Remove an app", hint: "and what only it needed, or type - and its name", keywords: ["uninstall", "delete", "app", "software", "package", "pacman"] },
         { id: "update", name: "Update Reaper OS", hint: "the newest packages, with a snapshot first", keywords: ["upgrade", "new", "version", "firmware", "arch"] },
         { id: "settings", name: "Settings", hint: "Wi-Fi, Bluetooth, screens, sound, mouse, keyboard; Super+,", keywords: ["wifi", "vpn", "wireguard", "openvpn", "bluetooth", "display", "monitor", "sound", "audio", "speakers", "headphones", "microphone", "mouse", "touchpad", "trackpad", "keyboard", "layout", "network", "resolution", "battery", "charge", "power", "time", "clock", "timezone", "time zone", "sleep", "idle", "screen off", "auto lock", "default apps", "browser", "open with"] },
+        { id: "startup", name: "Apps that start when you sign in", hint: "switch one off, or start one too", keywords: ["startup", "autostart", "login", "sign in", "boot", "background", "slow"] },
         { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
         { id: "clean", name: "Clean up after an old rice", hint: "what another setup left behind that breaks this one", keywords: ["rice", "leftovers", "conflict", "fix", "broken", "doctor", "waybar", "dotfiles"] },
         { id: "project", name: "Switch the second screen", hint: "side by side, the same picture, one or the other (Super+P)", keywords: ["projector", "mirror", "duplicate", "extend", "display", "monitor", "screen", "hdmi", "present"] },
@@ -197,6 +198,7 @@ Scope {
     signal installRequested()
     signal settingsRequested()
     signal aboutRequested()
+    signal startupRequested()
 
     function run(id) {
         open = false
@@ -223,6 +225,7 @@ Scope {
         else if (id === "install") installRequested()
         else if (id === "settings") settingsRequested()
         else if (id === "about") aboutRequested()
+        else if (id === "startup") startupRequested()
         else if (id === "sound") Sound.set(!Sound.ui, Sound.ambience)
         else if (id === "ambience") Sound.set(Sound.ui, !Sound.ambience)
         else if (id === "power") sessionRequested()

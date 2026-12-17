@@ -44,7 +44,7 @@ FocusScope {
             ["Super Shift `", "pocket the window"] ] },
         { name: "windows", keys: [
             ["Super Tab", "every open window"],
-            ["Alt Tab", "the next window"],
+            ["Alt Tab", "the next window"], ["Alt Shift Tab", "the one before"],
             ["Super Q", "close"], ["Super Shift Q", "force close"],
             ["Super F", "fullscreen"],
             ["Super Shift F", "fill the screen, keep the bar"],

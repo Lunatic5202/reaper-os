@@ -1,6 +1,6 @@
 // Quick settings, the panel's face: stone tiles (Wi-Fi, Bluetooth, day or
 // night, quiet, sounds, graveyard air, night light, keep awake, power, the
-// microphone, and airplane mode, a VPN and the hotspot where there are any),
+// microphone, and airplane mode, a VPN, the hotspot and the rotation lock where there are any),
 // ember sliders for sound and brightness, and the music that's playing. Pure QtQuick, fed by QuickSettings.qml, so it can be
 // previewed without Quickshell. Two screen pixels to the art pixel.
 //
@@ -51,6 +51,8 @@ Item {
     property string hotspotName: ""
     property bool airplaneCan: false        // rfkill knows a radio
     property bool airplaneOn: false
+    property bool rotateCan: false          // a 2-in-1's accelerometer turns the screen
+    property bool rotateLocked: false
     property real volume: 0.5
     property bool muted: false
     property real brightness: -1            // 0..1, -1 without a backlight
@@ -81,6 +83,7 @@ Item {
     signal vpnMore()
     signal hotspotToggled()
     signal airplaneToggled()
+    signal rotateToggled()
     signal volumeSet(real v)
     signal muteToggled()
     signal soundMore()
@@ -97,8 +100,9 @@ Item {
     readonly property int artW: 152
     readonly property int tileW: (artW - 2 * pad - 4) / 2
     readonly property int tileH: 22
-    // Ten tiles, and more for airplane mode, a VPN and the hotspot when there are any.
-    readonly property int tiles: 10 + (airplaneCan ? 1 : 0) + (vpns.length > 0 ? 1 : 0) + (hotspotCan ? 1 : 0)
+    // Ten tiles, and more for airplane mode, a VPN, the hotspot and the
+    // rotation lock when there are any.
+    readonly property int tiles: 10 + (airplaneCan ? 1 : 0) + (vpns.length > 0 ? 1 : 0) + (hotspotCan ? 1 : 0) + (rotateCan ? 1 : 0)
     readonly property int tileRows: Math.ceil(tiles / 2)
     readonly property int tilesH: tileH * tileRows + 4 * (tileRows - 1)
     readonly property int headH: 12
@@ -322,6 +326,15 @@ Item {
             on: q.hotspotOn
             sub: q.hotspotOn ? q.hotspotName : "off"
             onClicked: q.hotspotToggled()
+        }
+        Tile {
+            objectName: "tile-rotate"
+            visible: q.rotateCan
+            glyph: "turn"; glyphW: 9; glyphH: 7
+            label: "Rotation lock"
+            on: q.rotateLocked
+            sub: q.rotateLocked ? "held as it is" : "turns with you"
+            onClicked: q.rotateToggled()
         }
     }
 

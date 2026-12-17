@@ -22,8 +22,8 @@ The graveyard gets its light.
   that lists every app that starts by itself, with a switch for each, and
   finds any installed app to start it too.
 - **Screen rotation on 2-in-1 laptops:** the screen, touchscreen and pen
-  turn as you turn the laptop, and the rotation lock button or the launcher
-  holds it as it is.
+  turn as you turn the laptop, and the rotation lock button, a quick
+  settings tile or the launcher holds it as it is.
 - **Battery health:** Settings' Power page says what the battery holds
   against new, and how many charges it has been through.
 - **Caps Lock and Num Lock popup:** each says which way it went, for

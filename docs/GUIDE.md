@@ -380,7 +380,8 @@ rest of the file left as it was. The page's other half, "what starts
 when you sign in", lists every app that starts by itself (the XDG autostart
 entries that systemd starts at sign-in, leaving out ones meant for another
 desktop): a switch for each, "remove" for one you added, and a box to find an
-installed app and start it too (`reaper-settings startup`). One that came
+installed app and start it too (`reaper-settings startup`); the launcher's
+"Apps that start when you sign in" opens it there. One that came
 with the system is switched off by a copy of it in `~/.config/autostart`
 marked hidden, and switching it back on takes that copy away again, so an
 update to the system's own still reaches you. A change counts from the next
@@ -942,8 +943,9 @@ Regenerate with:
   sign-in brings it back, so a mouse that breaks can't leave you stuck.
   On a 2-in-1 laptop the screen turns as you turn it, folded into a
   tablet or stood on its side, and the touchscreen and a pen turn with it
-  (`reaper-rotate`, through iio-sensor-proxy). The rotation lock button, or
-  "Lock the screen's rotation" in the launcher, holds it as it is. A
+  (`reaper-rotate`, through iio-sensor-proxy). The rotation lock button, the
+  Rotation lock tile in quick settings, or "Lock the screen's rotation" in
+  the launcher, holds it as it is. A
   computer with no accelerometer runs none of this.
   Power sets how full a laptop's battery
   charges: full, 80% or 60%, for a laptop that lives plugged in, and how

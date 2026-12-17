@@ -39,6 +39,7 @@ Item {{
         onVpnMore: note("vpn-more")
         onHotspotToggled: note("hotspot")
         onAirplaneToggled: note("airplane")
+        onRotateToggled: note("rotate")
         power: "balanced"; hasMic: true
         onVolumeSet: v => note("vol " + v.toFixed(2))
         onBrightnessSet: v => note("light " + v.toFixed(2))
@@ -174,4 +175,20 @@ QTest.qWait(20)
 if "radios off" not in texts(panel):
     print("airplane mode on says so:", texts(panel))
     sys.exit(1)
-print("panels answer:", len(want) + 4, "actions; the earbuds' battery shows; airplane mode, a VPN and the hotspot get tiles")
+# A 2-in-1: the rotation lock takes the hotspot's row-mate place.
+panel.setProperty("rotateCan", True)
+QTest.qWait(200)
+if panel.height() != h0 + 2 * (22 + 4) * k or "turns with you" not in texts(panel):
+    print("the rotation lock fills the row beside the hotspot:", h0, panel.height(), texts(panel))
+    sys.exit(1)
+root.setProperty("log", [])
+click(pad * k + tw + 4 * k + tw / 2, tile_y + 6 * (th + 4 * k) + th / 2)  # rotation lock
+if root.property("log").toVariant() != ["rotate"]:
+    print("the rotation lock tile answers:", root.property("log").toVariant())
+    sys.exit(1)
+panel.setProperty("rotateLocked", True)
+QTest.qWait(20)
+if "held as it is" not in texts(panel):
+    print("the rotation lock on says so:", texts(panel))
+    sys.exit(1)
+print("panels answer:", len(want) + 5, "actions; the earbuds' battery shows; airplane mode, a VPN, the hotspot and the rotation lock get tiles")

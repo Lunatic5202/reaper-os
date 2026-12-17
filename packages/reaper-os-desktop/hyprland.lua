@@ -229,9 +229,14 @@ hl.bind(key("Escape"), hl.dsp.global("reaper:session"))
 hl.bind(key("A"), hl.dsp.global("reaper:settings"))
 hl.bind(key("D"), hl.dsp.global("reaper:dashboard"))
 hl.bind(key("Tab"), hl.dsp.global("reaper:overview"))
--- Alt+Tab as on every other desktop: the next window on this screen, raised.
+-- Alt+Tab as on every other desktop: the next window on this screen, raised;
+-- with Shift, the one before.
 hl.bind("ALT + Tab", function()
     hl.dispatch(hl.dsp.window.cycle_next({}))
+    hl.dispatch(hl.dsp.window.bring_to_top())
+end)
+hl.bind("ALT + SHIFT + Tab", function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
     hl.dispatch(hl.dsp.window.bring_to_top())
 end)
 -- On a touchpad: three fingers sideways move between workspaces, following
