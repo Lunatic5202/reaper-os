@@ -21,6 +21,8 @@ The graveyard gets its light.
 - **Screen rotation on 2-in-1 laptops:** the screen, touchscreen and pen
   turn as you turn the laptop, and the rotation lock button or the launcher
   holds it as it is.
+- **Battery health:** Settings' Power page says what the battery holds
+  against new, and how many charges it has been through.
 - **Caps Lock and Num Lock popup:** each says which way it went, for
   laptops with no light for them.
 - **Keyboard light popup:** the keys that step a laptop keyboard's own

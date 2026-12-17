@@ -45,7 +45,8 @@
 #                                      how fast a held key repeats, and whether
 #                                      Num Lock is on when you sign in
 #   reaper-settings battery            battery (0|1), limitable (0|1), limit
-#                                      (60|80|100: how full it charges)
+#                                      (60|80|100: how full it charges), health
+#                                      (% of what it held new) and cycles (-1 unknown)
 #   reaper-settings battery 60|80|100  through pkexec and reaper-battery-limit
 #   reaper-settings time               zone (Europe/Paris), windows (0|1: the
 #                                      hardware clock keeps local time, as Windows does)
@@ -488,16 +489,28 @@ keys() {
 # How full the battery charges. Setting it needs root, through pkexec and
 # polkit (no password for the person at the computer).
 battery() {
-    local sys="${REAPER_SYSROOT:-}" has=0 can=0 limit=100 f n
+    local sys="${REAPER_SYSROOT:-}" has=0 can=0 limit=100 f n health=-1 cycles=-1 full design k
     for f in "$sys"/sys/class/power_supply/BAT*; do
         [ -e "$f" ] || continue
         has=1
         [ -e "$f/charge_control_end_threshold" ] && can=1
+        # How worn it is: what it holds full now against what it held new.
+        # Some report energy (µWh), some charge (µAh); either compares.
+        if [ "$health" = -1 ]; then
+            for k in energy charge; do
+                full=$(cat "$f/${k}_full" 2>/dev/null) design=$(cat "$f/${k}_full_design" 2>/dev/null)
+                if [[ "$full" =~ ^[0-9]+$ && "$design" =~ ^[1-9][0-9]*$ ]]; then
+                    health=$(( full * 100 / design )); break
+                fi
+            done
+            n=$(cat "$f/cycle_count" 2>/dev/null)
+            [[ "$n" =~ ^[1-9][0-9]*$ ]] && cycles=$n
+        fi
     done
     if [ $# -eq 0 ]; then
         n=$(head -c 3 "$sys/etc/reaper-os/battery-limit" 2>/dev/null | tr -dc 0-9)
         [[ "$n" =~ ^(60|80|100)$ ]] && limit=$n
-        printf 'battery\t%s\nlimitable\t%s\nlimit\t%s\n' "$has" "$can" "$limit"
+        printf 'battery\t%s\nlimitable\t%s\nlimit\t%s\nhealth\t%s\ncycles\t%s\n' "$has" "$can" "$limit" "$health" "$cycles"
         return
     fi
     [[ "$1" =~ ^(60|80|100)$ ]] || fail "the limit is 60, 80 or 100"
@@ -700,5 +713,5 @@ case "${1:-}" in
     about) about ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
-    *) sed -n '2,69s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,70s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

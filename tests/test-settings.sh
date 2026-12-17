@@ -214,9 +214,9 @@ grep -qF 'numlock_by_default = true } }) -- keys' "$XDG_CONFIG_HOME/reaper-os/se
 [ "$(bash "$S" keys quick 1)" = "fail${tab}repeat is slow, normal or fast" ] || fail "odd repeat refused"
 # The battery: none on a desktop; on a laptop, how full it charges, set
 # through pkexec and the root helper, which writes only the thresholds.
-[ "$(REAPER_SYSROOT=$t/none bash "$S" battery)" = "$(printf 'battery\t0\nlimitable\t0\nlimit\t100')" ] || fail "no battery"
+[ "$(REAPER_SYSROOT=$t/none bash "$S" battery)" = "$(printf 'battery\t0\nlimitable\t0\nlimit\t100\nhealth\t-1\ncycles\t-1')" ] || fail "no battery"
 bs=$t/bsys; mkdir -p "$bs/sys/class/power_supply/BAT0" "$bs/etc"
-[ "$(REAPER_SYSROOT=$bs bash "$S" battery)" = "$(printf 'battery\t1\nlimitable\t0\nlimit\t100')" ] || fail "a battery that can't be limited"
+[ "$(REAPER_SYSROOT=$bs bash "$S" battery)" = "$(printf 'battery\t1\nlimitable\t0\nlimit\t100\nhealth\t-1\ncycles\t-1')" ] || fail "a battery that can't be limited"
 [ "$(REAPER_SYSROOT=$bs bash "$S" battery 80)" = "fail${tab}this battery can't be limited" ] || fail "refused without thresholds"
 echo 100 > "$bs/sys/class/power_supply/BAT0/charge_control_end_threshold"
 echo 0 > "$bs/sys/class/power_supply/BAT0/charge_control_start_threshold"
@@ -224,7 +224,16 @@ printf '#!/bin/bash\necho "pkexec $*" >>"$LOG"; [ "$1" = /usr/lib/reaper-os/reap
 [ "$(REAPER_SYSROOT=$bs bash "$S" battery 80)" = ok ] || fail "limit set"
 grep -qx 'pkexec /usr/lib/reaper-os/reaper-battery-limit 80' "$LOG" || fail "through pkexec"
 [ "$(cat "$bs/sys/class/power_supply/BAT0/charge_control_end_threshold")" = 80 ] && [ "$(cat "$bs/sys/class/power_supply/BAT0/charge_control_start_threshold")" = 75 ] || fail "thresholds written"
-[ "$(REAPER_SYSROOT=$bs bash "$S" battery)" = "$(printf 'battery\t1\nlimitable\t1\nlimit\t80')" ] || fail "limit read back"
+[ "$(REAPER_SYSROOT=$bs bash "$S" battery)" = "$(printf 'battery\t1\nlimitable\t1\nlimit\t80\nhealth\t-1\ncycles\t-1')" ] || fail "limit read back"
+# Its health: what it holds now against new, in energy or in charge.
+echo 41600000 > "$bs/sys/class/power_supply/BAT0/energy_full"; echo 52000000 > "$bs/sys/class/power_supply/BAT0/energy_full_design"; echo 312 > "$bs/sys/class/power_supply/BAT0/cycle_count"
+REAPER_SYSROOT=$bs bash "$S" battery | grep -qx "health${tab}80" && REAPER_SYSROOT=$bs bash "$S" battery | grep -qx "cycles${tab}312" || fail "health from energy: $(REAPER_SYSROOT=$bs bash "$S" battery)"
+rm "$bs/sys/class/power_supply/BAT0/energy_full"*; echo 0 > "$bs/sys/class/power_supply/BAT0/cycle_count"
+echo 4500000 > "$bs/sys/class/power_supply/BAT0/charge_full"; echo 5000000 > "$bs/sys/class/power_supply/BAT0/charge_full_design"
+REAPER_SYSROOT=$bs bash "$S" battery | grep -qx "health${tab}90" && REAPER_SYSROOT=$bs bash "$S" battery | grep -qx "cycles${tab}-1" || fail "health from charge, no count: $(REAPER_SYSROOT=$bs bash "$S" battery)"
+echo 0 > "$bs/sys/class/power_supply/BAT0/charge_full_design"
+REAPER_SYSROOT=$bs bash "$S" battery | grep -qx "health${tab}-1" || fail "a design of nothing is unknown"
+rm "$bs/sys/class/power_supply/BAT0/charge_full"* "$bs/sys/class/power_supply/BAT0/cycle_count"
 echo 100 > "$bs/sys/class/power_supply/BAT0/charge_control_end_threshold"   # a laptop that forgets at boot
 REAPER_SYSROOT=$bs sh "$(dirname "$S")/reaper-battery-limit" restore && [ "$(cat "$bs/sys/class/power_supply/BAT0/charge_control_end_threshold")" = 80 ] || fail "restored"
 [ "$(REAPER_SYSROOT=$bs bash "$S" battery 100)" = ok ] && [ "$(cat "$bs/sys/class/power_supply/BAT0/charge_control_start_threshold")" = 0 ] || fail "back to full"

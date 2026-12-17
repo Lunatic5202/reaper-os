@@ -40,7 +40,7 @@ Scope {
     property var updList: []
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false, enabled: true })
     property var keys: ({ repeat: "normal", numlock: false })
-    property var battery: ({ battery: false, limitable: false, limit: 100 })
+    property var battery: ({ battery: false, limitable: false, limit: 100, health: -1, cycles: -1 })
     property var idle: ({ lock: 10, off: 15, sleep: 20, plugged: 0, own: false })
     property var clock: ({ zone: "UTC", windows: false })
     property var zones: []
@@ -211,12 +211,14 @@ Scope {
         command: ["reaper-settings", "battery"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const b = { battery: false, limitable: false, limit: 100 }
+                const b = { battery: false, limitable: false, limit: 100, health: -1, cycles: -1 }
                 for (const line of text.split("\n")) {
                     const f = root.fields(line)
                     if (f[0] === "battery") b.battery = f[1] === "1"
                     else if (f[0] === "limitable") b.limitable = f[1] === "1"
                     else if (f[0] === "limit" && ["60", "80", "100"].includes(f[1])) b.limit = Number(f[1])
+                    else if (f[0] === "health" && /^-?\d+$/.test(f[1])) b.health = Number(f[1])
+                    else if (f[0] === "cycles" && /^-?\d+$/.test(f[1])) b.cycles = Number(f[1])
                 }
                 root.battery = b
             }
@@ -590,7 +592,7 @@ Scope {
                     ok => { if (ok) { const v = Object.assign({}, root.idle); v[which] = minutes; root.idle = v } })
                 onBatteryLimitSet: limit => root.run(["battery", String(limit)], "Setting the battery...",
                     limit === 100 ? "Done. It charges full." : "Done. It stops at " + limit + "%.", "Couldn't set the battery",
-                    ok => { if (ok) root.battery = { battery: true, limitable: true, limit: limit } })
+                    ok => { if (ok) root.battery = Object.assign({}, root.battery, { battery: true, limitable: true, limit: limit }) })
                 onZoneSet: zone => root.run(["time-zone", zone], "Moving the clock...",
                     "Done. The clock follows " + zone.split("/").pop().replace(/_/g, " ") + " time.", "Couldn't change the time zone",
                     ok => { if (ok) root.clock = { zone: zone, windows: root.clock.windows } })

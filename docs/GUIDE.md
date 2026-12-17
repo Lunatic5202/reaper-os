@@ -938,7 +938,9 @@ Regenerate with:
   "Lock the screen's rotation" in the launcher, holds it as it is. A
   computer with no accelerometer runs none of this.
   Power sets how full a laptop's battery
-  charges: full, 80% or 60%, for a laptop that lives plugged in. It goes
+  charges: full, 80% or 60%, for a laptop that lives plugged in, and how
+  worn the battery is: what it holds against new, and how many charges it
+  has been through when the laptop counts them. It goes
   through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
   only those three numbers and writes only the battery's charge thresholds;
   polkit lets the person at the computer do it without a password, and it's

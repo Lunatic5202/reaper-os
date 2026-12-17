@@ -1566,6 +1566,12 @@ if bash tests/test-rotate.sh >/dev/null && node tests/test-screenturn.js $q/Scre
    && grep -q 'function rotation(locked: bool)' $q/Osd.qml && grep -q '"/turn.png"' $q/OsdPanel.qml; then
   ok "2-in-1 laptops: the screen, touch and pen turn with it, a lock holds it, nothing runs without an accelerometer"
 else bad "screen rotation"; fi
+# Battery health on the Power page: from energy or charge, in words.
+if grep -q 'objectName: "battery-health"' $q/SettingsPanel.qml && grep -q 'b.health = Number(f\[1\])' $q/SettingsWindow.qml \
+   && grep -q 'for k in energy charge' $d/reaper-settings && grep -q 'health from charge, no count' tests/test-settings.sh \
+   && grep -q "the battery's health in words" art/test-settings.py; then
+  ok "battery health: what it holds against new and its charges, on the Power page"
+else bad "battery health"; fi
 # Caps Lock and Num Lock on the popup: the bind lets the key through, and the
 # main keyboard's state is read after the key comes up.
 if bash tests/test-lockkeys.sh >/dev/null \

@@ -98,8 +98,8 @@ Item {{
         onPointerHideSet: on => {{ note("hide " + on); pointer = Object.assign({{}}, pointer, {{ hide: on }}) }}
         onTouchpadSet: on => {{ note("touchpad " + on); pointer = Object.assign({{}}, pointer, {{ enabled: on }}) }}
         keys: ({{ repeat: "normal", numlock: false }})
-        battery: ({{ battery: true, limitable: true, limit: 100 }})
-        onBatteryLimitSet: l => {{ note("battery " + l); battery = {{ battery: true, limitable: true, limit: l }} }}
+        battery: ({{ battery: true, limitable: true, limit: 100, health: 87, cycles: 312 }})
+        onBatteryLimitSet: l => {{ note("battery " + l); battery = Object.assign({{}}, battery, {{ battery: true, limitable: true, limit: l }}) }}
         onIdleSet: (k, m) => {{ note("idle " + k + " " + m); const v = Object.assign({{}}, idle); v[k] = m; idle = v }}
         clock: ({{ zone: "Asia/Kolkata", windows: false }})
         zones: ["America/New_York", "America/Port_of_Spain", "Asia/Kolkata", "Europe/London", "Europe/Paris", "Pacific/Port_Moresby"]
@@ -561,7 +561,8 @@ want(last() == "battery 60", "and no lower")
 shot("power-60")
 key(Qt.Key_Left); key(Qt.Key_Left)
 want(last() == "battery 100", "Left goes back to full: " + last())
-w.setProperty("battery", {"battery": True, "limitable": False, "limit": 100})
+want(shown("Health: it holds 87% of what it did new, after 312 charges."), "the battery's health in words")
+w.setProperty("battery", {"battery": True, "limitable": False, "limit": 100, "health": -1, "cycles": -1})
 QTest.qWait(30)
 key(Qt.Key_Right)
 want(last() == "battery 100", "a battery that can't be limited isn't asked")

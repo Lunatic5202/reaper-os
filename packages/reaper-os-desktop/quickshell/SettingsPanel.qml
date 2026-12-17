@@ -47,7 +47,17 @@ FocusScope {
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
     property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false, enabled: true })
     property var keys: ({ repeat: "normal", numlock: false })
-    property var battery: ({ battery: false, limitable: false, limit: 100 })
+    property var battery: ({ battery: false, limitable: false, limit: 100, health: -1, cycles: -1 })
+    // The battery's wear, in words: what it holds against new, and how many
+    // charges it has been through when the laptop counts them.
+    function healthText(b) {
+        if (!b || !(b.health >= 0)) return ""
+        let t = "Health: it holds " + Math.min(100, b.health) + "% of what it did new"
+        if (b.cycles > 0) t += ", after " + b.cycles + (b.cycles === 1 ? " charge" : " charges")
+        t += "."
+        if (b.health < 60) t += " A new battery would last noticeably longer."
+        return t
+    }
     property var clock: ({ zone: "UTC", windows: false })   // reaper-settings time
     property var idle: ({ lock: 10, off: 15, sleep: 20, plugged: 0, own: false })   // reaper-settings idle
     property var zones: []                     // every time zone, like "Europe/Paris"
@@ -1409,6 +1419,12 @@ FocusScope {
             font.pixelSize: Math.round(12 * w.fontScale)
             text: !w.battery.limitable ? "This laptop doesn't let its charge be limited."
                 : "A battery kept below full wears out slower. Kept after a restart."
+        }
+        Label {
+            objectName: "battery-health"
+            visible: w.battery.battery && w.battery.health >= 0
+            width: w.tw * w.k
+            text: w.healthText(w.battery)
         }
         Item { width: 1; height: 3 * w.k }
         Stepper {
