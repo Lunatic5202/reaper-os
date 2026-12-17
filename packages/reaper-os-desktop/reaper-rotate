@@ -1,0 +1,101 @@
+#!/bin/sh
+# A 2-in-1 laptop folded into a tablet or stood on its side: the laptop's own
+# screen turns with it, and so do its touchscreen and a pen. iio-sensor-proxy
+# says which way is up. A computer with no accelerometer leaves at once.
+#   reaper-rotate              follow the accelerometer (at login)
+#   reaper-rotate lock|unlock|toggle   hold the screen as it is now, or follow again
+#   reaper-rotate status       rotation<TAB>locked|free|none
+#   reaper-rotate turn WAY     normal, left-up, right-up or bottom-up
+# The lock is kept in ~/.config/reaper-os/rotation-lock.
+# REAPER_SYSROOT points the sensors somewhere else, for tests.
+lock="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/rotation-lock"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os/settings.lua"
+
+has_accel() {
+    for f in "${REAPER_SYSROOT:-}"/sys/bus/iio/devices/*/in_accel_x_raw; do
+        [ -e "$f" ] && return 0
+    done
+    return 1
+}
+
+# The laptop's own screen and what Hyprland runs it at now, as one hl.monitor
+# line with TRANSFORM, so its mode, place and scale stay as they are.
+# Only the screen's own fields count: the workspaces inside it have names too.
+screen_line() {
+    hyprctl -j monitors 2>/dev/null | awk -v t="$1" '
+        function val(line) { sub(/^[^:]*:[[:space:]]*/, "", line); sub(/,?[[:space:]]*$/, "", line); gsub(/"/, "", line); return line }
+        {
+            s = $0; gsub(/"([^"\\]|\\.)*"/, "\"\"", s)
+            if (depth == 1) {
+                if ($0 ~ /^[[:space:]]*"name":/) n = val($0)
+                else if ($0 ~ /^[[:space:]]*"width":/) w = val($0)
+                else if ($0 ~ /^[[:space:]]*"height":/) h = val($0)
+                else if ($0 ~ /^[[:space:]]*"refreshRate":/) r = val($0)
+                else if ($0 ~ /^[[:space:]]*"x":/) x = val($0)
+                else if ($0 ~ /^[[:space:]]*"y":/) y = val($0)
+                else if ($0 ~ /^[[:space:]]*"scale":/) sc = val($0)
+            }
+            for (i = 1; i <= length(s); i++) {
+                ch = substr(s, i, 1)
+                if (ch == "{") depth++
+                else if (ch == "}" && --depth == 0) {
+                    if (n ~ /^(eDP|LVDS|DSI)-/ && w != "") {
+                        printf "hl.monitor({ output = \"%s\", mode = \"%sx%s@%.2f\", position = \"%sx%s\", scale = \"%s\", transform = %s })\n", n, w, h, r, x, y, sc, t
+                        exit
+                    }
+                    n = w = ""
+                }
+            }
+        }'
+}
+
+turn() {
+    case "$1" in
+        normal) t=0 ;;
+        left-up) t=1 ;;
+        bottom-up) t=2 ;;
+        right-up) t=3 ;;
+        *) return 0 ;;
+    esac
+    [ -e "$lock" ] && return 0
+    line=$(screen_line "$t")
+    [ -n "$line" ] || return 0
+    # Set in Settings > Screens: Hyprland keeps that rule, so only the turn
+    # changes, and a scale like 1.333 isn't rounded into one it refuses.
+    name=$(printf '%s\n' "$line" | sed 's/^hl.monitor({ output = "\([^"]*\)".*/\1/')
+    grep -qF -- " -- screen $name" "$conf" 2>/dev/null && line="hl.monitor({ output = \"$name\", transform = $t })"
+    hyprctl eval "$line" >/dev/null 2>&1
+    # The touchscreen and a pen follow the picture, or a tap lands elsewhere.
+    hyprctl eval "hl.config({ input = { touchdevice = { transform = $t }, tablet = { transform = $t } } })" >/dev/null 2>&1
+}
+
+follow() {
+    has_accel && command -v monitor-sensor >/dev/null 2>&1 || exit 0
+    monitor-sensor --accel 2>/dev/null | while IFS= read -r line; do
+        case "$line" in
+            *"No accelerometer"*) exit 0 ;;
+            *"orientation: "*) way=${line##*orientation: }; way=${way%%)*} ;;
+            *"orientation changed: "*) way=${line##*changed: } ;;
+            *) continue ;;
+        esac
+        turn "$way"
+    done
+}
+
+show() { qs -p /usr/share/reaper-os/quickshell ipc call osd rotation "$1" >/dev/null 2>&1 || true; }
+
+status() {
+    if ! has_accel; then printf 'rotation\tnone\n'
+    elif [ -e "$lock" ]; then printf 'rotation\tlocked\n'
+    else printf 'rotation\tfree\n'; fi
+}
+
+case "${1:-}" in
+    "") follow ;;
+    lock) mkdir -p "${lock%/*}" && : >"$lock"; show true ;;
+    unlock) rm -f "$lock"; show false ;;
+    toggle) if [ -e "$lock" ]; then rm -f "$lock"; show false; else mkdir -p "${lock%/*}" && : >"$lock"; show true; fi ;;
+    status) status ;;
+    turn) turn "${2:-}" ;;
+    *) sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

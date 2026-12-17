@@ -18,10 +18,14 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Screen rotation on 2-in-1 laptops:** the screen, touchscreen and pen
+  turn as you turn the laptop, and the rotation lock button or the launcher
+  holds it as it is.
 - **Keyboard light popup:** the keys that step a laptop keyboard's own
   light now show how bright it is, as the screen brightness keys do.
 - **The touchpad key:** turns the touchpad off while a mouse does the
-  work, with a popup and a switch on Settings' Mouse page. The next sign-in
+  work, with a popup, a switch on Settings' Mouse page and "Touchpad off"
+  in the launcher. The next sign-in
   always brings it back.
 - **Airplane mode:** the laptop's airplane key, a quick settings tile or
   the launcher switches every radio off at once, with a plane in the bar

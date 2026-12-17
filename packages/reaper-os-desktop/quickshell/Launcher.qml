@@ -15,7 +15,7 @@ Scope {
     property bool open: false
     // What's in the Trash and which drives are plugged in, looked at again
     // each time the launcher opens.
-    onOpenChanged: if (open) { Trash.look(); Drives.look(); Vpn.look(); Hotspot.look(); Airplane.look() }
+    onOpenChanged: if (open) { Trash.look(); Drives.look(); Vpn.look(); Hotspot.look(); Airplane.look(); Touchpad.look(); ScreenTurn.look() }
     // Apps start from Hyprland, not from the shell, so they get the session's
     // settings (like Qt following the graveyard palette) and live on if the
     // shell restarts. Field codes (%U and the like) mean nothing here.
@@ -137,7 +137,13 @@ Scope {
     readonly property var airplaneActions: !Airplane.can ? [] : Airplane.on
         ? [{ id: "airplane", name: "Airplane mode off", hint: "Wi-Fi back on, and Bluetooth if it was on", keywords: ["airplane", "flight", "plane", "radio", "wifi", "bluetooth", "offline"] }]
         : [{ id: "airplane", name: "Airplane mode on", hint: "Wi-Fi and Bluetooth off, for a flight", keywords: ["airplane", "flight", "plane", "radio", "wifi", "bluetooth", "offline"] }]
-    readonly property var actions: liveActions.concat(driveActions, vpnActions, hotspotActions, airplaneActions, [
+    readonly property var touchpadActions: !Touchpad.can ? [] : Touchpad.on
+        ? [{ id: "touchpad", name: "Touchpad off", hint: "while a mouse does the work; it comes back when you sign in", keywords: ["touchpad", "trackpad", "mouse", "pointer", "disable"] }]
+        : [{ id: "touchpad", name: "Touchpad on", hint: "it's off now", keywords: ["touchpad", "trackpad", "mouse", "pointer", "enable"] }]
+    readonly property var rotationActions: !ScreenTurn.can ? [] : ScreenTurn.locked
+        ? [{ id: "rotation", name: "Let the screen turn", hint: "it's held as it is now", keywords: ["rotate", "rotation", "tablet", "portrait", "landscape", "unlock"] }]
+        : [{ id: "rotation", name: "Lock the screen's rotation", hint: "hold it as it is, for reading in bed", keywords: ["rotate", "rotation", "tablet", "portrait", "landscape", "lock"] }]
+    readonly property var actions: liveActions.concat(driveActions, vpnActions, hotspotActions, airplaneActions, touchpadActions, rotationActions, [
         Portal.caught ? { id: "wifi-sign-in", name: "Sign in to this Wi-Fi", hint: "its page, in your browser", keywords: ["portal", "captive", "hotel", "airport", "login", "internet", "network", "wifi"] } : null,
         { id: "day", name: "Day", hint: "stay in daylight", keywords: ["light", "sun", "mode"] },
         { id: "night", name: "Night", hint: "stay in the dark", keywords: ["dark", "moon", "mode"] },
@@ -205,6 +211,8 @@ Scope {
         else if (id.indexOf("vpn ") === 0) Vpn.toggle(id.slice(4))
         else if (id === "hotspot") Hotspot.toggle()
         else if (id === "airplane") Airplane.toggle()
+        else if (id === "touchpad") Touchpad.toggle()
+        else if (id === "rotation") ScreenTurn.toggle()
         else if (id === "force-close")
             // After a moment, so the launcher is gone before the click.
             Quickshell.execDetached(["sh", "-c", "sleep 0.2; notify-send -a 'Reaper OS' -t 4000 'Force close' 'Click the window that stopped answering. Esc cancels.'; exec hyprctl kill"])

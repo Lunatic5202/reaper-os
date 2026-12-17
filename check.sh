@@ -587,7 +587,7 @@ grep -qF 'hl.bind(key("Escape"), hl.dsp.global("reaper:session"))' packages/reap
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
 grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd "${what:-brightness}"' packages/reaper-os-desktop/reaper-brightness \
     && grep -qF 'hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("reaper-brightness keys up")' packages/reaper-os-desktop/hyprland.lua \
-    && grep -q 'function keylight(percent: int)' $q/Osd.qml && grep -q '"/keys.png"' $q/OsdPanel.qml && grep -q ' keys)' packages/reaper-os-desktop/PKGBUILD \
+    && grep -q 'function keylight(percent: int)' $q/Osd.qml && grep -q '"/keys.png"' $q/OsdPanel.qml && grep -q ' keys[ )]' packages/reaper-os-desktop/PKGBUILD \
     && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd { suppressed: settings.open }$' $q/shell.qml \
     && ok "volume, brightness and keyboard light popup wired" || bad "volume or brightness popup"
 grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'pinnedTime !== "auto" ? pinnedTime : Mode.phase' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
@@ -1549,9 +1549,23 @@ if grep -qF 'hl.bind("XF86TouchpadToggle", hl.dsp.exec_cmd("reaper-settings touc
    && grep -q 'function touchpad(on: bool): void { root.show("touchpad", 0, !on) }' $q/Osd.qml \
    && grep -q '"/pad.png"' $q/OsdPanel.qml && grep -q ' pad[ )]' $d/PKGBUILD \
    && grep -q 'objectName: "pad-toggle"' $q/SettingsPanel.qml \
-   && grep -q 'onTouchpadSet: on => root.run(\["touchpad"' $q/SettingsWindow.qml; then
-  ok "touchpad key: off while a mouse works, a popup, a switch in Settings, back on at the next sign-in"
+   && grep -q 'onTouchpadSet: on => root.run(\["touchpad"' $q/SettingsWindow.qml \
+   && node tests/test-touchpad.js $q/Touchpad.qml >/dev/null \
+   && grep -q 'else if (id === "touchpad") Touchpad.toggle()' $q/Launcher.qml && grep -q 'Touchpad.look();' $q/Launcher.qml \
+   && grep -q "'quickshell/Touchpad.qml'" $d/PKGBUILD && grep -q ' Touchpad.qml ' $d/PKGBUILD; then
+  ok "touchpad key: off while a mouse works, a popup, Settings and the launcher, back on at the next sign-in"
 else bad "touchpad key"; fi
+# A 2-in-1 laptop: its screen, touchscreen and pen turn with it, the lock
+# holds it, and a computer with no accelerometer is left alone.
+if bash tests/test-rotate.sh >/dev/null && node tests/test-screenturn.js $q/ScreenTurn.qml >/dev/null \
+   && grep -qF 'hl.exec_cmd("reaper-rotate")' $d/hyprland.lua \
+   && grep -qF 'hl.bind("XF86RotationLockToggle", hl.dsp.exec_cmd("reaper-rotate toggle"), { locked = true })' $d/hyprland.lua \
+   && grep -q "'iio-sensor-proxy'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-rotate' $d/PKGBUILD \
+   && grep -q "'quickshell/ScreenTurn.qml'" $d/PKGBUILD && grep -q ' ScreenTurn.qml ' $d/PKGBUILD && grep -q ' turn[ )]' $d/PKGBUILD \
+   && grep -q 'else if (id === "rotation") ScreenTurn.toggle()' $q/Launcher.qml \
+   && grep -q 'function rotation(locked: bool)' $q/Osd.qml && grep -q '"/turn.png"' $q/OsdPanel.qml; then
+  ok "2-in-1 laptops: the screen, touch and pen turn with it, a lock holds it, nothing runs without an accelerometer"
+else bad "screen rotation"; fi
 
 # Recordings hear the computer's sound, or your voice from the launcher:
 # stand-ins for wpctl and wf-recorder show which device wf-recorder gets.

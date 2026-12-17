@@ -927,10 +927,15 @@ Regenerate with:
   and keep the bar (again to put it back), and down to close it, the window
   fading as the fingers go, so lifting them early keeps it. Two-finger
   pinches stay with the app. The key sheet (Super+/) lists them all. The
-  laptop's touchpad key, or the switch on the Mouse page, turns the
-  touchpad off while a mouse does the work, with a popup that says which
+  laptop's touchpad key, the switch on the Mouse page or "Touchpad off" in
+  the launcher turns the touchpad off while a mouse does the work, with a popup that says which
   way it went (`reaper-settings touchpad off`). It's never saved: the next
   sign-in brings it back, so a mouse that breaks can't leave you stuck.
+  On a 2-in-1 laptop the screen turns as you turn it, folded into a
+  tablet or stood on its side, and the touchscreen and a pen turn with it
+  (`reaper-rotate`, through iio-sensor-proxy). The rotation lock button, or
+  "Lock the screen's rotation" in the launcher, holds it as it is. A
+  computer with no accelerometer runs none of this.
   Power sets how full a laptop's battery
   charges: full, 80% or 60%, for a laptop that lives plugged in. It goes
   through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
@@ -1094,6 +1099,8 @@ Written without access to Arch's package repos, so check on first build:
 - The touchpad key on real laptops: some send it with Super+Ctrl held,
   which is bound too, and a few switch the touchpad off in the firmware
   themselves, which this would undo.
+- Screen rotation on a real 2-in-1: which way each accelerometer calls
+  "left-up", since a few are mounted the other way round.
 - The airplane key on real laptops: that it reaches Hyprland as
   XF86RFKill rather than being handled by the firmware too, which would
   switch the radios twice.

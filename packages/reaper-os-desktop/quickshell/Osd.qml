@@ -63,6 +63,8 @@ Scope {
         function keylight(percent: int): void { root.show("keylight", percent / 100, false) }
         // reaper-settings touchpad, from the touchpad key or Settings.
         function touchpad(on: bool): void { root.show("touchpad", 0, !on) }
+        // reaper-rotate lock|unlock: a 2-in-1's screen held or free to turn.
+        function rotation(locked: bool): void { root.show("rotation", 0, locked) }
     }
 
     LazyLoader {

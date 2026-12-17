@@ -56,6 +56,9 @@ hl.on("hyprland.start", function()
     -- (once the notices are up), and >clean in the launcher clears it.
     hl.exec_cmd("sh -c 'sleep 20; exec reaper-clean --notify'")
     hl.exec_cmd("sh -c 'sleep 2; exec reaper-lid sync'")
+    -- A 2-in-1 laptop's screen turns as you turn it (leaves at once without
+    -- an accelerometer).
+    hl.exec_cmd("reaper-rotate")
     -- Thunar waits in the background (where Everyday installed it), so its
     -- windows open at once and a USB drive plugged in is mounted and opened.
     hl.exec_cmd("sh -c 'command -v thunar >/dev/null && exec thunar --daemon'")
@@ -365,6 +368,8 @@ hl.bind("XF86TouchpadToggle", hl.dsp.exec_cmd("reaper-settings touchpad toggle")
 hl.bind("SUPER + CTRL + XF86TouchpadToggle", hl.dsp.exec_cmd("reaper-settings touchpad toggle"), { locked = true })
 hl.bind("XF86TouchpadOn", hl.dsp.exec_cmd("reaper-settings touchpad on"), { locked = true })
 hl.bind("XF86TouchpadOff", hl.dsp.exec_cmd("reaper-settings touchpad off"), { locked = true })
+-- A 2-in-1's rotation lock button: hold the screen as it is, or let it turn.
+hl.bind("XF86RotationLockToggle", hl.dsp.exec_cmd("reaper-rotate toggle"), { locked = true })
 -- What a second screen shows, in turn: side by side, the same picture, only
 -- the other screen, only the laptop's (reaper-project).
 hl.bind(key("P"), hl.dsp.exec_cmd("reaper-project"))
