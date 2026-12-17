@@ -77,7 +77,7 @@ say() {
   echo "settings: startup ($(ls /etc/xdg/autostart 2>/dev/null | wc -l) system files) $(runuser -u "$user" -- env HOME="$home" XDG_CURRENT_DESKTOP=Hyprland reaper-settings startup 2>&1 | awk -F'\t' '$1 == "start" { printf "%s%s=%s", (n++ ? " " : ""), $2, ($3 == 1 ? "on" : "off") }')"
   # A made-up saved network, shown as a code and then forgotten.
   nmcli connection add type wifi con-name reaper-qr-check ifname '*' ssid 'Crypt;5G' wifi-sec.key-mgmt wpa-psk wifi-sec.psk 'not a real one' >/dev/null 2>&1
-  echo "settings: wifi code $(reaper-settings wifi-qr reaper-qr-check 2>&1 | awk -F'\t' 'NR == 1 { head = $1 " " $2 " " $3 } NR > 1 { rows++ } END { print head ", " rows " rows" }')"
+  echo "settings: wifi code $(HOME=/root reaper-settings wifi-qr reaper-qr-check 2>&1 | awk -F'\t' 'NR == 1 { head = $1 " " $2 " " $3 } NR > 1 { rows++ } END { print head ", " rows " rows" }')"
   nmcli connection delete id reaper-qr-check >/dev/null 2>&1
   # How light it is: boot time, memory, the shell's idle use, the scheduler.
   echo "speed: $(systemd-analyze time 2>/dev/null | head -n1)"
