@@ -10,7 +10,7 @@ depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quick
          'foot' 'grim' 'slurp' 'wl-clipboard' 'brightnessctl' 'wireplumber' 'pipewire-pulse' 'libpulse'
          'libnotify' 'ttf-dejavu' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
          'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config' 'cliphist' 'xdg-user-dirs' 'xdg-utils' 'hyprsunset'
-         'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch' 'fontconfig' 'adw-gtk-theme' 'iio-sensor-proxy')
+         'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch' 'fontconfig' 'adw-gtk-theme' 'iio-sensor-proxy' 'qrencode')
 optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
             'xdg-desktop-portal-gtk: the file picker for apps that ask through the portal (Flatpaks, Chrome, OBS) and their dark mode'

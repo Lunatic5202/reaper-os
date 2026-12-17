@@ -1394,6 +1394,17 @@ if bash tests/test-startup.sh >/dev/null 2>&1 \
   && grep -q 'function onStartupShown() { panel.show("apps"); panel.appsView = "start" }' $q/SettingsWindow.qml; then
   ok "startup apps: Settings > Apps lists what starts at sign-in, switches it and adds more"
 else bad "startup apps in Settings"; fi
+# A saved network or the hotspot as a code a phone's camera joins, its
+# password escaped and handed to qrencode on stdin.
+if bash tests/test-wifiqr.sh >/dev/null 2>&1 \
+  && grep -q "'qrencode'" $d/PKGBUILD && grep -q 'wifi-qr) wifi_qr' $d/reaper-settings && grep -q 'hotspot-qr) wifi_qr "$hs"' $d/reaper-settings \
+  && grep -q 'qrencode -t ASCII -m 0 -l M' $d/reaper-settings \
+  && grep -q 'objectName: "wifi-code"' $q/SettingsPanel.qml && grep -q 'if (key === Qt.Key_Escape && qr) qrClosed()' $q/SettingsPanel.qml \
+  && grep -q 'onWifiShare: name => root.readCode(\["wifi-qr", name\])' $q/SettingsWindow.qml && grep -q 'onHotspotShare: root.readCode(\["hotspot-qr"\])' $q/SettingsWindow.qml \
+  && grep -q 'hotspotOn: Hotspot.on' $q/SettingsWindow.qml && grep -q '"share Graveyard"' art/test-settings.py \
+  && grep -q "settings: wifi code" profile/airootfs/usr/local/bin/reaper-vmreport; then
+  ok "Wi-Fi codes: a saved network or the hotspot shows as a code a phone joins"
+else bad "Wi-Fi codes in Settings"; fi
 # A word before memory runs out: the app holding the most, and a button that
 # asks only that app's windows to close.
 if node tests/test-memory.js $q/Memory.qml \

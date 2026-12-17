@@ -18,6 +18,9 @@ The graveyard gets its light.
   notice. Quill, box, arrow, words and crop, all on the pixel grid, and a veil
   that turns a password into blocks nobody can read back. Enter copies it and
   saves it beside the original.
+- **Share a Wi-Fi network as a code:** "share" on a saved network in
+  Settings > Wi-Fi, or "share the hotspot", shows a code a phone's camera
+  reads to join without typing the password.
 - **What starts when you sign in:** Settings > Apps has a second half
   that lists every app that starts by itself, with a switch for each, and
   finds any installed app to start it too.

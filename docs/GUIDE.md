@@ -898,7 +898,11 @@ Regenerate with:
   Wi-Fi or Bluetooth in quick settings): one pixel window, no terminal.
   Wi-Fi lists what's in reach with its strength; Enter joins, a locked one
   asks for its password in place (it goes to NetworkManager over a pipe, never
-  on a command line), saved ones can be left or forgotten. On a hotel,
+  on a command line), saved ones can be left or forgotten. "share" on a
+  saved network shows it as a code: point a phone's camera at it and the
+  phone joins without anyone typing the password ("share the hotspot" does
+  the same while the hotspot is on; Esc goes back to the list). A network
+  that needs a user name too can't be shared this way. On a hotel,
   airport or café network that shows a sign-in page first (NetworkManager's
   connectivity check, which Arch points at `ping.archlinux.org`, comes back
   "portal"), a notification offers Sign in, and "> sign in" stays in the
@@ -1120,6 +1124,8 @@ Written without access to Arch's package repos, so check on first build:
 - The hotspot with a real adapter and a phone: that it starts, that the
   phone joins with the password in the notification and gets online, and
   that the next login doesn't start it by itself.
+- The Wi-Fi code with real phones: that an iPhone's and an Android camera
+  both read it off the screen and join, a WPA3 network included.
 - The bar's mic, eye and screen with a real call (Discord, a browser on
   Meet) and a screen share through the portal; the sharing bar's title as
   Firefox and Chrome write it today; a notification sent during the share

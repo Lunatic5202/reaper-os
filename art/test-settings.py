@@ -20,6 +20,22 @@ from PySide6.QtTest import QTest
 pkg = Path(__file__).resolve().parent.parent / "packages/reaper-os-desktop"
 shots = Path(sys.argv[sys.argv.index("--shots") + 1]) if "--shots" in sys.argv else None
 
+
+def code_rows(n=29):
+    import random
+    rnd = random.Random(7)
+    g = [[rnd.random() < 0.5 for _ in range(n)] for _ in range(n)]
+    for oy, ox in ((0, 0), (0, n - 7), (n - 7, 0)):
+        for y in range(-1, 8):
+            for x in range(-1, 8):
+                yy, xx = oy + y, ox + x
+                if 0 <= yy < n and 0 <= xx < n:
+                    ring = max(abs(y - 3), abs(x - 3))
+                    g[yy][xx] = ring != 2 and ring != 4
+    return "[" + ", ".join('"' + "".join("1" if b else "0" for b in r) + '"' for r in g) + "]"
+
+
+code_rows = code_rows(21)
 qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
@@ -74,6 +90,9 @@ Item {{
         onWifiLeave: n => note("leave " + n)
         onWifiForget: n => note("forget " + n)
         onWifiTerminal: note("terminal")
+        onWifiShare: n => {{ note("share " + n); qr = {{ name: n, rows: {code_rows} }} }}
+        onHotspotShare: note("hotspotshare")
+        onQrClosed: {{ note("qrclosed"); qr = null }}
         onVpnUp: n => note("vpnup " + n)
         onVpnDown: n => note("vpndown " + n)
         onVpnForget: n => note("vpnforget " + n)
@@ -319,6 +338,37 @@ QTest.qWait(30)
 w.setProperty("wifiRadio", "on")
 w.setProperty("message", "")
 w.setProperty("messageBad", False)
+
+# A saved network as a code to join it, and back.
+w.setProperty("wifiSel", "Graveyard")
+QTest.qWait(30)
+want(click_text("share") and last() == "share Graveyard", "a saved network can be shared as a code")
+code = root.findChild(QObject, "wifi-code")
+img = root.findChild(QObject, "wifi-code-image")
+want(code is not None and code.isVisible(), "the code shows")
+want(img is not None and img.width() == 29 * code.property("mod") and code.property("mod") >= 2,
+     "the code has a quiet edge of four modules, each whole pixels")
+want(shown("Graveyard") and not shown("Chapel Guest"), "the network's name, in place of the list")
+shot("wifi-code")
+n = len(log())
+key(Qt.Key_Escape)
+want(log()[n:] == ["qrclosed"], "Esc goes back to the networks, not out of Settings")
+want(not code.isVisible() and shown("Chapel Guest"), "the list is back")
+click_text("share")
+want(click_text("back to the networks") and last() == "qrclosed", "back by a click")
+click_text("share")
+key(Qt.Key_Tab)
+want(last() == "qrclosed" and w.property("page") != "wifi", "another page forgets the code")
+w.setProperty("page", "wifi")
+QTest.qWait(30)
+want(not shown("share the hotspot"), "no hotspot link while it's off")
+w.setProperty("hotspotOn", True)
+QTest.qWait(20)
+want(click_text("share the hotspot") and last() == "hotspotshare", "the hotspot can be shared as a code")
+w.setProperty("hotspotOn", False)
+w.setProperty("wifiSel", "University")
+QTest.qWait(20)
+want(not shown("share"), "a network that needs a user name has no code")
 
 # -- Bluetooth --
 key(Qt.Key_Tab)

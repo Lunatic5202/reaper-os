@@ -18,6 +18,9 @@
 #   reaper-settings vpn-add FILE       a file from Downloads, added switched off
 #   reaper-settings hotspot            hotspot, on|off|none, name, password (once made)
 #   reaper-settings hotspot-on|hotspot-off   share this computer's internet over Wi-Fi
+#   reaper-settings wifi-qr NAME | hotspot-qr   a saved network (or the hotspot) as
+#                                      a code a phone's camera joins: qr, size,
+#                                      name, then one line of 1 (dark) and 0 per row
 #   reaper-settings airplane           airplane, on|off|none: every radio switched off
 #   reaper-settings airplane on|off|toggle   Bluetooth comes back only if it was on
 #   reaper-settings touchpad           touchpad, on|off|none
@@ -219,6 +222,44 @@ hotspot_on() {
         nmcli connection modify id "$hs" connection.autoconnect no >/dev/null 2>&1
     fi
     echo ok
+}
+
+# A saved network as the code a phone's camera reads to join it, the
+# WIFI: text that Android and iPhone both know. The password goes to qrencode
+# on stdin, so it never shows in ps.
+wifi_qr() {
+    local id="$1" ssid kind key="" hidden t text out size n
+    [ -n "$id" ] || fail "which network?"
+    command -v qrencode >/dev/null || fail "qrencode isn't installed"
+    command -v nmcli >/dev/null || fail "NetworkManager isn't running"
+    [ "$(nmcli -g connection.type connection show id "$id" 2>/dev/null | head -n1)" = 802-11-wireless ] \
+        || fail "$id isn't a saved Wi-Fi network"
+    ssid=$(nmcli -e no -g 802-11-wireless.ssid connection show id "$id" 2>/dev/null | head -n1)
+    [ -n "$ssid" ] || fail "$id has no network name"
+    hidden=$(nmcli -g 802-11-wireless.hidden connection show id "$id" 2>/dev/null | head -n1)
+    kind=$(nmcli -g 802-11-wireless-security.key-mgmt connection show id "$id" 2>/dev/null | head -n1)
+    case "$kind" in
+    ""|owe) t=nopass ;;
+    wpa-psk|sae)
+        t=WPA
+        key=$(nmcli -s -e no -g 802-11-wireless-security.psk connection show id "$id" 2>/dev/null | head -n1) ;;
+    none)
+        t=WEP
+        key=$(nmcli -s -e no -g 802-11-wireless-security.wep-key0 connection show id "$id" 2>/dev/null | head -n1) ;;
+    *) fail "$id needs a user name too, so a code can't join it" ;;
+    esac
+    [ "$t" = nopass ] || [ -n "$key" ] || fail "couldn't read the password of $id"
+    qr_escape() { local s=${1//\\/\\\\}; s=${s//;/\\;}; s=${s//,/\\,}; s=${s//:/\\:}; s=${s//\"/\\\"}; printf '%s' "$s"; }
+    text="WIFI:T:$t;S:$(qr_escape "$ssid");"
+    [ "$t" = nopass ] || text+="P:$(qr_escape "$key");"
+    [ "$hidden" = yes ] && text+="H:true;"
+    text+=";"
+    out=$(printf '%s' "$text" | qrencode -t ASCII -m 0 -l M 2>/dev/null | sed -e 's/##/1/g' -e 's/  /0/g') \
+        || fail "couldn't make the code"
+    size=$(printf '%s\n' "$out" | head -n1 | tr -d '\n' | wc -c)
+    n=$(printf '%s\n' "$out" | grep -cxE "[01]{$size}")
+    [ "$size" -ge 21 ] && [ "$n" -eq "$size" ] || fail "couldn't make the code"
+    printf 'qr\t%s\t%s\n%s\n' "$size" "${ssid//$tab/ }" "$out"
 }
 
 # Airplane mode: on when every radio rfkill knows is switched off, by you
@@ -813,6 +854,8 @@ case "${1:-}" in
     vpn-add) vpn_add "${2:-}" ;;
     hotspot) hotspot ;;
     hotspot-on) hotspot_on ;;
+    wifi-qr) wifi_qr "${2:-}" ;;
+    hotspot-qr) wifi_qr "$hs" ;;
     hotspot-off) nmcli connection down id "$hs" >/dev/null 2>&1 || fail "the hotspot wasn't on"; echo ok ;;
     vpns) command -v nmcli >/dev/null && vpn_names | vpn_lines ;;
     airplane) if [ -n "${2:-}" ]; then airplane_set "$2"; else airplane; fi ;;
@@ -842,5 +885,5 @@ case "${1:-}" in
     startup-set) startup_set "${2:-}" "${3:-}" ;;
     startup-add) startup_add "${2:-}" ;;
     startup-remove) startup_remove "${2:-}" ;;
-    *) sed -n '2,76s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,79s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

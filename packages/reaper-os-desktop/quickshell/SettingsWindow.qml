@@ -392,6 +392,35 @@ Scope {
     // -- Doing -------------------------------------------------------------
     // One thing at a time: what it says while running, what it says after,
     // what it says if it fails, and what to read again.
+    // The code to join a saved network or the hotspot, read when you ask for it
+    // and forgotten when you go back: { name, rows }.
+    property var wifiCode: null
+    function parseCode(text) {
+        const lines = String(text).split("\n")
+        const head = (lines[0] || "").split("\t")
+        if (head[0] !== "qr") return { why: head[0] === "fail" ? head.slice(1).join(" ") : "" }
+        const n = parseInt(head[1])
+        const rows = lines.slice(1, n + 1)
+        if (!(n >= 21) || rows.length !== n || rows.some(r => !/^[01]+$/.test(r) || r.length !== n)) return { why: "" }
+        return { name: head.slice(2).join(" "), rows: rows }
+    }
+    function readCode(args) {
+        if (codeRead.running) return
+        codeRead.command = ["reaper-settings"].concat(args)
+        codeRead.running = true
+    }
+    Process {
+        id: codeRead
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const c = root.parseCode(text)
+                if (c.rows) { root.wifiCode = c; root.message = "" }
+                else { root.message = "Couldn't make the code" + (c.why ? ": " + c.why : ""); root.messageBad = true }
+            }
+        }
+    }
+    onOpenChanged: if (!open) wifiCode = null
+
     property var job: null
     property string pending: ""
     function run(args, busyText, doneText, failText, then, input) {
@@ -499,6 +528,12 @@ Scope {
                 defaults: root.defaults
                 startups: root.startups
                 startupsRead: root.startupsRead
+                qr: root.wifiCode
+                hotspotOn: Hotspot.on
+                hotspotName: Hotspot.name
+                onWifiShare: name => root.readCode(["wifi-qr", name])
+                onHotspotShare: root.readCode(["hotspot-qr"])
+                onQrClosed: root.wifiCode = null
                 installed: root.installedApps
                 onStartupSet: (id, on) => {
                     const s = root.startups.find(x => x.id === id)

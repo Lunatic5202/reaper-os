@@ -68,6 +68,11 @@ FocusScope {
     property string appsView: "open"           // open | start
     property var startups: []                  // reaper-settings startup: { id, on, who (mine|system|changed), name }
     property bool startupsRead: false
+    // A saved network or the hotspot as a code a phone's camera joins:
+    // { name, rows: ["0110...", ...] } from reaper-settings wifi-qr.
+    property var qr: null
+    property bool hotspotOn: false
+    property string hotspotName: ""
     property var installed: []                 // { id: "x.desktop", name }: apps that can be added
     property string startFilter: ""
     property int startRow: 0
@@ -114,6 +119,9 @@ FocusScope {
     signal vpnForget(string name)
     signal vpnAdd(string path)
     signal wifiTerminal()
+    signal wifiShare(string name)
+    signal hotspotShare()
+    signal qrClosed()
     signal btPowerSet(bool on)
     signal btScan()
     signal btPair(string mac)
@@ -180,6 +188,7 @@ FocusScope {
     }
     onPageChanged: {
         forgetAsk = false
+        if (qr) qrClosed()
         password = ""
         passFocus = false
         layoutFilter = ""
@@ -565,7 +574,8 @@ FocusScope {
     focus: true
     Keys.onPressed: event => {
         const key = event.key
-        if (key === Qt.Key_Escape) closeRequested()
+        if (key === Qt.Key_Escape && qr) qrClosed()
+        else if (key === Qt.Key_Escape) closeRequested()
         else if (key === Qt.Key_Tab) page = pages[(pageNo + 1) % pages.length][0]
         else if (key === Qt.Key_Backtab) page = pages[(pageNo + pages.length - 1) % pages.length][0]
         else if (key === Qt.Key_Down) move(1)
@@ -851,10 +861,17 @@ FocusScope {
         }
         LinkText {
             y: w.k
-            visible: w.page === "wifi" && w.wifiRadio === "on"
+            visible: w.page === "wifi" && w.wifiRadio === "on" && !w.qr
             usable: !w.wifiLooking
             text: w.wifiLooking ? "looking..." : "look again"
             onClicked: w.wifiScan()
+        }
+        LinkText {
+            y: w.k
+            objectName: "hotspot-share"
+            visible: w.page === "wifi" && w.hotspotOn && !w.qr
+            text: "share the hotspot"
+            onClicked: w.hotspotShare()
         }
         LinkText {
             y: w.k
@@ -876,7 +893,7 @@ FocusScope {
     Item {
         x: w.tx * w.k; y: w.cy * w.k
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
-        visible: w.page === "wifi"
+        visible: w.page === "wifi" && !w.qr
         Label {
             width: parent.width
             id: wifiNote
@@ -951,6 +968,13 @@ FocusScope {
                     }
                     LinkText {
                         y: 2 * w.k
+                        objectName: "wifi-share-" + modelData.name
+                        visible: !isVpn && modelData.saved && !modelData.enterprise
+                        text: "share"
+                        onClicked: w.wifiShare(modelData.name)
+                    }
+                    LinkText {
+                        y: 2 * w.k
                         visible: !!modelData.vpn
                         usable: !w.busy.length
                         text: modelData.active ? "switch off" : "switch on"
@@ -975,6 +999,58 @@ FocusScope {
             WheelHandler { onWheel: e => netList.flick(0, e.angleDelta.y * 6) }
         }
     }
+    // The code to join a network, light on dark like paper, with the quiet
+    // edge of four modules a camera needs. Each module is whole pixels.
+    Item {
+        objectName: "wifi-code"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "wifi" && !!w.qr
+        readonly property int n: w.qr ? w.qr.rows.length : 0
+        readonly property int mod: n ? Math.max(1, Math.floor(Math.min(height, width * 0.55) / (n + 8))) : 1
+        Canvas {
+            id: qrCanvas
+            objectName: "wifi-code-image"
+            width: (parent.n + 8) * parent.mod; height: width
+            renderStrategy: Canvas.Cooperative
+            onPaint: {
+                const c = getContext("2d"), m = parent.mod
+                c.fillStyle = w.text1
+                c.fillRect(0, 0, width, height)
+                if (!w.qr) return
+                c.fillStyle = w.ink
+                w.qr.rows.forEach((row, r) => {
+                    for (let i = 0; i < row.length; i++)
+                        if (row[i] === "1") c.fillRect((i + 4) * m, (r + 4) * m, m, m)
+                })
+            }
+            Connections { target: w; function onQrChanged() { qrCanvas.requestPaint() } }
+            onWidthChanged: requestPaint()
+        }
+        Column {
+            x: qrCanvas.width + 10 * w.k
+            width: parent.width - x
+            spacing: 6 * w.k
+            Text {
+                width: parent.width
+                text: w.qr ? w.qr.name : ""
+                color: w.text1
+                font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale)
+                renderType: Text.NativeRendering
+                elide: Text.ElideRight
+            }
+            Label {
+                width: parent.width
+                text: "Point a phone's camera at the code to join without typing the password."
+            }
+            LinkText {
+                objectName: "wifi-code-back"
+                text: "back to the networks"
+                onClicked: w.qrClosed()
+            }
+        }
+    }
+
     // Asking for the password puts the cursor in its box, and keeps it there
     // when the list is read again.
     property bool passFocus: false
