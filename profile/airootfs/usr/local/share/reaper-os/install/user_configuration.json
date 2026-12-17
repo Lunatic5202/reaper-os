@@ -45,6 +45,7 @@
     "pacman-contrib",
     "fakeroot",
     "git",
+    "openssh",
     "noto-fonts",
     "nano",
     "scx-scheds",

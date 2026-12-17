@@ -1088,7 +1088,7 @@ grep -q '"gnome-keyring"' $I/user_configuration.json && grep -q 'pam_gnome_keyri
 [ "$(grep -c 'ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING SSH_AUTH_SOCK")' $d/hyprland.lua)" = 2 ] \
     && grep -q 'systemctl --user start gcr-ssh-agent.socket' $d/reaper-session \
     && grep -q 'export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"' $d/reaper-session \
-    && grep -q '"git", "openssh"' $I/plan.py && grep -q 'echo "ssh: agent' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && grep -q '^    "openssh",$' $I/user_configuration.json && grep -q 'echo "ssh: agent' profile/airootfs/usr/local/bin/reaper-vmreport \
     && ok "snags: an SSH agent from the keyring, known to apps and terminals" || bad "SSH agent"
 grep -q 'hl.exec_cmd("systemctl --user start mpris-proxy.service")' $d/hyprland.lua && grep -q "'bluez-utils'" $d/PKGBUILD \
     && grep -q 'headset buttons (mpris-proxy)' profile/airootfs/usr/local/bin/reaper-vmreport \

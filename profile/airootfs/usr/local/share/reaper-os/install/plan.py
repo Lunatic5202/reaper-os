@@ -38,7 +38,7 @@ PACKS = {
                  "cups", "cups-pdf", "system-config-printer", "avahi", "nss-mdns", "sane-airscan", "simple-scan", "ipp-usb",
                  # Apps Arch doesn't carry (Spotify, Zoom, Slack), from Flathub through "+".
                  "flatpak"],
-    "coding": ["base-devel", "git", "openssh", "github-cli", "code", "neovim", "nodejs", "npm", "python-pipx"],
+    "coding": ["base-devel", "git", "github-cli", "code", "neovim", "nodejs", "npm", "python-pipx"],
     "gaming": ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud"],
     "creative": ["gimp", "krita", "inkscape", "blender", "obs-studio", "audacity", "wf-recorder"],
     "accessibility": ["orca", "espeak-ng"],
