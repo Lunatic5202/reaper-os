@@ -12,6 +12,8 @@ The graveyard gets its light.
 - **Sleep in the power menu:** a stone with a crescent moon puts the computer
   to sleep, and where it can hibernate, a frosted stone does that too. Both
   come back to the lock screen.
+- **AppImages open:** double-click one in Thunar and it asks once whether to
+  run it, then starts. Every install has the FUSE 2 library they need.
 - **Hibernate:** new installs with room on the disk can hibernate, and a
   laptop left asleep on battery hibernates by itself before the battery runs
   out, so nothing open is lost. Older installs get it with

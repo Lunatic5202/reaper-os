@@ -1,0 +1,18 @@
+#!/bin/sh
+# Opens an AppImage, the one-file apps many sites offer for Linux: double-
+# click one in Thunar, or run reaper-appimage FILE. A downloaded one isn't
+# marked runnable yet, so the first time a notice asks; say Run and it is
+# marked and starts, and from then on it just starts. Without FUSE 2 (an old
+# install), it unpacks itself to run instead.
+# Exit codes: 0 started or not now, 2 no such file, 1 couldn't mark it.
+f=${1:-}
+[ -f "$f" ] || { echo "reaper-appimage: give it an AppImage file" >&2; exit 2; }
+name=$(basename "$f")
+if [ ! -x "$f" ]; then
+    act=$(timeout 120 notify-send -a "Apps" -A run=Run -A no="Not now" \
+        "Run $name?" "An app in one file. Run only ones from a site you trust." </dev/null 2>/dev/null) || exit 0
+    [ "$act" = run ] || exit 0
+    chmod u+x "$f" 2>/dev/null || { notify-send -a "Apps" "Couldn't run $name" "It sits where you can't change files, like a USB drive mounted read-only. Copy it to Downloads first." </dev/null >/dev/null 2>&1; exit 1; }
+fi
+command -v fusermount >/dev/null 2>&1 || { APPIMAGE_EXTRACT_AND_RUN=1; export APPIMAGE_EXTRACT_AND_RUN; }
+exec "$f"

@@ -46,6 +46,7 @@
     "fakeroot",
     "git",
     "openssh",
+    "fuse2",
     "noto-fonts",
     "nano",
     "scx-scheds",

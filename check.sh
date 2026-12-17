@@ -14,7 +14,7 @@ for f in build.sh run-vm.sh check.sh .github/ci-build.sh .github/boot-test.sh pr
          packages/reaper-os-desktop/snapshot/initcpio-hook tests/test-snapshot.sh .github/install-test.sh \
          profile/airootfs/usr/local/bin/reaper-vmreport profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
          packages/reaper-os-desktop/reaper-disk tests/test-disk.sh packages/reaper-os-desktop/reaper-lid packages/reaper-os-desktop/reaper-project \
-         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh tests/test-scancode.sh tests/test-voice.sh packages/reaper-os-desktop/reaper-hibernate tests/test-hibernate.sh; do
+         packages/reaper-os-desktop/reaper-get tests/test-get.sh tests/test-wifiqr.sh tests/test-btaudio.sh tests/test-scancode.sh tests/test-voice.sh packages/reaper-os-desktop/reaper-hibernate tests/test-hibernate.sh packages/reaper-os-desktop/reaper-appimage tests/test-appimage.sh; do
     if bash -n "$f" 2>/dev/null || sh -n "$f" 2>/dev/null; then ok "shell syntax: $f"; else bad "shell syntax: $f"; fi
 done
 for f in packages/*/PKGBUILD; do
@@ -608,6 +608,11 @@ grep -q 'else if (id === "sleep") Quickshell.execDetached(\["reaper-idle", "susp
   && grep -q 'SNAPTEST: hibernating' .github/install-test.sh && grep -q 'say "hibernating"' $I/snaptest.sh \
   && grep -q 'qemu-img create -f qcow2 "$work/disk.qcow2" 48G' .github/install-test.sh ) \
     && ok "hibernate: a swap file in @swap, every boot entry resumes, laptops hibernate before the battery runs out" || bad "hibernate"
+( d=packages/reaper-os-desktop; I=profile/airootfs/usr/local/share/reaper-os/install
+  bash tests/test-appimage.sh >/dev/null 2>&1 && grep -q '^application/vnd.appimage=reaper-appimage.desktop;$' $d/mimeapps.list \
+  && grep -q '^MimeType=application/vnd.appimage;application/x-iso9660-appimage;$' $d/reaper-appimage.desktop && grep -q '^Exec=reaper-appimage %f$' $d/reaper-appimage.desktop \
+  && grep -q 'usr/share/applications/reaper-appimage.desktop' $d/PKGBUILD && grep -q '^    "fuse2",$' $I/user_configuration.json ) \
+    && ok "AppImages: a double-click asks once, then runs; FUSE 2 in every install" || bad "AppImages"
 grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd "${what:-brightness}"' packages/reaper-os-desktop/reaper-brightness \
     && grep -qF 'hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("reaper-brightness keys up")' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'function keylight(percent: int)' $q/Osd.qml && grep -q '"/keys.png"' $q/OsdPanel.qml && grep -q ' keys[ )]' packages/reaper-os-desktop/PKGBUILD \

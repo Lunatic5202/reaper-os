@@ -27,6 +27,7 @@ optdepends=('deathreaper: the reaper companion in the corner and the system feed
             'wf-recorder: screen recording, on Super+Shift+R'
             'udisks2: safely remove USB drives from the launcher (Everyday brings it with gvfs)'
             'tesseract: copy text from the screen, on Super+Shift+T (with a tesseract-data language)'
+            'fuse2: AppImages run straight away instead of unpacking first'
             'zbar: read a QR code or barcode on the screen, on Super+Shift+B'
             'gtk3: Qt apps follow the graveyard palette too (through the GTK theme)'
             'kitty: used instead of foot when you have a kitty.conf of your own'
@@ -94,7 +95,7 @@ _cutin=(mid big huge band speed arrow portrait eyes cutline padlock padlock-big 
 for _c in "${_cutin[@]}"; do _files+=("cutin-$_c.png::lock/cutin/$_c.png"); done
 _files+=('cutin.json::lock/cutin/cutin.json')
 _files+=('fastfetch-logo.txt::fastfetch/logo.txt' 'fastfetch.jsonc::fastfetch/config.jsonc')
-_files+=('xdg-terminals.list' 'reaper-clean' 'reaper-get' 'reaper-disk' 'reaper-disk-check.service' 'reaper-disk-check.timer' 'reaper-lid' 'reaper-hibernate' 'reaper-rotate' 'reaper-lockkeys' 'reaper-project' 'reaper-clip-keep' 'xfconf/thunar-volman.xml' 'xfconf/thunar.xml' 'mimeapps.list' 'reaper-battery-limit' 'org.reaperos.battery-limit.policy')
+_files+=('xdg-terminals.list' 'reaper-clean' 'reaper-get' 'reaper-disk' 'reaper-disk-check.service' 'reaper-disk-check.timer' 'reaper-lid' 'reaper-hibernate' 'reaper-appimage' 'reaper-appimage.desktop' 'reaper-rotate' 'reaper-lockkeys' 'reaper-project' 'reaper-clip-keep' 'xfconf/thunar-volman.xml' 'xfconf/thunar.xml' 'mimeapps.list' 'reaper-battery-limit' 'org.reaperos.battery-limit.policy')
 for _px in "${_icons[@]}"; do _files+=("icons/reaper-os-$_px.png"); done
 for _b in "${_bar[@]}"; do _files+=("bar/$_b.png"); done
 for _s in "${_sounds[@]}"; do _files+=("sound/$_s.wav"); done
@@ -129,6 +130,9 @@ package() {
   install -Dm755 reaper-lid "$pkgdir/usr/bin/reaper-lid"
   # Hibernate: a swap file in @swap and the boot set up to resume from it.
   install -Dm755 reaper-hibernate "$pkgdir/usr/bin/reaper-hibernate"
+  # AppImages open with a double-click (and ask once before the first run).
+  install -Dm755 reaper-appimage "$pkgdir/usr/bin/reaper-appimage"
+  install -Dm644 reaper-appimage.desktop "$pkgdir/usr/share/applications/reaper-appimage.desktop"
   install -Dm755 reaper-rotate "$pkgdir/usr/bin/reaper-rotate"
   install -Dm755 reaper-lockkeys "$pkgdir/usr/bin/reaper-lockkeys"
   install -Dm755 reaper-project "$pkgdir/usr/bin/reaper-project"

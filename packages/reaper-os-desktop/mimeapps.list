@@ -30,3 +30,5 @@ application/zip=xarchiver.desktop;
 application/x-7z-compressed=xarchiver.desktop;
 application/x-tar=xarchiver.desktop;
 application/vnd.rar=xarchiver.desktop;
+application/vnd.appimage=reaper-appimage.desktop;
+application/x-iso9660-appimage=reaper-appimage.desktop;

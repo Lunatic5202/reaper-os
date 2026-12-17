@@ -382,9 +382,11 @@ the launcher has "Safely remove" and its name for each one that's plugged
 in (`> remove`): it unmounts every part of the drive, powers it off and
 says when it can come out, or that something still has it open. Everything has an app to open it: links and
 PDFs in Firefox, folders in Thunar, pictures in imv, songs and videos in mpv,
-text in Mousepad and zips in Xarchiver (Reaper OS's `mimeapps.list` in
-`/usr/share/reaper-os/xdg`; "Open with" or your own `~/.config/mimeapps.list`
-wins). Settings > Apps changes them: for the web, mail, folders, pictures,
+text in Mousepad, zips in Xarchiver and AppImages run (`reaper-appimage`:
+the first time, a notice asks before it marks the file runnable; FUSE 2 is
+in every install, and without it the AppImage unpacks itself to run).
+Reaper OS's `mimeapps.list` in `/usr/share/reaper-os/xdg` sets these;
+"Open with" or your own `~/.config/mimeapps.list` wins. Settings > Apps changes them: for the web, mail, folders, pictures,
 music, video, text and PDFs, Left and Right step through the installed apps
 that open that kind, and the choice goes into your own `mimeapps.list`
 (`reaper-settings app-default`), every type of that kind at once, with the
