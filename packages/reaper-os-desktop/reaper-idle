@@ -30,7 +30,9 @@ on_battery() {
 # battery runs out; where it can't (no swap file), logind says no at once
 # and it sleeps as always.
 go_to_sleep() {
-    if grep -qsx Battery /sys/class/power_supply/*/type; then
+    # Not after a kernel update until a restart: the new kernel can't take
+    # back memory the old one saved.
+    if grep -qsx Battery /sys/class/power_supply/*/type && [ -d "/usr/lib/modules/$(uname -r)" ]; then
         systemctl suspend-then-hibernate 2>/dev/null || systemctl suspend
     else
         systemctl suspend

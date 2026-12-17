@@ -15,16 +15,18 @@ Scope {
 
     // What this computer can do: logind's answer, read at login and each
     // time the menu opens (a swap file can come or go, a laptop can be docked).
+    // After a kernel update, hibernate waits for a restart: the new kernel
+    // can't take back memory the old one saved, so it would start afresh.
     property bool canSleep: true
     property bool canHibernate: false
     Process {
         id: can
-        command: ["sh", "-c", "for w in CanSuspend CanHibernate; do busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager $w 2>/dev/null || echo none; done"]
+        command: ["sh", "-c", "for w in CanSuspend CanHibernate; do busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager $w 2>/dev/null || echo none; done; [ -d /usr/lib/modules/$(uname -r) ] || echo kernel-updated"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.trim().split("\n")
                 root.canSleep = (l[0] || "").indexOf('"yes"') >= 0 || (l[0] || "") === "none"
-                root.canHibernate = (l[1] || "").indexOf('"yes"') >= 0
+                root.canHibernate = (l[1] || "").indexOf('"yes"') >= 0 && l.indexOf("kernel-updated") < 0
             }
         }
     }

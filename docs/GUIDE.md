@@ -422,7 +422,9 @@ entry, snapshots' included, and puts mkinitcpio's `resume` hook before
 sleeping on battery (the lid, the idle timer or the sleep stone) becomes
 suspend-then-hibernate, so systemd hibernates it before the battery runs
 out; where hibernate isn't set up, logind says no at once and it sleeps as
-always. On a system installed before this, or a disk that was too small then
+always. After a kernel update and before a restart, the hibernate stone
+steps aside and idle sleep stays plain sleep, since the new kernel can't
+take back memory the old one saved. On a system installed before this, or a disk that was too small then
 and has grown, run `sudo reaper-hibernate setup` and restart;
 `reaper-hibernate` alone says whether it's on.
 

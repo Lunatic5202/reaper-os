@@ -598,7 +598,7 @@ grep -qF 'hl.bind(key("Escape"), hl.dsp.global("reaper:session"))' packages/reap
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
 grep -q 'else if (id === "sleep") Quickshell.execDetached(\["reaper-idle", "suspend"\])' $q/SessionMenu.qml \
     && grep -q 'else if (id === "hibernate") Quickshell.execDetached(\["systemctl", "hibernate"\])' $q/SessionMenu.qml \
-    && grep -q 'for w in CanSuspend CanHibernate; do busctl call org.freedesktop.login1' $q/SessionMenu.qml \
+    && grep -q 'for w in CanSuspend CanHibernate; do busctl call org.freedesktop.login1' $q/SessionMenu.qml && grep -q 'l.indexOf("kernel-updated") < 0' $q/SessionMenu.qml \
     && grep -q 'canHibernate: root.canHibernate' $q/SessionMenu.qml && grep -q 'before_sleep_cmd = loginctl lock-session' packages/reaper-os-desktop/hypridle.conf \
     && grep -q '"sleep", "suspend", "hibernate"' $q/Launcher.qml \
     && ok "power menu: sleep, and hibernate where it can, both behind the lock" || bad "power menu sleep"
