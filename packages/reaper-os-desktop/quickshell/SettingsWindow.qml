@@ -38,7 +38,7 @@ Scope {
     property var about: ({})
     property string updState: ""
     property var updList: []
-    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false })
+    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false, enabled: true })
     property var keys: ({ repeat: "normal", numlock: false })
     property var battery: ({ battery: false, limitable: false, limit: 100 })
     property var idle: ({ lock: 10, off: 15, sleep: 20, plugged: 0, own: false })
@@ -179,7 +179,7 @@ Scope {
         command: ["reaper-settings", "pointer"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const p = { speed: 0, natural: true, tap: true, touchpad: false, hide: false }
+                const p = { speed: 0, natural: true, tap: true, touchpad: false, hide: false, enabled: true }
                 for (const line of text.split("\n")) {
                     const f = root.fields(line)
                     if (f[0] === "speed") p.speed = Number(f[1]) || 0
@@ -187,6 +187,7 @@ Scope {
                     else if (f[0] === "tap") p.tap = f[1] === "1"
                     else if (f[0] === "touchpad") p.touchpad = f[1] === "1"
                     else if (f[0] === "hide") p.hide = f[1] === "1"
+                    else if (f[0] === "enabled") p.enabled = f[1] !== "0"
                 }
                 root.pointer = p
             }
@@ -496,10 +497,15 @@ Scope {
                 onSoundsSet: on => Sound.set(on, Sound.ambience)
                 onPointerSet: (speed, natural, tap) => root.run(["pointer", String(speed), natural ? "1" : "0", tap ? "1" : "0", "save"],
                     "Changing the pointer...", "Done.", "Couldn't change the pointer",
-                    ok => { if (ok) root.pointer = { speed: speed, natural: natural, tap: tap, touchpad: root.pointer.touchpad, hide: !!root.pointer.hide } })
+                    ok => { if (ok) root.pointer = Object.assign({}, root.pointer, { speed: speed, natural: natural, tap: tap }) })
                 onPointerHideSet: on => root.run(["pointer-hide", on ? "1" : "0", "save"],
                     "Changing the pointer...", on ? "Done. It hides while you type." : "Done. It stays while you type.", "Couldn't change the pointer",
                     ok => { if (ok) root.pointer = Object.assign({}, root.pointer, { hide: on }) })
+                onTouchpadSet: on => root.run(["touchpad", on ? "on" : "off"],
+                    on ? "Switching the touchpad on..." : "Switching the touchpad off...",
+                    on ? "Done. The touchpad is on." : "Done. It comes back when you sign in again, or with the touchpad key.",
+                    "Couldn't switch the touchpad",
+                    ok => { if (ok) root.pointer = Object.assign({}, root.pointer, { enabled: on }) })
                 outputs: root.outputs
                 inputs: root.inputs
                 soundApps: root.soundApps

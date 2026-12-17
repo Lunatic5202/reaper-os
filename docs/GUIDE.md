@@ -442,7 +442,8 @@ staying under the lid, and the laptop doesn't sleep. Opening the lid brings
 the screen back as you last set it in Settings > Screens, or left off if you
 turned it off there. With no other screen, the lid sleeps the laptop as
 always. The mic mute key mutes the microphone, the keyboard light keys step
-its backlight, and a calculator or search key opens the launcher.
+its backlight and show how bright it is on the popup, and a calculator or
+search key opens the launcher.
 
 Super+P (or the laptop's screen key, or "second screen" in the launcher)
 steps through what a second screen shows: side by side, the same picture on
@@ -925,7 +926,12 @@ Regenerate with:
   window: sideways to the next one or the one before, up to fill the screen
   and keep the bar (again to put it back), and down to close it, the window
   fading as the fingers go, so lifting them early keeps it. Two-finger
-  pinches stay with the app. The key sheet (Super+/) lists them all. Power sets how full a laptop's battery
+  pinches stay with the app. The key sheet (Super+/) lists them all. The
+  laptop's touchpad key, or the switch on the Mouse page, turns the
+  touchpad off while a mouse does the work, with a popup that says which
+  way it went (`reaper-settings touchpad off`). It's never saved: the next
+  sign-in brings it back, so a mouse that breaks can't leave you stuck.
+  Power sets how full a laptop's battery
   charges: full, 80% or 60%, for a laptop that lives plugged in. It goes
   through `pkexec` to `/usr/lib/reaper-os/reaper-battery-limit`, which takes
   only those three numbers and writes only the battery's charge thresholds;
@@ -1085,6 +1091,9 @@ Written without access to Arch's package repos, so check on first build:
 - A recording with your voice on real hardware: that the game and the mic
   both come through in step, and that your sound stays on your speakers
   afterwards.
+- The touchpad key on real laptops: some send it with Super+Ctrl held,
+  which is bound too, and a few switch the touchpad off in the firmware
+  themselves, which this would undo.
 - The airplane key on real laptops: that it reaches Hyprland as
   XF86RFKill rather than being handled by the firmware too, which would
   switch the radios twice.

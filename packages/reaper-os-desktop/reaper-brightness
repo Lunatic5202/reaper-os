@@ -1,16 +1,30 @@
 #!/bin/sh
 # Change the screen brightness and show it on the Reaper OS popup.
 #   reaper-brightness up|down [STEP]   (STEP defaults to 5%)
+#   reaper-brightness keys up|down     the keyboard's own light, a step at a time
 # A laptop panel goes through brightnessctl. A desktop monitor has no
 # backlight device, so with ddcutil installed it is asked over DDC/CI instead
 # (the first monitor that answers; turn DDC/CI on in its own menu if it doesn't).
+usage() { echo "usage: reaper-brightness up|down [STEP] | keys up|down" >&2; exit 2; }
+show() { qs -p /usr/share/reaper-os/quickshell ipc call osd "${what:-brightness}" "$1" >/dev/null 2>&1 || true; }
+
+# Most keyboards have two or three steps; the popup shows how far along.
+if [ "$1" = keys ]; then
+    case "$2" in up) by=1+ ;; down) by=1- ;; *) usage ;; esac
+    dev='*::kbd_backlight' what=keylight
+    brightnessctl -q -d "$dev" set "$by" 2>/dev/null || exit 0
+    cur=$(brightnessctl -d "$dev" get 2>/dev/null) max=$(brightnessctl -d "$dev" max 2>/dev/null)
+    [ -n "$cur" ] && [ -n "$max" ] && [ "$max" -gt 0 ] 2>/dev/null || exit 0
+    show $((cur * 100 / max))
+    exit 0
+fi
+
 step="${2:-5%}"
 case "$1" in
     up) sign=+ ;;
     down) sign=- ;;
-    *) echo "usage: reaper-brightness up|down [STEP]" >&2; exit 2 ;;
+    *) usage ;;
 esac
-show() { qs -p /usr/share/reaper-os/quickshell ipc call osd brightness "$1" >/dev/null 2>&1 || true; }
 
 if brightnessctl -q -c backlight info >/dev/null 2>&1; then
     brightnessctl -q -c backlight set "$step$sign"

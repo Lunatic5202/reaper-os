@@ -16,7 +16,7 @@ qml = f'''
 import QtQuick
 import "{(pkg / 'quickshell').as_uri()}"
 Rectangle {{
-    width: 260; height: 180; color: "#0b0a0e"
+    width: 260; height: 300; color: "#0b0a0e"
     Column {{
         x: 10; y: 10; spacing: 6
         OsdPanel {{ objectName: "vol"; barDir: "{pkg / 'bar'}"; animate: false; kind: "volume"; value: 0.62 }}
@@ -24,6 +24,8 @@ Rectangle {{
         OsdPanel {{ objectName: "on"; barDir: "{pkg / 'bar'}"; animate: false; kind: "mic"; value: 0.8; muted: false }}
         OsdPanel {{ objectName: "air"; barDir: "{pkg / 'bar'}"; animate: false; kind: "airplane"; value: 0; muted: true }}
         OsdPanel {{ objectName: "ground"; barDir: "{pkg / 'bar'}"; animate: false; kind: "airplane"; value: 0; muted: false }}
+        OsdPanel {{ objectName: "padoff"; barDir: "{pkg / 'bar'}"; animate: false; kind: "touchpad"; value: 0; muted: true }}
+        OsdPanel {{ objectName: "keys"; barDir: "{pkg / 'bar'}"; animate: false; kind: "keylight"; value: 0.5 }}
     }}
 }}
 '''
@@ -36,7 +38,7 @@ if v.errors():
     for e in v.errors():
         print(e.toString())
     sys.exit(1)
-v.resize(QSize(260, 180))
+v.resize(QSize(260, 300))
 v.show()
 app.processEvents()
 
@@ -62,6 +64,12 @@ if shown_texts(on) != ["microphone on"]:
 air, ground = (root.findChild(QQuickItem, n) for n in ("air", "ground"))
 if shown_texts(air) != ["airplane mode on"] or shown_texts(ground) != ["airplane mode off"] or air.property("lit") != 0:
     bad.append("airplane: " + repr(shown_texts(air)) + repr(shown_texts(ground)))
+padoff = root.findChild(QQuickItem, "padoff")
+keys = root.findChild(QQuickItem, "keys")
+if "50" not in shown_texts(keys) or keys.property("lit") != 8:
+    bad.append(f"keyboard light: {shown_texts(keys)!r} lit {keys.property('lit')}")
+if shown_texts(padoff) != ["touchpad off"] or padoff.property("lit") != 0:
+    bad.append("touchpad: " + repr(shown_texts(padoff)))
 if off.property("lit") != 0 or on.property("lit") != 0 or vol.property("lit") != 10:
     bad.append(f"embers lit: vol {vol.property('lit')}, mic {off.property('lit')}/{on.property('lit')}")
 if len(sys.argv) > 1:
@@ -69,4 +77,4 @@ if len(sys.argv) > 1:
 if bad:
     print("\n".join(bad))
     sys.exit(1)
-print("osd: volume fills its embers; the microphone and airplane mode say which way, with no level")
+print("osd: volume and the keyboard light fill their embers; the microphone, airplane mode and the touchpad say which way, with no level")

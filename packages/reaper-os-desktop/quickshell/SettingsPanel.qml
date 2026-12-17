@@ -45,7 +45,7 @@ FocusScope {
     property var outputs: []                   // { id, name, inUse, volume 0-1, muted }: speakers, headphones
     property var inputs: []                    // the same, for microphones
     property var soundApps: []                 // { id, name, volume, muted }: apps playing sound now
-    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false })
+    property var pointer: ({ speed: 0, natural: true, tap: true, touchpad: false, hide: false, enabled: true })
     property var keys: ({ repeat: "normal", numlock: false })
     property var battery: ({ battery: false, limitable: false, limit: 100 })
     property var clock: ({ zone: "UTC", windows: false })   // reaper-settings time
@@ -93,6 +93,7 @@ FocusScope {
     signal soundMute(int id, bool muted)
     signal pointerSet(real speed, bool natural, bool tap)
     signal pointerHideSet(bool on)
+    signal touchpadSet(bool on)
     signal keysSet(string repeat, bool numlock)
     signal batteryLimitSet(int limit)
     signal idleSet(string which, int minutes)
@@ -1261,6 +1262,16 @@ FocusScope {
             visible: !w.pointer.touchpad
             width: w.tw * w.k
             text: "No touchpad on this computer. These apply if you plug one in."
+        }
+        Row {
+            spacing: 8 * w.k
+            visible: !!w.pointer.touchpad
+            Toggle {
+                objectName: "pad-toggle"
+                on: w.pointer.enabled !== false
+                onToggled: w.touchpadSet(w.pointer.enabled === false)
+            }
+            Label { text: "use the touchpad (it comes back when you sign in)" }
         }
         Row {
             spacing: 8 * w.k

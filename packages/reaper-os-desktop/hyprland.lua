@@ -351,14 +351,20 @@ hl.bind("XF86AudioNext", hl.dsp.global("reaper:next"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.global("reaper:previous"), { locked = true })
 hl.bind("XF86AudioStop", hl.dsp.global("reaper:playpause"), { locked = true })
 -- The keyboard's own light, a step at a time (most have two or three).
-hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("brightnessctl -q -d '*::kbd_backlight' set 1+"), { locked = true })
-hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q -d '*::kbd_backlight' set 1-"), { locked = true })
+hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("reaper-brightness keys up"), { locked = true })
+hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("reaper-brightness keys down"), { locked = true })
 -- The calculator and search keys open the launcher, which does sums,
 -- conversions and finding things.
 hl.bind("XF86Calculator", hl.dsp.global("reaper:launcher"))
 -- The airplane key: every radio off, or back on (Bluetooth only if it was on).
 hl.bind("XF86RFKill", hl.dsp.exec_cmd("reaper-settings airplane toggle"), { locked = true })
 hl.bind("XF86Search", hl.dsp.global("reaper:launcher"))
+-- The touchpad key: off while a mouse does the work, or back on. Some
+-- laptops send it with Super+Ctrl held, as Windows expects.
+hl.bind("XF86TouchpadToggle", hl.dsp.exec_cmd("reaper-settings touchpad toggle"), { locked = true })
+hl.bind("SUPER + CTRL + XF86TouchpadToggle", hl.dsp.exec_cmd("reaper-settings touchpad toggle"), { locked = true })
+hl.bind("XF86TouchpadOn", hl.dsp.exec_cmd("reaper-settings touchpad on"), { locked = true })
+hl.bind("XF86TouchpadOff", hl.dsp.exec_cmd("reaper-settings touchpad off"), { locked = true })
 -- What a second screen shows, in turn: side by side, the same picture, only
 -- the other screen, only the laptop's (reaper-project).
 hl.bind(key("P"), hl.dsp.exec_cmd("reaper-project"))

@@ -1,5 +1,5 @@
 // Shows OsdPanel near the bottom of the focused screen for a moment when the
-// volume changes or the microphone is muted (PipeWire), airplane mode switches, or the brightness changes (reaper-brightness tells
+// volume changes or the microphone is muted (PipeWire), airplane mode switches, the touchpad goes off or on, or the screen's or keyboard's light changes (reaper-brightness tells
 // it over Quickshell's IPC). Nothing runs while it's hidden.
 import QtQuick
 import Quickshell
@@ -59,6 +59,10 @@ Scope {
     IpcHandler {
         target: "osd"
         function brightness(percent: int): void { root.show("brightness", percent / 100, false) }
+        // reaper-brightness keys: the keyboard's own light.
+        function keylight(percent: int): void { root.show("keylight", percent / 100, false) }
+        // reaper-settings touchpad, from the touchpad key or Settings.
+        function touchpad(on: bool): void { root.show("touchpad", 0, !on) }
     }
 
     LazyLoader {

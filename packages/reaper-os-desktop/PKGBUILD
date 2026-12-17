@@ -49,7 +49,7 @@ _fontlicenses=(Jersey10 Jacquard12 JacquardaBastarda9 AtkinsonHyperlegible Lexen
 _cursors=(default pointer grab grabbing text crosshair not-allowed ew-resize ns-resize nwse-resize nesw-resize move help wait progress)
 _sounds=(open close notify critical lock unlock wrong ambience-night ambience-day
          cutin-slash cutin-stage cutin-banner cutin-fight cutin-battle shutter record)
-_bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3 phone mk-pen mk-box mk-arrow mk-veil mk-text mk-crop dropper key beam plane)
+_bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3 phone mk-pen mk-box mk-arrow mk-veil mk-text mk-crop dropper key beam plane pad keys)
 _files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find' 'gamemode/gamemode.png' 'gamemode/gamemode.json' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-addon' 'addon-bar.qml::addons/example/bar.qml' 'addon-panel.qml::addons/example/panel.qml' 'addon-moon.js::addons/example/moon.js' 'addon-about::addons/example/about'
         'reaper-apptheme' 'gtk-colors.css::gtk/colors.css' 'gtk-gtk3.css::gtk/gtk3.css' 'gtk-gtk4.css::gtk/gtk4.css'

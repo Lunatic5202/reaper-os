@@ -585,9 +585,11 @@ grep -qF 'hl.bind(key("SPACE"), hl.dsp.global("reaper:launcher"))' packages/reap
 grep -qF 'hl.bind(key("Escape"), hl.dsp.global("reaper:session"))' packages/reaper-os-desktop/hyprland.lua \
     && grep -q 'name: "session"' $q/SessionMenu.qml && grep -q 'SessionMenu { id: session' $q/shell.qml \
     && ok "Super+Escape opens the power menu" || bad "power menu shortcut"
-grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd brightness' packages/reaper-os-desktop/reaper-brightness \
+grep -qF 'reaper-brightness up"' packages/reaper-os-desktop/hyprland.lua && grep -q 'ipc call osd "${what:-brightness}"' packages/reaper-os-desktop/reaper-brightness \
+    && grep -qF 'hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("reaper-brightness keys up")' packages/reaper-os-desktop/hyprland.lua \
+    && grep -q 'function keylight(percent: int)' $q/Osd.qml && grep -q '"/keys.png"' $q/OsdPanel.qml && grep -q ' keys)' packages/reaper-os-desktop/PKGBUILD \
     && grep -q 'target: "osd"' $q/Osd.qml && grep -q '^    Osd { suppressed: settings.open }$' $q/shell.qml \
-    && ok "volume and brightness popup wired" || bad "volume or brightness popup"
+    && ok "volume, brightness and keyboard light popup wired" || bad "volume or brightness popup"
 grep -q 'DayNight {' $q/Wallpaper.qml && grep -q 'pinnedTime !== "auto" ? pinnedTime : Mode.phase' $q/Wallpaper.qml && grep -q 'pragma Singleton' $q/Mode.qml \
     && grep -q 'hyprlock-day.conf' packages/reaper-os-desktop/reaper-lock \
     && ok "day and night wired into wallpaper and lock" || bad "day and night wiring"
@@ -699,7 +701,7 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && grep -q 'onVpnToggled: Vpn.quick()' $q/QuickSettings.qml && grep -q 'onHotspotToggled: Hotspot.toggle()' $q/QuickSettings.qml \
         && ok "quick settings answer clicks, drags and Esc; airplane mode, a VPN and the hotspot get tiles" || bad "quick settings panel test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-osd.py >/dev/null 2>&1 \
-        && ok "popup: volume fills its embers; the microphone says muted or on" || bad "popup test"
+        && ok "popup: volume fills its embers; the microphone, airplane mode and the touchpad say which way" || bad "popup test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-bar.py >/dev/null 2>&1 \
         && ok "bar tray: left, middle and right clicks reach the app; empty takes no room; the hourglass; candles that call" || bad "bar tray test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-launcher.py >/dev/null 2>&1 \
@@ -1241,7 +1243,8 @@ lrun() { PATH=$lt/bin:$PATH XDG_CONFIG_HOME=$lt/cfg REAPER_SYSROOT=$lt/root sh $
   && grep -q 'hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("reaper-lid open"), { locked = true })' $d/hyprland.lua \
   && grep -q "exec reaper-lid sync" $d/hyprland.lua && grep -q "'reaper-lid'" $d/PKGBUILD && grep -q 'install -Dm755 reaper-lid' $d/PKGBUILD \
   && grep -q 'XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")' $d/hyprland.lua \
-  && grep -q "XF86KbdBrightnessUp\", hl.dsp.exec_cmd(\"brightnessctl -q -d '\\*::kbd_backlight' set 1+\")" $d/hyprland.lua \
+  && grep -q "XF86KbdBrightnessUp\", hl.dsp.exec_cmd(\"reaper-brightness keys up\")" $d/hyprland.lua \
+  && grep -q "brightnessctl -q -d \"\$dev\" set" $d/reaper-brightness && grep -q "dev='\\*::kbd_backlight'" $d/reaper-brightness \
   && grep -q 'XF86Calculator", hl.dsp.global("reaper:launcher")' $d/hyprland.lua ) \
   && grep -q 'hl.dsp.workspace.toggle_special("pocket")' $d/hyprland.lua && grep -q 'hl.dsp.window.move({ workspace = "special:pocket" })' $d/hyprland.lua \
   && grep -q 'hl.bind(key("mouse_down"), hl.dsp.focus({ workspace = "e+1" }))' $d/hyprland.lua \
@@ -1533,10 +1536,22 @@ if node tests/test-airplane.js $q/Airplane.qml >/dev/null \
    && grep -q 'onAirplaneToggled: Airplane.toggle()' $q/QuickSettings.qml \
    && grep -q 'else if (id === "airplane") Airplane.toggle()' $q/Launcher.qml \
    && grep -q 'root.show("airplane", 0, Airplane.on)' $q/Osd.qml \
-   && grep -q "'quickshell/Airplane.qml'" $d/PKGBUILD && grep -q ' Airplane.qml ' $d/PKGBUILD && grep -q ' plane)' $d/PKGBUILD \
+   && grep -q "'quickshell/Airplane.qml'" $d/PKGBUILD && grep -q ' Airplane.qml ' $d/PKGBUILD && grep -q ' plane[ )]' $d/PKGBUILD \
    && grep -q 'airplane-bluetooth' <(sed -n '/^airplane_set()/,/^}/p' $d/reaper-settings); then
   ok "airplane mode: the key, a tile, the launcher, a plane in the bar, and Bluetooth back only if it was on"
 else bad "airplane mode"; fi
+# The touchpad key: every touchpad off by its own name while a mouse does the
+# work, with a popup and a switch in Settings, never saved past sign-out.
+if grep -qF 'hl.bind("XF86TouchpadToggle", hl.dsp.exec_cmd("reaper-settings touchpad toggle"), { locked = true })' $d/hyprland.lua \
+   && grep -qF 'hl.bind("SUPER + CTRL + XF86TouchpadToggle"' $d/hyprland.lua \
+   && grep -q 'XDG_RUNTIME_DIR' <(grep '^pad_state=' $d/reaper-settings) \
+   && grep -q "hl.device({ name = '\$name', enabled = \$on })" <(sed -n '/^touchpad_set()/,/^}/p' $d/reaper-settings) \
+   && grep -q 'function touchpad(on: bool): void { root.show("touchpad", 0, !on) }' $q/Osd.qml \
+   && grep -q '"/pad.png"' $q/OsdPanel.qml && grep -q ' pad[ )]' $d/PKGBUILD \
+   && grep -q 'objectName: "pad-toggle"' $q/SettingsPanel.qml \
+   && grep -q 'onTouchpadSet: on => root.run(\["touchpad"' $q/SettingsWindow.qml; then
+  ok "touchpad key: off while a mouse works, a popup, a switch in Settings, back on at the next sign-in"
+else bad "touchpad key"; fi
 
 # Recordings hear the computer's sound, or your voice from the launcher:
 # stand-ins for wpctl and wf-recorder show which device wf-recorder gets.

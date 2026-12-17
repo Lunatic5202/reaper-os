@@ -1,4 +1,4 @@
-// The volume, microphone, brightness and airplane popup: a small notched pixel panel with a glyph
+// The volume, microphone, brightness, keyboard light, airplane and touchpad popup: a small notched pixel panel with a glyph
 // and a row of sixteen cells that fill with ember, rust past 100%. Pure
 // QtQuick: Osd.qml shows it when the volume or brightness changes. It rises
 // a few art pixels and dithers in (reveal), the embers fill or burn out one
@@ -15,9 +15,10 @@ Item {
     property real titleScale: fontScale
     // Pixel fonts have no bold, and a made-up one smears them.
     property bool fontBold: true
-    property string kind: "volume"     // volume | brightness | mic | airplane
-    // The microphone and airplane mode have no level, only which way they went.
-    readonly property bool plain: kind === "mic" || kind === "airplane"
+    property string kind: "volume"     // volume | brightness | keylight | mic | airplane | touchpad
+    // The microphone, airplane mode and the touchpad have no level, only
+    // which way they went (muted: the touchpad is off).
+    readonly property bool plain: kind === "mic" || kind === "airplane" || kind === "touchpad"
     property real value: 0.5           // 0..1.5
     property bool muted: false
     property string barDir: "/usr/share/reaper-os/bar"
@@ -47,7 +48,7 @@ Item {
 
     Image {
         x: 5 * osd.k; y: 5 * osd.k
-        source: "file://" + osd.barDir + (osd.kind === "volume" ? "/speaker.png" : osd.kind === "mic" ? "/mic.png" : osd.kind === "airplane" ? "/plane.png" : "/sun.png")
+        source: "file://" + osd.barDir + (osd.kind === "volume" ? "/speaker.png" : osd.kind === "mic" ? "/mic.png" : osd.kind === "airplane" ? "/plane.png" : osd.kind === "touchpad" ? "/pad.png" : osd.kind === "keylight" ? "/keys.png" : "/sun.png")
         smooth: false
         width: sourceSize.width * osd.k; height: sourceSize.height * osd.k
         opacity: osd.muted !== (osd.kind === "airplane") ? 0.45 : 1
@@ -59,6 +60,7 @@ Item {
         x: (4 + 9 + 4) * osd.k
         anchors.verticalCenter: parent.verticalCenter
         text: osd.kind === "airplane" ? (osd.muted ? "airplane mode on" : "airplane mode off")
+            : osd.kind === "touchpad" ? (osd.muted ? "touchpad off" : "touchpad on")
             : osd.muted ? "microphone muted" : "microphone on"
         color: osd.muted ? "#c7582e" : "#ebcfb1"
         font.family: osd.fontFamily; font.pixelSize: Math.round(12 * osd.fontScale); font.bold: osd.fontBold

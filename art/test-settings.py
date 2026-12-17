@@ -96,6 +96,7 @@ Item {{
         pointer: ({{ speed: 0, natural: true, tap: true, touchpad: true }})
         onPointerSet: (sp, nat, tap) => {{ note("pointer " + sp + " " + nat + " " + tap); pointer = {{ speed: sp, natural: nat, tap: tap, touchpad: true }} }}
         onPointerHideSet: on => {{ note("hide " + on); pointer = Object.assign({{}}, pointer, {{ hide: on }}) }}
+        onTouchpadSet: on => {{ note("touchpad " + on); pointer = Object.assign({{}}, pointer, {{ enabled: on }}) }}
         keys: ({{ repeat: "normal", numlock: false }})
         battery: ({{ battery: true, limitable: true, limit: 100 }})
         onBatteryLimitSet: l => {{ note("battery " + l); battery = {{ battery: true, limitable: true, limit: l }} }}
@@ -492,8 +493,17 @@ for want_on in (True, False):
     QTest.qWait(30)
     want(last() == "hide " + ("true" if want_on else "false"), "the pointer hides while typing, and stops: " + last())
 want(click_text("hide the pointer while you type"), "says what the switch does")
+pt = root.findChild(QObject, "pad-toggle")
+want(pt is not None and pt.isVisible(), "a switch for the touchpad itself")
+for want_on in (False, True):
+    p = pt.mapToScene(QPointF(pt.width() / 4, pt.height() / 2)).toPoint()
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, p)
+    QTest.qWait(30)
+    want(last() == "touchpad " + ("true" if want_on else "false"), "the touchpad off, and on again: " + last())
+shot("mouse-touchpad-off")
 w.setProperty("pointer", {"speed": 0, "natural": True, "tap": True, "touchpad": False})
 QTest.qWait(30)
+want(not pt.isVisible(), "no touchpad switch without a touchpad")
 shot("mouse-no-touchpad")
 want(click_text("No touchpad on this computer. These apply if you plug one in."), "says there's no touchpad")
 

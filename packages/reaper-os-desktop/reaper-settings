@@ -20,6 +20,8 @@
 #   reaper-settings hotspot-on|hotspot-off   share this computer's internet over Wi-Fi
 #   reaper-settings airplane           airplane, on|off|none: every radio switched off
 #   reaper-settings airplane on|off|toggle   Bluetooth comes back only if it was on
+#   reaper-settings touchpad           touchpad, on|off|none
+#   reaper-settings touchpad on|off|toggle   until you sign out, never saved
 #   reaper-settings bt [scan]          power<TAB>on|off|none, then one line per
 #                                      device: dev, address, paired, connected,
 #                                      kind, name
@@ -32,7 +34,8 @@
 #   reaper-settings keyboard LAYOUTS [save]   e.g. us,de; Alt+Shift switches
 #   reaper-settings pointer            speed (-1 to 1), natural (0|1), tap (0|1),
 #                                      touchpad (0|1: one is there), hide (0|1:
-#                                      hidden while you type), one per line
+#                                      hidden while you type), enabled (0|1: the
+#                                      touchpad is on), one per line
 #   reaper-settings pointer SPEED NATURAL TAP [save]
 #                                      SPEED -1 to 1 in steps of 0.25; NATURAL and
 #                                      TAP (natural scrolling, tap to click) 0|1
@@ -74,6 +77,8 @@ export LC_ALL=C
 tab=$(printf '\t')
 
 conf_dir="${XDG_CONFIG_HOME:-$HOME/.config}/reaper-os"
+# Gone when you sign out, like the touchpad being off.
+pad_state="${XDG_RUNTIME_DIR:-/tmp/reaper-os-$(id -u)}/reaper-os-touchpad-off"
 conf="$conf_dir/settings.lua"
 
 fail() { printf 'fail\t%s\n' "$*"; exit 1; }
@@ -389,7 +394,9 @@ pointer() {
         hyprctl devices 2>/dev/null | grep -qi 'touchpad' && pad=1
         local hide=0
         grep -- ' -- hide$' "$conf" 2>/dev/null | tail -n1 | grep -q 'hide_on_key_press = true' && hide=1
-        printf 'speed\t%s\nnatural\t%s\ntap\t%s\ntouchpad\t%s\nhide\t%s\n' "${speed:-0}" "$natural" "$tap" "$pad" "$hide"
+        local enabled=1
+        [ -e "$pad_state" ] && enabled=0
+        printf 'speed\t%s\nnatural\t%s\ntap\t%s\ntouchpad\t%s\nhide\t%s\nenabled\t%s\n' "${speed:-0}" "$natural" "$tap" "$pad" "$hide" "$enabled"
         return
     fi
     speed="$1" natural="${2:-}" tap="${3:-}"
@@ -401,6 +408,37 @@ pointer() {
     local line="hl.config({ input = { sensitivity = $speed, touchpad = { natural_scroll = $nat, tap_to_click = $tp } } })"
     hypr_eval "$line"
     [ "${4:-}" = save ] && save_line "pointer" "$line"
+    echo ok
+}
+
+# The touchpad off, with the laptop's touchpad key or Settings, while a mouse
+# does the work. Never saved: signing in again brings it back, so a mouse
+# that breaks can't leave you with no pointer at all.
+touchpads() {
+    hyprctl devices 2>/dev/null | awk '
+        /^[^ \t]/ { mice = ($0 ~ /^mice:/) }
+        mice && prev ~ /Mouse at/ && tolower($0) ~ /touchpad/ { gsub(/^[ \t]+|[ \t]+$/, ""); print }
+        { prev = $0 }'
+}
+touchpad() {
+    if [ -z "$(touchpads)" ]; then printf 'touchpad\tnone\n'
+    elif [ -e "$pad_state" ]; then printf 'touchpad\toff\n'
+    else printf 'touchpad\ton\n'; fi
+}
+touchpad_set() {
+    local to=$1 pads name on
+    case "$to" in on|off|toggle) ;; *) fail "on, off or toggle" ;; esac
+    pads=$(touchpads)
+    [ -n "$pads" ] || fail "this computer has no touchpad"
+    [ "$to" = toggle ] && { [ -e "$pad_state" ] && to=on || to=off; }
+    [ "$to" = on ] && on=true || on=false
+    while IFS= read -r name; do
+        # Hyprland's own names: lower case, no spaces or quotes.
+        [[ "$name" =~ ^[A-Za-z0-9:._/+-]+$ ]] || continue
+        hypr_eval "hl.device({ name = '$name', enabled = $on })"
+    done <<<"$pads"
+    if [ "$to" = off ]; then mkdir -p "${pad_state%/*}"; : >"$pad_state"; else rm -f "$pad_state"; fi
+    qs -p /usr/share/reaper-os/quickshell ipc call osd touchpad "$on" >/dev/null 2>&1 || true
     echo ok
 }
 
@@ -650,6 +688,7 @@ case "${1:-}" in
     keyboard-layouts) keyboard_layouts ;;
     keyboard) keyboard "${2:-}" "${3:-}" ;;
     pointer) shift; pointer "$@" ;;
+    touchpad) if [ -n "${2:-}" ]; then touchpad_set "$2"; else touchpad; fi ;;
     pointer-hide) pointer_hide "${2:-}" "${3:-}" ;;
     keys) shift; keys "$@" ;;
     battery) shift; battery "$@" ;;
@@ -661,5 +700,5 @@ case "${1:-}" in
     about) about ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
-    *) sed -n '2,66s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,69s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

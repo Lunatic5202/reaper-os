@@ -48,7 +48,7 @@ case "$*" in
 esac
 EOF
 chmod +x "$t/bin/"*
-export PATH="$t/bin:$PATH" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" LOG="$t/log" VPNS="$t/vpns" RF="$t/rf"
+export PATH="$t/bin:$PATH" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" LOG="$t/log" VPNS="$t/vpns" RF="$t/rf" XDG_RUNTIME_DIR="$t/run"
 : >"$LOG"
 tab=$(printf '\t')
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -162,14 +162,29 @@ a=$(REAPER_ROOT="$r" bash "$S" about)
 grep -qx "name${tab}Fedora Linux" <<<"$a" && grep -qx "kind${tab}rice" <<<"$a" || fail "about under just the rice: $a"
 # The pointer: defaults, then what was saved; the touchpad found by name.
 p=$(bash "$S" pointer)
-[ "$p" = "$(printf 'speed\t0\nnatural\t1\ntap\t1\ntouchpad\t0\nhide\t0')" ] || fail "pointer defaults: $p"
+[ "$p" = "$(printf 'speed\t0\nnatural\t1\ntap\t1\ntouchpad\t0\nhide\t0\nenabled\t1')" ] || fail "pointer defaults: $p"
 [ "$(bash "$S" pointer -0.5 0 1 save)" = ok ] || fail "pointer set"
 grep -qF 'hl.config({ input = { sensitivity = -0.5, touchpad = { natural_scroll = false, tap_to_click = true } } }) -- pointer' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "pointer saved"
 grep -q 'kb_layout = "us,de"' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "the keyboard line kept beside it"
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; [ "$1" = devices ] && printf "mice:\\n\\tMouse at 0x1:\\n\\t\\tsynps/2-synaptics-touchpad\\n"; echo ok\n' >"$t/bin/hyprctl"
 p=$(bash "$S" pointer)
-[ "$p" = "$(printf 'speed\t-0.5\nnatural\t0\ntap\t1\ntouchpad\t1\nhide\t0')" ] || fail "pointer read back: $p"
+[ "$p" = "$(printf 'speed\t-0.5\nnatural\t0\ntap\t1\ntouchpad\t1\nhide\t0\nenabled\t1')" ] || fail "pointer read back: $p"
+# The touchpad off and on: every touchpad by its own name, not the mouse,
+# and only until sign-out (a file in the runtime directory).
+printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; [ "$1" = devices ] && printf "mice:\\n\\tMouse at 0x1:\\n\\t\\tsynps/2-synaptics-touchpad\\n\\t\\t\\tdefault speed: 0\\n\\tMouse at 0x2:\\n\\t\\tlogitech-usb-receiver\\nkeyboards:\\n\\tKeyboard at 0x3:\\n\\t\\ttouchpad-hotkeys\\n"; echo ok\n' >"$t/bin/hyprctl"
+printf '#!/bin/bash\necho "qs $*" >>"$LOG"\n' >"$t/bin/qs"; chmod +x "$t/bin/qs"
+[ "$(bash "$S" touchpad)" = "touchpad${tab}on" ] || fail "touchpad on at first: $(bash "$S" touchpad)"
+: >"$LOG"; [ "$(bash "$S" touchpad toggle)" = ok ] && [ "$(bash "$S" touchpad)" = "touchpad${tab}off" ] || fail "touchpad toggle off"
+grep -qF "hyprctl eval hl.device({ name = 'synps/2-synaptics-touchpad', enabled = false })" "$LOG" || fail "the touchpad switched off by name: $(cat "$LOG")"
+! grep -q 'logitech\|hotkeys' "$LOG" || fail "only the touchpad, not the mouse or a keyboard: $(cat "$LOG")"
+grep -q 'qs .*ipc call osd touchpad false' "$LOG" || fail "the popup told"
+[ -e "$XDG_RUNTIME_DIR/reaper-os-touchpad-off" ] && [ ! -e "$XDG_CONFIG_HOME/reaper-os/touchpad" ] || fail "off only until sign-out"
+bash "$S" pointer | grep -qx "enabled${tab}0" || fail "Settings sees it off"
+[ "$(bash "$S" touchpad on)" = ok ] && [ "$(bash "$S" touchpad)" = "touchpad${tab}on" ] && grep -qF "enabled = true" "$LOG" || fail "touchpad on"
+case "$(bash "$S" touchpad sideways || true)" in fail*) ;; *) fail "touchpad takes on, off or toggle" ;; esac
 printf '#!/bin/bash\necho "hyprctl $*" >>"$LOG"; echo ok\n' >"$t/bin/hyprctl"
+[ "$(bash "$S" touchpad)" = "touchpad${tab}none" ] || fail "no touchpad: $(bash "$S" touchpad)"
+case "$(bash "$S" touchpad off || true)" in fail*) ;; *) fail "no touchpad to switch off" ;; esac
 # rfkill over a file of "type soft hard" lines.
 cat >"$t/bin/rfkill" <<'EOF'
 #!/bin/bash
@@ -184,8 +199,8 @@ EOF
 [ "$(bash "$S" pointer 3 1 1)" = "fail${tab}speed is -1 to 1 in quarter steps" ] || fail "odd speed refused"
 [ "$(bash "$S" pointer 0 yes 1)" = "fail${tab}natural scrolling and tapping are 0 or 1" ] || fail "odd switch refused"
 [ "$(bash "$S" pointer-hide 1 save)" = ok ] && grep -qF 'hl.config({ cursor = { hide_on_key_press = true } }) -- hide' "$XDG_CONFIG_HOME/reaper-os/settings.lua" || fail "hide while typing saved"
-[ "$(bash "$S" pointer | tail -1)" = "hide${tab}1" ] || fail "hide while typing read back"
-[ "$(bash "$S" pointer-hide 0 save)" = ok ] && [ "$(grep -c ' -- hide$' "$XDG_CONFIG_HOME/reaper-os/settings.lua")" = 1 ] && [ "$(bash "$S" pointer | tail -1)" = "hide${tab}0" ] || fail "hide while typing off again, one line"
+[ "$(bash "$S" pointer | grep "^hide")" = "hide${tab}1" ] || fail "hide while typing read back"
+[ "$(bash "$S" pointer-hide 0 save)" = ok ] && [ "$(grep -c ' -- hide$' "$XDG_CONFIG_HOME/reaper-os/settings.lua")" = 1 ] && [ "$(bash "$S" pointer | grep "^hide")" = "hide${tab}0" ] || fail "hide while typing off again, one line"
 [ "$(bash "$S" pointer-hide yes)" = "fail${tab}0 or 1" ] || fail "odd hide refused"
 # Typing: normal and Num Lock off until set; a held key's speed and Num Lock
 # applied at once, kept beside the other lines and read back.
