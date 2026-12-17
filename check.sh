@@ -1323,7 +1323,7 @@ PY
 # and a browser's sharing bar floats small instead of tiling.
 grep -q '^pragma Singleton' $q/Sharing.qml && grep -q 'readonly property var micApps: users("Stream/Input/Audio")' $q/Sharing.qml \
   && grep -q 'readonly property var cameraApps: users("Stream/Input/Video")' $q/Sharing.qml \
-  && grep -q '"stream.monitor"\] === "true") continue' $q/Sharing.qml && grep -q '/^xdph-/' $q/Sharing.qml \
+  && grep -q 'p\["stream.monitor"\] === "true" || p\["node.passive"\] === "true") continue' $q/Sharing.qml && grep -q '/^xdph-/' $q/Sharing.qml \
   && grep -q 'screenShared: Sharing.screen' $q/Bar.qml && ! grep -q 'PwObjectTracker { objects: win.pwWatched }' $q/Bar.qml \
   && grep -q 'objectName: "privacy"' $q/BarContent.qml \
   && grep -q 'GameMode.on || Hourglass.focus || Sharing.screen$' $q/Quiet.qml && grep -q 'came in while you shared your screen' $q/Sharing.qml \

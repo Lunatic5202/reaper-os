@@ -101,6 +101,7 @@ say() {
   uv() { runuser -u "$user" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" "$@"; }
   v0=$(uv reaper-settings voice 2>&1 | cut -f2); von=$(uv reaper-settings voice on 2>&1 | tail -n1 | tr '\t' ' ')
   vsrc=$(uv pactl list short sources 2>/dev/null | cut -f2 | grep -x reaper_voice || echo missing); vdef=$(uv pactl get-default-source 2>&1); vsinks=$(uv pactl list short sinks 2>/dev/null | cut -f2 | paste -sd, -)
+  vstreams=$(uv pw-dump 2>/dev/null | jq -r '[.[] | select(.type == "PipeWire:Interface:Node") | .info.props | select(."media.class" == "Stream/Input/Audio") | "\(."node.name") passive=\(."node.passive" // "-") monitor=\(."stream.monitor" // "-")"] | join(", ")' 2>&1)
   voff=$(uv reaper-settings voice off 2>&1 | tail -n1 | tr '\t' ' '); sleep 2
-  echo "sound: clean voice $v0; on $von, source $vsrc, default $vdef, speakers ${vsinks:-none}; off $voff, default $(uv pactl get-default-source 2>&1)"
+  echo "sound: clean voice $v0; on $von, source $vsrc, default $vdef, speakers ${vsinks:-none}, mic streams ${vstreams:-none}; off $voff, default $(uv pactl get-default-source 2>&1)"
 } 2>&1 | say

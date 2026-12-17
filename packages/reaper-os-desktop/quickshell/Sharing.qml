@@ -22,7 +22,10 @@ Singleton {
     function users(c) {
         const names = []
         for (const n of sh.watched) {
-            if (sh.cls(n) !== c || (n.properties || {})["stream.monitor"] === "true") continue
+            // A level meter (a monitor) and a passive stream (Clean up my
+            // voice listening to the microphone for apps) aren't an app listening.
+            const p = n.properties || {}
+            if (sh.cls(n) !== c || p["stream.monitor"] === "true" || p["node.passive"] === "true") continue
             const a = sh.app(n)
             if (names.indexOf(a) < 0) names.push(a)
         }
