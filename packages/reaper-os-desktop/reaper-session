@@ -1,4 +1,6 @@
 #!/bin/sh
+# Seconds since power on, for the session log: where the time to the desktop goes.
+t0=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
 # Start the Reaper OS Hyprland session. ~/.config/reaper-os/hyprland.lua wins
 # if you make one; otherwise the shipped Reaper OS config is used and nothing
 # in $HOME is written. Your own ~/.config/hypr setup is left alone, so the
@@ -47,6 +49,7 @@ fi
 # Its chatter goes to a log, not the screen the boot splash just left.
 log="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/session.log"
 mkdir -p "${log%/*}" && : >"$log" || log=/dev/null
+echo "reaper-session: started ${t0:-?} s after power on, Hyprland starting $(cut -d' ' -f1 /proc/uptime 2>/dev/null) s" >>"$log"
 if command -v start-hyprland >/dev/null 2>&1; then
   exec start-hyprland -- --config "$config" >>"$log" 2>&1
 fi
