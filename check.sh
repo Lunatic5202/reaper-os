@@ -1249,6 +1249,7 @@ grep -qx '# remove from airootfs!' profile/airootfs/etc/pacman.d/hooks/zz-reaper
     && grep -qx 'ConditionPathExists=!/etc/ld.so.cache' profile/airootfs/etc/systemd/system/ldconfig.service.d/reaper-live.conf \
     && grep -q 'No library cache on the live medium' .github/ci-build.sh \
     && grep -q 'critical-chain --no-pager greetd.service' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && grep -q 'speed: sign in:' profile/airootfs/usr/local/bin/reaper-vmreport \
     && ok "live boot: the library cache is built with the ISO, not at every boot" || bad "live ldconfig"
 # Hyprland and Quickshell wait on Reaper OS until a build passes with them.
 grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland . out/repo/tested.txt' .github/ci-build.sh \

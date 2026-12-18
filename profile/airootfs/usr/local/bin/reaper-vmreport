@@ -101,6 +101,9 @@ say() {
   echo "speed: drawing with drm $(for c in /sys/class/drm/card[0-9]; do basename "$(readlink -f "$c/device/driver")"; done 2>/dev/null | paste -sd ' '), render node $(ls /dev/dri/renderD* >/dev/null 2>&1 && echo yes || echo no)"
   echo "speed: kernel $(uname -r), scheduler $(cat /sys/kernel/sched_ext/state 2>/dev/null || echo 'no sched_ext') $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null)"
   echo "speed: slowest to start: $(systemd-analyze blame 2>/dev/null | head -n 5 | awk '{print $2 " " $1}' | paste -sd ',' | sed 's/,/, /g')"
+  # From the login to Hyprland: signing in starts your own systemd (user@),
+  # then reaper-session runs and execs start-hyprland under the same pid.
+  echo "speed: sign in: $(systemd-analyze blame 2>/dev/null | grep -m1 -o '[0-9.ms]* user@[0-9]*.service'), session started $(pid=$(pgrep -o -u "$user" -x start-hyprland 2>/dev/null) && awk -v hz="$(getconf CLK_TCK)" '{printf "%.1f", $22 / hz}' "/proc/$pid/stat" || echo '?') s after power on; slowest of yours: $(runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemd-analyze --user blame 2>/dev/null | head -n 5 | awk '{print $2 " " $1}' | paste -sd ',' | sed 's/,/, /g')"
   # What the login screen, and so the desktop, waited for.
   echo "speed: desktop waited for: $(systemd-analyze critical-chain --no-pager greetd.service 2>/dev/null | tail -n +3 | grep -o '[^ └─│]*\.[a-z]*[^ ]* [@+][^ ]*\( +[^ ]*\)\?' | paste -sd ',' | sed 's/,/, /g')"
   # What the desktop actually waited for, in order (blame counts things that ran alongside).
