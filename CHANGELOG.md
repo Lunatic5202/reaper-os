@@ -12,6 +12,9 @@ The graveyard gets its light.
 - **A lighter wallpaper:** the graveyard is drawn at its own pixel size and
   blown up once, the same picture for about half the work. It shows most on
   a computer or VM with no graphics card, where the CPU draws everything.
+- **A quicker start:** the live USB no longer rebuilds its library cache at
+  every boot, and Hyprland no longer starts itself three times to check for
+  Nix before it starts for real.
 - **Sleep in the power menu:** a stone with a crescent moon puts the computer
   to sleep, and where it can hibernate, a frosted stone does that too. Both
   come back to the lock screen.

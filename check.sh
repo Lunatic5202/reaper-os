@@ -322,7 +322,7 @@ grep -q 'usr/share/wayland-sessions/reaper-os.desktop' "$d/PKGBUILD" && grep -q 
 grep -q "optdepends=.*deathreaper\|^ *'deathreaper:" "$d/PKGBUILD" && ! grep -qE "^depends=\([^)]*\bdeathreaper\b" "$d/PKGBUILD" \
   && ok "companion is optional for the rice" || bad "deathreaper still a hard dependency"
 grep -q 'config/reaper-os/hyprland.lua' "$d/reaper-session" && ! grep -q 'config/hypr/' "$d/reaper-session" \
-  && grep -q 'exec start-hyprland -- --config "$config"' "$d/reaper-session" \
+  && grep -q 'exec start-hyprland --no-nixgl -- --config "$config"' "$d/reaper-session" \
   && ok "rice leaves your own Hyprland config alone" || bad "reaper-session reads ~/.config/hypr"
 if bash tests/test-installers.sh >/dev/null 2>&1; then ok "installers walk through every path (stubbed)"; else bad "installer walk-through"; fi
 

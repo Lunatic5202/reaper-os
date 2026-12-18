@@ -50,7 +50,10 @@ fi
 log="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os/session.log"
 mkdir -p "${log%/*}" && : >"$log" || log=/dev/null
 echo "reaper-session: started ${t0:-?} s after power on, Hyprland starting $(cut -d' ' -f1 /proc/uptime 2>/dev/null) s" >>"$log"
+# --no-nixgl: without it, it runs Hyprland three times just to ask whether
+# it was built with Nix (2 seconds before the desktop in a VM); on Arch it
+# never is. Older versions skip flags they don't know.
 if command -v start-hyprland >/dev/null 2>&1; then
-  exec start-hyprland -- --config "$config" >>"$log" 2>&1
+  exec start-hyprland --no-nixgl -- --config "$config" >>"$log" 2>&1
 fi
 exec Hyprland --config "$config" >>"$log" 2>&1
