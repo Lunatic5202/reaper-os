@@ -101,6 +101,8 @@ say() {
   echo "speed: drawing with drm $(for c in /sys/class/drm/card[0-9]; do basename "$(readlink -f "$c/device/driver")"; done 2>/dev/null | paste -sd ' '), render node $(ls /dev/dri/renderD* >/dev/null 2>&1 && echo yes || echo no)"
   echo "speed: kernel $(uname -r), scheduler $(cat /sys/kernel/sched_ext/state 2>/dev/null || echo 'no sched_ext') $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null)"
   echo "speed: slowest to start: $(systemd-analyze blame 2>/dev/null | head -n 5 | awk '{print $2 " " $1}' | paste -sd ',' | sed 's/,/, /g')"
+  # What the login screen, and so the desktop, waited for.
+  echo "speed: desktop waited for: $(systemd-analyze critical-chain --no-pager greetd.service 2>/dev/null | tail -n +3 | grep -o '[^ └─│]*\.[a-z]*[^ ]* [@+][^ ]*\( +[^ ]*\)\?' | paste -sd ',' | sed 's/,/, /g')"
   # What the desktop actually waited for, in order (blame counts things that ran alongside).
   echo "speed: waited for: $(systemd-analyze critical-chain --no-pager graphical.target 2>/dev/null | tail -n +3 | grep -o '[^ └─│]*\.[a-z]*[^ ]* [@+][^ ]*\( +[^ ]*\)\?' | paste -sd ',' | sed 's/,/, /g')"
   # The power menu asks logind this, word for word, to show sleep and hibernate.

@@ -1,0 +1,17 @@
+# remove from airootfs!
+# The live medium's /etc is new at every boot, so systemd would rebuild the
+# library cache each time (5 seconds before anything else starts). Build it
+# once here, at the end of the ISO build; ldconfig.service then skips it
+# (ldconfig.service.d/reaper-live.conf).
+
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Building the library cache once for the live medium...
+When = PostTransaction
+Exec = /usr/bin/ldconfig

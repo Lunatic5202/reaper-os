@@ -66,6 +66,9 @@ pacman --root "$live" --dbpath "$live/var/lib/pacman" -Q hyprland aquamarine hyp
 echo "== Tested with"; cat out/repo/tested.txt
 # The faster kernel and its scheduler are on the live medium.
 ls "$live"/usr/lib/modules | grep -q -- '-zen' || { echo "::error::No zen kernel on the live medium"; exit 1; }
+# The library cache is built once here, not at every boot (zz-reaper-ldconfig.hook).
+[[ -s $live/etc/ld.so.cache ]] || { echo "::error::No library cache on the live medium; check zz-reaper-ldconfig.hook"; exit 1; }
+[[ ! -e $live/etc/pacman.d/hooks/zz-reaper-ldconfig.hook ]] || { echo "::error::The build-only ldconfig hook was left on the live medium"; exit 1; }
 [[ -x $live/usr/bin/scx_lavd ]] || { echo "::error::scx_lavd is not on the live medium; check scx-scheds"; exit 1; }
 grep -q '^hyprland ' out/repo/tested.txt || { echo "::error::No Hyprland on the live medium to list"; exit 1; }
 

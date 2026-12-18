@@ -1243,6 +1243,13 @@ grep -q 'smaps_rollup' profile/airootfs/usr/local/bin/reaper-vmreport \
     && grep -q 's after power on"' profile/airootfs/usr/local/bin/reaper-vmreport \
     && grep -q 'source: scenes.ready ? "" :' packages/reaper-os-desktop/quickshell/Wallpaper.qml \
     && ok "speed: the build measures the shell's own memory, what the desktop waited for and what draws it" || bad "speed measure"
+grep -qx '# remove from airootfs!' profile/airootfs/etc/pacman.d/hooks/zz-reaper-ldconfig.hook \
+    && grep -qx 'Exec = /usr/bin/ldconfig' profile/airootfs/etc/pacman.d/hooks/zz-reaper-ldconfig.hook \
+    && [[ zz-reaper-ldconfig.hook < zzzz99-remove-custom-hooks-from-airootfs.hook ]] \
+    && grep -qx 'ConditionPathExists=!/etc/ld.so.cache' profile/airootfs/etc/systemd/system/ldconfig.service.d/reaper-live.conf \
+    && grep -q 'No library cache on the live medium' .github/ci-build.sh \
+    && grep -q 'critical-chain --no-pager greetd.service' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && ok "live boot: the library cache is built with the ISO, not at every boot" || bad "live ldconfig"
 # Hyprland and Quickshell wait on Reaper OS until a build passes with them.
 grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland . out/repo/tested.txt' .github/ci-build.sh \
     && grep -q 'curl -fsSL --max-time 20 -o "$work/tested.txt" "$PKG_URL/tested.txt"' packages/reaper-os-desktop/reaper-update \
