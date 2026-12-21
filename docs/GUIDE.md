@@ -616,6 +616,17 @@ Once it's registered it leaves `$XDG_RUNTIME_DIR/reaper-polkit`; if that
 isn't there twelve seconds into the session, Hyprland starts
 hyprpolkitagent instead, so something always asks.
 
+**What's busy.** Ctrl+Shift+Esc (or `busy` in the launcher) lists the apps
+you're running, busiest first, with each one's share of the whole computer
+and the memory it holds; Left and Right sort by CPU or memory. Every one of
+your processes counts toward the nearest one above it with a window, so a
+browser's tabs add up to the browser and a build to the terminal it runs in.
+Enter asks "End Firefox?", and Enter again sends it SIGTERM, then SIGKILL to
+what's left of it four seconds later. Hyprland, the desktop shell, sound and
+the session's own services are listed but never offered. It reads nothing
+while it's closed; open, it looks every two seconds (busy.js does the
+counting, tested in art/test-busy.py).
+
 **Changing your password.** Settings > About, "change your password": the
 current one, then the new one twice. `reaper-settings password` takes the
 two on stdin and runs `passwd` itself, inside `script` because passwd only

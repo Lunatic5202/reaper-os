@@ -172,6 +172,7 @@ Scope {
         { id: "power", name: "Power", hint: "sleep, log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off", "sleep", "suspend", "hibernate"] },
         { id: "dashboard", name: "Dashboard", hint: "calendar, music, notices; Super+D", keywords: ["calendar", "date", "music", "notifications", "cpu", "memory"] },
         { id: "overview", name: "Every window", hint: "the overview; Super+Tab", keywords: ["windows", "overview", "expose", "workspaces"] },
+        { id: "busy", name: "What's busy", hint: "apps by CPU and memory, end one that's stuck; Ctrl+Shift+Esc", keywords: ["task manager", "processes", "top", "htop", "cpu", "memory", "ram", "slow", "kill", "end task", "system monitor"] },
         { id: "clipboard", name: "Clipboard history", hint: "what you copied; Super+V", keywords: ["copy", "paste", "history"] },
         { id: "emoji", name: "Emoji", hint: "type a name, Enter copies it; Super+.", keywords: ["emoticon", "smiley", "symbol"] },
         { id: "shot-region", name: "Screenshot a region", hint: "saved and copied; Print", keywords: ["screenshot", "capture", "grab", "snip"] },
@@ -246,7 +247,7 @@ Scope {
         else if (id === "phone") Phone.open()
         else if (id === "phone-ring") Phone.ring()
         else {
-            const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"],
+            const call = { dashboard: ["dashboard", "toggle"], overview: ["overview", "toggle"], clipboard: ["clipboard", "toggle"], busy: ["busy", "toggle"],
                            emoji: ["emoji", "toggle"], "shot-region": ["capture", "region"], "shot-screen": ["capture", "screen"],
                            record: ["capture", "record"], "record-voice": ["capture", "recordVoice"], markup: ["capture", "edit", ""], text: ["capture", "text"], code: ["capture", "code"],
                            colour: ["capture", "colour"], notes: ["notes", "toggle"] }[id]

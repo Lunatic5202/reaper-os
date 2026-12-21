@@ -84,6 +84,8 @@ say() {
   nmcli connection add type wifi con-name reaper-qr-check ifname '*' ssid 'Crypt;5G' wifi-sec.key-mgmt wpa-psk wifi-sec.psk 'not a real one' >/dev/null 2>&1
   echo "settings: wifi code $(HOME=/root reaper-settings wifi-qr reaper-qr-check 2>&1 | awk -F'\t' 'NR == 1 { head = $1 " " $2 " " $3 } NR > 1 { rows++ } END { print head ", " rows " rows" }')"
   nmcli connection delete id reaper-qr-check >/dev/null 2>&1
+  # What's busy (Ctrl+Shift+Esc) reads your own processes' stat lines this way.
+  echo "busy: $(runuser -u "$user" -- sh -c 'find /proc -maxdepth 1 -user "$(id -u)" -regex "/proc/[0-9]+" -printf "%p/stat\n" 2>/dev/null | xargs -r cat 2>/dev/null' | grep -c ') [A-Z] ') of the live user's processes read"
   # Settings > About changes your own password through passwd, against Arch's
   # own PAM: given a password for the test, then put back as it was (locked).
   if was=$(getent shadow "$user" | cut -d: -f2) && echo "$user:Reaper-test-1" | chpasswd 2>/dev/null; then

@@ -765,6 +765,11 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && ok "bond: days and hours counted once, wary, used to you, an old friend; candles and flowers on the hill" || bad "bond test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-picker.py >/dev/null 2>&1 \
         && ok "clipboard and emoji pickers: search, arrows, pick, forget, forget all, grid" || bad "picker test"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-busy.py >/dev/null 2>&1 \
+        && grep -q 'Busy { onOpenChanged' packages/reaper-os-desktop/quickshell/shell.qml && grep -q 'hl.bind("CTRL + SHIFT + Escape", hl.dsp.global("reaper:busy"))' packages/reaper-os-desktop/hyprland.lua \
+        && grep -q '\["Ctrl Shift Esc", "what.s busy"\]' packages/reaper-os-desktop/quickshell/KeysPanel.qml && grep -q 'busy: \["busy", "toggle"\]' packages/reaper-os-desktop/quickshell/Launcher.qml \
+        && grep -q 'running: root.open' packages/reaper-os-desktop/quickshell/Busy.qml \
+        && ok "what's busy: apps with their tabs and builds by CPU and memory, ask then end, the desktop never ended" || bad "what's busy"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \

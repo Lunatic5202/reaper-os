@@ -103,6 +103,8 @@ ShellRoot {
     Dashboard { id: dashboard; onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") } }
 
     Clipboard { onOpenChanged: Sound.play(open ? "open" : "close") }
+    // The apps you're running by CPU and memory, and ending one (Ctrl+Shift+Esc).
+    Busy { onOpenChanged: Sound.play(open ? "open" : "close") }
     Emoji { onOpenChanged: Sound.play(open ? "open" : "close") }
     // One page of notes, always there (Super+N).
     Notes { onOpenChanged: { if (open) Reaper.glance(); Sound.play(open ? "open" : "close") } }

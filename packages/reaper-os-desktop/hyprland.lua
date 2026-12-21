@@ -313,6 +313,8 @@ hl.bind(key("K"), function()
     end
 end)
 hl.bind(key("V"), hl.dsp.global("reaper:clipboard"))
+-- What's busy: apps by CPU and memory, and ending one, where Windows keeps it.
+hl.bind("CTRL + SHIFT + Escape", hl.dsp.global("reaper:busy"))
 hl.bind(key("period"), hl.dsp.global("reaper:emoji"))
 hl.bind(key("N"), hl.dsp.global("reaper:notes"))
 

@@ -35,6 +35,7 @@ FocusScope {
             ["Super ,", "settings"],
             ["Super L", "lock"],
             ["Super Esc", "power menu"],
+            ["Ctrl Shift Esc", "what's busy"],
             ["Super /", "this sheet"] ] },
         { name: "workspaces", keys: [
             ["Super 1-5", "go to one"],

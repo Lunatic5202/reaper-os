@@ -16,6 +16,11 @@ The graveyard gets its light.
   every boot, and Hyprland no longer starts itself three times to check for
   Nix before it starts for real. The wallpaper and bar are the first thing
   it starts.
+- **What's busy:** Ctrl+Shift+Esc, as on Windows, or "busy" in the
+  launcher. Every app you're running with its share of the computer and the
+  memory it holds, a browser's tabs added up to the browser and a build to
+  its terminal. Pick one and Enter twice ends it; the desktop's own parts
+  are never offered.
 - **Change your password:** Settings > About, then "change your password",
   with no terminal. The keyring that apps keep their saved passwords in
   changes with it, so it still opens when you sign in.
