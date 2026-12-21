@@ -100,6 +100,11 @@ canvas[data-pixel] { image-rendering: pixelated; display: block; max-width: 100%
 .panel li { position: relative; padding-left: 22px; margin-bottom: 8px; }
 .panel li::before { content: ""; position: absolute; left: 4px; top: .6em; width: 8px; height: 8px; background: var(--ru3); box-shadow: 4px 4px 0 var(--ru1); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .panel b { color: var(--cr2); }
+.panel .sub { margin: 26px 0 12px; font-size: 18px; color: var(--cr2); font-weight: normal; letter-spacing: .02em; }
+.panel ol.steps { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: step; }
+.panel ol.steps li { counter-increment: step; padding-left: 30px; }
+.panel ol.steps li::before { content: counter(step); width: 20px; height: 20px; left: 0; top: .1em; background: var(--ink2); box-shadow: none; clip-path: none;
+  color: var(--ru4); font-size: 13px; line-height: 20px; text-align: center; }
 .small { font-size: 14px; color: var(--sl5); }
 figure { margin: 18px 0 0; background: var(--ink0); padding: 8px; }
 figure img { display: block; width: 100%; height: auto; }

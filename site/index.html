@@ -193,6 +193,14 @@
 <span data-line="out">Removing: reaper-os-desktop</span></pre>
     </div>
     <figure><img src="shots/installer-menu.png" alt="The installer menu" loading="lazy"></figure>
+    <h3 class="sub">From download to desktop</h3>
+    <ol class="steps">
+      <li><b>Download</b> the ISO from the releases, about 1.1 GB, with the <code>.sha256</code> beside it to check it arrived whole.</li>
+      <li><b>Write it to a USB stick</b> of 2 GB or more: Ventoy, balenaEtcher, or Rufus in DD mode on Windows, or <code>dd</code> on Linux. The stick is wiped.</li>
+      <li><b>Turn Secure Boot off</b> in your firmware settings. Reaper OS isn't signed for it yet.</li>
+      <li><b>Start from the stick</b> with your computer's boot menu key, often F12, F11, F8 or Esc. It boots straight to the live desktop to try first.</li>
+      <li><b>Install</b> with <code>Super+I</code> once you're online. You pick the disk, and a held button erases it, so nothing goes by accident.</li>
+    </ol>
   </section>
 
   <footer class="panel foot" data-mood="sleeping" data-side="left">
