@@ -1526,7 +1526,7 @@ done
 if node tests/test-memory.js $q/Memory.qml \
   && grep -q '^pragma Singleton' $q/Memory.qml && grep -q 'readonly property bool memoryLow: Memory.low' $q/shell.qml \
   && grep -q 'path: "/proc/meminfo"' $q/Memory.qml && grep -q 'path: "/proc/pressure/memory"' $q/Memory.qml \
-  && grep -q '"close=Close " + name' $q/Memory.qml && grep -q 'if (answer.text.trim() !== "close" || !mem.heavy) return' $q/Memory.qml \
+  && grep -q 'cmd.push("-A", "busy=What.s busy")' $q/Memory.qml && grep -q '"close=Close " + name' $q/Memory.qml && grep -q 'if (answer.text.trim() !== "close" || !mem.heavy) return' $q/Memory.qml \
   && grep -q "hl.dsp.window.close({ window = 'address:\" + a + \"' })" $q/Memory.qml \
   && grep -q 'echo "memory: ' profile/airootfs/usr/local/bin/reaper-vmreport \
   && grep -q "'quickshell/Memory.qml'" $d/PKGBUILD && grep -q 'Portal.qml Memory.qml' $d/PKGBUILD; then

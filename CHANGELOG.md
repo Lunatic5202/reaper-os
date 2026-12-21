@@ -20,7 +20,7 @@ The graveyard gets its light.
   launcher. Every app you're running with its share of the computer and the
   memory it holds, a browser's tabs added up to the browser and a build to
   its terminal. Pick one and Enter twice ends it; the desktop's own parts
-  are never offered.
+  are never offered. The memory warning has a button that opens it.
 - **Change your password:** Settings > About, then "change your password",
   with no terminal. The keyring that apps keep their saved passwords in
   changes with it, so it still opens when you sign in.

@@ -112,7 +112,7 @@ function rows(prev, cur, sortBy, pageKB) {
         const g = groups[k], top = cur.procs[g.pid] || { comm: "?" }, w = cur.wins[g.pid]
         const name = w && w.cls ? pretty(w.cls) : (named[top.comm] || top.comm)
         out.push({
-            pid: g.pid, name: name, title: w ? w.title : "",
+            pid: g.pid, name: name, cls: w ? w.cls : "", title: w ? w.title : "",
             cpu: span > 0 ? Math.min(100, 100 * g.ticks / span) : -1,
             mem: g.rss * page,
             endable: keep.indexOf(top.comm) < 0,

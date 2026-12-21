@@ -40,6 +40,15 @@ Scope {
     property var prev: null
     property var gone: []                     // ended here: left out while they finish
     property var rows: []
+    // An app's own name from its desktop entry when there is one ("Files"
+    // for org.gnome.Nautilus), else busy.js's guess from its window class.
+    function named(list) {
+        return list.filter(r => gone.indexOf(r.pid) < 0).map(r => {
+            const e = r.cls ? DesktopEntries.heuristicLookup(r.cls) : null
+            if (e && e.name) r.name = e.name
+            return r
+        })
+    }
     property var whole: ({ cpu: -1, mem: 0, memTotal: 0 })
 
     Process {
@@ -50,7 +59,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const cur = B.parse(text)
-                root.rows = B.rows(root.prev, cur, root.sortBy, 4).filter(r => root.gone.indexOf(r.pid) < 0)
+                root.rows = root.named(B.rows(root.prev, cur, root.sortBy, 4))
                 root.whole = B.whole(root.prev, cur)
                 root.older = root.prev
                 root.prev = cur
@@ -63,7 +72,7 @@ Scope {
         onTriggered: if (!look.running) look.running = true
     }
     onOpenChanged: if (!open) { older = null; prev = null; gone = []; rows = []; whole = { cpu: -1, mem: 0, memTotal: 0 } }
-    onSortByChanged: if (prev) rows = B.rows(older, prev, sortBy, 4).filter(r => gone.indexOf(r.pid) < 0)
+    onSortByChanged: if (prev) rows = named(B.rows(older, prev, sortBy, 4))
 
     function end(pid) {
         const r = rows.find(o => o.pid === pid)

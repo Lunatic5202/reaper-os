@@ -121,6 +121,7 @@ Singleton {
                 const name = mem.nice(h)
                 const cmd = ["notify-send", "-a", "Reaper OS", "-u", "critical", "-i", "dialog-warning"]
                 if (h && h.windows.length > 0) cmd.push("-A", "close=Close " + name)
+                cmd.push("-A", "busy=What's busy")
                 cmd.push("Memory is nearly full", h
                     ? name + " is using " + mem.size(h.kb) + ". Things slow down from here, so it's a good moment to save your work."
                     : "Things slow down from here, so it's a good moment to save your work and close what you don't need.")
@@ -135,6 +136,10 @@ Singleton {
         id: ask
         stdout: StdioCollector { id: answer }
         onExited: {
+            if (answer.text.trim() === "busy") {
+                Quickshell.execDetached(["qs", "-p", "/usr/share/reaper-os/quickshell", "ipc", "call", "busy", "toggle"])
+                return
+            }
             if (answer.text.trim() !== "close" || !mem.heavy) return
             for (const a of mem.heavy.windows)
                 if (/^0x[0-9a-f]{1,16}$/.test(a)) Hyprland.dispatch("hl.dsp.window.close({ window = 'address:" + a + "' })")
