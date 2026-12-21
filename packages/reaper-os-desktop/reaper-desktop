@@ -9,6 +9,8 @@ mkdir -p "$runtime/reaper-os"
 export DEATHREAPER_SYSTEM_FILE="$runtime/deathreaper/system-v1.json"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/reaper-os"
 mkdir -p "$state" && : >"$state/shell.log" || state=""
+# When Hyprland got round to starting the shell, for the speed report.
+[ -n "$state" ] && echo "reaper-desktop: started $(cut -d' ' -f1 /proc/uptime 2>/dev/null) s after power on" >>"$state/shell.log"
 shell() {
   if [ -n "$state" ]; then
     env -u QT_QPA_PLATFORMTHEME qs -p /usr/share/reaper-os/quickshell "$@" >>"$state/shell.log" 2>&1

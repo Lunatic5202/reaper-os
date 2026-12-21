@@ -1251,6 +1251,9 @@ grep -qx '# remove from airootfs!' profile/airootfs/etc/pacman.d/hooks/zz-reaper
     && grep -q 'critical-chain --no-pager greetd.service' profile/airootfs/usr/local/bin/reaper-vmreport \
     && grep -q 'speed: sign in:' profile/airootfs/usr/local/bin/reaper-vmreport \
     && grep -q 'reaper-session: started ${t0:-?} s after power on' packages/reaper-os-desktop/reaper-session \
+    && grep -q 'reaper-desktop: started $(cut' packages/reaper-os-desktop/reaper-desktop \
+    && grep -q "speed: \$(grep -ah -m1 '^reaper-desktop: started'" profile/airootfs/usr/local/bin/reaper-vmreport \
+    && awk '/hyprland.start/{s=1} s&&/exec_cmd/{n++} s&&/reaper-desktop"/{print n; exit}' packages/reaper-os-desktop/hyprland.lua | grep -qx 3 \
     && ok "live boot: the library cache is built with the ISO, not at every boot" || bad "live ldconfig"
 # Hyprland and Quickshell wait on Reaper OS until a build passes with them.
 grep -q 'out/repo/tested.txt' .github/ci-build.sh && grep -q 'grep -q .^hyprland . out/repo/tested.txt' .github/ci-build.sh \

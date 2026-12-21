@@ -27,6 +27,9 @@ hl.on("hyprland.start", function()
     -- (otherwise picking a file in them silently does nothing).
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING SSH_AUTH_SOCK")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_DIRS QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING SSH_AUTH_SOCK")
+    -- Living wallpaper, the bar and the login slash, first of all because
+    -- they're what you see; falls back to a still image if it can't run.
+    hl.exec_cmd("reaper-desktop")
     -- The admin password prompt: the shell's own when it registers with Polkit
     -- (it leaves $XDG_RUNTIME_DIR/reaper-polkit), hyprpolkitagent otherwise.
     hl.exec_cmd("sh -c 'f=\"$XDG_RUNTIME_DIR/reaper-polkit\"; rm -f \"$f\"; sleep 12; [ -e \"$f\" ] || exec systemctl --user start hyprpolkitagent.service'")
@@ -43,8 +46,6 @@ hl.on("hyprland.start", function()
     -- A Bluetooth headset's own play, pause and skip buttons reach the music
     -- player (bluez's mpris-proxy); without it they do nothing.
     hl.exec_cmd("systemctl --user start mpris-proxy.service")
-    -- Living wallpaper and the login slash; falls back to a still image if it can't run.
-    hl.exec_cmd("reaper-desktop")
     hl.exec_cmd("reaper-overlay")
     hl.exec_cmd("reaper-idle")
     -- GTK and Qt apps in the graveyard palette, the first time only (Settings > Look turns it off).
