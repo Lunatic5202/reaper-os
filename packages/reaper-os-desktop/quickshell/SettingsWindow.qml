@@ -656,6 +656,9 @@ Scope {
                     ok => { if (ok) { const m = Object.assign({}, root.btAudio); m[addr.toUpperCase()] = mode; root.btAudio = m } })
                 bond: Bond.known
                 onForgetMe: Bond.forget()
+                onPasswordChange: (current, next) => root.run(["password"], "Changing your password...",
+                    "Your password is changed. Use the new one from now on.", "Couldn't change your password",
+                    ok => { if (ok) panel.passwordDone() }, current + "\n" + next)
                 onUpdateCheck: root.updateCheck()
                 onUpdateRun: root.updateRun()
                 focus: true

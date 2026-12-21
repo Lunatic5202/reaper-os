@@ -154,6 +154,7 @@ FocusScope {
     signal updateCheck()
     signal updateRun()
     signal forgetMe()
+    signal passwordChange(string current, string next)
     signal lookSet(string key, var value)
     signal lookReset()
     signal soundsSet(bool on)
@@ -192,6 +193,7 @@ FocusScope {
     }
     onPageChanged: {
         forgetAsk = false
+        passwordDone()
         if (qr) qrClosed()
         password = ""
         passFocus = false
@@ -764,6 +766,7 @@ FocusScope {
         property alias text: input.text
         property bool secret: false
         property bool takeFocus: false
+        property Item next: null               // where Tab goes, instead of the next page
         readonly property alias input: input
         signal edited(string text)
         signal accepted()
@@ -799,6 +802,7 @@ FocusScope {
                 Keys.onReturnPressed: f.accepted()
                 Keys.onEnterPressed: f.accepted()
                 Keys.onEscapePressed: event => { keySink.forceActiveFocus(); event.accepted = true }
+                Keys.onTabPressed: event => { if (f.next) { f.next.input.forceActiveFocus(); event.accepted = true } else event.accepted = false }
             }
             TapHandler { onTapped: input.forceActiveFocus() }
         }
@@ -1067,7 +1071,7 @@ FocusScope {
     function askPassword() { passFocus = false; passFocus = true }
     onWifiSelChanged: passFocus = false
     // While you type a password the window doesn't read the list again.
-    readonly property bool editing: password.length > 0 || passFocus
+    readonly property bool editing: password.length > 0 || passFocus || pwOpen
 
     // -- Bluetooth page ------------------------------------------------------
     Item {
@@ -2052,6 +2056,23 @@ FocusScope {
     readonly property string cutin: "file://" + share + "/lock/cutin/"
     readonly property string cutChars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,:'-+"
     readonly property bool isOs: about.kind === "os"
+    // Your own password, from About: the current one, then the new one twice.
+    property bool pwOpen: false
+    property string pwWhy: ""
+    function passwordTry() {
+        if (!pwNew.text.length) { pwWhy = "Type the new password."; pwNew.input.forceActiveFocus(); return }
+        if (pwNew.text !== pwAgain.text) { pwAgain.text = ""; pwWhy = "The two new ones don't match."; pwAgain.input.forceActiveFocus(); return }
+        pwWhy = ""
+        passwordChange(pwOld.text, pwNew.text)
+    }
+    // Called when it's done, or the page is left: nothing typed stays behind.
+    function passwordDone() {
+        const typing = pwOld.input.activeFocus || pwNew.input.activeFocus || pwAgain.input.activeFocus
+        pwOpen = false
+        pwOld.text = ""; pwNew.text = ""; pwAgain.text = ""
+        pwWhy = ""
+        if (typing) keySink.forceActiveFocus()
+    }
     Item {
         objectName: "about-page"
         x: w.tx * w.k; y: w.cy * w.k
@@ -2073,7 +2094,8 @@ FocusScope {
             y: 36 * w.k
             spacing: 2 * w.k
             Repeater {
-                model: [["kernel", w.about.kernel], ["desktop", w.about.desktop],
+                // Room for the password fields: the parts underneath step aside.
+                model: w.pwOpen ? [] : [["kernel", w.about.kernel], ["desktop", w.about.desktop],
                         ["the rice", w.about.shell], ["awake", w.about.up]].filter(r => r[1])
                 delegate: Row {
                     required property var modelData
@@ -2086,6 +2108,17 @@ FocusScope {
                         font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
                         renderType: Text.NativeRendering
                     }
+                }
+            }
+            Row {
+                spacing: 6 * w.k
+                visible: !w.pwOpen
+                Label { width: 40 * w.k; text: "password"; wrapMode: Text.NoWrap }
+                LinkText {
+                    objectName: "about-pw-open"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "change your password"
+                    onClicked: w.pwOpen = true
                 }
             }
             Item { width: 1; height: 4 * w.k }
@@ -2122,13 +2155,75 @@ FocusScope {
                     onClicked: w.updateRun()
                 }
             }
+            Item { width: 1; height: 4 * w.k; visible: w.pwOpen }
+            Rectangle { width: (w.tw - 4) * w.k; height: w.k; color: w.seam; visible: w.pwOpen }
+            Item { width: 1; height: 2 * w.k; visible: w.pwOpen }
+            Label {
+                objectName: "about-password"
+                visible: w.pwOpen
+                width: (w.tw - 4) * w.k
+                color: w.pwWhy.length ? w.ember : w.text2
+                text: w.pwWhy.length ? w.pwWhy
+                    : "Your current password, then the new one twice. Sign in, the lock screen and the admin prompt take the new one at once."
+            }
+            Column {
+                visible: w.pwOpen
+                spacing: 3 * w.k
+                Field {
+                    id: pwOld
+                    objectName: "about-pw-current"
+                    width: 140 * w.k
+                    secret: true
+                    label: "current password"
+                    takeFocus: w.pwOpen
+                    next: pwNew
+                    onAccepted: pwNew.input.forceActiveFocus()
+                }
+                Field {
+                    id: pwNew
+                    objectName: "about-pw-new"
+                    width: 140 * w.k
+                    secret: true
+                    label: "new password"
+                    next: pwAgain
+                    onEdited: w.pwWhy = ""
+                    onAccepted: pwAgain.input.forceActiveFocus()
+                }
+                Field {
+                    id: pwAgain
+                    objectName: "about-pw-again"
+                    width: 140 * w.k
+                    secret: true
+                    label: "the new one again"
+                    next: pwOld
+                    onEdited: w.pwWhy = ""
+                    onAccepted: w.passwordTry()
+                }
+            }
+            Row {
+                spacing: 10 * w.k
+                visible: w.pwOpen
+                LinkText {
+                    objectName: "about-pw-change"
+                    visible: w.pwOpen
+                    usable: !w.busy.length
+                    text: "change it"
+                    onClicked: w.passwordTry()
+                }
+                LinkText {
+                    objectName: "about-pw-keep"
+                    visible: w.pwOpen
+                    text: "keep the old one"
+                    onClicked: w.passwordDone()
+                }
+            }
             // The reaper's bond with you, and a way to start it over.
-            Item { width: 1; height: 4 * w.k; visible: w.bond.length > 0 }
-            Rectangle { width: (w.tw - 4) * w.k; height: w.k; color: w.seam; visible: w.bond.length > 0 }
-            Item { width: 1; height: 2 * w.k; visible: w.bond.length > 0 }
+            Item { width: 1; height: 4 * w.k; visible: w.bond.length > 0 && !w.pwOpen }
+            Rectangle { width: (w.tw - 4) * w.k; height: w.k; color: w.seam; visible: w.bond.length > 0 && !w.pwOpen }
+            Item { width: 1; height: 2 * w.k; visible: w.bond.length > 0 && !w.pwOpen }
             Label {
                 objectName: "about-bond"
-                visible: w.bond.length > 0
+                visible: w.bond.length > 0 && !w.pwOpen
                 width: (w.tw - 4) * w.k
                 color: w.forgetAsk ? w.text1 : w.text2
                 text: w.forgetAsk ? "He'll forget every day you've had together, and the candles and flowers on the hill. Sure?"
@@ -2136,7 +2231,7 @@ FocusScope {
             }
             Row {
                 spacing: 10 * w.k
-                visible: w.bond.length > 0
+                visible: w.bond.length > 0 && !w.pwOpen
                 LinkText {
                     objectName: "about-forget"
                     text: w.forgetAsk ? "yes, start over" : "make him forget you"

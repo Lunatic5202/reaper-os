@@ -165,6 +165,11 @@ if [[ -s $work/reports.log ]]; then
   if grep -aq 'VMREPORT: hyprland: config errors:' "$work/reports.log"; then
     echo "::warning title=Config errors::Hyprland couldn't read part of the desktop's config: $(grep -a 'VMREPORT: hyprland: config errors:' "$work/reports.log" | tr -d '\r' | head -n1 | cut -c1-400)"
   fi
+  if grep -aq 'VMREPORT: settings: password change:' "$work/reports.log" \
+     && ! grep -a 'VMREPORT: settings: password change:' "$work/reports.log" | tr -d '\r' \
+          | grep -q "change: ok; a wrong current one: fail the current password isn't right; the same one again: fail "; then
+    echo "::warning title=Password::Settings > About couldn't change a password the way it should: $(grep -a 'VMREPORT: settings: password change:' "$work/reports.log" | tr -d '\r' | head -n1 | sed 's/^.*password change: //' | cut -c1-300)"
+  fi
   if grep -aq "VMREPORT: hyprland: an app didn't start the launcher's way" "$work/reports.log"; then
     echo "::warning title=Launcher::An app sent to Hyprland the launcher's way didn't start."
   fi

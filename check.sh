@@ -1106,6 +1106,16 @@ grep -q '"gnome-keyring"' $I/user_configuration.json && grep -q 'pam_gnome_keyri
     && grep -q 'systemctl enable fstrim.timer paccache.timer' $I/user_configuration.json \
     && grep -q '"tumbler", "ffmpegthumbnailer"' $I/plan.py \
     && ok "snags: keyring unlocks at login, weekly SSD trim and cache trim, thumbnails" || bad "keyring, timers or thumbnails"
+# Your password from Settings > About: passwd through a terminal from script,
+# the keyring changed with it, and checked against Arch's own PAM in the VM.
+grep -q "'password   optional     pam_gnome_keyring.so' >> /etc/pam.d/passwd" $I/user_configuration.json \
+    && grep -q 'script -qfec passwd /dev/null' packages/reaper-os-desktop/reaper-settings \
+    && grep -q 'signal passwordChange' packages/reaper-os-desktop/quickshell/SettingsPanel.qml \
+    && grep -q 'onPasswordChange: (current, next) => root.run(\["password"\]' packages/reaper-os-desktop/quickshell/SettingsWindow.qml \
+    && grep -q 'settings: password change:' profile/airootfs/usr/local/bin/reaper-vmreport \
+    && grep -q "VMREPORT: settings: password change:" .github/boot-test.sh \
+    && grep -q 'changes nothing' tests/test-settings.sh && grep -q 'about-pw-current' art/test-settings.py \
+    && ok "your password changes from Settings > About, and the keyring with it" || bad "password change"
 # The keyring's SSH agent: one key passphrase per login, shared with git and every terminal.
 [ "$(grep -c 'ELECTRON_OZONE_PLATFORM_HINT _JAVA_AWT_WM_NONREPARENTING SSH_AUTH_SOCK")' $d/hyprland.lua)" = 2 ] \
     && grep -q 'systemctl --user start gcr-ssh-agent.socket' $d/reaper-session \
@@ -1473,7 +1483,7 @@ if bash tests/test-btaudio.sh >/dev/null 2>&1 && grep -q 'bt-audio) bt_audio "${
   && grep -q 'bt: (n.properties || {})\["api.bluez5.address"\]' $q/SettingsWindow.qml && grep -q 'command: \["reaper-settings", "bt-audio"\]' $q/SettingsWindow.qml \
   && grep -q 'onSoundBtMode: (addr, mode) => root.run(\["bt-audio", addr, mode\]' $q/SettingsWindow.qml \
   && grep -q 'objectName: "bt-mode"' $q/SettingsPanel.qml && grep -q 'btmode AA:BB:CC:DD:EE:01 calls' art/test-settings.py \
-  && [ "$(bash $d/reaper-settings nope 2>&1 | tail -1 | tr -s ' ')" = " desktop, shell (the rice's version), up" ]; then
+  && [ "$(bash $d/reaper-settings nope 2>&1 | tail -1 | tr -s ' ')" = " the new one, a line each on stdin" ]; then
     ok "sound: a Bluetooth headset switches between music and calls, and the usage prints whole"
 else bad "Bluetooth headset modes"; fi
 # A saved network or the hotspot as a code a phone's camera joins, its

@@ -298,4 +298,35 @@ rm -f "$XDG_CONFIG_HOME/reaper-os/idle"
 : >"$XDG_CONFIG_HOME/reaper-os/hypridle.conf"; [ "$(bash "$S" idle | tail -1)" = "own${tab}1" ] || fail "your own hypridle.conf noticed"
 rm -f "$XDG_CONFIG_HOME/reaper-os/hypridle.conf"
 
-echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, idle times, about, refusals"
+# Your own password: passwd, through script for its terminal, stood in for by
+# one that asks the way Arch's does and keeps the password in a file.
+cat >"$t/bin/script" <<'EOF'
+#!/bin/bash
+[ "$*" = "-qfec passwd /dev/null" ] || { echo "script $*" >>"$LOG"; exit 9; }
+cur=$(cat "$PWFILE")
+printf 'Changing password for reaper.\r\nCurrent password: '; IFS= read -r o; printf '\r\n'
+[ "$o" = "$cur" ] || { printf 'passwd: Authentication token manipulation error\r\npasswd: password unchanged\r\n'; exit 10; }
+for _ in 1 2 3; do
+  printf 'New password: '; IFS= read -r n; printf '\r\n'
+  [ "$n" = "$cur" ] && { printf 'Password unchanged\r\n'; continue; }
+  [ "${#n}" -lt 4 ] && { printf 'You must choose a longer password.\r\n'; continue; }
+  printf 'Retype new password: '; IFS= read -r a; printf '\r\n'
+  [ "$n" = "$a" ] || { printf 'Sorry, passwords do not match.\r\npasswd: password unchanged\r\n'; exit 10; }
+  printf '%s\n' "$n" >"$PWFILE"; printf 'passwd: password updated successfully\r\n'; exit 0
+done
+printf 'passwd: Have exhausted maximum number of retries for service\r\n'; exit 10
+EOF
+chmod +x "$t/bin/script"
+export PWFILE="$t/pw"; echo "bone dust" >"$PWFILE"
+[ "$(printf 'bone dust\nash: and ember\n' | bash "$S" password | tail -1)" = ok ] && [ "$(cat "$PWFILE")" = "ash: and ember" ] \
+    || fail "a password with a colon in it changes"
+[ "$(printf 'bone dust\nnew one\n' | bash "$S" password | tail -1)" = "fail${tab}the current password isn't right" ] \
+    && [ "$(cat "$PWFILE")" = "ash: and ember" ] || fail "a wrong current password changes nothing"
+[ "$(printf 'ash: and ember\nab\n' | bash "$S" password | tail -1)" = "fail${tab}you must choose a longer password" ] \
+    || fail "too short says so"
+[ "$(printf 'ash: and ember\nash: and ember\n' | bash "$S" password | tail -1)" = "fail${tab}the new one is the same as the old one" ] \
+    || fail "the same one says so"
+[ "$(printf 'ash: and ember\n\n' | bash "$S" password | tail -1)" = "fail${tab}type a new password" ] || fail "an empty new one isn't sent"
+! grep -q 'ash' "$LOG" 2>/dev/null || fail "no password in the log"
+
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, idle times, about, your password, refusals"

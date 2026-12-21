@@ -85,6 +85,8 @@
 #   reaper-settings idle WHICH MINUTES kept in ~/.config/reaper-os/idle
 #   reaper-settings about              name, version, kind (os or rice), kernel,
 #                                      desktop, shell (the rice's version), up
+#   reaper-settings password           your own password: the current one, then
+#                                      the new one, a line each on stdin
 #
 # Screens, the keyboard and the pointer change at once through Hyprland; with
 # "save" they are also written to ~/.config/reaper-os/settings.lua, which the Reaper
@@ -931,6 +933,55 @@ startup_remove() {
     echo ok
 }
 
+# passwd only talks to a terminal, so it gets one from script, and each
+# answer goes in when it asks (it throws away anything typed ahead).
+password() {
+    local old new chunk last buf="" news=0 said="" pin pout pid
+    IFS= read -r old || true
+    IFS= read -r new || true
+    [ -n "$new" ] || fail "type a new password"
+    command -v script >/dev/null || fail "script (util-linux) isn't installed"
+    coproc PW { LC_ALL=C exec script -qfec passwd /dev/null 2>&1; }
+    # Our own copies: bash forgets PW as soon as passwd ends, and an answer
+    # written after it ends mustn't take this script down with it.
+    pid=$PW_PID
+    exec {pin}<&"${PW[0]}" {pout}>&"${PW[1]}"
+    trap '' PIPE
+    while IFS= read -r -d ':' -t 20 chunk <&"$pin"; do
+        buf+="$chunk:"
+        last=${chunk##*$'\n'}; last=${last//$'\r'/}
+        case "$last" in
+            *[Rr]etype*|*[Rr]epeat*) printf '%s\n' "$new" >&"$pout" 2>/dev/null ;;
+            *[Nn]ew*[Pp]assword)
+                news=$((news + 1))
+                # Asked again: it turned the new one down, and says why just above.
+                if [ "$news" -gt 1 ]; then
+                    said=$(printf '%s' "$buf" | tr -d '\r' | grep -av -i -e 'password:$' -e '^$' | tail -n1)
+                    kill "$pid" 2>/dev/null
+                    break
+                fi
+                printf '%s\n' "$new" >&"$pout" 2>/dev/null ;;
+            *[Pp]assword) printf '%s\n' "$old" >&"$pout" 2>/dev/null ;;
+        esac
+    done
+    buf+="${chunk:-}"
+    exec {pin}<&- {pout}>&-
+    wait "$pid" 2>/dev/null
+    buf=$(printf '%s' "$buf" | tr -d '\r')
+    case "$buf" in *"updated successfully"*) echo ok; return ;; esac
+    if [ -n "$said" ]; then
+        case "$said" in
+            *[Uu]nchanged*|*"not been changed"*|*"same as the old"*) fail "the new one is the same as the old one" ;;
+        esac
+        fail "$(printf '%s' "$said" | sed 's/^BAD PASSWORD: //; s/\.$//; s/^./\L&/')"
+    fi
+    case "$buf" in
+        *"Authentication token manipulation"*|*"Authentication failure"*) fail "the current password isn't right" ;;
+        *"do not match"*) fail "the two new ones don't match" ;;
+    esac
+    fail "$(printf '%s' "$buf" | grep -av -e '^$' -e 'password:$' -e '^passwd: password unchanged' | tail -n1 | sed 's/^passwd: //')"
+}
+
 about() {
     local root="${REAPER_ROOT:-}" kind=rice NAME="" PRETTY_NAME="" VERSION=""
     if [ -r "$root/etc/reaper-os/os-release" ] || [ -r "$root/usr/local/share/reaper-os/os-release" ]; then kind=os; fi
@@ -988,6 +1039,7 @@ case "${1:-}" in
     time-windows) time_windows "${2:-}" ;;
     idle) shift; idle "$@" ;;
     about) about ;;
+    password) password ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
     startup) startup ;;

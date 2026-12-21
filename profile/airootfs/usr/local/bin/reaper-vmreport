@@ -84,6 +84,15 @@ say() {
   nmcli connection add type wifi con-name reaper-qr-check ifname '*' ssid 'Crypt;5G' wifi-sec.key-mgmt wpa-psk wifi-sec.psk 'not a real one' >/dev/null 2>&1
   echo "settings: wifi code $(HOME=/root reaper-settings wifi-qr reaper-qr-check 2>&1 | awk -F'\t' 'NR == 1 { head = $1 " " $2 " " $3 } NR > 1 { rows++ } END { print head ", " rows " rows" }')"
   nmcli connection delete id reaper-qr-check >/dev/null 2>&1
+  # Settings > About changes your own password through passwd, against Arch's
+  # own PAM: given a password for the test, then put back as it was (locked).
+  if was=$(getent shadow "$user" | cut -d: -f2) && echo "$user:Reaper-test-1" | chpasswd 2>/dev/null; then
+    pwok=$(printf 'Reaper-test-1\nReaper-test-2\n' | timeout 60 runuser -u "$user" -- reaper-settings password 2>&1 | tail -n1)
+    pwbad=$(printf 'not-it\nReaper-test-3\n' | timeout 60 runuser -u "$user" -- reaper-settings password 2>&1 | tail -n1)
+    pwsame=$(printf 'Reaper-test-2\nReaper-test-2\n' | timeout 60 runuser -u "$user" -- reaper-settings password 2>&1 | tail -n1)
+    usermod -p "$was" "$user"
+    echo "settings: password change: ${pwok//$'\t'/ }; a wrong current one: ${pwbad//$'\t'/ }; the same one again: ${pwsame//$'\t'/ }"
+  fi
   # How light it is: boot time, memory, the shell's idle use, the scheduler.
   echo "speed: $(systemd-analyze time 2>/dev/null | head -n1)"
   echo "speed: memory used $(free -m | awk '/^Mem:/ {print $3}') MiB of $(free -m | awk '/^Mem:/ {print $2}') MiB; swap $(swapon --noheadings --show=NAME,SIZE 2>/dev/null | tr '\n' ' ')"

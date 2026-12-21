@@ -14,7 +14,11 @@ The graveyard gets its light.
   a computer or VM with no graphics card, where the CPU draws everything.
 - **A quicker start:** the live USB no longer rebuilds its library cache at
   every boot, and Hyprland no longer starts itself three times to check for
-  Nix before it starts for real.
+  Nix before it starts for real. The wallpaper and bar are the first thing
+  it starts.
+- **Change your password:** Settings > About, then "change your password",
+  with no terminal. The keyring that apps keep their saved passwords in
+  changes with it, so it still opens when you sign in.
 - **Sleep in the power menu:** a stone with a crescent moon puts the computer
   to sleep, and where it can hibernate, a frosted stone does that too. Both
   come back to the lock screen.

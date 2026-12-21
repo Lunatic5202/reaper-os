@@ -616,6 +616,18 @@ Once it's registered it leaves `$XDG_RUNTIME_DIR/reaper-polkit`; if that
 isn't there twelve seconds into the session, Hyprland starts
 hyprpolkitagent instead, so something always asks.
 
+**Changing your password.** Settings > About, "change your password": the
+current one, then the new one twice. `reaper-settings password` takes the
+two on stdin and runs `passwd` itself, inside `script` because passwd only
+reads from a terminal, answering each prompt as it comes (it throws away
+anything typed ahead). Its "unchanged", "too short" and "wrong current
+password" come back in plain words. Sign in, the lock screen and the admin
+prompt take the new one at once. On a Reaper OS install, `/etc/pam.d/passwd`
+also has `pam_gnome_keyring`, so the keyring that apps keep their saved
+passwords in changes with it and still opens when you sign in; with just
+the rice, add that line yourself if your keyring opens at login. The VM
+test changes a password this way against Arch's own PAM.
+
 ### Phone
 
 Pick Phone in the installer (or `sudo pacman -S kdeconnect`), install the KDE

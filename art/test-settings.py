@@ -151,6 +151,7 @@ Item {{
         onUpdateCheck: note("check")
         onUpdateRun: note("update")
         onForgetMe: note("forget")
+        onPasswordChange: (c, nx) => note("password " + c + " " + nx)
         onLookSet: (k, val) => {{
             note("look " + k + " " + val)
             if (k === "screen") {{
@@ -924,6 +925,38 @@ want(click_text("keep it"), "keep it")
 want(last() != "forget" and "41 days" in names["about-bond"].property("text"), "keep it keeps it")
 want(click_text("make him forget you") and click_text("yes, start over"), "start over")
 want(last() == "forget", "he forgets only once you're sure: " + last())
+# Your password: the current one, then the new one twice, never kept.
+def field_input(name):
+    def walk(o):
+        for c in o.childItems():
+            if c.inherits("QQuickTextInput"): return c
+            r = walk(c)
+            if r: return r
+    return walk(names[name])
+want(click_text("change your password"), "change your password")
+want(not names["about-bond"].isVisible(), "the bond steps aside for the fields")
+want(field_input("about-pw-current").hasActiveFocus(), "the current password takes the keys")
+typed("old pw")
+key(Qt.Key_Tab)
+want(w.property("page") == "about" and field_input("about-pw-new").hasActiveFocus(),
+     "Tab goes to the next field, not the next page")
+typed("new pw")
+key(Qt.Key_Tab)
+typed("new px")
+key(Qt.Key_Return)
+want(not last().startswith("password") and "don't match" in names_text("about-password"),
+     "two new ones that differ are caught first: " + names_text("about-password"))
+want(names["about-pw-again"].property("text") == "", "and the second is cleared to type again")
+shot("about-password")
+typed("new pw")
+key(Qt.Key_Return)
+want(last() == "password old pw new pw", "it asks with the current and the new one: " + last())
+QMetaObject.invokeMethod(w, "passwordDone")
+QTest.qWait(30)
+want(names["about-pw-current"].property("text") == "" and names["about-pw-new"].property("text") == ""
+     and not w.property("pwOpen") and names["about-bond"].isVisible(), "done: nothing typed stays, the bond is back")
+want(click_text("change your password") and click_text("keep the old one") and not w.property("pwOpen"),
+     "keep the old one closes it")
 key(Qt.Key_Tab)
 want(w.property("page") == "wifi", "Tab wraps round to Wi-Fi")
 key(Qt.Key_Backtab)

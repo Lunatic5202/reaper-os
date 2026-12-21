@@ -75,6 +75,7 @@
     "systemctl set-default graphical.target",
     "# Weekly: trim the SSD, and keep only the last three versions of each package in pacman's cache.\nsystemctl enable fstrim.timer paccache.timer",
     "# Passwords apps save (browsers, VS Code, chat apps) unlock with your login, not a second prompt.\ngrep -q pam_gnome_keyring /etc/pam.d/greetd || printf '%s\\n' 'auth       optional     pam_gnome_keyring.so' 'session    optional     pam_gnome_keyring.so auto_start' >> /etc/pam.d/greetd",
+    "# Changing your password in Settings > About changes the keyring's too, so it still opens when you sign in.\ngrep -q pam_gnome_keyring /etc/pam.d/passwd || printf '%s\\n' 'password   optional     pam_gnome_keyring.so' >> /etc/pam.d/passwd",
     "install -Dm644 /dev/stdin /etc/sysctl.d/99-reaper-os.conf <<'SYSCTL'\n# Reaper OS: memory tuned for compressed swap in RAM (zram), so a full\n# memory slows down gently instead of freezing the desktop.\nvm.swappiness = 180\nvm.page-cluster = 0\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\nSYSCTL",
     "install -Dm644 /dev/stdin /etc/greetd/config.toml <<'GREETD'\n# Reaper OS login: tuigreet starts the Reaper Hyprland session.\n[terminal]\nvt = 1\n\n[default_session]\ncommand = \"tuigreet --time --remember --asterisks --greeting 'The reaper is waiting.' --cmd reaper-session\"\nuser = \"greeter\"\nGREETD",
     "sed -i '/^\\[reaperos\\]$/,/^Server = file:\\/\\/\\/opt\\/reaper-os\\/repo$/d' /etc/pacman.conf",
