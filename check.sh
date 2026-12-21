@@ -1927,6 +1927,7 @@ done
 diff -q packages/reaper-os-desktop/lock/font.png site/assets/font.png >/dev/null 2>&1 || same=0
 [ "$same" = 1 ] && node --check site/hill.js 2>/dev/null \
     && grep -q 'data-follow="x"' site/index.html && grep -q 'prefers-reduced-motion' site/hill.js \
+    && grep -q 'data-pixel="MADE FOR YOUR LAPTOP"' site/index.html && ! grep -q 'coming next' site/index.html \
     && python3 -c "import json;json.load(open('site/vercel.json'))" \
     && ok "website: the living hill from the desktop's own scenes; run art/site-assets.sh after changing them" || bad "website"
 exit $fail
