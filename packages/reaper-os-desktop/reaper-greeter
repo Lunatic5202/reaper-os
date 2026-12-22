@@ -13,7 +13,8 @@ if command -v cage >/dev/null 2>&1 && command -v qs >/dev/null 2>&1 && [ -f "$gr
     mark="${XDG_RUNTIME_DIR:-/tmp}/reaper-greeter-launched"
     rm -f "$mark"
     start=$(date +%s)
-    cage -s -m last -- qs -p "$greeter"
+    # No title bar: cage leaves window frames to the app, and Qt draws one.
+    QT_WAYLAND_DISABLE_WINDOWDECORATION=1 cage -s -d -m last -- qs -p "$greeter"
     # greeter.qml leaves the mark once greetd has your session: done here.
     [ -e "$mark" ] && { rm -f "$mark"; exit 0; }
     # It ran a while before it stopped: greetd starts it again. Straight

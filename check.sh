@@ -778,7 +778,7 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && grep -q 'echo "keys on screen: wtype' profile/airootfs/usr/local/bin/reaper-vmreport \
         && grep -q 'touch: Osk.can' packages/reaper-os-desktop/quickshell/LockScreen.qml && grep -q 'onSend: args => lv.oskKey(args)' packages/reaper-os-desktop/quickshell/LockView.qml \
         && grep -q 'keys on a touchscreen' art/test-lock.py \
-        && grep -q 'cage -s -m last -- qs -p "$greeter"' packages/reaper-os-desktop/reaper-greeter && grep -q 'exec tuigreet' packages/reaper-os-desktop/reaper-greeter \
+        && grep -q 'QT_WAYLAND_DISABLE_WINDOWDECORATION=1 cage -s -d -m last -- qs -p "$greeter"' packages/reaper-os-desktop/reaper-greeter && grep -q 'exec tuigreet' packages/reaper-os-desktop/reaper-greeter \
         && grep -q 'Greetd.launch(\["reaper-session"\], \[\], true)' packages/reaper-os-desktop/quickshell/greeter.qml \
         && grep -q 'reaper-greeter-launched' packages/reaper-os-desktop/quickshell/greeter.qml packages/reaper-os-desktop/reaper-greeter \
         && grep -q 'ipc call greeter "$@"' profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh && grep -q "title=Sign-in" .github/install-test.sh \

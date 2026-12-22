@@ -27,6 +27,7 @@ case $stage in
     if pgrep -u greeter -f greeter.qml >/dev/null; then
         sleep 6
         say "greeter: shows $(gq state)"
+        sleep 8   # time for the test's picture of it, untouched
         gq login not-the-password >/dev/null
         sleep 8
         say "greeter: after a wrong password: $(gq state)"
