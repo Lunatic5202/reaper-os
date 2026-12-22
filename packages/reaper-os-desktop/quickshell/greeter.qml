@@ -77,16 +77,23 @@ ShellRoot {
         auth = "checking"
         Greetd.createSession(user)
     }
-    // Remembered for next time, then greetd starts the session once the
-    // cut-in has played (or straight away, if it can't).
+    // greetd starts the session once the cut-in has played (or straight
+    // away, if it can't).
     function finish() {
         if (auth !== "accepted") return
-        remember.running = true
+        // Not before who signed in is written down.
+        if (launching.running) { notYet.restart(); return }
         Greetd.launch(["reaper-session"], [], true)
     }
-    Process { id: remember; command: ["sh", "-c", 'printf "%s\\n" "$1" > "$2" 2>/dev/null; true', "sh", root.user, root.lastFile] }
+    Timer { id: notYet; interval: 100; onTriggered: root.finish() }
     Timer { id: fallback; interval: 4000; onTriggered: root.finish() }
-    Process { id: launching; command: ["sh", "-c", ': > "${XDG_RUNTIME_DIR:-/tmp}/reaper-greeter-launched"'] }
+    // As soon as the password is right, while the cut-in plays: who signed
+    // in, for next time, and a mark that tells reaper-greeter this quit for
+    // a session, not a fault.
+    Process {
+        id: launching
+        command: ["sh", "-c", 'printf "%s\\n" "$1" > "$2" 2>/dev/null; : > "${XDG_RUNTIME_DIR:-/tmp}/reaper-greeter-launched"', "sh", root.user, root.lastFile]
+    }
 
     Connections {
         target: Greetd
@@ -123,7 +130,6 @@ ShellRoot {
         function onReadyToLaunch() {
             root.pending = ""
             root.auth = "accepted"
-            // Tells reaper-greeter that this quit for a session, not a fault.
             launching.running = true
             fallback.restart()
         }
