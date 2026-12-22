@@ -225,7 +225,17 @@ FocusScope {
             cellH: 15
             k: lv.k
         }
+        // Under a pale dawn or day sky the stone-grey date would vanish:
+        // it sits on a dark slab then, like the line of what's playing.
+        Rectangle {
+            objectName: "date-slab"
+            visible: lv.phase !== "night"
+            x: date.x - 3 * lv.k; y: date.y - 2 * lv.k
+            width: date.width + 6 * lv.k; height: date.height + 4 * lv.k
+            color: "#131217"; opacity: 0.8
+        }
         PixelText {
+            id: date
             anchors.horizontalCenter: parent.horizontalCenter
             y: clock.y + 19 * lv.k
             text: Qt.formatDateTime(lv.now, "dddd d MMMM")
