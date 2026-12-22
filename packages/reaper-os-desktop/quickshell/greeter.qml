@@ -31,6 +31,11 @@ ShellRoot {
     property string pending: ""
     property bool answered: false           // the password went to PAM once
     property int turnedAway: 0              // wrong passwords so far, for the install test
+    property string lastError: ""
+    property real failedAt: 0
+    property int turnedAwayAt: 0
+    onTurnedAwayChanged: { failedAt = Date.now(); turnedAwayAt = turnedAway }
+    Timer { id: errorSoon; interval: 400; onTriggered: root.notice = "the sign-in service had an error" }
     property bool touch: false
     readonly property var cutins: ["slash", "stage", "banner", "fight", "battle"]
     property string cutin: cutins[Math.floor(Math.random() * cutins.length)]
@@ -67,6 +72,7 @@ ShellRoot {
         notice = ""
         if (!Greetd.available) { auth = "failed"; notice = "greetd isn't answering"; return }
         pending = password
+        lastError = ""
         answered = false
         auth = "checking"
         Greetd.createSession(user)
@@ -98,13 +104,21 @@ ShellRoot {
                 root.notice = String(message).toLowerCase().replace(/[^a-z0-9 .,:'?!/-]/g, "").slice(0, 40)
             }
         }
-        function onAuthFailure(message) { root.pending = ""; root.turnedAway += 1; root.auth = "failed" }
-        // greetd says a wrong password twice, as authFailure and as an
-        // auth error; the reaper's "not you" covers that one.
+        function onAuthFailure(message) {
+            root.pending = ""
+            root.turnedAway += 1
+            root.auth = "failed"
+            // The error that comes with a wrong password isn't news.
+            errorSoon.stop()
+            root.notice = ""
+        }
+        // greetd also reports a wrong password as an error, before or after
+        // authFailure: it's said only if no authFailure comes with it.
         function onError(error) {
             root.pending = ""
-            if (!/auth/i.test(String(error))) root.notice = "the sign-in service had an error"
-            root.auth = "failed"
+            root.lastError = String(error)
+            if (root.auth === "checking") root.auth = "failed"
+            if (root.turnedAwayAt !== root.turnedAway || Date.now() - root.failedAt > 1000) errorSoon.restart()
         }
         function onReadyToLaunch() {
             root.pending = ""
@@ -122,7 +136,7 @@ ShellRoot {
         function login(password: string): void { root.submit(password) }
         function state(): string {
             return root.auth + " as " + root.user + ", " + root.users.length + " to pick from, turned away " + root.turnedAway
-                + (root.notice ? ", saying " + root.notice : "")
+                + (root.notice ? ", saying " + root.notice : "") + (root.lastError ? ", greetd said " + root.lastError : "")
         }
     }
 

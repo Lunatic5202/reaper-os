@@ -82,7 +82,8 @@ grep -aE 'FAILED|Failed to start' "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m/
 # and let the right one in.
 greet=$(grep -a 'SNAPTEST: greeter:' "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*SNAPTEST: greeter: //' | awk '!seen[$0]++')
 printf '%s\n' "$greet" | sed 's/^/greeter: /' | tee -a "$work/report.txt"
-if ! grep -q 'turned away 1$' <<<"$greet" || ! grep -q 'signed in, the desktop started' <<<"$greet"; then
+if ! grep -q 'wrong password: .*turned away 1' <<<"$greet" || grep -q 'wrong password: .*saying' <<<"$greet" \
+   || ! grep -q 'signed in, the desktop started' <<<"$greet"; then
   echo "::warning title=Sign-in::The graveyard sign-in didn't turn away a wrong password and let the right one in: $(printf '%s' "$greet" | tr '\n' ';' | cut -c1-300)"
 fi
 tail -n 30 "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m//g'
