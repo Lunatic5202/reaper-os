@@ -329,4 +329,43 @@ export PWFILE="$t/pw"; echo "bone dust" >"$PWFILE"
 [ "$(printf 'ash: and ember\n\n' | bash "$S" password | tail -1)" = "fail${tab}type a new password" ] || fail "an empty new one isn't sent"
 ! grep -q 'ash' "$LOG" 2>/dev/null || fail "no password in the log"
 
-echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, idle times, about, your password, refusals"
+# Printers, through stand-ins for CUPS's own commands: one on the network
+# with two jobs waiting, one over USB that's paused.
+cat >"$t/bin/lpstat" <<'EOF'
+#!/bin/bash
+case "$*" in
+  -r) [ -n "${CUPSDOWN:-}" ] && echo "scheduler is not running" || echo "scheduler is running" ;;
+  -e) printf 'HP_ENVY_6000\nBrother_HL\n' ;;
+  -d) cat "$HOME/.lpdef" 2>/dev/null || echo "no system default destination" ;;
+  "-o HP_ENVY_6000") printf 'HP_ENVY_6000-3 reaper 1024 x\nHP_ENVY_6000-4 reaper 2048 x\n' ;;
+  "-o "*) ;;
+esac
+EOF
+cat >"$t/bin/lpoptions" <<'EOF'
+#!/bin/bash
+case "$1" in
+  -d) echo "lpoptions $*" >>"$LOG"; echo "system default destination: $2" >"$HOME/.lpdef" ;;
+  -p) case "$2" in
+        HP_ENVY_6000) echo "copies=1 device-uri=ipps://HP0A1B2C.local:443/ipp/print printer-info='HP ENVY 6000 series' printer-state=3" ;;
+        Brother_HL) echo "device-uri=ipp://localhost:60000/ipp/print printer-make-and-model='Brother HL-L2350DW' printer-state=5" ;;
+      esac ;;
+esac
+EOF
+printf '#!/bin/bash\necho "lp $*" >>"$LOG"; cat >>"$t/printed"\n' | sed "s#\$t#$t#" >"$t/bin/lp"
+printf '#!/bin/bash\necho "cancel $*" >>"$LOG"\n' >"$t/bin/cancel"
+chmod +x "$t/bin/lpstat" "$t/bin/lpoptions" "$t/bin/lp" "$t/bin/cancel"
+pr=$(bash "$S" printers)
+[ "$(sed -n 1p <<<"$pr")" = "printing${tab}on" ] || fail "printing on: $pr"
+grep -qx "printer${tab}0${tab}ready${tab}network${tab}2${tab}http://HP0A1B2C.local/${tab}HP_ENVY_6000${tab}HP ENVY 6000 series" <<<"$pr" \
+    || fail "the network printer, its jobs and its own page: $pr"
+grep -qx "printer${tab}0${tab}paused${tab}usb${tab}0${tab}${tab}Brother_HL${tab}Brother HL-L2350DW" <<<"$pr" || fail "the USB one, paused: $pr"
+[ "$(bash "$S" printer-default Brother_HL)" = ok ] || fail "making one yours"
+bash "$S" printers | grep -q "^printer${tab}1${tab}paused${tab}usb" || fail "the default one marked"
+[ "$(bash "$S" printer-default Nope)" = "fail${tab}there's no printer called that" ] || fail "an unknown printer refused"
+[ "$(bash "$S" printer-test HP_ENVY_6000)" = ok ] && grep -q "If you can read this, it prints." "$t/printed" \
+    && grep -q "lp -d HP_ENVY_6000 -t Reaper OS test page" "$LOG" || fail "a test page"
+[ "$(bash "$S" printer-clear HP_ENVY_6000)" = ok ] && grep -q "cancel -a HP_ENVY_6000" "$LOG" || fail "clearing the jobs"
+[ "$(CUPSDOWN=1 bash "$S" printers)" = "printing${tab}off" ] || fail "CUPS not answering"
+mkdir -p "$t/nobin"; [ "$(PATH="$t/nobin" XDG_RUNTIME_DIR=/x "$BASH" "$S" printers)" = "printing${tab}none" ] || fail "CUPS not installed"
+
+echo "reaper-settings: Wi-Fi, a wrong and a right password, Bluetooth, screens, keyboard, pointer, typing, battery, time, idle times, about, your password, printers, refusals"

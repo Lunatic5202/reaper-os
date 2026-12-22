@@ -17,6 +17,11 @@ as a pre-release.
   up out of its way, and it types into whatever you were typing in. On the
   lock screen a tap brings the same keys, so a tablet can unlock.
 
+- **Printing:** a printer on your network or plugged in by USB shows up by
+  itself, with no driver to find. Settings > Printers picks which one apps
+  print to first, prints a test page, clears a stuck queue and opens the
+  printer's own page for its ink and paper.
+
 ## 0.4 Stormwatch
 
 The weather reaches the hill, and the desktop learns your laptop.

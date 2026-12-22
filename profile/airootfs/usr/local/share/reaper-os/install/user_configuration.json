@@ -53,7 +53,12 @@
     "scx-scheds",
     "xdg-desktop-portal-gtk",
     "gnome-keyring",
-    "xdg-terminal-exec"
+    "xdg-terminal-exec",
+    "cups",
+    "cups-filters",
+    "avahi",
+    "nss-mdns",
+    "ipp-usb"
   ],
   "profile_config": {
     "profile": {
@@ -75,6 +80,7 @@
   "custom_commands": [
     "systemctl set-default graphical.target",
     "# Weekly: trim the SSD, and keep only the last three versions of each package in pacman's cache.\nsystemctl enable fstrim.timer paccache.timer",
+    "# Printing: CUPS starts when something prints, Avahi finds printers on the network, and names like printer.local resolve.\nsystemctl enable cups.socket avahi-daemon.service\ngrep -q '^hosts:.*mdns' /etc/nsswitch.conf || sed -i 's/^\\(hosts:.*\\)\\bresolve\\b/\\1mdns_minimal [NOTFOUND=return] resolve/' /etc/nsswitch.conf\ngrep -q '^hosts:.*mdns' /etc/nsswitch.conf || sed -i 's/^hosts:[[:space:]]*/&mdns_minimal [NOTFOUND=return] /' /etc/nsswitch.conf",
     "# Passwords apps save (browsers, VS Code, chat apps) unlock with your login, not a second prompt.\ngrep -q pam_gnome_keyring /etc/pam.d/greetd || printf '%s\\n' 'auth       optional     pam_gnome_keyring.so' 'session    optional     pam_gnome_keyring.so auto_start' >> /etc/pam.d/greetd",
     "# Changing your password in Settings > About changes the keyring's too, so it still opens when you sign in.\ngrep -q pam_gnome_keyring /etc/pam.d/passwd || printf '%s\\n' 'password   optional     pam_gnome_keyring.so' >> /etc/pam.d/passwd",
     "install -Dm644 /dev/stdin /etc/sysctl.d/99-reaper-os.conf <<'SYSCTL'\n# Reaper OS: memory tuned for compressed swap in RAM (zram), so a full\n# memory slows down gently instead of freezing the desktop.\nvm.swappiness = 180\nvm.page-cluster = 0\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\nSYSCTL",

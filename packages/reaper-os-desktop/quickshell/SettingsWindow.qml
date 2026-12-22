@@ -136,7 +136,7 @@ Scope {
     GlobalShortcut {
         appid: "reaper"
         name: "preferences"
-        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, sound, mouse, keyboard, power, time, about"
+        description: "Open Reaper OS settings: Wi-Fi, Bluetooth, screens, sound, mouse, keyboard, printers, power, time, about"
         onPressed: root.toggle()
     }
     IpcHandler {
@@ -157,11 +157,12 @@ Scope {
         else if (page === "about") aboutRead.running = true
         else if (page === "apps") { appsRead.running = true; startRead.running = true }
         else if (page === "addons") Addons.reload()
+        else if (page === "printers" && !printersRead.running) printersRead.running = true
     }
     Timer {
         interval: 4000; repeat: true
         running: root.open && !root.busy.length && !root.editing && !root.wifiLooking && !root.btLooking
-            && (root.page === "wifi" || root.page === "bluetooth")
+            && (root.page === "wifi" || root.page === "bluetooth" || root.page === "printers")
         onTriggered: root.readPage()
     }
     function fields(line) { return line.split("\t") }
@@ -350,6 +351,28 @@ Scope {
         id: appsRead
         command: ["reaper-settings", "apps"]
         stdout: StdioCollector { onStreamFinished: root.defaults = root.readDefaults(text) }
+    }
+    // printing<TAB>on|off|none, then printer<TAB>default<TAB>state<TAB>via<TAB>jobs<TAB>page<TAB>name<TAB>what it is.
+    property string printing: ""
+    property var printers: []
+    Process {
+        id: printersRead
+        command: ["reaper-settings", "printers"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = []
+                let on = "none"
+                for (const line of text.split("\n")) {
+                    const f = line.split("\t")
+                    if (f[0] === "printing") on = f[1] || "none"
+                    else if (f[0] === "printer" && f.length >= 8 && f[6].length)
+                        out.push({ def: f[1] === "1", state: f[2], via: f[3], jobs: parseInt(f[4]) || 0,
+                                   page: /^http:\/\/[A-Za-z0-9.-]+\/$/.test(f[5]) ? f[5] : "", name: f[6], info: f.slice(7).join("\t") })
+                }
+                root.printing = on
+                root.printers = out
+            }
+        }
     }
     // start<TAB>id<TAB>on<TAB>who<TAB>name, for each app that starts at sign-in.
     property var startups: []
@@ -565,6 +588,15 @@ Scope {
                 clock: root.clock
                 zones: root.zones
                 defaults: root.defaults
+                printing: root.printing
+                printers: root.printers
+                onPrinterDefault: name => root.run(["printer-default", name], "Changing it...",
+                    name.replace(/_/g, " ") + " is yours now: apps print to it first.", "Couldn't change it")
+                onPrinterTest: name => root.run(["printer-test", name], "Sending a page...",
+                    "A test page is on its way to " + name.replace(/_/g, " ") + ".", "It didn't print")
+                onPrinterClear: name => root.run(["printer-clear", name], "Clearing it...",
+                    "Nothing's waiting for " + name.replace(/_/g, " ") + " now.", "Couldn't clear it")
+                onPrinterPage: url => { root.hide(); Qt.openUrlExternally(url) }
                 startups: root.startups
                 startupsRead: root.startupsRead
                 qr: root.wifiCode

@@ -677,6 +677,18 @@ next to a small phone (rust when it runs low). A click on it opens KDE Connect
 for files and settings; `ring` in the launcher makes the phone ring when it is
 lost in the sofa. From a terminal: `reaper-phone send FILE`.
 
+### Printing
+
+An installed Reaper OS prints with no driver to find. A printer on the same
+network shows up by itself (Avahi finds it, CUPS makes it a queue the first
+time an app prints to it), and so does a USB one that speaks IPP over USB,
+which is most made since about 2015 (ipp-usb). Settings > Printers lists them:
+which one apps print to first, a test page, clearing a queue that's stuck,
+and the printer's own page for its ink and paper. An older USB printer that
+needs its maker's driver wants that driver from the AUR, then
+`sudo lpadmin` or CUPS's page at http://localhost:631. From a terminal:
+`reaper-settings printers`.
+
 ### Screenshots and marking them up
 
 Print takes a region, Shift+Print the whole screen, and Super+Shift+S opens

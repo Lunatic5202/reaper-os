@@ -83,6 +83,15 @@
 #                                      battery and sleep plugged in (0 never); own
 #                                      (0|1: your own hypridle.conf wins)
 #   reaper-settings idle WHICH MINUTES kept in ~/.config/reaper-os/idle
+#   reaper-settings printers           printing, on|off|none (CUPS not installed,
+#                                      or not answering), then one line per
+#                                      printer: printer, default (0|1), state
+#                                      (ready|printing|paused), via (network|usb|
+#                                      other), jobs waiting, its own page (or
+#                                      empty), name, then what it is
+#   reaper-settings printer-default NAME   yours, kept in ~/.cups/lpoptions
+#   reaper-settings printer-test NAME      prints one page
+#   reaper-settings printer-clear NAME     cancels your waiting jobs on it
 #   reaper-settings about              name, version, kind (os or rice), kernel,
 #                                      desktop, shell (the rice's version), up
 #   reaper-settings password           your own password: the current one, then
@@ -933,6 +942,51 @@ startup_remove() {
     echo ok
 }
 
+# Printers: whatever CUPS can see. A printer on the same network shows up by
+# itself (Avahi finds it, CUPS makes it a queue the first time it's used), and
+# a USB one that speaks IPP over USB does too (ipp-usb), with no driver.
+printer_is() {
+    [ -n "$1" ] || fail "which printer?"
+    lpstat -e 2>/dev/null | grep -qxF -- "$1" || fail "there's no printer called that"
+}
+printers() {
+    if ! command -v lpstat >/dev/null; then printf 'printing\tnone\n'; return; fi
+    if ! lpstat -r 2>/dev/null | grep -q 'is running'; then printf 'printing\toff\n'; return; fi
+    printf 'printing\ton\n'
+    local def name opts uri state via jobs page info host
+    def=$(lpstat -d 2>/dev/null | sed -n 's/^[^:]*destination: //p')
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        opts=$(lpoptions -p "$name" 2>/dev/null)
+        uri=$(grep -o "device-uri=[^ ]*" <<<"$opts" | head -n1 | cut -d= -f2-)
+        info=$(sed -n "s/.*printer-info='\([^']*\)'.*/\1/p; s/.*printer-info=\([^ ']*\).*/\1/p" <<<"$opts" | head -n1)
+        [ -n "$info" ] || info=$(sed -n "s/.*printer-make-and-model='\([^']*\)'.*/\1/p" <<<"$opts" | head -n1)
+        case "$(grep -o 'printer-state=[0-9]' <<<"$opts" | head -n1 | cut -d= -f2)" in
+            4) state=printing ;; 5) state=paused ;; *) state=ready ;;
+        esac
+        case "$uri" in
+            *localhost:60000*|*//localhost:600[0-9][0-9]*|usb:*) via=usb ;;
+            ipp:*|ipps:*|dnssd:*|implicitclass:*|socket:*|lpd:*|http:*|https:*) via=network ;;
+            *) via=other ;;
+        esac
+        page=""
+        if [ "$via" = network ]; then
+            host=$(sed -n 's#^[a-z]*://\([^/:]*\).*#\1#p' <<<"$uri")
+            case "$host" in ""|*%*|localhost) ;; *) page="http://$host/" ;; esac
+        fi
+        jobs=$(lpstat -o "$name" 2>/dev/null | grep -c .)
+        printf 'printer\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$([ "$name" = "$def" ] && echo 1 || echo 0)" \
+            "$state" "$via" "${jobs:-0}" "$page" "$name" "$info"
+    done < <(lpstat -e 2>/dev/null)
+}
+printer_test() {
+    printer_is "$1"
+    printf '%s\n' '' '' '        Reaper OS' '' "        A test page for $1," "        sent $(date '+%-d %B %Y at %H:%M')." '' \
+        '        If you can read this, it prints.' \
+        | lp -d "$1" -t "Reaper OS test page" >/dev/null 2>&1 || fail "it didn't take the page"
+    echo ok
+}
+
 # passwd only talks to a terminal, so it gets one from script, and each
 # answer goes in when it asks (it throws away anything typed ahead).
 password() {
@@ -1040,6 +1094,10 @@ case "${1:-}" in
     idle) shift; idle "$@" ;;
     about) about ;;
     password) password ;;
+    printers) printers ;;
+    printer-default) printer_is "${2:-}"; lpoptions -d "$2" >/dev/null 2>&1 || fail "couldn't make it yours"; echo ok ;;
+    printer-test) printer_test "${2:-}" ;;
+    printer-clear) printer_is "${2:-}"; cancel -a "$2" >/dev/null 2>&1 || fail "couldn't clear it"; echo ok ;;
     apps) apps ;;
     app-default) app_default "${2:-}" "${3:-}" ;;
     startup) startup ;;

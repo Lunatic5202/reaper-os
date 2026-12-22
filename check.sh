@@ -61,7 +61,7 @@ c = json.load(open("profile/airootfs/usr/local/share/reaper-os/install/user_conf
 repos = c["mirror_config"]["custom_repositories"]
 assert repos == [{"name": "reaperos", "url": "file:///opt/reaper-os/repo",
                   "sign_check": "Optional", "sign_option": "TrustAll"}], repos
-for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet", "cage"):
+for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet", "cage", "cups", "avahi", "nss-mdns", "ipp-usb"):
     assert p in c["packages"], p
 assert c["services"] == ["greetd", "bluetooth", "power-profiles-daemon", "reaper-scx"]
 assert c["profile_config"]["profile"]["main"] == "Minimal"
@@ -70,6 +70,7 @@ assert c["audio_config"]["audio"] == "pipewire"
 assert c["network_config"]["type"] == "nm"
 assert any("/etc/greetd/config.toml" in x and 'command = "reaper-greeter"' in x and "/var/lib/reaper-greeter" in x for x in c["custom_commands"])
 assert any("[reaperos" in x and "/etc/pacman.conf" in x for x in c["custom_commands"])
+assert any("systemctl enable cups.socket avahi-daemon.service" in x and "mdns_minimal [NOTFOUND=return]" in x for x in c["custom_commands"])
 # Nothing personal or secret is baked into the ISO.
 for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config", "auth_config"):
     assert k not in c, k

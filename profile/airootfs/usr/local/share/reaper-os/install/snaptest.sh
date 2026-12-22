@@ -36,6 +36,9 @@ case $stage in
         for _ in $(seq 1 45); do pgrep -u reaper -x Hyprland >/dev/null && break; sleep 2; done
         say "greeter: the right one: $(pgrep -u reaper -x Hyprland >/dev/null && echo 'signed in, the desktop started' || echo 'NOT signed in'), remembered $(cat /var/lib/reaper-greeter/last-user 2>/dev/null)"
     fi
+    # Printing: CUPS answers (it starts when asked), Avahi looks for printers
+    # on the network, and names like printer.local resolve.
+    say "printing: $(runuser -u reaper -- reaper-settings printers 2>&1 | head -n1 | cut -f2), avahi $(systemctl is-active avahi-daemon 2>&1), .local names $(grep -q '^hosts:.*mdns_minimal' /etc/nsswitch.conf && echo yes || echo no)"
     echo A > /etc/reaper-snaptest
     say "boot 1: root $(findmnt -no FSTYPE,OPTIONS / | grep -o '^[a-z]*\|subvol=[^,]*' | tr '\n' ' ')"
     say "take: $(reaper-snapshot take test 2>&1)"

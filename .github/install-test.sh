@@ -86,6 +86,8 @@ if ! grep -q 'wrong password: .*turned away 1' <<<"$greet" || grep -q 'wrong pas
    || ! grep -q 'signed in, the desktop started, remembered reaper' <<<"$greet"; then
   echo "::warning title=Sign-in::The graveyard sign-in didn't turn away a wrong password and let the right one in: $(printf '%s' "$greet" | tr '\n' ';' | cut -c1-300)"
 fi
+print=$(grep -a 'SNAPTEST: printing:' "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m//g; s/^.*SNAPTEST: //' | tail -n 1)
+[[ $print == "printing: on, avahi active, .local names yes" ]] || echo "::warning title=Printing::${print:-no printing line}"
 tail -n 30 "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m//g'
 first=$result
 snap="not tried"

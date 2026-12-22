@@ -110,6 +110,8 @@ FocusScope {
     property var screenPrefs: ({})              // Look.screens: { name: { bar: false, reaper: false, time, season } }
     property var timeChoices: ["auto", "night", "dawn", "day", "dusk"]
     property var addons: []                    // reaper-addon list: { name, bar, panel, on, about }
+    property string printing: ""               // on, off (CUPS not answering), none (not installed); "" before the first read
+    property var printers: []                  // { name, def, state, via, jobs, page, info }
 
     signal wifiRadioSet(bool on)
     signal wifiScan()
@@ -158,6 +160,10 @@ FocusScope {
     signal lookSet(string key, var value)
     signal lookReset()
     signal soundsSet(bool on)
+    signal printerDefault(string name)
+    signal printerTest(string name)
+    signal printerClear(string name)
+    signal printerPage(string url)
     signal addonSet(string name, bool on)
     signal addonOpen(string name)
     signal addonNew()
@@ -184,7 +190,7 @@ FocusScope {
     readonly property color well: "#1f1d22"
     readonly property color seam: "#3b3533"
 
-    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["power", "Power"], ["time", "Time"], ["apps", "Apps"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
+    readonly property var pages: [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["screens", "Screens"], ["sound", "Sound"], ["mouse", "Mouse"], ["keyboard", "Keyboard"], ["printers", "Printers"], ["power", "Power"], ["time", "Time"], ["apps", "Apps"], ["look", "Look"], ["access", "Access"], ["addons", "Add-ons"], ["about", "About"]]
     property string page: "wifi"
     readonly property int pageNo: pages.findIndex(p => p[0] === page)
     function show(p) {
@@ -515,6 +521,18 @@ FocusScope {
         return a.on ? has : "off"
     }
 
+    // -- Printers ----------------------------------------------------------
+    property string printerSel: ""
+    readonly property int printerIndex: printers.findIndex(x => x.name === printerSel)
+    onPrintersChanged: if (printerIndex < 0 && printers.length) printerSel = (printers.find(x => x.def) || printers[0]).name
+    function printerHint(x) {
+        const h = []
+        if (x.def) h.push("yours")
+        h.push(x.state === "paused" ? "paused" : x.state === "printing" ? "printing" : "ready")
+        if (x.jobs > 0) h.push(x.jobs + " waiting")
+        return h.join(", ")
+    }
+
     // -- Keyboard ----------------------------------------------------------
     property int kbSel: 0
     property string layoutFilter: ""
@@ -568,6 +586,8 @@ FocusScope {
             startRow = Math.max(0, Math.min(startups.length - 1, startRow + d))
         } else if (page === "apps" && defaults.length) {
             appRow = Math.max(0, Math.min(defaults.length - 1, appRow + d))
+        } else if (page === "printers" && printers.length) {
+            printerSel = printers[Math.max(0, Math.min(printers.length - 1, printerIndex + d))].name
         } else if (page === "addons" && addons.length) {
             addonSel = addons[Math.max(0, Math.min(addons.length - 1, addonIndex + d))].name
         }
@@ -577,6 +597,7 @@ FocusScope {
         else if (page === "bluetooth") btGo()
         else if (page === "screens") { if (screenState === "confirm") screenKeep(); else screenApply() }
         else if (page === "sound") soundGo()
+        else if (page === "printers" && printerIndex >= 0 && !printers[printerIndex].def && !busy.length) printerDefault(printerSel)
         else if (page === "addons" && addonIndex >= 0) addonSet(addonSel, !addons[addonIndex].on)
         else if (page === "apps" && appsView === "start" && startups[startRow] && !busy.length) startupSet(startups[startRow].id, !startups[startRow].on)
         else if (page === "about") { if (updState === "some" || updState === "others") updateRun(); else if (updState !== "looking") updateCheck() }
@@ -624,18 +645,18 @@ FocusScope {
                 id: tab
                 required property var modelData
                 readonly property bool current: modelData[0] === w.page
-                width: 72 * w.k; height: 10 * w.k
+                width: 72 * w.k; height: 9 * w.k
                 PixelFrame { k: w.k; steps: [2, 1]; fill: tab.current ? w.well : (th.hovered ? "#18171c" : "transparent"); edge: tab.current ? w.seam : fill; lip: "transparent" }
                 Rectangle {
-                    x: 4 * w.k; y: 3.5 * w.k; width: 3 * w.k; height: 3 * w.k
+                    x: 4 * w.k; y: 3 * w.k; width: 3 * w.k; height: 3 * w.k
                     color: tab.current ? w.ember : w.seam
                 }
                 Text {
                     x: 11 * w.k; anchors.verticalCenter: parent.verticalCenter
                     text: tab.modelData[1]
                     color: tab.current ? w.text1 : w.text2
-                    // Capped so thirteen tabs still fit above him at the biggest text.
-                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 9 * w.k); font.bold: w.fontBold && (tab.current)
+                    // Capped so fourteen tabs still fit above him at the biggest text.
+                    font.family: w.fontFamily; font.pixelSize: Math.min(Math.round(13 * w.fontScale), 8 * w.k); font.bold: w.fontBold && (tab.current)
                     renderType: Text.NativeRendering
                 }
                 HoverHandler { id: th; cursorShape: Qt.PointingHandCursor }
@@ -1682,7 +1703,7 @@ FocusScope {
                 on: !!w.look.nights
                 onToggled: w.lookSet("nights", !on)
             }
-            Label { text: "quiet every night, " + (w.look.clock12 ? "11 PM to 7 AM" : "23:00 to 07:00") + ": only critical notifications" }
+            Label { text: "quiet " + (w.look.clock12 ? "11 PM to 7 AM" : "23:00 to 07:00") + ": only urgent notices" }
         }
         Row {
             visible: !w.zoneFilter.trim().length
@@ -1977,6 +1998,86 @@ FocusScope {
             width: w.tw * w.k
             color: w.text3; font.pixelSize: Math.round(12 * w.fontScale)
             text: "Everything works from the keys: Tab changes page, arrows move, Enter picks, Esc closes. Super+= magnifies around the pointer, Super+- less, Super+0 back. Super+/ lists every shortcut."
+        }
+    }
+
+    // -- Printers page -------------------------------------------------------
+    // What CUPS can see: a printer on the same network or one plugged in by
+    // USB turns up by itself, with no driver to find. Which one apps print to
+    // first, a test page, clearing a stuck queue, and the printer's own page
+    // (ink, paper, its settings).
+    Item {
+        objectName: "printers-page"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        visible: w.page === "printers"
+        Label {
+            id: printersAbout
+            objectName: "printers-about"
+            width: parent.width
+            text: w.printing === "none" ? "Printing isn't installed. With CUPS, Avahi and ipp-usb, printers on your network or plugged in show up here by themselves."
+                : w.printing === "off" ? "The printing service isn't answering. It starts by itself when it's needed, so try again in a moment."
+                : w.printing === "" ? "Looking for printers..."
+                : w.printers.length ? "Printers on your network and plugged in. Apps print to yours first."
+                : "No printers yet. One on the same network shows up here by itself, and so does one plugged in by USB and switched on."
+        }
+        ListView {
+            id: printerList
+            y: printersAbout.height + 5 * w.k
+            width: parent.width; height: parent.height - y
+            clip: true
+            spacing: w.k
+            boundsBehavior: Flickable.StopAtBounds
+            model: w.page === "printers" ? w.printers : []
+            delegate: Row2 {
+                required property var modelData
+                objectName: "printer-row-" + modelData.name
+                name: modelData.name.replace(/_/g, " ")
+                hint: w.printerHint(modelData)
+                strong: modelData.def
+                current: modelData.name === w.printerSel
+                extraRows: 15 + Math.ceil(printerLinks.height / w.k)
+                onPicked: w.printerSel = modelData.name
+                Column {
+                    spacing: 2 * w.k
+                    Label {
+                        width: parent.parent.width
+                        text: (modelData.info || "A printer") + (modelData.via === "usb" ? ", plugged in by USB" : modelData.via === "network" ? ", on the network" : "")
+                            + (modelData.state === "paused" ? ". It's paused: switch it off and on, then clear what's waiting." : "")
+                        elide: Text.ElideRight; wrapMode: Text.NoWrap
+                        color: w.text3
+                    }
+                    Flow {
+                        id: printerLinks
+                        width: parent.parent.width
+                        spacing: 10 * w.k
+                        LinkText {
+                            objectName: "printer-default-" + modelData.name
+                            visible: !modelData.def
+                            text: "make it yours"
+                            onClicked: w.printerDefault(modelData.name)
+                        }
+                        LinkText {
+                            objectName: "printer-test-" + modelData.name
+                            text: "test page"
+                            onClicked: w.printerTest(modelData.name)
+                        }
+                        LinkText {
+                            objectName: "printer-clear-" + modelData.name
+                            visible: modelData.jobs > 0
+                            text: "clear " + modelData.jobs + " waiting"
+                            onClicked: w.printerClear(modelData.name)
+                        }
+                        LinkText {
+                            objectName: "printer-page-" + modelData.name
+                            visible: modelData.page.length > 0
+                            text: "ink and paper"
+                            onClicked: w.printerPage(modelData.page)
+                        }
+                    }
+                }
+            }
+            WheelHandler { onWheel: e => printerList.flick(0, e.angleDelta.y * 6) }
         }
     }
 
