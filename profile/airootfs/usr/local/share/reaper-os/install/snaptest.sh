@@ -16,7 +16,12 @@ case $stage in
 1)
     # The graveyard sign-in, as greetd's greeter: a wrong password turned
     # away, then the right one ("reaper", reaper-selftest's) starts the desktop.
-    gq() { runuser -u greeter -- env XDG_RUNTIME_DIR="/run/user/$(id -u greeter)" qs -p /usr/share/reaper-os/quickshell/greeter.qml ipc call greeter "$@" 2>&1; }
+    # qs ipc only finds the shell on its own Wayland display: cage's.
+    gq() {
+        local run="/run/user/$(id -u greeter)"
+        runuser -u greeter -- env XDG_RUNTIME_DIR="$run" WAYLAND_DISPLAY="$(ls "$run" 2>/dev/null | grep -m1 -x 'wayland-[0-9]*')" \
+            qs -p /usr/share/reaper-os/quickshell/greeter.qml ipc call greeter "$@" 2>&1
+    }
     for _ in $(seq 1 40); do pgrep -u greeter -f greeter.qml >/dev/null && break; sleep 2; done
     say "greeter: cage $(pgrep -u greeter -x cage >/dev/null && echo running || echo 'not running'), the graveyard $(pgrep -u greeter -f greeter.qml >/dev/null && echo running || echo 'not running'), tuigreet $(pgrep -x tuigreet >/dev/null && echo running || echo 'not running')"
     if pgrep -u greeter -f greeter.qml >/dev/null; then
