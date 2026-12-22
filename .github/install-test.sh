@@ -47,10 +47,11 @@ fi
 # The first boot also saves a snapshot and points the boot menu at it; the
 # second boots that snapshot and keeps it; the third checks it's the system
 # (snaptest.sh, which powers the VM off after each).
-boot_disk() {   # log: waits for the login, then for the VM to power off
-  local log=$1 n
+boot_disk() {   # log [picture]: waits for the login, then for the VM to power off
+  local log=$1 shot=${2:-} n mon="$work/monitor.sock"
   result="timed out"
-  qemu-system-x86_64 "${base[@]}" -serial "file:$log" &
+  rm -f "$mon"
+  qemu-system-x86_64 "${base[@]}" -serial "file:$log" -monitor "unix:$mon,server,nowait" &
   vm=$!
   for n in $(seq 1 100); do
     sleep 3
@@ -58,10 +59,23 @@ boot_disk() {   # log: waits for the login, then for the VM to power off
     if grep -qaE 'emergency mode|Kernel panic|Failed to mount' "$log"; then result="failed"; break; fi
     kill -0 "$vm" 2>/dev/null || { result="stopped"; break; }
   done
-  for n in $(seq 1 60); do kill -0 "$vm" 2>/dev/null || break; sleep 3; done
+  for n in $(seq 1 100); do
+    kill -0 "$vm" 2>/dev/null || break
+    # A picture of the sign-in once it's up (snaptest.sh says so).
+    if [[ -n $shot && ! -e $shot.ppm ]] && grep -qa 'SNAPTEST: greeter: shows' "$log"; then
+      printf 'screendump %s.ppm\n' "$shot" | python3 -c '
+import socket, sys
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.recv(4096)
+s.sendall(sys.stdin.read().encode()); s.recv(4096); s.close()' "$mon" || true
+    fi
+    sleep 3
+  done
   kill "$vm" 2>/dev/null; wait "$vm" 2>/dev/null
+  if [[ -n $shot && -e $shot.ppm ]]; then
+    python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1] + ".ppm").convert("RGB").save(sys.argv[1] + ".png", optimize=True)' "$shot" || true
+  fi
 }
-boot_disk "$work/firstboot.log"
+boot_disk "$work/firstboot.log" "$work/signin"
 echo "installed system: $result" | tee -a "$work/report.txt"
 grep -aE 'FAILED|Failed to start' "$work/firstboot.log" | sed 's/\x1b\[[0-9;]*m//g' | sort -u | tee -a "$work/report.txt"
 # The graveyard sign-in (snaptest.sh): it ran, turned a wrong password away

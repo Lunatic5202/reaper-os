@@ -147,6 +147,9 @@ jobs:
             cp install-test/report.txt install-report.txt
             gh release upload latest-build install-report.txt --clobber || true
           fi
+          # The installed system's sign-in, as the install test saw it.
+          [[ -f install-test/signin.png ]] && cp install-test/signin.png installed-signin.png \
+            && gh release upload latest-build installed-signin.png --clobber || true
           if [[ "${{ steps.install.outcome }}" == success ]]; then line="An unattended install (coding, gaming, accessibility, Hindi) onto a virtual disk worked and the installed system reached its login (install-report.txt)."
           else line="The unattended install test did not get to the installed system's login; see install-report.txt and the build log."; fi
           notes=$(gh release view latest-build --json body --jq .body)
