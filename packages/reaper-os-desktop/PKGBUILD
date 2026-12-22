@@ -1,6 +1,6 @@
 # Maintainer: Reaper OS
 pkgname=reaper-os-desktop
-pkgver=0.100.1
+pkgver=0.101.0
 pkgrel=1
 pkgdesc="Reaper OS desktop: Hyprland session, night, dawn, day and dusk parallax pixel-art graveyard wallpapers, pixel top bar, app launcher, power menu, quick settings, a settings window for Wi-Fi, Bluetooth, screens, keyboard, fonts, text size and accessibility, pixel and blackletter fonts, bone pixel pointers, volume popup, pixel companion sprites, notifications, a dashboard with a calendar, music, past notifications and the machine's vitals, clipboard history, an emoji picker, screenshots and screen recording, an overview of open windows, a night light, keep awake, login slash, lock screen with game-style unlock cut-ins, first-boot welcome, key sheet, sounds, updates with snapshots to go back to, terminal themes and icons"
 arch=('any')
@@ -11,7 +11,8 @@ depends=('hyprland>=0.57' 'xdg-desktop-portal-hyprland' 'hyprpolkitagent' 'quick
          'libnotify' 'ttf-dejavu' 'pacman-contrib' 'fakeroot' 'swaybg' 'hyprlock' 'hypridle'
          'networkmanager' 'bluez' 'bluez-utils' 'pipewire' 'xkeyboard-config' 'cliphist' 'xdg-user-dirs' 'xdg-utils' 'hyprsunset'
          'noto-fonts-emoji' 'power-profiles-daemon' 'fastfetch' 'fontconfig' 'adw-gtk-theme' 'iio-sensor-proxy' 'qrencode' 'wtype')
-optdepends=('deathreaper: the reaper companion in the corner and the system feed for battery and health'
+optdepends=('cage: the graveyard sign-in on a Reaper OS install (reaper-greeter), tuigreet without it'
+            'deathreaper: the reaper companion in the corner and the system feed for battery and health'
             'reaper-os-plymouth: the boot splash'
             'xdg-desktop-portal-gtk: the file picker for apps that ask through the portal (Flatpaks, Chrome, OBS) and their dark mode'
             'gnome-keyring: a place for the passwords apps save (browsers, VS Code, chat apps)'
@@ -52,14 +53,14 @@ _cursors=(default pointer grab grabbing text crosshair not-allowed ew-resize ns-
 _sounds=(open close notify critical lock unlock wrong ambience-night ambience-day
          cutin-slash cutin-stage cutin-banner cutin-fight cutin-battle shutter record)
 _bar=(candle-lit candle-ember candle-out hem speaker scroll bolt sun moon wifi bluetooth bell note wind prev play pause next region window screen rec lantern eye flame mic wx-sun wx-moon wx-partly wx-cloud wx-fog wx-rain wx-snow wx-storm hourglass-0 hourglass-1 hourglass-2 hourglass-3 focus-0 focus-1 focus-2 focus-3 phone mk-pen mk-box mk-arrow mk-veil mk-text mk-crop dropper key beam plane pad keys turn caps)
-_files=('reaper-session' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find' 'gamemode/gamemode.png' 'gamemode/gamemode.json' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
+_files=('reaper-session' 'reaper-greeter' 'reaper-shot' 'reaper-game' 'reaper-phone' 'reaper-find' 'gamemode/gamemode.png' 'gamemode/gamemode.json' 'reaper-os.desktop' 'reaper-overlay' 'reaper-desktop' 'reaper-terminal' 'reaper-lock'
         'reaper-addon' 'addon-bar.qml::addons/example/bar.qml' 'addon-panel.qml::addons/example/panel.qml' 'addon-moon.js::addons/example/moon.js' 'addon-about::addons/example/about'
         'reaper-apptheme' 'gtk-colors.css::gtk/colors.css' 'gtk-gtk3.css::gtk/gtk3.css' 'gtk-gtk4.css::gtk/gtk4.css'
         'reaper-idle' 'reaper-mode' 'reaper-brightness' 'reaper-settings' 'reaper-assist' 'reaper-update' 'update.conf'
         'reaper-update-check.service' 'reaper-update-check.timer' 'reaper-scx.service'
         'hyprland.lua' 'hyprlock.conf' 'hyprlock-day.conf' 'hypridle.conf' 'kitty/reaper-os.conf' 'foot/reaper-os.ini'
         'lock.png' 'lock-day.png' 'reaperd-reaper-os.conf' 'wallpaper.png' 'wallpaper-day.png'
-        'quickshell/shell.qml' 'quickshell/Wallpaper.qml' 'quickshell/Scene.qml'
+        'quickshell/shell.qml' 'quickshell/greeter.qml' 'quickshell/Wallpaper.qml' 'quickshell/Scene.qml'
         'quickshell/Notifications.qml' 'quickshell/NotificationCard.qml'
         'quickshell/Bar.qml' 'quickshell/BarContent.qml' 'quickshell/Launcher.qml' 'quickshell/LauncherPanel.qml'
         'quickshell/Mode.qml' 'quickshell/Motion.qml' 'quickshell/DayNight.qml' 'quickshell/DitherEffect.qml' 'quickshell/dither.frag' 'quickshell/dither.frag.qsb'
@@ -117,6 +118,8 @@ prepare() {
 
 package() {
   install -Dm755 reaper-session "$pkgdir/usr/bin/reaper-session"
+  # The graveyard sign-in for greetd, with tuigreet to fall back on.
+  install -Dm755 reaper-greeter "$pkgdir/usr/bin/reaper-greeter"
   # So display managers (SDDM, GDM, greetd's pickers) list Reaper OS as a session.
   install -Dm644 reaper-os.desktop "$pkgdir/usr/share/wayland-sessions/reaper-os.desktop"
   install -Dm755 reaper-overlay "$pkgdir/usr/bin/reaper-overlay"
@@ -204,7 +207,7 @@ package() {
     shell.qml Wallpaper.qml Scene.qml Notifications.qml NotificationCard.qml \
     Bar.qml BarContent.qml Launcher.qml LauncherPanel.qml Mode.qml Motion.qml DayNight.qml DitherEffect.qml dither.frag dither.frag.qsb \
     SessionMenu.qml SessionPanel.qml Osd.qml OsdPanel.qml Quiet.qml GameMode.qml GameCutIn.qml Phone.qml BatterySaver.qml Reaper.qml QuickPanel.qml QuickSettings.qml \
-    SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml \
+    SceneFiles.qml PixelText.qml LockView.qml LockScreen.qml greeter.qml \
     Sound.qml Welcome.qml WelcomePanel.qml KeySheet.qml KeysPanel.qml PixelFrame.qml LockCutIn.qml ReaperSprite.qml Installer.qml InstallerPanel.qml SettingsWindow.qml SettingsPanel.qml Look.qml \
     Dashboard.qml DashboardPanel.qml History.qml PickerPanel.qml Clipboard.qml Busy.qml BusyPanel.qml busy.js Osk.qml OskPanel.qml Emoji.qml Capture.qml CapturePanel.qml Markup.qml Notes.qml NotesPanel.qml Overview.qml OverviewPanel.qml NightLight.qml Awake.qml Weather.qml weather.js Hourglass.qml Bond.qml bond.js Addons.qml addon.js Resume.qml Sharing.qml AdminPrompt.qml AdminPanel.qml Gear.qml BtBattery.qml Trash.qml Drives.qml Portal.qml Memory.qml Vpn.qml Hotspot.qml Airplane.qml Touchpad.qml ScreenTurn.qml Hush.qml \
     Slash.qml SlashEffect.qml slash.frag slash.frag.qsb cover.png noise.png

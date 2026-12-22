@@ -46,6 +46,7 @@ Item {{
         onMediaPrevious: parent.log = parent.log.concat(["prev"])
         onMediaToggle: parent.log = parent.log.concat(["toggle"])
         onMediaNext: parent.log = parent.log.concat(["next"])
+        onWhoStep: d => parent.log = parent.log.concat(["who " + d])
     }}
 }}
 '''
@@ -239,6 +240,30 @@ QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(W // 2, H // 3))
 QTest.qWait(30)
 expect("without a touchscreen a click shows no keys", lk.property("visible"), False)
 lv.setProperty("typed", "")
+# At sign-in: whose account above the entry, Up and Down to step when there
+# are several, and the arrows beside the name do the same.
+lv.setProperty("media", None)
+lv.setProperty("who", "lunatic")
+lv.setProperty("whoSteps", True)
+QTest.qWait(30)
+wn = walk_find(v.rootObject(), "who-name")
+expect("the name shows above the entry", wn is not None and wn.property("text"), "LUNATIC")
+lv.forceActiveFocus()
+keys("ab")
+before = len(logged())
+QTest.keyClick(v, Qt.Key_Down)
+QTest.keyClick(v, Qt.Key_Up)
+expect("Up and Down step through the accounts", logged()[before:], ["who 1", "who -1"])
+expect("stepping clears what was typed", lv.property("typed"), "")
+if shot:
+    v.grabWindow().save(shot.replace(".png", "-signin.png"))
+tap("who-next")
+expect("the arrow beside the name steps too", logged()[-1], "who 1")
+lv.setProperty("whoSteps", False)
+before = len(logged())
+QTest.keyClick(v, Qt.Key_Down)
+expect("one account: Down does nothing", logged()[before:], [])
+lv.setProperty("who", "")
 
 lv.setProperty("reduced", False)
 for name in ("slash", "stage", "banner", "fight", "battle"):

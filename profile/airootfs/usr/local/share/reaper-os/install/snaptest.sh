@@ -14,6 +14,21 @@ stage=$(cat "$state" 2>/dev/null || echo 1)
 sleep 8   # let the login start first, so the test sees it
 case $stage in
 1)
+    # The graveyard sign-in, as greetd's greeter: a wrong password turned
+    # away, then the right one ("reaper", reaper-selftest's) starts the desktop.
+    gq() { runuser -u greeter -- env XDG_RUNTIME_DIR="/run/user/$(id -u greeter)" qs -p /usr/share/reaper-os/quickshell/greeter.qml ipc call greeter "$@" 2>&1; }
+    for _ in $(seq 1 40); do pgrep -u greeter -f greeter.qml >/dev/null && break; sleep 2; done
+    say "greeter: cage $(pgrep -u greeter -x cage >/dev/null && echo running || echo 'not running'), the graveyard $(pgrep -u greeter -f greeter.qml >/dev/null && echo running || echo 'not running'), tuigreet $(pgrep -x tuigreet >/dev/null && echo running || echo 'not running')"
+    if pgrep -u greeter -f greeter.qml >/dev/null; then
+        sleep 6
+        say "greeter: shows $(gq state)"
+        gq login not-the-password >/dev/null
+        sleep 8
+        say "greeter: after a wrong password: $(gq state)"
+        gq login reaper >/dev/null
+        for _ in $(seq 1 45); do pgrep -u reaper -x Hyprland >/dev/null && break; sleep 2; done
+        say "greeter: the right one: $(pgrep -u reaper -x Hyprland >/dev/null && echo 'signed in, the desktop started' || echo 'NOT signed in'), remembered $(cat /var/lib/reaper-greeter/last-user 2>/dev/null)"
+    fi
     echo A > /etc/reaper-snaptest
     say "boot 1: root $(findmnt -no FSTYPE,OPTIONS / | grep -o '^[a-z]*\|subvol=[^,]*' | tr '\n' ' ')"
     say "take: $(reaper-snapshot take test 2>&1)"

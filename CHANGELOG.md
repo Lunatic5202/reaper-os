@@ -7,6 +7,10 @@ as a pre-release.
 
 ## Next
 
+- **The graveyard sign-in:** an installed Reaper OS now signs you in on the
+  lock screen's graveyard instead of a text screen, with the reaper asleep in
+  the grass and a cut-in as you get in. With more than one account, Up and
+  Down pick whose. If it can't start, the text sign-in takes over.
 - **Keys on the screen:** a keyboard along the bottom for a touchscreen
   or a 2-in-1 folded into a tablet, from a quick settings tile (shown when
   there's a touchscreen) or "keys on screen" in the launcher. Windows move

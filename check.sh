@@ -61,14 +61,14 @@ c = json.load(open("profile/airootfs/usr/local/share/reaper-os/install/user_conf
 repos = c["mirror_config"]["custom_repositories"]
 assert repos == [{"name": "reaperos", "url": "file:///opt/reaper-os/repo",
                   "sign_check": "Optional", "sign_option": "TrustAll"}], repos
-for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet"):
+for p in ("deathreaper", "reaper-os-desktop", "greetd", "greetd-tuigreet", "cage"):
     assert p in c["packages"], p
 assert c["services"] == ["greetd", "bluetooth", "power-profiles-daemon", "reaper-scx"]
 assert c["profile_config"]["profile"]["main"] == "Minimal"
 assert c["bootloader_config"]["bootloader"] == "Systemd-boot"
 assert c["audio_config"]["audio"] == "pipewire"
 assert c["network_config"]["type"] == "nm"
-assert any("/etc/greetd/config.toml" in x for x in c["custom_commands"])
+assert any("/etc/greetd/config.toml" in x and 'command = "reaper-greeter"' in x and "/var/lib/reaper-greeter" in x for x in c["custom_commands"])
 assert any("[reaperos" in x and "/etc/pacman.conf" in x for x in c["custom_commands"])
 # Nothing personal or secret is baked into the ISO.
 for k in ("users", "!users", "root_enc_password", "!root-password", "disk_config", "auth_config"):
@@ -778,6 +778,11 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && grep -q 'echo "keys on screen: wtype' profile/airootfs/usr/local/bin/reaper-vmreport \
         && grep -q 'touch: Osk.can' packages/reaper-os-desktop/quickshell/LockScreen.qml && grep -q 'onSend: args => lv.oskKey(args)' packages/reaper-os-desktop/quickshell/LockView.qml \
         && grep -q 'keys on a touchscreen' art/test-lock.py \
+        && grep -q 'cage -s -m last -- qs -p "$greeter"' packages/reaper-os-desktop/reaper-greeter && grep -q 'exec tuigreet' packages/reaper-os-desktop/reaper-greeter \
+        && grep -q 'Greetd.launch(\["reaper-session"\], \[\], true)' packages/reaper-os-desktop/quickshell/greeter.qml \
+        && grep -q 'reaper-greeter-launched' packages/reaper-os-desktop/quickshell/greeter.qml packages/reaper-os-desktop/reaper-greeter \
+        && grep -q 'ipc call greeter "$@"' profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh && grep -q "title=Sign-in" .github/install-test.sh \
+        && grep -q 'Up and Down step through the accounts' art/test-lock.py \
         && ok "keys on screen: letters, shift and caps, ctrl for one key, digits, del held, typed by wtype without taking the focus, and on the lock screen" || bad "keys on screen"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"

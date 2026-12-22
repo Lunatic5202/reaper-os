@@ -45,6 +45,11 @@ FocusScope {
     // into the entry here, not through wtype).
     property bool touch: false
     property bool keysShown: false
+    // At sign-in (greeter.qml): whose account, above the entry, and whether
+    // Up and Down step to another one.
+    property string who: ""
+    property bool whoSteps: false
+    signal whoStep(int d)
     signal mediaPrevious()
     signal mediaToggle()
     signal mediaNext()
@@ -78,6 +83,11 @@ FocusScope {
         event.accepted = true
         if (auth === "accepted") { if (!event.isAutoRepeat) skipped(); return }
         if (auth === "checking") return
+        if (whoSteps && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
+            typed = ""
+            whoStep(event.key === Qt.Key_Up ? -1 : 1)
+            return
+        }
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             submit()
         } else if (event.key === Qt.Key_Escape
@@ -333,7 +343,7 @@ FocusScope {
                 const s = t && a ? t + " - " + a : t || (m.playing ? "music playing" : "music paused")
                 return s.length > 36 ? s.slice(0, 34).trim() + ".." : s
             }
-            visible: lv.media !== null
+            visible: !!lv.media
             anchors.horizontalCenter: parent.horizontalCenter
             y: box.y - 13 * lv.k
             spacing: 4 * lv.k
@@ -348,6 +358,24 @@ FocusScope {
                 row: lv.media && lv.media.playing ? 0 : 1
                 k: lv.k
             }
+        }
+
+        // Whose account, at sign-in: the name in the lock's letters, with
+        // arrows when there's more than one to step through.
+        Row {
+            objectName: "who"
+            visible: lv.who.length > 0 && !mediaRow.visible
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: box.y - 11 * lv.k
+            spacing: 4 * lv.k
+            MediaIcon { objectName: "who-back"; visible: lv.whoSteps; kind: "left"; usable: true; onPressed: { lv.typed = ""; lv.whoStep(-1) } }
+            PixelText {
+                objectName: "who-name"
+                text: lv.who.toUpperCase().replace(/[^A-Z0-9 .,:'?!/-]/g, "-")
+                sheet: lv.sheets + "font.png"; chars: " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:'-?!/"
+                row: 0; k: lv.k
+            }
+            MediaIcon { objectName: "who-next"; visible: lv.whoSteps; kind: "play"; usable: true; onPressed: { lv.typed = ""; lv.whoStep(1) } }
         }
 
         Item {
@@ -458,6 +486,7 @@ FocusScope {
         readonly property var art: ({
             prev: ["#...#", "#..##", "#.###", "#..##", "#...#"],
             play: [".#...", ".##..", ".###.", ".##..", ".#..."],
+            left: ["...#.", "..##.", ".###.", "..##.", "...#."],
             pause: [".#.#.", ".#.#.", ".#.#.", ".#.#.", ".#.#."],
             next: ["#...#", "##..#", "###.#", "##..#", "#...#"]
         })

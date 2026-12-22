@@ -48,7 +48,7 @@ This repo holds everything OS-specific. Deathreaper stays the companion; its
 | 0 | reaperd system feed, overlay reactions | In deathreaper `reaper/system-feed`; try it on your laptop |
 | 1 | First live ISO: Hyprland, reaper in Ember, autologin | Built and booted in a VM on GitHub on every push; not yet on hardware |
 | 2 | Reactions: failed services, network, kernel reboot, updates | In deathreaper `reaper/system-feed`, tested there |
-| 2 | Installable: `reaper-install` (archinstall), tuigreet login, repo on the ISO | GitHub's install test installs to an empty VM disk and boots it to the login; not yet on hardware |
+| 2 | Installable: `reaper-install` (archinstall), the graveyard sign-in, repo on the ISO | GitHub's install test installs to an empty VM disk and boots it to the login; not yet on hardware |
 | 2 | Two ways in: the whole OS, or just the rice on an Arch you already have (`install-rice.sh`, with an undo) | Drafted here; both paths walked through with stubbed commands |
 | 3 | Branding: boot menu art, animated Plymouth splash, living wallpaper, login slash, icons, greeter text | Drafted here; slash shader tested in Qt, the rest not yet seen on a screen |
 | 3 | Day and night: a daylight graveyard, switching by the clock or by hand, day lock screen | Drafted here; rendered through Qt offscreen |
@@ -432,9 +432,24 @@ and has grown, run `sudo reaper-hibernate setup` and restart;
 
 archinstall then has Reaper OS settings filled in: systemd-boot, PipeWire, NetworkManager, zram swap,
 Asia/Kolkata, the Reaper packages from the repo on the ISO, and greetd with
-tuigreet starting `reaper-session`. You still pick the disk, create your user
+the graveyard sign-in starting `reaper-session`. You still pick the disk, create your user
 (give it sudo) and set passwords. Nothing touches the disk until you choose
 Install.
+
+**The sign-in.** greetd runs `reaper-greeter` as its `greeter` user: cage (a
+one-window Wayland compositor, on the last screen plugged in) running
+`qs -p /usr/share/reaper-os/quickshell/greeter.qml`, which is the lock
+screen's graveyard (LockView) asking greetd instead of PAM directly. It
+lists the accounts with uid 1000 and up and a real shell, the last one to
+sign in first (`/var/lib/reaper-greeter/last-user`); Up and Down, or the
+arrows beside the name, step through them. A right password plays an unlock
+cut-in and greetd starts `reaper-session`; a wrong one gets "not you". If
+PAM asks for anything besides the password, it says what and starts over.
+With a touchscreen a tap brings keys on the screen. If cage or Quickshell
+can't start, or the sign-in falls over within 15 seconds, `reaper-greeter`
+hands over to tuigreet, so there's always a way in (`REAPER_GREETER_TEXT=1`
+in greetd's environment forces tuigreet). The install test signs in through
+it over `qs ... ipc call greeter login`, once wrong and once right.
 
 The base system comes from the Arch mirrors; deathreaper and
 reaper-os-desktop come from the copy of the [reaperos] repo on the ISO. The

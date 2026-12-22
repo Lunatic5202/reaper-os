@@ -1,0 +1,24 @@
+#!/bin/sh
+# greetd's greeter on an installed Reaper OS: the graveyard sign-in
+# (quickshell/greeter.qml) in cage, a one-window Wayland compositor, on the
+# last screen plugged in. If it can't start (no cage, no Quickshell, or it
+# falls over at once), tuigreet asks instead, so you can always sign in.
+# /etc/greetd/config.toml: command = "reaper-greeter", user = "greeter".
+greeter=/usr/share/reaper-os/quickshell/greeter.qml
+fallback() {
+    exec tuigreet --time --remember --asterisks --greeting 'The reaper is waiting.' --cmd reaper-session
+}
+[ -n "${REAPER_GREETER_TEXT:-}" ] && fallback
+if command -v cage >/dev/null 2>&1 && command -v qs >/dev/null 2>&1 && [ -f "$greeter" ]; then
+    mark="${XDG_RUNTIME_DIR:-/tmp}/reaper-greeter-launched"
+    rm -f "$mark"
+    start=$(date +%s)
+    cage -s -m last -- qs -p "$greeter"
+    # greeter.qml leaves the mark once greetd has your session: done here.
+    [ -e "$mark" ] && { rm -f "$mark"; exit 0; }
+    # It ran a while before it stopped: greetd starts it again. Straight
+    # away means it can't run here, so the words one takes over.
+    [ $(( $(date +%s) - start )) -gt 15 ] && exit 1
+    echo "reaper-greeter: the graveyard sign-in didn't start; tuigreet instead" >&2
+fi
+fallback
