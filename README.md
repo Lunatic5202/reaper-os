@@ -5,8 +5,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/base-Arch_Linux-c7582e?style=flat-square&labelColor=131217" alt="Arch Linux">
   <img src="https://img.shields.io/badge/desktop-Hyprland_+_Quickshell-bd8e59?style=flat-square&labelColor=131217" alt="Hyprland and Quickshell">
-  <img src="https://img.shields.io/badge/next-0.3_Lanternwake-e8803f?style=flat-square&labelColor=131217" alt="Next release 0.3 Lanternwake">
-  <img src="https://img.shields.io/badge/ISO-1.04_GB-7a7c81?style=flat-square&labelColor=131217" alt="ISO 1.04 GB">
+  <img src="https://img.shields.io/badge/release-0.4_Stormwatch-e8803f?style=flat-square&labelColor=131217" alt="Release 0.4 Stormwatch">
+  <img src="https://img.shields.io/badge/ISO-1.1_GB-7a7c81?style=flat-square&labelColor=131217" alt="ISO 1.1 GB">
   <a href="../../actions/workflows/build.yml"><img src="../../actions/workflows/build.yml/badge.svg" alt="Build"></a>
 </p>
 
@@ -19,7 +19,7 @@ screen. He keeps your days, reacts to the machine and stays out of the way.
 - **A reaper who remembers:** eight hand-drawn moods, nodding along when music plays, and a candle on the hill for every focus session.
 - **Out of your way:** game mode, a focus timer, your phone's notifications on the desktop.
 - **Yours to set:** pixel, blackletter or easy-to-read fonts, text and pointer size, less movement, apps in the same colours, and add-ons you write yourself.
-- **Light:** a 1.04 GB ISO, the zen kernel and compressed swap.
+- **Light:** a 1.1 GB ISO, the zen kernel and compressed swap.
 - **Updates that don't break:** a Btrfs snapshot before every upgrade.
 
 | | |

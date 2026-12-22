@@ -5,9 +5,9 @@ made on GitHub, with its ISO, the first time a build of it boots and
 installs in the VM test. Between releases, the latest build is still put up
 as a pre-release.
 
-## Next
+## 0.4 Stormwatch
 
-The graveyard gets its light.
+The weather reaches the hill, and the desktop learns your laptop.
 
 - **A lighter wallpaper:** the graveyard is drawn at its own pixel size and
   blown up once, the same picture for about half the work. It shows most on

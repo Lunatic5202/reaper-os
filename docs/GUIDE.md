@@ -20,7 +20,7 @@ only when something needs you.
 - **Out of your way:** type `focus` in the launcher and notifications wait
   while a lantern burns down in the bar; start a game and the effects switch
   off, GameMode switches on and the reaper wishes you good hunting.
-- **Light:** a 1.04 GB ISO, the zen kernel with the scx_lavd scheduler, and
+- **Light:** a 1.1 GB ISO, the zen kernel with the scx_lavd scheduler, and
   compressed swap so a full memory slows down instead of freezing.
 - **Updates that don't break:** a Btrfs snapshot before every upgrade, and
   Hyprland held back until the desktop has been tested against it.

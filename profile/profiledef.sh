@@ -4,8 +4,8 @@
 iso_name="reaperos"
 iso_label="REAPEROS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="Reaper OS"
-iso_application="Reaper OS 0.3 Lanternwake live medium"
-iso_version="0.3-lanternwake-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
+iso_application="Reaper OS 0.4 Stormwatch live medium"
+iso_version="0.4-stormwatch-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="arch"
 bootmodes=('bios.syslinux'
            'uefi.systemd-boot')
