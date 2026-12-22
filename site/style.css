@@ -140,7 +140,7 @@ code { background: var(--ink3); color: var(--oc4); padding: 1px 6px; overflow-wr
 .foot { margin-bottom: 18vh; }
 
 /* ---- the graveyard walk: down the page, across the hill ---- */
-.walk { height: 420vh; position: relative; }
+.walk { height: 490vh; position: relative; }
 .walk .stick {
   position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; pointer-events: none;
   display: flex; flex-direction: column; justify-content: flex-end;
