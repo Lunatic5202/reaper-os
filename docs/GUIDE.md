@@ -616,6 +616,16 @@ Once it's registered it leaves `$XDG_RUNTIME_DIR/reaper-polkit`; if that
 isn't there twelve seconds into the session, Hyprland starts
 hyprpolkitagent instead, so something always asks.
 
+**Keys on the screen.** With a touchscreen, quick settings has a "Keys on
+screen" tile, and the launcher has the same (`qs ipc call osk toggle` too).
+It's a keyboard along the bottom of the screen you're on (Osk.qml,
+OskPanel.qml), reserving its height so windows move up rather than hide
+behind it. It never takes the keyboard focus: each key runs `wtype`, which
+types into the focused window through Wayland's virtual keyboard. Shift once
+is one capital, twice is caps lock; Ctrl applies to the next key; `?123`
+swaps in digits and symbols with Tab, Esc and the arrows; del repeats while
+held. It doesn't show by itself when a 2-in-1 folds over yet.
+
 **What's busy.** Ctrl+Shift+Esc (or `busy` in the launcher) lists the apps
 you're running, busiest first, with each one's share of the whole computer
 and the memory it holds; Left and Right sort by CPU or memory. Every one of

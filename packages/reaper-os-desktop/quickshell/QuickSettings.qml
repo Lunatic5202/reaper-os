@@ -115,7 +115,7 @@ Scope {
         if (!btRead.running) btRead.running = true
         if (!lightRead.running) lightRead.running = true
     }
-    onOpenChanged: if (open) { refresh(); ScreenTurn.look(); if (feed.path.length > 0) feed.reload() }
+    onOpenChanged: if (open) { refresh(); ScreenTurn.look(); Osk.look(); if (feed.path.length > 0) feed.reload() }
     Timer {
         interval: 3000
         repeat: true
@@ -256,6 +256,9 @@ Scope {
                 rotateCan: ScreenTurn.can
                 rotateLocked: ScreenTurn.locked
                 onRotateToggled: ScreenTurn.toggle()
+                oskCan: Osk.can
+                oskOn: Osk.open
+                onOskToggled: { Osk.toggle(); root.open = false }
                 onVolumeSet: v => { if (root.sink && root.sink.audio) { root.sink.audio.muted = false; root.sink.audio.volume = v } }
                 onMuteToggled: if (root.sink && root.sink.audio) root.sink.audio.muted = !root.sink.audio.muted
                 onBrightnessSet: v => root.setBrightness(v)

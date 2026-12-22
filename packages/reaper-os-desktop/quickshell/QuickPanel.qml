@@ -53,6 +53,8 @@ Item {
     property bool airplaneOn: false
     property bool rotateCan: false          // a 2-in-1's accelerometer turns the screen
     property bool rotateLocked: false
+    property bool oskCan: false             // a touchscreen: keys on the screen
+    property bool oskOn: false
     property real volume: 0.5
     property bool muted: false
     property real brightness: -1            // 0..1, -1 without a backlight
@@ -84,6 +86,7 @@ Item {
     signal hotspotToggled()
     signal airplaneToggled()
     signal rotateToggled()
+    signal oskToggled()
     signal volumeSet(real v)
     signal muteToggled()
     signal soundMore()
@@ -102,7 +105,7 @@ Item {
     readonly property int tileH: 22
     // Ten tiles, and more for airplane mode, a VPN, the hotspot and the
     // rotation lock when there are any.
-    readonly property int tiles: 10 + (airplaneCan ? 1 : 0) + (vpns.length > 0 ? 1 : 0) + (hotspotCan ? 1 : 0) + (rotateCan ? 1 : 0)
+    readonly property int tiles: 10 + (airplaneCan ? 1 : 0) + (vpns.length > 0 ? 1 : 0) + (hotspotCan ? 1 : 0) + (rotateCan ? 1 : 0) + (oskCan ? 1 : 0)
     readonly property int tileRows: Math.ceil(tiles / 2)
     readonly property int tilesH: tileH * tileRows + 4 * (tileRows - 1)
     readonly property int headH: 12
@@ -335,6 +338,15 @@ Item {
             on: q.rotateLocked
             sub: q.rotateLocked ? "held as it is" : "turns with you"
             onClicked: q.rotateToggled()
+        }
+        Tile {
+            objectName: "tile-osk"
+            visible: q.oskCan
+            glyph: "keys"; glyphW: 9; glyphH: 7
+            label: "Keys on screen"
+            on: q.oskOn
+            sub: q.oskOn ? "showing" : "hidden"
+            onClicked: q.oskToggled()
         }
     }
 

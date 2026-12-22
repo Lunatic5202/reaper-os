@@ -20,6 +20,8 @@ ShellRoot {
     readonly property bool wifiPortal: Portal.caught
     // Says when memory is nearly gone, and which app holds the most (Memory.qml).
     readonly property bool memoryLow: Memory.low
+    // Keys on the screen for a touchscreen (Osk.qml), from quick settings or the launcher.
+    readonly property bool oskOpen: Osk.open
     property bool slashDone: Quickshell.env("REAPER_NO_SLASH") === "1" || Motion.reduced
 
     Variants {

@@ -770,6 +770,13 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && grep -q '\["Ctrl Shift Esc", "what.s busy"\]' packages/reaper-os-desktop/quickshell/KeysPanel.qml && grep -q 'busy: \["busy", "toggle"\]' packages/reaper-os-desktop/quickshell/Launcher.qml \
         && grep -q 'running: root.open' packages/reaper-os-desktop/quickshell/Busy.qml \
         && ok "what's busy: apps with their tabs and builds by CPU and memory, ask then end, the desktop never ended" || bad "what's busy"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a -s "-screen 0 1400x500x24" "$qtpy" art/test-osk.py >/dev/null 2>&1 \
+        && grep -q "'qrencode' 'wtype')" packages/reaper-os-desktop/PKGBUILD && grep -q 'Quickshell.execDetached(\["wtype"\].concat(args))' packages/reaper-os-desktop/quickshell/Osk.qml \
+        && grep -q 'WlrLayershell.keyboardFocus: WlrKeyboardFocus.None' packages/reaper-os-desktop/quickshell/Osk.qml \
+        && grep -q 'oskCan: Osk.can' packages/reaper-os-desktop/quickshell/QuickSettings.qml && grep -q 'readonly property bool oskOpen: Osk.open' packages/reaper-os-desktop/quickshell/shell.qml \
+        && grep -q 'else if (id === "osk") Osk.toggle()' packages/reaper-os-desktop/quickshell/Launcher.qml \
+        && grep -q 'echo "keys on screen: wtype' profile/airootfs/usr/local/bin/reaper-vmreport \
+        && ok "keys on screen: letters, shift and caps, ctrl for one key, digits, del held, typed by wtype without taking the focus" || bad "keys on screen"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \

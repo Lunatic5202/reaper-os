@@ -172,6 +172,7 @@ Scope {
         { id: "power", name: "Power", hint: "sleep, log out, restart, shut down", keywords: ["session", "logout", "reboot", "shutdown", "off", "sleep", "suspend", "hibernate"] },
         { id: "dashboard", name: "Dashboard", hint: "calendar, music, notices; Super+D", keywords: ["calendar", "date", "music", "notifications", "cpu", "memory"] },
         { id: "overview", name: "Every window", hint: "the overview; Super+Tab", keywords: ["windows", "overview", "expose", "workspaces"] },
+        { id: "osk", name: "Keys on screen", hint: "a keyboard along the bottom, for a touchscreen", keywords: ["on-screen keyboard", "osk", "virtual keyboard", "tablet", "touch", "type"] },
         { id: "busy", name: "What's busy", hint: "apps by CPU and memory, end one that's stuck; Ctrl+Shift+Esc", keywords: ["task manager", "processes", "top", "htop", "cpu", "memory", "ram", "slow", "kill", "end task", "system monitor"] },
         { id: "clipboard", name: "Clipboard history", hint: "what you copied; Super+V", keywords: ["copy", "paste", "history"] },
         { id: "emoji", name: "Emoji", hint: "type a name, Enter copies it; Super+.", keywords: ["emoticon", "smiley", "symbol"] },
@@ -223,6 +224,7 @@ Scope {
         else if (id === "airplane") Airplane.toggle()
         else if (id === "touchpad") Touchpad.toggle()
         else if (id === "rotation") ScreenTurn.toggle()
+        else if (id === "osk") Osk.toggle()
         else if (id === "force-close")
             // After a moment, so the launcher is gone before the click.
             Quickshell.execDetached(["sh", "-c", "sleep 0.2; notify-send -a 'Reaper OS' -t 4000 'Force close' 'Click the window that stopped answering. Esc cancels.'; exec hyprctl kill"])

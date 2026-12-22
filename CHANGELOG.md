@@ -5,6 +5,13 @@ made on GitHub, with its ISO, the first time a build of it boots and
 installs in the VM test. Between releases, the latest build is still put up
 as a pre-release.
 
+## Next
+
+- **Keys on the screen:** a keyboard along the bottom for a touchscreen
+  or a 2-in-1 folded into a tablet, from a quick settings tile (shown when
+  there's a touchscreen) or "keys on screen" in the launcher. Windows move
+  up out of its way, and it types into whatever you were typing in.
+
 ## 0.4 Stormwatch
 
 The weather reaches the hill, and the desktop learns your laptop.

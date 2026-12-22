@@ -40,6 +40,7 @@ Item {{
         onHotspotToggled: note("hotspot")
         onAirplaneToggled: note("airplane")
         onRotateToggled: note("rotate")
+        onOskToggled: note("osk")
         power: "balanced"; hasMic: true
         onVolumeSet: v => note("vol " + v.toFixed(2))
         onBrightnessSet: v => note("light " + v.toFixed(2))
@@ -191,4 +192,15 @@ QTest.qWait(20)
 if "held as it is" not in texts(panel):
     print("the rotation lock on says so:", texts(panel))
     sys.exit(1)
-print("panels answer:", len(want) + 5, "actions; the earbuds' battery shows; airplane mode, a VPN, the hotspot and the rotation lock get tiles")
+# A touchscreen: keys on the screen take a tile in the next row.
+panel.setProperty("oskCan", True)
+QTest.qWait(200)
+if panel.height() != h0 + 3 * (22 + 4) * k or "Keys on screen" not in texts(panel):
+    print("keys on screen take a new row:", h0, panel.height(), texts(panel))
+    sys.exit(1)
+root.setProperty("log", [])
+click(pad * k + tw / 2, tile_y + 7 * (th + 4 * k) + th / 2)               # keys on screen
+if root.property("log").toVariant() != ["osk"]:
+    print("the keys on screen tile answers:", root.property("log").toVariant())
+    sys.exit(1)
+print("panels answer:", len(want) + 6, "actions; the earbuds' battery shows; airplane mode, a VPN, the hotspot, the rotation lock and keys on screen get tiles")
