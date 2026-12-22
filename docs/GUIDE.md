@@ -624,7 +624,10 @@ behind it. It never takes the keyboard focus: each key runs `wtype`, which
 types into the focused window through Wayland's virtual keyboard. Shift once
 is one capital, twice is caps lock; Ctrl applies to the next key; `?123`
 swaps in digits and symbols with Tab, Esc and the arrows; del repeats while
-held. It doesn't show by itself when a 2-in-1 folds over yet.
+held. It doesn't show by itself when a 2-in-1 folds over yet. The lock
+screen can't show other windows, so with a touchscreen a tap on it brings
+the same keys inside the lock itself, typing straight into the entry (Enter
+unlocks); the entry moves up above them.
 
 **What's busy.** Ctrl+Shift+Esc (or `busy` in the launcher) lists the apps
 you're running, busiest first, with each one's share of the whole computer

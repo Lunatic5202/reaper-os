@@ -40,6 +40,11 @@ FocusScope {
     // The laptop's battery in percent, or -1 on a desktop; whether it's charging.
     property int battery: -1
     property bool charging: false
+    // A touchscreen: a tap brings up keys on the screen to type the password
+    // with, for a 2-in-1 folded into a tablet (OskPanel.qml, typing straight
+    // into the entry here, not through wtype).
+    property bool touch: false
+    property bool keysShown: false
     signal mediaPrevious()
     signal mediaToggle()
     signal mediaNext()
@@ -86,10 +91,25 @@ FocusScope {
         } else {
             return
         }
+        poked()
+    }
+    function poked() {
         stirring = true
         stir.restart()
         blink.restart()
         caret.opacity = 1
+    }
+    // A key from the keys on the screen, as the wtype arguments it carries.
+    function oskKey(args) {
+        if (auth === "accepted") { skipped(); return }
+        if (auth === "checking" || args.indexOf("ctrl") >= 0) return
+        if (args[0] === "--") typed += args[1]
+        else if (args[1] === "BackSpace") typed = typed.slice(0, -1)
+        else if (args[1] === "space") typed += " "
+        else if (args[1] === "Escape") typed = ""
+        else if (args[1] === "Return") { submit(); return }
+        else return
+        poked()
     }
 
     onAuthChanged: {
@@ -110,7 +130,11 @@ FocusScope {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.BlankCursor
-        onPressed: { lv.forceActiveFocus(); if (lv.auth === "accepted") lv.skipped() }
+        onPressed: {
+            lv.forceActiveFocus()
+            if (lv.auth === "accepted") lv.skipped()
+            else if (lv.touch) lv.keysShown = true
+        }
     }
 
     DayNight {
@@ -331,7 +355,8 @@ FocusScope {
             width: 104 * lv.k
             height: 15 * lv.k
             x: Math.round((lv.width - width) / 2 / lv.k) * lv.k + shakeX * lv.k
-            y: lv.height - 42 * lv.k
+            // Above the keys on the screen while they show.
+            y: Math.round((lv.height - (keys.visible ? keys.height : 0)) / lv.k - 42) * lv.k
             property int shakeX: 0
 
             SequentialAnimation {
@@ -408,6 +433,17 @@ FocusScope {
             row: lv.notice.length > 0 ? 3 : lv.auth === "failed" ? 2 : 1
             k: lv.k
         }
+    }
+
+    OskPanel {
+        id: keys
+        objectName: "lock-keys"
+        visible: lv.touch && lv.keysShown && lv.auth !== "accepted"
+        anchors.bottom: parent.bottom
+        width: parent.width; height: implicitHeight
+        animate: !lv.reduced
+        onSend: args => lv.oskKey(args)
+        onHide: lv.keysShown = false
     }
 
     // A 5x5 pixel button: back, play, pause or next, in cream, dim when it

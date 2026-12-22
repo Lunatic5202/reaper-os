@@ -160,8 +160,16 @@ def logged():
     got = v.rootObject().property("log")
     return list(got.toVariant() if hasattr(got, "toVariant") else got)
 before = len(logged())
+def walk_find(item, name):
+    if item.objectName() == name and item.isVisible():
+        return item
+    for ch in item.childItems():
+        got = walk_find(ch, name)
+        if got is not None:
+            return got
+    return None
 def tap(name):
-    it = v.rootObject().findChild(QObject, name)
+    it = v.rootObject().findChild(QObject, name) or walk_find(v.rootObject(), name)
     p = it.mapToScene(QPointF(it.width() / 2, it.height() / 2))
     QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(int(p.x()), int(p.y())))
     QTest.qWait(30)
@@ -208,6 +216,30 @@ lv.setProperty("charging", False)
 # The cut-ins: each plays when it opens, unless motion is reduced, and a key skips.
 ci = v.rootObject().findChild(QObject, "cutin")
 expect("no cut-in with reduced motion", ci.property("playing"), False)
+# A touchscreen: a tap brings keys on the screen, the entry moves up above
+# them, and they type the password straight into it.
+lv.setProperty("auth", "idle")
+lv.setProperty("touch", True)
+QTest.qWait(30)
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(W // 2, H // 3))
+QTest.qWait(60)
+lk = v.rootObject().findChild(QObject, "lock-keys")
+expect("a tap shows keys on a touchscreen", lk.property("visible"), True)
+before = len(logged())
+for name in ("key-o", "key-k", "key-del", "key-k", "key-enter"):
+    tap(name)
+expect("the keys type into the entry and Enter sends it", logged()[before:], ["submit ok"])
+if shot:
+    v.grabWindow().save(shot.replace(".png", "-keys.png"))
+tap("key-hide")
+expect("hide puts them away", lk.property("visible"), False)
+lv.setProperty("touch", False)
+lv.setProperty("keysShown", False)
+QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(W // 2, H // 3))
+QTest.qWait(30)
+expect("without a touchscreen a click shows no keys", lk.property("visible"), False)
+lv.setProperty("typed", "")
+
 lv.setProperty("reduced", False)
 for name in ("slash", "stage", "banner", "fight", "battle"):
     lv.setProperty("auth", "idle")
@@ -227,4 +259,4 @@ expect("cut-in gone once it's open", ci.property("playing"), False)
 if problems:
     print("\n".join(problems))
     sys.exit(1)
-print("lock answers: typing, rubbing out, Enter, wrong, right, what came in while locked, what's playing, the battery, and five cut-ins")
+print("lock answers: typing, rubbing out, Enter, wrong, right, what came in while locked, what's playing, the battery, keys on a touchscreen, and five cut-ins")

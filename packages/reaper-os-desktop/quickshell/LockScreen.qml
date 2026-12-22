@@ -212,6 +212,7 @@ Scope {
                 reduced: Motion.reduced
                 cutin: root.cutin
                 waiting: root.waiting
+                touch: Osk.can
                 battery: BatterySaver.laptop ? BatterySaver.level : -1
                 charging: BatterySaver.laptop && !BatterySaver.draining
                 media: root.player ? { title: root.player.trackTitle || "", artist: root.player.trackArtist || "",

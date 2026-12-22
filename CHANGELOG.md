@@ -10,7 +10,8 @@ as a pre-release.
 - **Keys on the screen:** a keyboard along the bottom for a touchscreen
   or a 2-in-1 folded into a tablet, from a quick settings tile (shown when
   there's a touchscreen) or "keys on screen" in the launcher. Windows move
-  up out of its way, and it types into whatever you were typing in.
+  up out of its way, and it types into whatever you were typing in. On the
+  lock screen a tap brings the same keys, so a tablet can unlock.
 
 ## 0.4 Stormwatch
 

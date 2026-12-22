@@ -776,7 +776,9 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && grep -q 'oskCan: Osk.can' packages/reaper-os-desktop/quickshell/QuickSettings.qml && grep -q 'readonly property bool oskOpen: Osk.open' packages/reaper-os-desktop/quickshell/shell.qml \
         && grep -q 'else if (id === "osk") Osk.toggle()' packages/reaper-os-desktop/quickshell/Launcher.qml \
         && grep -q 'echo "keys on screen: wtype' profile/airootfs/usr/local/bin/reaper-vmreport \
-        && ok "keys on screen: letters, shift and caps, ctrl for one key, digits, del held, typed by wtype without taking the focus" || bad "keys on screen"
+        && grep -q 'touch: Osk.can' packages/reaper-os-desktop/quickshell/LockScreen.qml && grep -q 'onSend: args => lv.oskKey(args)' packages/reaper-os-desktop/quickshell/LockView.qml \
+        && grep -q 'keys on a touchscreen' art/test-lock.py \
+        && ok "keys on screen: letters, shift and caps, ctrl for one key, digits, del held, typed by wtype without taking the focus, and on the lock screen" || bad "keys on screen"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \
