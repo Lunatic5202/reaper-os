@@ -99,9 +99,11 @@ ShellRoot {
             }
         }
         function onAuthFailure(message) { root.pending = ""; root.turnedAway += 1; root.auth = "failed" }
+        // greetd says a wrong password twice, as authFailure and as an
+        // auth error; the reaper's "not you" covers that one.
         function onError(error) {
             root.pending = ""
-            root.notice = "the sign-in service had an error"
+            if (!/auth/i.test(String(error))) root.notice = "the sign-in service had an error"
             root.auth = "failed"
         }
         function onReadyToLaunch() {

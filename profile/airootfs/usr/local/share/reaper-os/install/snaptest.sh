@@ -30,6 +30,7 @@ case $stage in
         gq login not-the-password >/dev/null
         sleep 8
         say "greeter: after a wrong password: $(gq state)"
+        sleep 1
         gq login reaper >/dev/null
         for _ in $(seq 1 45); do pgrep -u reaper -x Hyprland >/dev/null && break; sleep 2; done
         say "greeter: the right one: $(pgrep -u reaper -x Hyprland >/dev/null && echo 'signed in, the desktop started' || echo 'NOT signed in'), remembered $(cat /var/lib/reaper-greeter/last-user 2>/dev/null)"
