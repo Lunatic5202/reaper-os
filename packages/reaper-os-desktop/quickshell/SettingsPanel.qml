@@ -613,6 +613,10 @@ FocusScope {
         else if (key === Qt.Key_Down) move(1)
         else if (key === Qt.Key_Up) move(-1)
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) enter()
+        // A page too long for the window, at the biggest text: Page Up and Down.
+        else if ((key === Qt.Key_PageDown || key === Qt.Key_PageUp) && pageScroll.overflows)
+            pageScroll.contentY = Math.max(0, Math.min(pageScroll.contentHeight - pageScroll.height,
+                pageScroll.contentY + (key === Qt.Key_PageDown ? 1 : -1) * pageScroll.height * 0.8))
         else if (page === "mouse" && key === Qt.Key_Left) speedBy(-1)
         else if (page === "mouse" && key === Qt.Key_Right) speedBy(1)
         else if (page === "power" && key === Qt.Key_Left) powerBy(-1)
