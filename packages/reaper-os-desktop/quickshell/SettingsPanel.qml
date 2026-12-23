@@ -1315,10 +1315,12 @@ FocusScope {
                         w.screenOn = !on; w.screenDirty = true
                     }
                 }
+                // Only once something's changed: a greyed "apply" at the head of
+                // the row read as a label for the switches after it.
                 LinkText {
                     y: w.k
-                    visible: w.screenState === ""
-                    usable: w.screenDirty && !w.busy.length
+                    visible: w.screenState === "" && w.screenDirty
+                    usable: !w.busy.length
                     text: "apply"
                     onClicked: w.screenApply()
                 }
@@ -1352,7 +1354,7 @@ FocusScope {
                 Text {
                     y: w.k
                     visible: w.screenState === ""
-                    text: "bar"; color: w.text3
+                    text: "its bar"; color: w.text3
                     font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
                     renderType: Text.NativeRendering
                 }
@@ -1366,7 +1368,7 @@ FocusScope {
                 Text {
                     y: w.k
                     visible: w.screenState === ""
-                    text: "reaper"; color: w.text3
+                    text: "the reaper here"; color: w.text3
                     font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
                     renderType: Text.NativeRendering
                 }
