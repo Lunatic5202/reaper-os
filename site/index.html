@@ -133,7 +133,7 @@
       <li><b>Sleep and hibernate:</b> from the power menu, and a laptop left asleep on battery hibernates before it runs out, so nothing open is lost.</li>
       <li><b>The lid:</b> shut it with a screen plugged in and the work moves to that screen instead of going to sleep.</li>
       <li><b>A battery that lasts:</b> stop charging at 80% or 60% when it lives plugged in, and see how much the battery still holds.</li>
-      <li><b>2-in-1s:</b> the screen, touchscreen and pen turn as you turn the laptop, with a lock to hold it, and keys on the screen when the keyboard is folded away.</li>
+      <li><b>2-in-1s:</b> the screen, touchscreen and pen turn as you turn the laptop, with a lock to hold it, and keys on the screen to type with the keyboard folded away.</li>
       <li><b>Every key:</b> airplane mode, the touchpad key, the keyboard light, Caps Lock and the mic mute key each show what they did.</li>
       <li><b>Closer:</b> <code>Super+=</code> magnifies around the pointer, or pinch three fingers.</li>
     </ul>
@@ -206,7 +206,19 @@
     </ol>
   </section>
 
-  <footer class="panel foot" data-mood="sleeping" data-side="left">
+  <section id="questions" class="panel" data-mood="curious" data-side="left">
+    <h2 class="ph"><span class="sr">Questions</span><canvas class="h" data-pixel="QUESTIONS" data-row="3" data-k="5"></canvas></h2>
+    <ul>
+      <li><b>Can I keep Windows?</b> Yes. On the installer's disk page, pick keeping other systems, and the terminal installer sets up the two side by side. Settings keeps the clock right in both.</li>
+      <li><b>Will my NVIDIA card work?</b> The installer asks, and puts NVIDIA's own driver on for RTX and GTX 16 series cards or newer, with sleep that keeps the screen as it was.</li>
+      <li><b>Will my printer work?</b> One on the same Wi-Fi, or plugged in by USB, shows up by itself with no driver to find. Settings &gt; Printers picks which one apps use.</li>
+      <li><b>Why turn Secure Boot off?</b> The ISO isn't signed for it yet, so the firmware won't start it while it's on.</li>
+      <li><b>Can I try it first?</b> The stick starts a live desktop, and nothing is written to your disk until the installer's last step.</li>
+      <li><b>Can I take the rice off again?</b> <code>./install-rice.sh --remove</code> takes it away, and your own Hyprland setup is as you left it.</li>
+    </ul>
+  </section>
+
+  <footer class="panel foot" data-mood="sleeping" data-side="right">
     <h2 class="ph"><span class="sr">Releases</span><canvas class="h" data-pixel="RELEASES" data-row="3" data-k="5"></canvas></h2>
     <ol class="rel">
       <li><b>0.1 Ashfall</b> the first live ISO</li>
