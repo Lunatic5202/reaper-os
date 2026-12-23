@@ -1001,10 +1001,44 @@ w.setProperty("btPower", "none")
 w.setProperty("page", "wifi")
 QTest.qWait(30)
 shot("no-wifi")
+
+# The biggest text: nothing runs past the right edge, and a page too long
+# for the window scrolls with the wheel, with a bar to show it.
+w.setProperty("fontScale", 1.5)
+scroll = root.findChild(QObject, "page-scroll")
+bar = root.findChild(QObject, "page-scrollbar")
+right = w.mapToScene(QPointF((w.property("tx") + w.property("tw")) * w.property("k"), 0)).x()
+def widest(o):
+    m = 0
+    for c in o.childItems():
+        if c.isVisible():
+            if c.inherits("QQuickText") and c.property("text") and c.property("text") != "esc":
+                m = max(m, c.mapToScene(QPointF(c.width(), 0)).x())
+            m = max(m, widest(c))
+    return m
+for pg in ("mouse", "time", "power", "access", "about"):
+    w.setProperty("page", pg)
+    QTest.qWait(40)
+    want(widest(w) <= right + 2, "big text stays inside on " + pg + ": %d of %d" % (widest(w), right))
+want(scroll.property("overflows") and bar.isVisible(), "About runs long at the biggest text, and the bar shows")
+p_ = scroll.mapToScene(QPointF(40, 40))
+QTest.qWait(20)
+from PySide6.QtGui import QWheelEvent
+ev = QWheelEvent(QPointF(p_), QPointF(p_), QPoint(0, 0), QPoint(0, -240), Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+QGuiApplication.sendEvent(v, ev)
+QTest.qWait(40)
+want(scroll.property("contentY") > 0, "the wheel scrolls it: %s" % scroll.property("contentY"))
+shot("about-big")
+w.setProperty("page", "wifi")
+QTest.qWait(30)
+want(scroll.property("contentY") == 0, "another page starts at its top")
+w.setProperty("fontScale", 1)
+QTest.qWait(30)
+want(not bar.isVisible(), "at the usual size, no bar")
 key(Qt.Key_Escape)
 want(last() == "close", "Esc closes it")
 
 if fails:
     print("\n".join(fails))
     sys.exit(1)
-print("settings: Wi-Fi join, password, forget, work networks, VPNs on and off, a VPN file added; Bluetooth pair, connect, forget; screens apply, keep, go back by itself, mirror; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; default apps and what starts at sign-in; look and access; about, updates and the reaper's bond")
+print("settings: Wi-Fi join, password, forget, work networks, VPNs on and off, a VPN file added; Bluetooth pair, connect, forget; screens apply, keep, go back by itself, mirror; sound pick, louder, quieter, mute; mouse speed, touchpad and hiding while typing; keyboard add, first, remove, held keys and Num Lock; how full the battery charges; time zone, 12-hour clock and Windows; default apps and what starts at sign-in; look and access; about, updates and the reaper's bond; printers; the biggest text stays inside and scrolls")

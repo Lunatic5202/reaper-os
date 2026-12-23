@@ -198,6 +198,7 @@ FocusScope {
         pageShown(page)
     }
     onPageChanged: {
+        pageScroll.contentY = 0
         forgetAsk = false
         passwordDone()
         if (qr) qrClosed()
@@ -687,11 +688,50 @@ FocusScope {
     readonly property int tw: artW - tx - 8
     readonly property int cy: 26
 
+    // The pages sit in here. At the usual text sizes each fits and nothing
+    // moves; at the biggest the longer ones run past the bottom, so the wheel
+    // (or a drag on the bar at the right) scrolls them, and the bar shows how far.
+    Flickable {
+        id: pageScroll
+        objectName: "page-scroll"
+        x: w.tx * w.k; y: w.cy * w.k
+        width: w.tw * w.k; height: (w.artH - w.cy - 17) * w.k
+        clip: overflows
+        interactive: false
+        boundsBehavior: Flickable.StopAtBounds
+        readonly property real shownHeight: {
+            let h = 0
+            for (const c of contentItem.children)
+                if (c.visible) h = Math.max(h, c.y + c.height)
+            return h
+        }
+        readonly property bool overflows: shownHeight > height + w.k
+        contentWidth: width
+        contentHeight: Math.max(height, shownHeight + 3 * w.k)
+        onOverflowsChanged: if (!overflows) contentY = 0
+        WheelHandler {
+            enabled: pageScroll.overflows
+            onWheel: e => pageScroll.contentY = Math.max(0, Math.min(pageScroll.contentHeight - pageScroll.height,
+                pageScroll.contentY - e.angleDelta.y / 120 * 24 * w.k))
+        }
+    }
+    Rectangle {
+        objectName: "page-scrollbar"
+        visible: pageScroll.overflows
+        x: (w.tx + w.tw + 3) * w.k; width: w.k
+        y: pageScroll.y + pageScroll.contentY / pageScroll.contentHeight * pageScroll.height
+        height: Math.max(6 * w.k, pageScroll.height * pageScroll.height / pageScroll.contentHeight)
+        color: w.ember
+    }
+
     component Label: Text {
         color: w.text2
         font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
         renderType: Text.NativeRendering
         wrapMode: Text.WordWrap
+        // Unless told otherwise, as wide as it reads but never past the page's
+        // right edge, so the biggest text size wraps instead of running out.
+        width: Math.min(implicitWidth, Math.max(40 * w.k, w.tw * w.k - x - (parent ? parent.x : 0)))
     }
     component LinkText: Text {
         id: lt
@@ -837,14 +877,17 @@ FocusScope {
         signal step(int d)
         width: w.tw * w.k; height: Math.max(13 * w.k, Math.round(13 * w.fontScale) + 6)
         opacity: usable ? 1 : 0.45
+        // The label's room grows with bigger text, so "screen off" never runs under the box.
+        readonly property real labelW: Math.round(52 * w.k * Math.max(1, w.fontScale))
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            width: st.labelW - 3 * w.k; elide: Text.ElideRight
             text: st.label; color: st.chosen ? w.text1 : w.text3
             font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale)
             renderType: Text.NativeRendering
         }
         Rectangle {
-            x: 52 * w.k; width: parent.width - 52 * w.k; height: parent.height
+            x: st.labelW; width: parent.width - st.labelW; height: parent.height
             color: "transparent"
             PixelFrame { k: w.k; steps: [2, 1]; fill: w.well; edge: w.seam; lip: "transparent" }
             Text {
@@ -926,7 +969,7 @@ FocusScope {
 
     // -- Wi-Fi page ----------------------------------------------------------
     Item {
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "wifi" && !w.qr
         Label {
@@ -1038,7 +1081,7 @@ FocusScope {
     // edge of four modules a camera needs. Each module is whole pixels.
     Item {
         objectName: "wifi-code"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "wifi" && !!w.qr
         readonly property int n: w.qr ? w.qr.rows.length : 0
@@ -1096,7 +1139,7 @@ FocusScope {
 
     // -- Bluetooth page ------------------------------------------------------
     Item {
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "bluetooth"
         Label {
@@ -1161,7 +1204,7 @@ FocusScope {
     // -- Screens page --------------------------------------------------------
     Item {
         id: scr
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "screens"
         Label {
@@ -1254,7 +1297,10 @@ FocusScope {
                 text: w.place[0]
                 onStep: d => { w.placeIndex = (w.placeIndex + d + w.places.length) % w.places.length; w.screenDirty = true }
             }
-            Row {
+            // A Flow, so at the biggest text "keep" and "go back" drop under
+            // the question instead of past the window.
+            Flow {
+                width: w.tw * w.k
                 spacing: 12 * w.k
                 Toggle {
                     visible: w.monitors.length > 1
@@ -1371,7 +1417,7 @@ FocusScope {
     }
     Item {
         objectName: "sound-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "sound"
         Flickable {
@@ -1414,7 +1460,7 @@ FocusScope {
     // -- Mouse page ----------------------------------------------------------
     Column {
         objectName: "mouse-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k
         spacing: 5 * w.k
         visible: w.page === "mouse"
@@ -1478,7 +1524,7 @@ FocusScope {
 
     // -- Keyboard page -------------------------------------------------------
     Item {
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "keyboard"
         Column {
@@ -1562,7 +1608,7 @@ FocusScope {
     // -- Power page ----------------------------------------------------------
     Column {
         objectName: "power-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k
         spacing: 5 * w.k
         visible: w.page === "power"
@@ -1652,7 +1698,7 @@ FocusScope {
     // -- Time page -----------------------------------------------------------
     Column {
         objectName: "time-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k
         spacing: 3 * w.k
         visible: w.page === "time"
@@ -1727,7 +1773,7 @@ FocusScope {
     // -- Apps page -----------------------------------------------------------
     Column {
         objectName: "apps-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k
         spacing: 3 * w.k
         visible: w.page === "apps" && w.appsView === "open"
@@ -1762,7 +1808,7 @@ FocusScope {
     Item {
         id: startPage
         objectName: "startup-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "apps" && w.appsView === "start"
         Label {
@@ -1869,7 +1915,7 @@ FocusScope {
     // -- Look page -----------------------------------------------------------
     Column {
         objectName: "look-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k
         spacing: (w.look.size >= 130 ? 3 : 5) * w.k
         visible: w.page === "look"
@@ -1941,7 +1987,7 @@ FocusScope {
     // -- Access page ---------------------------------------------------------
     Column {
         objectName: "access-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k
         spacing: 5 * w.k
         visible: w.page === "access"
@@ -2008,7 +2054,7 @@ FocusScope {
     // (ink, paper, its settings).
     Item {
         objectName: "printers-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "printers"
         Label {
@@ -2086,7 +2132,7 @@ FocusScope {
     // reaper-addon makes a new one from the moon example.
     Item {
         objectName: "addons-page"
-        x: w.tx * w.k; y: w.cy * w.k
+        parent: pageScroll.contentItem
         width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
         visible: w.page === "addons"
         Label {
@@ -2176,8 +2222,9 @@ FocusScope {
     }
     Item {
         objectName: "about-page"
-        x: w.tx * w.k; y: w.cy * w.k
-        width: w.tw * w.k; height: (w.artH - w.cy - 20) * w.k
+        parent: pageScroll.contentItem
+        // As tall as what's on it, so the biggest text scrolls.
+        width: w.tw * w.k; height: Math.max((w.artH - w.cy - 20) * w.k, aboutCol.y + aboutCol.height)
         visible: w.page === "about"
         PixelText {
             objectName: "about-name"
@@ -2192,6 +2239,7 @@ FocusScope {
             text: w.isOs ? (w.about.version || "") : ("ON " + (w.about.name || "LINUX"))
         }
         Column {
+            id: aboutCol
             y: 36 * w.k
             spacing: 2 * w.k
             Repeater {
@@ -2201,9 +2249,9 @@ FocusScope {
                 delegate: Row {
                     required property var modelData
                     spacing: 6 * w.k
-                    Label { width: 40 * w.k; text: modelData[0]; wrapMode: Text.NoWrap }
+                    Label { width: Math.round(40 * w.k * Math.max(1, w.fontScale)); text: modelData[0]; wrapMode: Text.NoWrap }
                     Text {
-                        width: (w.tw - 46) * w.k; elide: Text.ElideRight
+                        width: w.tw * w.k - Math.round(46 * w.k * Math.max(1, w.fontScale)); elide: Text.ElideRight
                         text: modelData[1]
                         color: w.text1
                         font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
@@ -2214,7 +2262,7 @@ FocusScope {
             Row {
                 spacing: 6 * w.k
                 visible: !w.pwOpen
-                Label { width: 40 * w.k; text: "password"; wrapMode: Text.NoWrap }
+                Label { width: Math.round(40 * w.k * Math.max(1, w.fontScale)); text: "password"; wrapMode: Text.NoWrap }
                 LinkText {
                     objectName: "about-pw-open"
                     anchors.verticalCenter: parent.verticalCenter
