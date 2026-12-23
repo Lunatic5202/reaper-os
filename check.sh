@@ -791,6 +791,8 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && grep -q "'cups: printing" packages/reaper-os-desktop/PKGBUILD && grep -q 'title=Printing' .github/install-test.sh && grep -q 'say "printing: ' profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
         && grep -q '### Printing' docs/GUIDE.md \
         && ok "printing: printers found by themselves, Settings > Printers, the launcher, and the install test asks CUPS" || bad "printing"
+    QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 180 xvfb-run -a -s "-screen 0 1400x1000x24" "$qtpy" art/test-big-text.py >/dev/null 2>&1 \
+        && ok "biggest text: the panels and the welcome keep their words inside" || bad "biggest text (art/test-big-text.py)"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \

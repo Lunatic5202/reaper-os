@@ -116,6 +116,9 @@ Item {
         font.family: d.fontFamily; font.pixelSize: Math.round(11 * d.fontScale)
         renderType: Text.NativeRendering
     }
+    // The dashboard is drawn to a fixed size, so where words sit between
+    // pieces of the art they grow with the text size only so far.
+    readonly property real tightScale: Math.min(fontScale, 1.15)
 
     // -- the time and the day --
     PixelText {
@@ -130,11 +133,12 @@ Item {
         Text {
             text: Qt.formatDateTime(d.now, d.clock12 ? "dddd AP" : "dddd").toLowerCase()
             color: d.text1
-            font.family: d.fontFamily; font.pixelSize: Math.round(14 * d.fontScale); font.bold: d.fontBold
+            font.family: d.fontFamily; font.pixelSize: Math.round(14 * d.tightScale); font.bold: d.fontBold
             renderType: Text.NativeRendering
         }
         Small {
             text: Qt.formatDateTime(d.now, "d MMMM yyyy").toLowerCase()
+            font.pixelSize: Math.round(11 * d.tightScale)
         }
     }
     Small {
@@ -467,6 +471,7 @@ Item {
         Small {
             y: 14 * d.k
             visible: d.notes.length === 0
+            width: d.rw * d.k; wrapMode: Text.WordWrap
             text: "nothing new. he's been watching."
             color: "#5d534f"
         }
@@ -535,7 +540,7 @@ Item {
                     width: 14 * d.k; height: parent.height
                     verticalAlignment: Text.AlignVCenter
                     text: g.modelData.name
-                    font.pixelSize: Math.round(10 * d.fontScale)
+                    font.pixelSize: Math.round(10 * d.tightScale)
                 }
                 Row {
                     x: 15 * d.k; y: 2 * d.k
@@ -557,7 +562,7 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     text: g.modelData.text
                     color: g.modelData.v >= 0.85 ? "#e8803f" : d.text2
-                    font.pixelSize: Math.round(10 * d.fontScale)
+                    font.pixelSize: Math.round(10 * d.tightScale)
                 }
             }
         }

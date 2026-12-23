@@ -33,7 +33,11 @@ FocusScope {
     // whole number of real pixels (3 at 125%), so every pixel stays even.
     readonly property real k: { const w = Window.window; const d = Math.max(1, (w && w.devicePixelRatio > 0 ? w.devicePixelRatio : Screen.devicePixelRatio) || 1); return Math.max(2, Math.round(2 * d)) / d }
     readonly property int artW: 300
-    readonly property int artH: 132
+    // Taller with bigger text, so the words never run into the footer.
+    readonly property int artH: 132 + Math.max(0, Math.round((fontScale - 1) * 110))
+    // The choices and the key caps are drawn to size, so they grow with the
+    // text only so far; the welcome's words and the title grow all the way.
+    readonly property real tightScale: Math.min(fontScale, 1.15)
     width: artW * k
     height: artH * k
 
@@ -132,7 +136,7 @@ FocusScope {
         renderType: Text.NativeRendering
     }
     Text {
-        x: w.textX * w.k; y: 24 * w.k
+        x: w.textX * w.k; y: Math.max(24 * w.k, title.y + title.height + 3 * w.k)
         width: w.textW * w.k
         wrapMode: Text.WordWrap
         lineHeight: 1.15
@@ -164,14 +168,14 @@ FocusScope {
             x: 12 * w.k; y: 3 * w.k
             text: c.name
             color: c.current ? w.text1 : w.text2
-            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.fontScale); font.bold: w.fontBold && (c.current)
+            font.family: w.fontFamily; font.pixelSize: Math.round(14 * w.tightScale); font.bold: w.fontBold && (c.current)
             renderType: Text.NativeRendering
         }
         Text {
             x: 12 * w.k; y: 12 * w.k
             text: c.hint
             color: "#6b5f59"
-            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.fontScale)
+            font.family: w.fontFamily; font.pixelSize: Math.round(11 * w.tightScale)
             renderType: Text.NativeRendering
         }
         TapHandler { onTapped: c.picked() }
@@ -203,23 +207,26 @@ FocusScope {
                 required property var modelData
                 width: w.textW * w.k; height: 12 * w.k
                 Rectangle {
-                    width: 46 * w.k; height: 10 * w.k
+                    id: cap
+                    width: Math.max(46 * w.k, capText.implicitWidth + 6 * w.k); height: 10 * w.k
                     color: "transparent"
                     PixelFrame { k: w.k; steps: [1]; fill: "#1f1d22"; edge: "#3b3533"; lip: "transparent" }
                     Text {
+                        id: capText
                         anchors.centerIn: parent
                         text: modelData[0]
                         color: w.ochre
-                        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.fontScale); font.bold: w.fontBold
+                        font.family: w.fontFamily; font.pixelSize: Math.round(12 * w.tightScale); font.bold: w.fontBold
                         renderType: Text.NativeRendering
                     }
                 }
                 Text {
-                    x: 52 * w.k; height: 10 * w.k
+                    x: cap.width + 6 * w.k; height: 10 * w.k
+                    width: parent.width - x; elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     text: modelData[1]
                     color: w.text2
-                    font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.fontScale)
+                    font.family: w.fontFamily; font.pixelSize: Math.round(13 * w.tightScale)
                     renderType: Text.NativeRendering
                 }
             }

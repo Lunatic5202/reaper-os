@@ -22,9 +22,10 @@ as a pre-release.
   print to first, prints a test page, clears a stuck queue and opens the
   printer's own page for its ink and paper.
 
-- **Settings at the biggest text size:** words wrap instead of running off
+- **The biggest text size:** in Settings words wrap instead of running off
   the window, labels make room, and a page too long for the window scrolls
-  with a bar at the side.
+  with a bar at the side. The welcome grows taller, and the dashboard and
+  launcher keep their words inside.
 
 ## 0.4 Stormwatch
 

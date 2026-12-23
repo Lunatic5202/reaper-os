@@ -495,9 +495,11 @@ FocusScope {
         x: 6 * k
         y: panel.height - 11 * k
         visible: panel.height >= panel.fullHeight - panel.rowH
+        width: panel.width - 12 * k; elide: Text.ElideRight
         text: ">  actions     /  files     +  apps     2+2  sums"
         color: "#514741"
-        font.family: panel.fontFamily; font.pixelSize: Math.round(10 * panel.fontScale); font.letterSpacing: 1
+        // Its own strip along the bottom: it grows with the text only so far.
+        font.family: panel.fontFamily; font.pixelSize: Math.min(Math.round(10 * panel.fontScale), 6 * k); font.letterSpacing: 1
         renderType: Text.NativeRendering
     }
 }
