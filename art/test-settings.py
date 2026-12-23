@@ -643,6 +643,7 @@ w.setProperty("printing", "on")
 QTest.qWait(30)
 shot("printers-none")
 want(shown("No printers yet. One on the same network shows up here by itself, and so does one plugged in by USB and switched on."), "none found says where they come from")
+want(click_text("add one by its address") and last() == "printer page http://localhost:631/admin", "adding one by hand opens CUPS's page: " + last())
 w.setProperty("printers", [
     {"name": "HP_ENVY_6000", "def": False, "state": "ready", "via": "network", "jobs": 2, "page": "http://HP0A1B2C.local/", "info": "HP ENVY 6000 series"},
     {"name": "Brother_HL", "def": True, "state": "paused", "via": "usb", "jobs": 0, "page": "", "info": "Brother HL-L2350DW"}])

@@ -684,7 +684,9 @@ network shows up by itself (Avahi finds it, CUPS makes it a queue the first
 time an app prints to it), and so does a USB one that speaks IPP over USB,
 which is most made since about 2015 (ipp-usb). Settings > Printers lists them:
 which one apps print to first, a test page, clearing a queue that's stuck,
-and the printer's own page for its ink and paper. An older USB printer that
+and the printer's own page for its ink and paper. One it can't find by
+itself, say on another part of an office network, goes in from "add one by
+its address", which opens CUPS's own page and asks for your password. An older USB printer that
 needs its maker's driver wants that driver from the AUR, then
 `sudo lpadmin` or CUPS's page at http://localhost:631. From a terminal:
 `reaper-settings printers`.

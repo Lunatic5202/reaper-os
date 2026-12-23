@@ -2076,7 +2076,7 @@ FocusScope {
         ListView {
             id: printerList
             y: printersAbout.height + 5 * w.k
-            width: parent.width; height: parent.height - y
+            width: parent.width; height: parent.height - y - (printerLinks.visible ? printerLinks.height + 4 * w.k : 0)
             clip: true
             spacing: w.k
             boundsBehavior: Flickable.StopAtBounds
@@ -2130,6 +2130,19 @@ FocusScope {
                 }
             }
             WheelHandler { onWheel: e => printerList.flick(0, e.angleDelta.y * 6) }
+        }
+        // One it can't find by itself (another part of an office network, or
+        // an old one by its address): CUPS's own page adds it, after your password.
+        Flow {
+            id: printerLinks
+            anchors.bottom: parent.bottom
+            width: parent.width
+            visible: w.printing === "on"
+            LinkText {
+                objectName: "printer-add"
+                text: "add one by its address"
+                onClicked: w.printerPage("http://localhost:631/admin")
+            }
         }
     }
 

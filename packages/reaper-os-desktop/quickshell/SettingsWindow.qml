@@ -596,7 +596,7 @@ Scope {
                     "A test page is on its way to " + name.replace(/_/g, " ") + ".", "It didn't print")
                 onPrinterClear: name => root.run(["printer-clear", name], "Clearing it...",
                     "Nothing's waiting for " + name.replace(/_/g, " ") + " now.", "Couldn't clear it")
-                onPrinterPage: url => { root.hide(); Qt.openUrlExternally(url) }
+                onPrinterPage: url => { root.hide(); Qt.openUrlExternally(url) }   // a printer's own page, or CUPS's to add one
                 startups: root.startups
                 startupsRead: root.startupsRead
                 qr: root.wifiCode
