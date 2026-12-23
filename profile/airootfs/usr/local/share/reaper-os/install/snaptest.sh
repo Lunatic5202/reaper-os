@@ -38,7 +38,7 @@ case $stage in
     fi
     # Printing: CUPS answers (it starts when asked), Avahi looks for printers
     # on the network, and names like printer.local resolve.
-    say "printing: $(runuser -u reaper -- reaper-settings printers 2>&1 | head -n1 | cut -f2), avahi $(systemctl is-active avahi-daemon 2>&1), .local names $(grep -q '^hosts:.*mdns_minimal' /etc/nsswitch.conf && echo yes || echo no), its page $(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:631/admin 2>/dev/null)"
+    say "printing: $(runuser -u reaper -- reaper-settings printers 2>&1 | head -n1 | cut -f2), avahi $(systemctl is-active avahi-daemon 2>&1), .local names $(grep -q '^hosts:.*mdns_minimal' /etc/nsswitch.conf && echo yes || echo no), its page $(c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:631/admin 2>/dev/null); [ "$c" = 401 ] && echo 'asks for a password' || echo "answered $c")"
     echo A > /etc/reaper-snaptest
     say "boot 1: root $(findmnt -no FSTYPE,OPTIONS / | grep -o '^[a-z]*\|subvol=[^,]*' | tr '\n' ' ')"
     say "take: $(reaper-snapshot take test 2>&1)"
