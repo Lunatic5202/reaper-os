@@ -159,6 +159,7 @@ Scope {
         { id: "settings", name: "Settings", hint: "Wi-Fi, Bluetooth, screens, sound, mouse, keyboard; Super+,", keywords: ["wifi", "vpn", "wireguard", "openvpn", "bluetooth", "display", "monitor", "sound", "audio", "speakers", "headphones", "microphone", "mouse", "touchpad", "trackpad", "keyboard", "layout", "network", "resolution", "battery", "charge", "power", "time", "clock", "timezone", "time zone", "sleep", "idle", "screen off", "auto lock", "default apps", "browser", "open with"] },
         { id: "wificode", name: "Share this Wi-Fi as a code", hint: "a phone's camera joins it, no typing", keywords: ["wifi", "wi-fi", "qr", "password", "share", "phone", "guest", "network", "join", "hotspot"] },
         { id: "startup", name: "Apps that start when you sign in", hint: "switch one off, or start one too", keywords: ["startup", "autostart", "login", "sign in", "boot", "background", "slow"] },
+        { id: "printers", name: "Printers", hint: "which one apps use, a test page, a stuck queue", keywords: ["printer", "print", "printing", "cups", "ink", "paper", "queue", "test page"] },
         { id: "about", name: "About Reaper OS", hint: "the release, and look for updates", keywords: ["version", "release", "system", "info", "fastfetch", "kernel"] },
         { id: "clean", name: "Clean up after an old rice", hint: "what another setup left behind that breaks this one", keywords: ["rice", "leftovers", "conflict", "fix", "broken", "doctor", "waybar", "dotfiles"] },
         { id: "project", name: "Switch the second screen", hint: "side by side, the same picture, one or the other (Super+P)", keywords: ["projector", "mirror", "duplicate", "extend", "display", "monitor", "screen", "hdmi", "present"] },
@@ -206,6 +207,7 @@ Scope {
     signal settingsRequested()
     signal aboutRequested()
     signal startupRequested()
+    signal printersRequested()
     signal wifiCodeRequested()
 
     function run(id) {
@@ -236,6 +238,7 @@ Scope {
         else if (id === "settings") settingsRequested()
         else if (id === "about") aboutRequested()
         else if (id === "startup") startupRequested()
+        else if (id === "printers") printersRequested()
         else if (id === "wificode") wifiCodeRequested()
         else if (id === "sound") Sound.set(!Sound.ui, Sound.ambience)
         else if (id === "ambience") Sound.set(Sound.ui, !Sound.ambience)

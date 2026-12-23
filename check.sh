@@ -785,6 +785,12 @@ if command -v xvfb-run >/dev/null && "$qtpy" -c 'import PySide6.QtQuick' 2>/dev/
         && grep -q 'ipc call greeter "$@"' profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh && grep -q "title=Sign-in" .github/install-test.sh \
         && grep -q 'Up and Down step through the accounts' art/test-lock.py \
         && ok "keys on screen: letters, shift and caps, ctrl for one key, digits, del held, typed by wtype without taking the focus, and on the lock screen" || bad "keys on screen"
+    grep -q '    printers) printers ;;' packages/reaper-os-desktop/reaper-settings && grep -q 'printers' tests/test-settings.sh \
+        && grep -q '\["printers", "Printers"\]' packages/reaper-os-desktop/quickshell/SettingsPanel.qml && grep -q 'Tab goes to Printers' art/test-settings.py \
+        && grep -q 'else if (id === "printers") printersRequested()' packages/reaper-os-desktop/quickshell/Launcher.qml && grep -q 'onPrintersRequested: prefs.show("printers")' packages/reaper-os-desktop/quickshell/shell.qml \
+        && grep -q "'cups: printing" packages/reaper-os-desktop/PKGBUILD && grep -q 'title=Printing' .github/install-test.sh && grep -q 'say "printing: ' profile/airootfs/usr/local/share/reaper-os/install/snaptest.sh \
+        && grep -q '### Printing' docs/GUIDE.md \
+        && ok "printing: printers found by themselves, Settings > Printers, the launcher, and the install test asks CUPS" || bad "printing"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-capture.py >/dev/null 2>&1 \
         && ok "capture panel: arrows, number keys, clicks, no recorder, stop while recording" || bad "capture test"
     QSG_RENDER_LOOP=basic QSG_RHI_BACKEND=opengl timeout 120 xvfb-run -a "$qtpy" art/test-markup.py >/dev/null 2>&1 \
